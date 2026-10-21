@@ -1,5 +1,16 @@
 frappe.ui.form.on("Social Account Settings", {
 	refresh(frm) {
+		// Chrome reads "account id + password field" as a login form and autofills the desk
+		// user's email and password into them (seen on staging, 2026-10-21). One Save would
+		// then store the email as the Instagram id and the desk password as the Meta token.
+		[
+			"ig_user_id", "fb_page_id", "access_token", "whatsapp_phone_number_id", "whatsapp_token",
+			"ad_account_id", "ads_access_token", "tiktok_access_token", "tiktok_refresh_token",
+		].forEach((f) => {
+			const input = frm.get_field(f)?.$input;
+			input && input.attr("autocomplete", f.endsWith("token") ? "new-password" : "off");
+		});
+
 		if (!frm.doc.publishing_enabled) {
 			frm.dashboard.set_headline_alert(
 				`<span class="text-danger">${__("Publishing is OFF. Nothing will be posted until it is switched on.")}</span>`
