@@ -29,6 +29,10 @@ frappe.ui.form.on("Social Post", {
 		frm.add_custom_button(__("Run checks"), () => social_post.run_checks(frm), __("Pre-flight"));
 		frm.add_custom_button(__("Insert snippet"), () => social_post.insert_snippet(frm), __("Caption"));
 
+		social_post.render_attribution(frm);
+		frm.add_custom_button(__("Instagram link"), () => social_post.copy_tracking_link(frm, "instagram"), __("Copy tracking link"));
+		frm.add_custom_button(__("Facebook link"), () => social_post.copy_tracking_link(frm, "facebook"), __("Copy tracking link"));
+
 		if (state === "Published" || frm.doc.ig_media_id) {
 			frm.add_custom_button(__("Pull results"), () => social_post.pull_results(frm), __("Results"));
 		}
@@ -56,6 +60,31 @@ window.social_post = {
 		if (frm.is_new() || frm.is_dirty()) {
 			await frm.save();
 		}
+	},
+
+	render_attribution(frm) {
+		const orders = frm.doc.attributed_orders || 0;
+		if (orders <= 0) return;
+		const revenue = format_currency(frm.doc.attributed_revenue || 0);
+		const cpo = frm.doc.cost_per_order > 0 ? `, ${__("cost per order")} ${format_currency(frm.doc.cost_per_order)}` : "";
+		const detail = frm.doc.attribution_detail ? ` (${frappe.utils.escape_html(frm.doc.attribution_detail)})` : "";
+		frm.dashboard.add_comment(`${__("Attribution")}: ${orders} ${__("orders")}, ${revenue} ${__("net revenue")}${cpo}${detail}`, "blue", true);
+	},
+
+	copy_tracking_link(frm, source) {
+		frappe
+			.call({ method: "jarz_social.api.attribution.get_tracking_links", args: { post: frm.doc.name } })
+			.then((r) => {
+				const url = (r.message || {})[source];
+				if (!url) {
+					frappe.show_alert({ message: __("No tracking link yet. Save the post first."), indicator: "orange" });
+					return;
+				}
+				return navigator.clipboard.writeText(url).then(
+					() => frappe.show_alert({ message: __("Tracking link copied"), indicator: "green" }),
+					() => frappe.msgprint({ title: __("Copy this link"), message: frappe.utils.escape_html(url) })
+				);
+			});
 	},
 
 	run_checks(frm) {

@@ -1,11 +1,11 @@
-"""Settings page actions: the Test connection button."""
+"""Settings page actions: the Test connection and Run health check buttons."""
 
 from __future__ import annotations
 
 import frappe
 from frappe.utils import now_datetime
 
-from jarz_social.services import meta_client
+from jarz_social.services import health, meta_client
 from jarz_social.services.meta_client import MetaAPIError
 
 SETTINGS = "Social Account Settings"
@@ -76,3 +76,10 @@ def test_connection():
 		"page_name": page_name,
 		"problems": problems,
 	}
+
+
+@frappe.whitelist()
+def run_health_check():
+	"""Run the full health check now (the Run health check button). Alerts only on a status change."""
+	frappe.only_for(("Social Approver", "System Manager"))
+	return health.run_check(notify=True)

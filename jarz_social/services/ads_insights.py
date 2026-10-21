@@ -588,10 +588,25 @@ def lookback_since(days: int | None = None) -> str:
 
 def daily_sync() -> dict | None:
 	"""Scheduler entry (06:15 Cairo). Re-pulls the last `ads_lookback_days` (Meta restates)."""
+	try:
+		from jarz_social.services.meta_client import should_defer
+	except ImportError:  # helper not deployed yet: never defer
+		should_defer = None
+	if should_defer is not None and should_defer("ads"):
+		return None
 	if not cint(frappe.db.get_single_value("Social Account Settings", "ads_sync_enabled")):
 		return None
 	try:
-		return sync(lookback_since())
+		result = sync(lookback_since())
 	except Exception:
 		frappe.log_error(frappe.get_traceback(), "Jarz Social ads daily_sync")
 		return {"status": "error"}
+	if (result or {}).get("status") == "ok":
+		# A fatigue failure must never fail (or mask) a good sync.
+		try:
+			from jarz_social.services import fatigue
+
+			fatigue.run()
+		except Exception:
+			frappe.log_error(frappe.get_traceback(), "Jarz Social fatigue check")
+	return result

@@ -24,6 +24,44 @@ frappe.ui.form.on("Social Account Settings", {
 				});
 		});
 
+		const colours = { ok: "green", warn: "orange", fail: "red" };
+		const labels = { ok: __("Healthy"), warn: __("Warning"), fail: __("Problem") };
+		if (frm.doc.health_status) {
+			frm.dashboard.add_indicator(
+				__("Connection health: {0}", [labels[frm.doc.health_status] || frm.doc.health_status]),
+				colours[frm.doc.health_status] || "grey"
+			);
+		}
+		frm.get_field("health_status") &&
+			frm.set_df_property("health_status", "description", labels[frm.doc.health_status] || "");
+
+		frm.add_custom_button(__("Run health check"), () => {
+			frappe
+				.call({
+					method: "jarz_social.api.settings.run_health_check",
+					freeze: true,
+					freeze_message: __("Checking token, Instagram, Page and ads..."),
+				})
+				.then((r) => {
+					const m = r.message || {};
+					const icon = { ok: "OK", warn: "WARN", fail: "FAIL" };
+					const rows = (m.checks || [])
+						.map(
+							(c) =>
+								`<tr><td><span class="indicator-pill ${colours[c.status] || "grey"}">${icon[c.status] || c.status}</span></td>` +
+								`<td><b>${frappe.utils.escape_html(c.label)}</b><br>${frappe.utils.escape_html(c.message)}</td></tr>`
+						)
+						.join("");
+					frappe.msgprint({
+						title: __("Health check: {0}", [labels[m.status] || m.status]),
+						message: `<table class="table table-bordered">${rows}</table>`,
+						indicator: colours[m.status] || "blue",
+						wide: true,
+					});
+					frm.reload_doc();
+				});
+		});
+
 		frm.add_custom_button(__("Sync ads now"), () => {
 			frappe
 				.call({

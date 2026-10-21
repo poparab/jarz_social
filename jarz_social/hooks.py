@@ -55,7 +55,14 @@ scheduler_events = {
 	"cron": {
 		"* * * * *": ["jarz_social.services.publisher.run_due"],
 		"*/30 * * * *": ["jarz_social.services.insights.pull_due"],
+		"0 6 * * *": ["jarz_social.services.health.daily_check"],
+		"*/10 * * * *": [
+			"jarz_social.services.health.precheck_upcoming",
+			"jarz_social.services.health.stuck_publishing_alert",
+		],
 		"15 6 * * *": ["jarz_social.services.ads_insights.daily_sync"],
+		"0 7 * * *": ["jarz_social.services.attribution.run_daily"],
+		"30 9 * * *": ["jarz_social.services.digest.weekly"],
 		"0 9 * * *": ["jarz_social.services.graduation.run_daily"],
 		"*/15 * * * *": ["jarz_social.services.comments.poll"],
 		"*/5 * * * *": ["jarz_social.services.tiktok.poll_status"],

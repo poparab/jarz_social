@@ -34,6 +34,7 @@ import frappe
 from frappe.utils import get_datetime, now_datetime
 
 from jarz_social.services import meta_client
+from jarz_social.services.meta_client import should_defer
 
 # (bucket, window start hours, window end hours). A bucket missed beyond its window is
 # pulled once, late, and still labelled with its bucket.
@@ -320,8 +321,18 @@ def due_posts(now=None) -> list[tuple[str, str]]:
 	return out
 
 
+def _note_deferred() -> None:
+	try:
+		frappe.logger("jarz_social").info("insights pull deferred: Meta rate limit pause")
+	except Exception:
+		pass
+
+
 def pull_due() -> None:
 	"""Scheduler entry (every 30 min). One failing post never stops the others."""
+	if should_defer("insights"):
+		_note_deferred()
+		return
 	for name, bucket in due_posts():
 		try:
 			pull_post(name, bucket)

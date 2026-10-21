@@ -85,7 +85,19 @@
   "ad_purchases",
   "col_paid",
   "ad_purchase_value",
-  "ad_roas"
+  "ad_roas",
+  "sec_tracking",
+  "campaign_tag",
+  "promo_code",
+  "landing_url",
+  "tracking_url",
+  "col_tracking",
+  "products",
+  "attributed_orders",
+  "attributed_revenue",
+  "cost_per_order",
+  "attribution_updated_at",
+  "attribution_detail"
  ],
  "fields": [
   {
@@ -620,6 +632,92 @@
    "label": "Ad Roas",
    "no_copy": 1,
    "precision": "2",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_tracking",
+   "fieldtype": "Section Break",
+   "label": "Tracking & sales"
+  },
+  {
+   "description": "Goes into utm_campaign. Empty = the default from Social Account Settings.",
+   "fieldname": "campaign_tag",
+   "fieldtype": "Data",
+   "label": "Campaign Tag",
+   "no_copy": 1
+  },
+  {
+   "description": "Optional. The promo code mentioned in the caption; orders using it count for this post.",
+   "fieldname": "promo_code",
+   "fieldtype": "Data",
+   "label": "Promo Code",
+   "no_copy": 1
+  },
+  {
+   "description": "Optional. Empty = the tracking base url from Social Account Settings.",
+   "fieldname": "landing_url",
+   "fieldtype": "Data",
+   "label": "Landing Url",
+   "no_copy": 1,
+   "options": "URL"
+  },
+  {
+   "description": "Instagram link with utm tags, built on save. Use the Copy tracking link button.",
+   "fieldname": "tracking_url",
+   "fieldtype": "Data",
+   "label": "Tracking Url",
+   "length": 1000,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_tracking",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Products shown in this post (for product reports).",
+   "fieldname": "products",
+   "fieldtype": "Table MultiSelect",
+   "label": "Products",
+   "options": "Social Post Product"
+  },
+  {
+   "description": "Sales Invoices (submitted, not returns) matched by promo code or link.",
+   "fieldname": "attributed_orders",
+   "fieldtype": "Int",
+   "label": "Attributed Orders",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "Net revenue (invoice net total, before VAT and shipping).",
+   "fieldname": "attributed_revenue",
+   "fieldtype": "Currency",
+   "label": "Attributed Revenue",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "Ad spend divided by attributed orders.",
+   "fieldname": "cost_per_order",
+   "fieldtype": "Currency",
+   "label": "Cost Per Order",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "attribution_updated_at",
+   "fieldtype": "Datetime",
+   "label": "Attribution Updated At",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "attribution_detail",
+   "fieldtype": "Small Text",
+   "label": "Attribution Detail",
+   "no_copy": 1,
    "read_only": 1
   }
  ],

@@ -35,6 +35,7 @@ class SocialPost(Document):
 
 		self._normalise_options()
 		self._order_assets()
+		self._set_tracking()
 		self.content_hash = self._compute_hash()
 
 		errors = logic.transition_errors(
@@ -104,6 +105,12 @@ class SocialPost(Document):
 			self.post_to_facebook = 0  # Facebook stories are not published by this app.
 		if len(self.get("assets") or []) > logic.MAX_ASSETS:
 			frappe.throw(_("A post can have at most {0} media files.").format(logic.MAX_ASSETS))
+
+	def _set_tracking(self):
+		"""Tracking fields are not in HASH_FIELDS, so editing them never un-approves a post."""
+		from jarz_social.services.attribution import apply_tracking_defaults
+
+		apply_tracking_defaults(self)
 
 	def _order_assets(self):
 		for i, row in enumerate(self.get("assets") or [], start=1):

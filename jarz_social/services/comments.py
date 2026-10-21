@@ -22,6 +22,7 @@ import frappe
 from frappe.utils import add_days, cint, cstr, get_datetime, now_datetime
 
 from jarz_social.services import meta_client
+from jarz_social.services.meta_client import should_defer
 
 LOOKBACK_DAYS = 30
 MAX_PAGES = 10
@@ -189,6 +190,12 @@ def notify_moderators(new_count: int, first_comment: str | None) -> None:
 
 def poll() -> dict:
 	"""Scheduler entry (every 15 min). Skips unless comments_sync_enabled."""
+	if should_defer("comments"):
+		try:
+			frappe.logger("jarz_social").info("comments poll deferred: Meta rate limit pause")
+		except Exception:
+			pass
+		return {"skipped": True, "deferred": True}
 	settings = _settings()
 	if not cint(settings.get("comments_sync_enabled")):
 		return {"skipped": True}

@@ -49,7 +49,15 @@
   "col_results",
   "cost_per_purchase",
   "messaging_conversations",
-  "cost_per_message"
+  "cost_per_message",
+  "sec_fatigue",
+  "fatigue_flag",
+  "fatigue_reason",
+  "fatigue_detected_at",
+  "col_fatigue",
+  "attributed_orders",
+  "attributed_revenue",
+  "cost_per_order"
  ],
  "fields": [
   {
@@ -285,6 +293,56 @@
    "fieldname": "cost_per_message",
    "fieldtype": "Currency",
    "label": "Cost Per Message"
+  },
+  {
+   "fieldname": "sec_fatigue",
+   "fieldtype": "Section Break",
+   "label": "Ad fatigue and ERP attribution"
+  },
+  {
+   "description": "CTR fell or cost per result rose while frequency is high. Set by the daily fatigue check.",
+   "fieldname": "fatigue_flag",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Fatigue Flag",
+   "read_only": 1
+  },
+  {
+   "depends_on": "fatigue_flag",
+   "fieldname": "fatigue_reason",
+   "fieldtype": "Small Text",
+   "label": "Fatigue Reason",
+   "read_only": 1
+  },
+  {
+   "depends_on": "fatigue_flag",
+   "fieldname": "fatigue_detected_at",
+   "fieldtype": "Datetime",
+   "label": "Fatigue Detected At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_fatigue",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "attributed_orders",
+   "fieldtype": "Int",
+   "label": "ERP Attributed Orders",
+   "read_only": 1
+  },
+  {
+   "fieldname": "attributed_revenue",
+   "fieldtype": "Currency",
+   "label": "ERP Attributed Revenue",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cost_per_order",
+   "fieldtype": "Currency",
+   "label": "Cost Per Order (ERP)",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,

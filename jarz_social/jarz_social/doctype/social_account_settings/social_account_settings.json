@@ -62,7 +62,34 @@
   "tiktok_audited",
   "sec_comments",
   "comments_sync_enabled",
-  "comments_last_synced_at"
+  "comments_last_synced_at",
+  "sec_health",
+  "health_status",
+  "health_checked_at",
+  "token_expires_at",
+  "missing_scopes",
+  "col_health",
+  "health_check_before_post_min",
+  "rate_limit_usage_pct",
+  "rate_limit_pause_until",
+  "sec_health_report",
+  "health_report",
+  "sec_attribution",
+  "attribution_window_days",
+  "tracking_base_url",
+  "col_attribution",
+  "utm_campaign_default",
+  "sec_fatigue",
+  "fatigue_enabled",
+  "fatigue_recent_days",
+  "fatigue_baseline_days",
+  "col_fatigue",
+  "fatigue_ctr_drop_pct",
+  "fatigue_min_frequency",
+  "fatigue_min_spend",
+  "sec_digest",
+  "weekly_digest_enabled",
+  "weekly_digest_day"
  ],
  "fields": [
   {
@@ -385,12 +412,170 @@
    "fieldname": "comments_last_synced_at",
    "fieldtype": "Datetime",
    "label": "Comments Last Synced At"
+  },
+  {
+   "fieldname": "sec_health",
+   "fieldtype": "Section Break",
+   "label": "Health & limits",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "health_status",
+   "fieldtype": "Data",
+   "label": "Health Status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "health_checked_at",
+   "fieldtype": "Datetime",
+   "label": "Health Checked At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "token_expires_at",
+   "fieldtype": "Datetime",
+   "label": "Token Expires At",
+   "read_only": 1,
+   "description": "Empty = the token never expires."
+  },
+  {
+   "fieldname": "missing_scopes",
+   "fieldtype": "Small Text",
+   "label": "Missing Scopes",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_health",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "health_check_before_post_min",
+   "fieldtype": "Int",
+   "label": "Check connection before a post (minutes)",
+   "default": "30",
+   "description": "A fresh health check runs this many minutes before a scheduled post."
+  },
+  {
+   "fieldname": "rate_limit_usage_pct",
+   "fieldtype": "Int",
+   "label": "Meta Rate Limit Usage %",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rate_limit_pause_until",
+   "fieldtype": "Datetime",
+   "label": "Rate Limit Pause Until",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_health_report",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "health_report",
+   "fieldtype": "Long Text",
+   "label": "Health Report",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_attribution",
+   "fieldtype": "Section Break",
+   "label": "Attribution",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "attribution_window_days",
+   "fieldtype": "Int",
+   "label": "Attribution Window (days)",
+   "default": "7",
+   "description": "Orders within this many days after a click are credited to the post or ad."
+  },
+  {
+   "fieldname": "tracking_base_url",
+   "fieldtype": "Data",
+   "label": "Tracking Base Url",
+   "default": "https://orderjarz.com"
+  },
+  {
+   "fieldname": "col_attribution",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "utm_campaign_default",
+   "fieldtype": "Data",
+   "label": "Default utm_campaign",
+   "default": "jarz_social"
+  },
+  {
+   "fieldname": "sec_fatigue",
+   "fieldtype": "Section Break",
+   "label": "Ad fatigue",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "fatigue_enabled",
+   "fieldtype": "Check",
+   "label": "Fatigue Alerts Enabled",
+   "default": "1"
+  },
+  {
+   "fieldname": "fatigue_recent_days",
+   "fieldtype": "Int",
+   "label": "Recent Window (days)",
+   "default": "3"
+  },
+  {
+   "fieldname": "fatigue_baseline_days",
+   "fieldtype": "Int",
+   "label": "Baseline Window (days)",
+   "default": "7"
+  },
+  {
+   "fieldname": "col_fatigue",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fatigue_ctr_drop_pct",
+   "fieldtype": "Int",
+   "label": "CTR Drop % to Flag",
+   "default": "25"
+  },
+  {
+   "fieldname": "fatigue_min_frequency",
+   "fieldtype": "Float",
+   "label": "Minimum Frequency",
+   "default": "2.5"
+  },
+  {
+   "fieldname": "fatigue_min_spend",
+   "fieldtype": "Currency",
+   "label": "Minimum Spend",
+   "default": "200"
+  },
+  {
+   "fieldname": "sec_digest",
+   "fieldtype": "Section Break",
+   "label": "Weekly digest",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "weekly_digest_enabled",
+   "fieldtype": "Check",
+   "label": "Weekly Digest Enabled",
+   "default": "1"
+  },
+  {
+   "fieldname": "weekly_digest_day",
+   "fieldtype": "Select",
+   "label": "Weekly Digest Day",
+   "default": "Monday",
+   "options": "Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday"
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-10-21 12:00:00.000000",
+ "modified": "2026-10-21 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Social Account Settings",

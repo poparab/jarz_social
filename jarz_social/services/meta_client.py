@@ -5,7 +5,10 @@ spot. Rules kept here:
 
 * the token travels in an ``Authorization`` header, never in the URL or the logged payload;
 * every call writes a Publish Log row with secrets redacted;
-* any failure raises :class:`MetaAPIError` carrying Meta's own code, subcode and fbtrace id.
+* any failure raises :class:`MetaAPIError` carrying Meta's own code, subcode and fbtrace id;
+* the usage headers Meta sends back are tracked in the cache; near the limit (or on a rate-limit
+  error code) background read jobs are deferred via :func:`should_defer`. Publishing is never
+  deferred: it has priority.
 """
 
 from __future__ import annotations
@@ -13,15 +16,25 @@ from __future__ import annotations
 import json
 import re
 import time
+from datetime import datetime, timedelta
 from typing import Any
 
 import frappe
 import requests
+from frappe.utils import now_datetime
 
 GRAPH_HOST = "https://graph.facebook.com"
 DEFAULT_VERSION = "v23.0"
 TIMEOUT = 60
 MAX_LOG_CHARS = 20000
+
+# Rate-limit awareness. Usage lives in the cache (no DB write per call).
+USAGE_KEY = "jarz_social:meta_usage"
+PAUSE_KEY = "jarz_social:meta_pause_until"
+PAUSE_THRESHOLD_PCT = 85
+MIN_PAUSE_MINUTES = 15
+RATE_LIMIT_CODES = frozenset({4, 17, 32, 613, *range(80000, 80015)})
+CACHE_TTL_S = 24 * 3600
 
 _SECRET_KEY_RE = re.compile(r"(token|secret|password|authorization)", re.I)
 _TOKEN_IN_TEXT_RE = re.compile(r"((?:access_)?token[\"']?\s*[=:]\s*[\"']?)[A-Za-z0-9_\-\.]{8,}", re.I)
@@ -95,6 +108,158 @@ def parse_error(resp_json: Any, http_status: int | None) -> MetaAPIError:
 		fbtrace_id=err.get("fbtrace_id"),
 		http_status=http_status,
 	)
+
+
+def _num(value) -> float:
+	try:
+		return float(value or 0)
+	except (TypeError, ValueError):
+		return 0.0
+
+
+def _json_header(headers: Any, name: str) -> Any:
+	"""Parsed JSON of one response header, or None (missing, not text, not JSON)."""
+	try:
+		raw = headers.get(name)
+	except Exception:
+		return None
+	if isinstance(raw, bytes):
+		raw = raw.decode("utf-8", "ignore")
+	if not isinstance(raw, str) or not raw.strip():
+		return None
+	try:
+		return json.loads(raw)
+	except ValueError:
+		return None
+
+
+def parse_usage_headers(headers: Any) -> dict:
+	"""Read X-App-Usage, X-Business-Use-Case-Usage and X-Ad-Account-Usage.
+
+	Returns ``{"pct": float, "regain_minutes": float, "sources": {name: pct}}``: the highest usage
+	percent over every figure Meta sent, and the longest ``estimated_time_to_regain_access``
+	(minutes) it asked us to wait. Missing or malformed headers give zeros.
+	"""
+	sources: dict[str, float] = {}
+	regain = 0.0
+
+	app = _json_header(headers, "X-App-Usage")
+	if isinstance(app, dict):
+		sources["app"] = max(_num(app.get(k)) for k in ("call_count", "total_cputime", "total_time"))
+
+	buc = _json_header(headers, "X-Business-Use-Case-Usage")
+	if isinstance(buc, dict):
+		best = 0.0
+		for rows in buc.values():
+			for row in rows if isinstance(rows, list) else []:
+				if not isinstance(row, dict):
+					continue
+				best = max(best, *(_num(row.get(k)) for k in ("call_count", "total_cputime", "total_time")))
+				regain = max(regain, _num(row.get("estimated_time_to_regain_access")))
+		sources["business"] = best
+
+	acct = _json_header(headers, "X-Ad-Account-Usage")
+	if isinstance(acct, dict):
+		util = _num(acct.get("acc_id_util_pct"))
+		sources["ad_account"] = util
+		if util >= PAUSE_THRESHOLD_PCT:
+			regain = max(regain, _num(acct.get("reset_time_duration")) / 60.0)  # seconds -> minutes
+
+	return {"pct": max(sources.values(), default=0.0), "regain_minutes": regain, "sources": sources}
+
+
+def is_rate_limit_code(code: Any) -> bool:
+	try:
+		return int(str(code).split("/")[0]) in RATE_LIMIT_CODES
+	except (TypeError, ValueError):
+		return False
+
+
+def pause_minutes(regain_minutes: float | None) -> float:
+	"""How long to pause: what Meta asked for, but never less than the 15 minute floor."""
+	return max(_num(regain_minutes), MIN_PAUSE_MINUTES)
+
+
+def should_pause(pct: float, error_code: Any = None) -> bool:
+	return _num(pct) >= PAUSE_THRESHOLD_PCT or is_rate_limit_code(error_code)
+
+
+def _cache_get(key):
+	try:
+		return frappe.cache().get_value(key)
+	except Exception:
+		return None
+
+
+def _cache_set(key, value):
+	try:
+		frappe.cache().set_value(key, value, expires_in_sec=CACHE_TTL_S)
+	except Exception:
+		pass
+
+
+def _as_datetime(value):
+	if isinstance(value, datetime):
+		return value
+	if isinstance(value, str):
+		try:
+			return datetime.fromisoformat(value)
+		except ValueError:
+			return None
+	return None
+
+
+def _track_usage(resp: Any, error: MetaAPIError | None) -> None:
+	"""Remember the latest usage and start a pause when Meta says we are close to the limit."""
+	try:
+		if resp is not None:
+			info = parse_usage_headers(getattr(resp, "headers", None))
+		else:
+			info = {"pct": 0.0, "regain_minutes": 0.0, "sources": {}}
+		code = error.code if error else None
+		pct = info["pct"]
+		if is_rate_limit_code(code):
+			pct = max(pct, 100.0)  # the error itself says the limit is hit
+		if resp is None and not pct:
+			return  # network failure: nothing learned
+		if pct or _cache_get(USAGE_KEY) is None:
+			_cache_set(USAGE_KEY, {"pct": pct, "at": now_datetime().isoformat(), "sources": info["sources"]})
+		if should_pause(pct, code):
+			until = now_datetime() + timedelta(minutes=pause_minutes(info["regain_minutes"]))
+			current = _as_datetime(_cache_get(PAUSE_KEY))
+			if current is None or until > current:
+				_cache_set(PAUSE_KEY, until.isoformat())
+	except Exception:
+		pass  # tracking must never break a Graph call
+
+
+def paused_until() -> datetime | None:
+	until = _as_datetime(_cache_get(PAUSE_KEY))
+	return until if until and until > now_datetime() else None
+
+
+def should_defer(job: str) -> bool:
+	"""True when a background READ job should skip this run because Meta limits are near.
+
+	Publishing has priority: ``should_defer("publish")`` is always False.
+	"""
+	if (job or "").strip().lower() == "publish":
+		return False
+	return paused_until() is not None
+
+
+def usage_snapshot() -> dict:
+	"""Latest usage percent, the pause deadline and whether we are paused now."""
+	usage = _cache_get(USAGE_KEY)
+	usage = usage if isinstance(usage, dict) else {}
+	until = paused_until()
+	return {
+		"usage_pct": int(round(_num(usage.get("pct")))),
+		"sources": usage.get("sources") or {},
+		"updated_at": usage.get("at"),
+		"pause_until": until,
+		"paused": until is not None,
+	}
 
 
 # --------------------------------------------------------------------------- settings
@@ -208,6 +373,7 @@ def _request(
 		if resp.status_code >= 400:
 			error = parse_error(body, resp.status_code)
 
+	_track_usage(resp, error)
 	trace_id = error.fbtrace_id if error else (body.get("fbtrace_id") if isinstance(body, dict) else None)
 	if log:
 		log_call(
