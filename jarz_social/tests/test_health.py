@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from jarz_social.tests import _frappe_stub
@@ -398,6 +399,20 @@ class NewSettingDefaults(unittest.TestCase):
 			todo = install.fill_new_defaults()
 		self.assertEqual(todo, {"fatigue_recent_days": 3})
 		fr.db.set_single_value.assert_called_once_with("Social Account Settings", "fatigue_recent_days", 3)
+
+	def test_fill_new_defaults_covers_every_meta_default(self):
+		# A half-written Single (after_migrate before after_install) must still get the old fields.
+		fr = MagicMock()
+		fr.get_meta.return_value.fields = [
+			SimpleNamespace(fieldname="max_publish_attempts", fieldtype="Int", default="3"),
+			SimpleNamespace(fieldname="graph_api_version", fieldtype="Data", default="v23.0"),
+			SimpleNamespace(fieldname="slots", fieldtype="Table", default=None),
+			SimpleNamespace(fieldname="notes", fieldtype="Small Text", default=""),
+		]
+		fr.db.sql.return_value = [(f, "1") for f in install.NEW_DEFAULTS]
+		with patch.dict("sys.modules", {"frappe": fr}):
+			todo = install.fill_new_defaults()
+		self.assertEqual(todo, {"max_publish_attempts": 3, "graph_api_version": "v23.0"})
 
 
 if __name__ == "__main__":

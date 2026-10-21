@@ -89,15 +89,42 @@ def seed_default_slots() -> bool:
 	return True
 
 
-def fill_new_defaults() -> dict:
-	"""Write the defaults of fields added after the Single was first saved. Idempotent."""
+TEXT_TYPES = ("Data", "Select", "Small Text", "Text", "Long Text", "Link", "Time", "Date", "Datetime")
+
+
+def meta_defaults() -> dict:
+	"""Every field of the Settings DocType that declares a default, in NEW_DEFAULTS form.
+
+	Once any row of a Single is stored, Frappe stops applying the JSON defaults of the
+	rest. after_migrate runs before after_install has ever saved the Settings, so without
+	this a first install leaves Max publish attempts, Ads look-back etc. at 0 and the
+	first save fails validation (staging, 2026-10-21).
+	"""
 	import frappe
 
+	out = {}
+	for df in frappe.get_meta(SETTINGS).fields:
+		if df.default in (None, "") or df.fieldtype in ("Table", "Table MultiSelect"):
+			continue
+		if df.fieldtype in TEXT_TYPES:
+			out[df.fieldname] = (df.default, "text")
+		elif df.fieldtype == "Float" or df.fieldtype == "Percent" or df.fieldtype == "Currency":
+			out[df.fieldname] = (float(df.default), "num")
+		else:
+			out[df.fieldname] = (int(float(df.default)), "num")
+	return out
+
+
+def fill_new_defaults() -> dict:
+	"""Write every Settings default that was never stored. Idempotent."""
+	import frappe
+
+	defaults = {**meta_defaults(), **NEW_DEFAULTS}
 	rows = frappe.db.sql(
 		"select field, value from `tabSingles` where doctype = %s and field in %s",
-		(SETTINGS, tuple(NEW_DEFAULTS)),
+		(SETTINGS, tuple(defaults)),
 	)
-	todo = defaults_to_apply({r[0]: r[1] for r in rows})
+	todo = defaults_to_apply({r[0]: r[1] for r in rows}, defaults)
 	for field, value in todo.items():
 		frappe.db.set_single_value(SETTINGS, field, value)
 	return todo
@@ -105,6 +132,7 @@ def fill_new_defaults() -> dict:
 
 def after_install() -> None:
 	ensure_roles()
+	fill_new_defaults()
 	seed_default_slots()
 
 
