@@ -1,0 +1,243 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:{ad_id}-{date}",
+ "creation": "2026-10-21 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "social_ad",
+  "ad_id",
+  "date",
+  "sec_delivery",
+  "spend",
+  "impressions",
+  "reach",
+  "frequency",
+  "col_delivery",
+  "clicks",
+  "link_clicks",
+  "ctr",
+  "cpm",
+  "cpc",
+  "sec_video",
+  "video_plays_3s",
+  "thruplays",
+  "avg_watch_time_s",
+  "col_video",
+  "video_p25",
+  "video_p50",
+  "video_p75",
+  "video_p100",
+  "sec_results",
+  "purchases",
+  "purchase_value",
+  "col_results",
+  "messaging_conversations",
+  "sec_raw",
+  "raw_actions"
+ ],
+ "fields": [
+  {
+   "fieldname": "social_ad",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Social Ad",
+   "options": "Social Ad",
+   "search_index": 1
+  },
+  {
+   "fieldname": "ad_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Ad ID",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Date",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sec_delivery",
+   "fieldtype": "Section Break",
+   "label": "Delivery"
+  },
+  {
+   "fieldname": "spend",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Spend"
+  },
+  {
+   "fieldname": "impressions",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Impressions"
+  },
+  {
+   "fieldname": "reach",
+   "fieldtype": "Int",
+   "label": "Reach"
+  },
+  {
+   "fieldname": "frequency",
+   "fieldtype": "Float",
+   "label": "Frequency",
+   "precision": "2"
+  },
+  {
+   "fieldname": "col_delivery",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "clicks",
+   "fieldtype": "Int",
+   "label": "Clicks"
+  },
+  {
+   "fieldname": "link_clicks",
+   "fieldtype": "Int",
+   "label": "Link Clicks"
+  },
+  {
+   "fieldname": "ctr",
+   "fieldtype": "Percent",
+   "label": "Ctr"
+  },
+  {
+   "fieldname": "cpm",
+   "fieldtype": "Currency",
+   "label": "Cpm"
+  },
+  {
+   "fieldname": "cpc",
+   "fieldtype": "Currency",
+   "label": "Cpc"
+  },
+  {
+   "fieldname": "sec_video",
+   "fieldtype": "Section Break",
+   "label": "Video"
+  },
+  {
+   "fieldname": "video_plays_3s",
+   "fieldtype": "Int",
+   "label": "Video Plays (3s)"
+  },
+  {
+   "fieldname": "thruplays",
+   "fieldtype": "Int",
+   "label": "Thruplays"
+  },
+  {
+   "fieldname": "avg_watch_time_s",
+   "fieldtype": "Float",
+   "label": "Avg Watch Time (s)",
+   "precision": "2"
+  },
+  {
+   "fieldname": "col_video",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "video_p25",
+   "fieldtype": "Int",
+   "label": "Video P25"
+  },
+  {
+   "fieldname": "video_p50",
+   "fieldtype": "Int",
+   "label": "Video P50"
+  },
+  {
+   "fieldname": "video_p75",
+   "fieldtype": "Int",
+   "label": "Video P75"
+  },
+  {
+   "fieldname": "video_p100",
+   "fieldtype": "Int",
+   "label": "Video P100"
+  },
+  {
+   "fieldname": "sec_results",
+   "fieldtype": "Section Break",
+   "label": "Meta-reported results"
+  },
+  {
+   "fieldname": "purchases",
+   "fieldtype": "Int",
+   "label": "Purchases"
+  },
+  {
+   "fieldname": "purchase_value",
+   "fieldtype": "Currency",
+   "label": "Purchase Value"
+  },
+  {
+   "fieldname": "col_results",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "messaging_conversations",
+   "fieldtype": "Int",
+   "label": "Messaging Conversations"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_raw",
+   "fieldtype": "Section Break",
+   "label": "Raw"
+  },
+  {
+   "fieldname": "raw_actions",
+   "fieldtype": "Code",
+   "label": "Raw Actions",
+   "options": "JSON"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-10-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Social",
+ "name": "Social Ad Daily",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Social Approver"
+  },
+  {
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Social Editor"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

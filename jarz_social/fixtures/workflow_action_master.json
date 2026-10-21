@@ -1,0 +1,50 @@
+[
+ {
+  "doctype": "Workflow Action Master",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Mark Checked",
+  "workflow_action_name": "Mark Checked"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Approve",
+  "workflow_action_name": "Approve"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Send back",
+  "workflow_action_name": "Send back"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Unschedule",
+  "workflow_action_name": "Unschedule"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Retry",
+  "workflow_action_name": "Retry"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Cancel",
+  "workflow_action_name": "Cancel"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Reopen",
+  "workflow_action_name": "Reopen"
+ },
+ {
+  "doctype": "Workflow Action Master",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Back to draft",
+  "workflow_action_name": "Back to draft"
+ }
+]

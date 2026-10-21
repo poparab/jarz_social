@@ -1,0 +1,548 @@
+"""Publishes approved Social Posts to Instagram and the Facebook Page.
+
+Safety rules (do not weaken):
+
+* ``publishing_enabled`` (kill switch) is checked in ``run_due`` and again right before every
+  Meta write inside ``publish_post``.
+* The post is set to Publishing and committed BEFORE the first Meta call.
+* A post is never published twice: container id, media id and Facebook id are saved and committed
+  the moment Meta returns them; a retry resumes from the saved step.
+* Only a post whose content still matches the approved hash is published.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from datetime import timedelta
+
+import frappe
+from frappe.utils import add_to_date, cint, get_datetime, now_datetime
+
+from jarz_social.services import meta_client
+from jarz_social.services.alerts import send_alert
+from jarz_social.services.meta_client import MetaAPIError
+
+SETTINGS = "Social Account Settings"
+STUCK_MINUTES = 15
+POLL_INTERVAL_S = 20
+POLL_MAX = 30
+TRANSIENT_CODES = {1, 2, 4, 17, 32, 341, 9007}
+TRANSIENT_NETWORK = {"timeout", "network"}
+FB_PHOTO_LIMIT = 10
+
+
+class KillSwitchOff(Exception):
+	"""publishing_enabled was switched off while a post was being published."""
+
+
+class PublishError(Exception):
+	"""A failure that retrying will not fix (bad media, rejected asset, approval mismatch)."""
+
+
+# --------------------------------------------------------------------------- pure decision logic
+
+
+def next_backoff(attempts: int) -> int:
+	"""Minutes to wait after the ``attempts``-th failed attempt: 2, 4, 8, 16, then 32 (cap 60)."""
+	return min(2 ** max(int(attempts or 1), 1), 60)
+
+
+def _code_int(value):
+	try:
+		return int(str(value).split("/")[0])
+	except (TypeError, ValueError):
+		return None
+
+
+def classify_error(err) -> str:
+	"""'transient' (retry with backoff) or 'permanent'."""
+	if isinstance(err, PublishError):
+		return "permanent"
+	if not isinstance(err, MetaAPIError):
+		return "transient"
+	if err.code in TRANSIENT_NETWORK:
+		return "transient"
+	if err.http_status and err.http_status >= 500:
+		return "transient"
+	if _code_int(err.code) in TRANSIENT_CODES:
+		return "transient"
+	return "permanent"
+
+
+def is_trial_refusal(err) -> bool:
+	return isinstance(err, MetaAPIError) and "trial" in (err.message or "").lower()
+
+
+def interpret_status(status_code: str | None) -> str:
+	"""Map an IG container status_code to 'done' / 'wait' / 'error'."""
+	code = (status_code or "").upper()
+	if code in ("FINISHED", "PUBLISHED"):
+		return "done"
+	if code in ("ERROR", "EXPIRED"):
+		return "error"
+	return "wait"
+
+
+def should_run(status, modified, now, stale_minutes=STUCK_MINUTES) -> bool:
+	"""Scheduled posts run; a Publishing post only resumes when it has been stuck."""
+	if status == "Scheduled":
+		return True
+	if status == "Publishing" and modified:
+		return get_datetime(modified) <= get_datetime(now) - timedelta(minutes=stale_minutes)
+	return False
+
+
+def is_due(next_attempt_at, now) -> bool:
+	return not next_attempt_at or get_datetime(next_attempt_at) <= get_datetime(now)
+
+
+def _g(doc, key, default=None):
+	if isinstance(doc, dict):
+		return doc.get(key, default)
+	return getattr(doc, key, default)
+
+
+def approval_ok(doc) -> bool:
+	return bool(
+		_g(doc, "approved_by")
+		and _g(doc, "content_hash")
+		and _g(doc, "content_hash") == _g(doc, "approval_hash")
+	)
+
+
+def parse_collaborators(text) -> list[str]:
+	names = [p.strip().lstrip("@") for p in re.split(r"[,\s;]+", text or "") if p.strip()]
+	return names[:3]
+
+
+def parse_user_tags(text):
+	if not text:
+		return None
+	try:
+		tags = json.loads(text) if isinstance(text, str) else text
+	except ValueError:
+		return None
+	return tags if isinstance(tags, list) and tags else None
+
+
+def ordered_assets(doc) -> list:
+	assets = list(_g(doc, "assets") or [])
+	return sorted(assets, key=lambda a: cint(_g(a, "idx", 0)))
+
+
+def _common_fields(doc) -> dict:
+	out = {}
+	if _g(doc, "caption"):
+		out["caption"] = _g(doc, "caption")
+	if _g(doc, "location_id"):
+		out["location_id"] = _g(doc, "location_id")
+	collabs = parse_collaborators(_g(doc, "collaborators"))
+	if collabs:
+		out["collaborators"] = collabs
+	if cint(_g(doc, "ai_label")):
+		out["is_ai_generated"] = True
+	return out
+
+
+def build_carousel_child_params(asset) -> dict:
+	if _g(asset, "media_type") == "VIDEO":
+		return {"media_type": "VIDEO", "video_url": _g(asset, "url"), "is_carousel_item": True}
+	return {"image_url": _g(asset, "url"), "is_carousel_item": True}
+
+
+def build_container_params(doc, settings: dict | None = None, children: list | None = None, include_trial=True) -> dict:
+	"""Parameters for the parent ``POST /{ig_user_id}/media`` call of this post.
+
+	``children`` are the carousel child container ids (Carousel only). ``include_trial`` False is
+	the fallback after Meta refuses ``trial_params``.
+	"""
+	settings = settings or {}
+	post_type = _g(doc, "post_type")
+	assets = ordered_assets(doc)
+	if post_type == "Reel":
+		p = _common_fields(doc)
+		p.update(
+			{
+				"media_type": "REELS",
+				"video_url": _g(assets[0], "url"),
+				"share_to_feed": bool(cint(_g(doc, "share_to_feed"))),
+			}
+		)
+		if _g(doc, "cover_url"):
+			p["cover_url"] = _g(doc, "cover_url")
+		elif cint(_g(doc, "thumb_offset")):
+			p["thumb_offset"] = cint(_g(doc, "thumb_offset"))
+		if _g(doc, "audio_name"):
+			p["audio_name"] = _g(doc, "audio_name")
+		if include_trial and cint(_g(doc, "trial_reel")):
+			p["trial_params"] = {"graduation_strategy": settings.get("graduation_strategy") or "MANUAL"}
+		return p
+	if post_type == "Image":
+		p = _common_fields(doc)
+		p["image_url"] = _g(assets[0], "url")
+		if _g(doc, "alt_text"):
+			p["alt_text"] = _g(doc, "alt_text")
+		tags = parse_user_tags(_g(doc, "user_tags"))
+		if tags:
+			p["user_tags"] = tags
+		return p
+	if post_type == "Carousel":
+		p = _common_fields(doc)
+		p.update({"media_type": "CAROUSEL", "children": ",".join(children or [])})
+		return p
+	if post_type == "Story":
+		a = assets[0]
+		p = {"media_type": "STORIES"}
+		p["video_url" if _g(a, "media_type") == "VIDEO" else "image_url"] = _g(a, "url")
+		if cint(_g(doc, "ai_label")):
+			p["is_ai_generated"] = True
+		return p
+	raise PublishError(f"Unknown post type: {post_type}")
+
+
+# --------------------------------------------------------------------------- state helpers
+
+
+def _publishing_enabled() -> bool:
+	return bool(cint(frappe.db.get_single_value(SETTINGS, "publishing_enabled")))
+
+
+def _guard():
+	"""Raise before a Meta write when the kill switch is off. Always reads the live value."""
+	if not _publishing_enabled():
+		raise KillSwitchOff()
+
+
+def _set(name, **fields):
+	frappe.db.set_value("Social Post", name, fields, update_modified=True)
+	frappe.db.commit()
+
+
+def _set_status(name, status, **fields):
+	_set(name, status=status, workflow_state=status, **fields)
+
+
+def _note(name, text):
+	try:
+		frappe.get_doc("Social Post", name).add_comment("Comment", text)
+		frappe.db.commit()
+	except Exception:
+		pass
+
+
+def _step_logged_ok(name, step) -> bool:
+	return bool(frappe.db.exists("Publish Log", {"social_post": name, "step": step, "ok": 1}))
+
+
+# --------------------------------------------------------------------------- scheduler entry
+
+
+def run_due():
+	"""Cron every minute. Picks due Scheduled posts and stuck Publishing posts."""
+	if not _publishing_enabled():
+		return
+	now = now_datetime()
+	rows = frappe.get_all(
+		"Social Post",
+		filters={"status": "Scheduled", "slot_time": ("<=", now)},
+		fields=["name", "next_attempt_at"],
+		order_by="slot_time asc",
+		limit_page_length=50,
+	)
+	names = [r.name for r in rows if is_due(r.next_attempt_at, now)]
+	stuck = frappe.get_all(
+		"Social Post",
+		filters={"status": "Publishing", "modified": ("<=", add_to_date(now, minutes=-STUCK_MINUTES))},
+		pluck="name",
+		limit_page_length=20,
+	)
+	for name in names + stuck:
+		enqueue_publish(name)
+
+
+def enqueue_publish(name):
+	frappe.enqueue(
+		"jarz_social.services.publisher.publish_post",
+		queue="long",
+		timeout=1800,
+		job_id=f"social-publish-{name}",
+		deduplicate=True,
+		name=name,
+	)
+
+
+@frappe.whitelist()
+def stop_all(reason=None):
+	"""Kill switch: nothing publishes until publishing_enabled is turned back on."""
+	frappe.only_for(("Social Approver", "System Manager"))
+	doc = frappe.get_single(SETTINGS)
+	doc.publishing_enabled = 0
+	doc.kill_reason = reason or "Stopped manually"
+	doc.save(ignore_permissions=True)
+	frappe.db.commit()
+	send_alert("Publishing stopped", f"Kill switch pressed by {frappe.session.user}. {doc.kill_reason}")
+	return {"publishing_enabled": 0}
+
+
+# --------------------------------------------------------------------------- publish_post
+
+
+def publish_post(name):
+	"""Publish (or resume) one post. Safe to call twice."""
+	if not _publishing_enabled():
+		return
+	row = frappe.db.get_value("Social Post", name, ["status", "modified"], as_dict=True, for_update=True)
+	if not row or not should_run(row.status, row.modified, now_datetime()):
+		frappe.db.rollback()
+		return
+	doc = frappe.get_doc("Social Post", name)
+	if not approval_ok(doc):
+		_set_status(name, "Failed", last_error="Not approved, or changed after approval. Approve it again.")
+		send_alert("Post blocked", "Post is not approved or changed after approval; nothing was published.", name)
+		return
+
+	attempt = cint(doc.attempts) + 1
+	_set_status(name, "Publishing", attempts=attempt, next_attempt_at=None, last_error=None)  # committed before Meta
+	settings = _settings_dict()
+	try:
+		if cint(doc.post_to_instagram):
+			_publish_instagram(doc, settings, attempt)
+		if cint(doc.post_to_facebook) and doc.post_type != "Story":
+			_publish_facebook(doc, settings, attempt)
+		_publish_tiktok(doc)
+		_set_status(name, "Published", published_at=now_datetime(), last_error=None)
+	except KillSwitchOff:
+		frappe.db.rollback()
+		_set_status(name, "Scheduled", attempts=max(attempt - 1, 0))
+	except Exception as err:
+		frappe.db.rollback()
+		_handle_failure(name, err, attempt, settings)
+
+
+def _settings_dict() -> dict:
+	s = frappe.get_single(SETTINGS)
+	return {
+		"ig_user_id": s.ig_user_id,
+		"fb_page_id": s.fb_page_id,
+		"max_attempts": cint(s.max_attempts) or 5,
+		"graduation_strategy": "MANUAL",
+	}
+
+
+def _handle_failure(name, err, attempt, settings):
+	kind = classify_error(err)
+	text = str(err)[:900]
+	if kind == "transient" and attempt < settings["max_attempts"]:
+		wait = next_backoff(attempt)
+		_set_status(name, "Scheduled", last_error=text, next_attempt_at=add_to_date(now_datetime(), minutes=wait))
+		return
+	_set_status(name, "Failed", last_error=text)
+	send_alert(
+		"Post failed",
+		f"Post {name} failed after {attempt} attempt(s): {text}. Instagram may already be live; check the post before retrying.",
+		name,
+	)
+
+
+# --------------------------------------------------------------------------- Instagram
+
+
+def _call(fn, path, data_or_params, *, name, attempt, step, channel="Instagram", token=None, **kw):
+	return fn(path, data_or_params, token=token, social_post=name, channel=channel, step=step, attempt=attempt, **kw)
+
+
+def _publish_instagram(doc, settings, attempt):
+	name = doc.name
+	ig = settings["ig_user_id"]
+	if not ig:
+		raise PublishError("Instagram user id is not set in Social Account Settings")
+	media_id = doc.ig_media_id
+	if not media_id:
+		container = doc.ig_container_id or _create_container(doc, settings, attempt)
+		_poll_container(name, container, attempt)
+		_guard()
+		res = _call(
+			meta_client.graph_post, f"{ig}/media_publish", {"creation_id": container},
+			name=name, attempt=attempt, step="publish",
+		)
+		media_id = res.get("id")
+		if not media_id:
+			raise MetaAPIError("media_publish returned no id", code="no_id")
+		_set(name, ig_media_id=media_id, published_at=now_datetime())
+		doc.ig_media_id = media_id
+	if not doc.ig_permalink:
+		try:
+			info = _call(
+				meta_client.graph_get, str(media_id), {"fields": "permalink"},
+				name=name, attempt=attempt, step="permalink",
+			)
+			if info.get("permalink"):
+				_set(name, ig_permalink=info["permalink"])
+		except MetaAPIError:
+			pass
+	if _g(doc, "first_comment") and not _step_logged_ok(name, "first_comment"):
+		try:
+			_guard()
+			_call(
+				meta_client.graph_post, f"{media_id}/comments", {"message": doc.first_comment},
+				name=name, attempt=attempt, step="first_comment",
+			)
+		except MetaAPIError as err:
+			send_alert("First comment failed", f"Post {name} is live but the first comment failed: {err}", name)
+
+
+def _create_one(ig, params, name, attempt, step):
+	_guard()
+	res = _call(meta_client.graph_post, f"{ig}/media", params, name=name, attempt=attempt, step=step)
+	if not res.get("id"):
+		raise MetaAPIError("Container create returned no id", code="no_id")
+	return res["id"]
+
+
+def _create_container(doc, settings, attempt) -> str:
+	name, ig = doc.name, settings["ig_user_id"]
+	children = None
+	if doc.post_type == "Carousel":
+		children = [
+			_create_one(ig, build_carousel_child_params(a), name, attempt, "create_child")
+			for a in ordered_assets(doc)
+		]
+	params = build_container_params(doc, settings, children=children)
+	try:
+		container = _create_one(ig, params, name, attempt, "create_container")
+	except MetaAPIError as err:
+		if "trial_params" not in params or not is_trial_refusal(err):
+			raise
+		params = build_container_params(doc, settings, include_trial=False)
+		container = _create_one(ig, params, name, attempt, "create_container_no_trial")
+		_set(name, trial_reel=0)
+		_note(name, "Posted as a normal reel: Meta refused trial.")
+		send_alert("Reel posted as normal, not trial", f"Meta refused trial_params for {name}: {err}", name)
+	_set(name, ig_container_id=container)  # persisted at once: a retry polls this, never recreates it
+	doc.ig_container_id = container
+	return container
+
+
+def _poll_container(name, container, attempt):
+	for _ in range(POLL_MAX):
+		info = _call(
+			meta_client.graph_get, str(container), {"fields": "status_code"},
+			name=name, attempt=attempt, step="poll_status",
+		)
+		state = interpret_status(info.get("status_code"))
+		if state == "done":
+			return
+		if state == "error":
+			_set(name, ig_container_id="")
+			raise PublishError(
+				f"Instagram rejected the media (container {info.get('status_code')}). Check the file and caption, then retry."
+			)
+		time.sleep(POLL_INTERVAL_S)
+	raise MetaAPIError("Instagram is still processing the media", code=9007)
+
+
+# --------------------------------------------------------------------------- Facebook
+
+
+def _page_token(name, attempt, page_id):
+	res = _call(
+		meta_client.graph_get, page_id, {"fields": "access_token"},
+		name=name, attempt=attempt, step="fb_page_token", channel="Facebook",
+	)
+	if not res.get("access_token"):
+		raise PublishError("Could not get a Page token for the Facebook Page")
+	return res["access_token"]
+
+
+def _publish_facebook(doc, settings, attempt):
+	name, page = doc.name, settings["fb_page_id"]
+	if doc.fb_post_id:
+		return
+	if not page:
+		raise PublishError("Facebook Page id is not set in Social Account Settings")
+	_guard()
+	token = _page_token(name, attempt, page)
+	assets = ordered_assets(doc)
+	caption = doc.caption or ""
+
+	def fb(path, data, step):
+		_guard()
+		return _call(
+			meta_client.graph_post, path, data,
+			name=name, attempt=attempt, step=step, channel="Facebook", token=token,
+		)
+
+	if doc.post_type == "Image":
+		res = fb(f"{page}/photos", {"url": assets[0].url, "caption": caption, "published": True}, "fb_publish")
+		post_id = res.get("post_id") or res.get("id")
+	elif doc.post_type == "Carousel":
+		photos = [a for a in assets if a.media_type == "IMAGE"][:FB_PHOTO_LIMIT]
+		if not photos:
+			raise PublishError("Facebook multi-photo posts need images; this carousel has none")
+		ids = [fb(f"{page}/photos", {"url": a.url, "published": False}, "fb_photo")["id"] for a in photos]
+		data = {"message": caption}
+		for i, pid in enumerate(ids):
+			data[f"attached_media[{i}]"] = {"media_fbid": pid}
+		post_id = fb(f"{page}/feed", data, "fb_publish").get("id")
+	elif doc.post_type == "Reel":
+		start = fb(f"{page}/video_reels", {"upload_phase": "start"}, "fb_reel_start")
+		video_id, upload_url = start.get("video_id"), start.get("upload_url")
+		if not video_id:
+			raise MetaAPIError("Facebook reel start returned no video_id", code="no_id")
+		_guard()
+		meta_client.graph_post(
+			upload_url or f"https://rupload.facebook.com/video-upload/{video_id}",
+			{},
+			token=token,
+			headers={"Authorization": f"OAuth {token}", "file_url": assets[0].url},
+			social_post=name,
+			channel="Facebook",
+			step="fb_reel_upload",
+			attempt=attempt,
+		)
+		fb(
+			f"{page}/video_reels",
+			{"video_id": video_id, "upload_phase": "finish", "video_state": "PUBLISHED", "description": caption},
+			"fb_reel_finish",
+		)
+		post_id = video_id
+	else:
+		return
+	if not post_id:
+		raise MetaAPIError("Facebook returned no post id", code="no_id")
+	fields = {"fb_post_id": post_id}
+	if doc.post_type == "Reel":
+		fields["fb_permalink"] = f"https://www.facebook.com/reel/{post_id}"
+	_set(name, **fields)
+	if doc.post_type != "Reel":
+		try:
+			info = _call(
+				meta_client.graph_get, str(post_id), {"fields": "permalink_url"},
+				name=name, attempt=attempt, step="fb_permalink", channel="Facebook", token=token,
+			)
+			if info.get("permalink_url"):
+				_set(name, fb_permalink=info["permalink_url"])
+		except MetaAPIError:
+			pass
+
+
+# --------------------------------------------------------------------------- TikTok
+
+
+def _publish_tiktok(doc):
+	if not cint(_g(doc, "post_to_tiktok")):
+		return
+	try:
+		if not cint(frappe.db.get_single_value(SETTINGS, "tiktok_enabled")):
+			return
+		from jarz_social.services import tiktok
+
+		tiktok.publish(doc)
+	except Exception as err:
+		meta_client.log_call(
+			social_post=doc.name, channel="TikTok", step="publish", request_path="tiktok.publish",
+			ok=False, response=str(err)[:1000], error_code="tiktok",
+		)
+		send_alert("TikTok publish failed", f"Instagram/Facebook went out for {doc.name}, TikTok did not: {err}", doc.name)

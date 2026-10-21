@@ -1,0 +1,161 @@
+"""Pure rules for Social Post: content hash, approval gate, state-entry checks.
+
+Nothing in this module imports ``frappe``. The controller feeds it plain values and acts on
+the answers, so every rule here is unit-tested without a site (see tests/test_social_post.py).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import date, datetime
+
+APPROVER_ROLE = "Social Approver"
+
+# States in which the content must still match what the approver signed off on.
+APPROVED_STATES = ("Scheduled",)
+# States that need persona, situation and valid media.
+CHECKED_PLUS = ("Checked", "Scheduled")
+# Entering one of these is an approval: approver-only, stamps approved_by/at/hash.
+APPROVAL_STATES = ("Scheduled",)
+# States where stale approval info is wiped.
+CLEAR_APPROVAL_STATES = ("Draft", "Checked")
+
+MAX_ASSETS = 20
+
+# Order matters: it is part of the hash definition (SPEC: content_hash).
+HASH_FIELDS = (
+	"post_type",
+	"caption",
+	"first_comment",
+	"slot_time",
+	"trial_reel",
+	"post_to_facebook",
+	"post_to_instagram",
+	"cover_url",
+	"collaborators",
+	"user_tags",
+	"alt_text",
+	"location_id",
+)
+CHECK_FIELDS = frozenset({"trial_reel", "post_to_facebook", "post_to_instagram"})
+
+
+def _norm(fieldname: str, value) -> str:
+	if fieldname in CHECK_FIELDS:
+		return "1" if value else "0"
+	if value is None:
+		return ""
+	if isinstance(value, datetime):
+		return value.strftime("%Y-%m-%d %H:%M:%S")
+	if isinstance(value, date):
+		return value.strftime("%Y-%m-%d")
+	text = str(value).replace("\r\n", "\n").replace("\r", "\n")
+	if fieldname == "slot_time":
+		# "2026-10-21 20:00:00.000000" and "2026-10-21 20:00:00" are the same moment.
+		text = text.strip()[:19]
+	return text
+
+
+def compute_content_hash(values: dict, asset_urls) -> str:
+	"""sha256 over the fields in HASH_FIELDS plus the ordered asset urls.
+
+	``values`` is a dict (or anything with ``.get``); ``asset_urls`` is the list of asset
+	urls already in display order.
+	"""
+	payload = [[name, _norm(name, values.get(name))] for name in HASH_FIELDS]
+	payload.append(["assets", [str(u or "").strip() for u in (asset_urls or [])]])
+	raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+	return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def is_approver(roles, user: str | None = None) -> bool:
+	return APPROVER_ROLE in (roles or ()) or user == "Administrator"
+
+
+def is_approval_entry(old_state: str | None, new_state: str | None) -> bool:
+	"""True when this save moves the post INTO an approved state (Schedule / Retry / Approve)."""
+	return new_state in APPROVAL_STATES and old_state != new_state
+
+
+def should_run_preflight(old_state: str | None, new_state: str | None) -> bool:
+	return new_state == "Checked" and old_state != "Checked"
+
+
+def needs_revert(state: str | None, content_hash: str | None, approval_hash: str | None) -> bool:
+	"""Changed after approval -> back to Draft. Fails closed when no approval hash exists."""
+	if state not in APPROVED_STATES:
+		return False
+	return (not approval_hash) or content_hash != approval_hash
+
+
+def checked_edit_reverts(
+	old_state: str | None, new_state: str | None, old_hash: str | None, new_hash: str | None, from_preflight: bool
+) -> bool:
+	"""A Checked post whose content changed has stale pre-flight results: back to Draft.
+
+	The pre-flight run itself may rewrite urls (JPEG conversion), so it passes ``from_preflight``.
+	"""
+	if from_preflight or new_state != "Checked" or old_state != "Checked":
+		return False
+	return bool(old_hash) and old_hash != new_hash
+
+
+def asset_count_error(post_type: str | None, media_types) -> str | None:
+	"""Basic media rules. Full probing (size, codec, ratio) is pre-flight's job."""
+	types = [str(t or "").upper() for t in (media_types or [])]
+	n = len(types)
+	if n > MAX_ASSETS:
+		return f"A post can have at most {MAX_ASSETS} media files (this one has {n})."
+	if post_type == "Reel":
+		if n != 1 or types[0] != "VIDEO":
+			return "A Reel needs exactly 1 video."
+	elif post_type == "Image":
+		if n != 1 or types[0] != "IMAGE":
+			return "An Image post needs exactly 1 image."
+	elif post_type == "Carousel":
+		if n < 2:
+			return "A Carousel needs between 2 and 20 media files."
+	elif post_type == "Story":
+		if n != 1:
+			return "A Story needs exactly 1 media file."
+	return None
+
+
+def transition_errors(
+	*,
+	old_state: str | None,
+	new_state: str | None,
+	roles,
+	user: str | None,
+	persona: str | None,
+	situation: str | None,
+	post_type: str | None,
+	media_types,
+	preflight_ok,
+) -> list[str]:
+	"""Everything that must hold for this save to be allowed. Empty list = fine."""
+	errors: list[str] = []
+	media_types = list(media_types or [])
+
+	# Basic media sanity applies in every state once media exists.
+	if len(media_types) > MAX_ASSETS:
+		errors.append(asset_count_error(post_type, media_types))
+		return errors
+
+	if is_approval_entry(old_state, new_state) and not is_approver(roles, user):
+		errors.append("Only a Social Approver can approve or schedule a post.")
+
+	if (new_state in CHECKED_PLUS and old_state != new_state) or new_state in APPROVED_STATES:
+		if not (persona or "").strip():
+			errors.append("Persona is required before a post can be Checked.")
+		if not (situation or "").strip():
+			errors.append("Situation is required before a post can be Checked.")
+		media_error = asset_count_error(post_type, media_types)
+		if media_error:
+			errors.append(media_error)
+
+	if is_approval_entry(old_state, new_state) and not preflight_ok:
+		errors.append("Run the pre-flight checks first: a post can only be approved after they pass.")
+
+	return [e for e in errors if e]

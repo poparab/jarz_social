@@ -1,0 +1,199 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:comment_id",
+ "creation": "2026-10-21 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "comment_id",
+  "social_post",
+  "channel",
+  "status",
+  "col_comment",
+  "username",
+  "commented_at",
+  "like_count",
+  "assigned_to",
+  "hidden",
+  "sec_text",
+  "text",
+  "media_id",
+  "parent_comment_id",
+  "sec_reply",
+  "reply_text",
+  "reply_comment_id",
+  "col_reply",
+  "replied_at",
+  "replied_by"
+ ],
+ "fields": [
+  {
+   "fieldname": "comment_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Comment Id",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "social_post",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Social Post",
+   "options": "Social Post",
+   "search_index": 1
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Channel",
+   "options": "Instagram\nFacebook"
+  },
+  {
+   "default": "New",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "New\nReplied\nHidden\nNo action"
+  },
+  {
+   "fieldname": "col_comment",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "username",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Username"
+  },
+  {
+   "fieldname": "commented_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Commented At"
+  },
+  {
+   "fieldname": "like_count",
+   "fieldtype": "Int",
+   "label": "Like Count"
+  },
+  {
+   "fieldname": "assigned_to",
+   "fieldtype": "Link",
+   "label": "Assigned To",
+   "options": "User"
+  },
+  {
+   "fieldname": "hidden",
+   "fieldtype": "Check",
+   "label": "Hidden",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_text",
+   "fieldtype": "Section Break",
+   "label": "Comment"
+  },
+  {
+   "fieldname": "text",
+   "fieldtype": "Text",
+   "label": "Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "media_id",
+   "fieldtype": "Data",
+   "label": "Media Id",
+   "read_only": 1
+  },
+  {
+   "fieldname": "parent_comment_id",
+   "fieldtype": "Data",
+   "label": "Parent Comment Id",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_reply",
+   "fieldtype": "Section Break",
+   "label": "Reply"
+  },
+  {
+   "fieldname": "reply_text",
+   "fieldtype": "Small Text",
+   "label": "Reply Text"
+  },
+  {
+   "fieldname": "reply_comment_id",
+   "fieldtype": "Data",
+   "label": "Reply Comment Id",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_reply",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "replied_at",
+   "fieldtype": "Datetime",
+   "label": "Replied At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "replied_by",
+   "fieldtype": "Link",
+   "label": "Replied By",
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-10-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Social",
+ "name": "Social Comment",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Social Approver",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Social Moderator",
+   "write": 1
+  }
+ ],
+ "search_fields": "username,text",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

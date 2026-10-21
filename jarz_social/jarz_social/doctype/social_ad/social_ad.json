@@ -1,0 +1,330 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:ad_id",
+ "creation": "2026-10-21 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ad_id",
+  "ad_name",
+  "status",
+  "effective_status",
+  "col_ad",
+  "social_post",
+  "match_method",
+  "created_time",
+  "first_spend_date",
+  "last_spend_date",
+  "sec_structure",
+  "campaign_id",
+  "campaign_name",
+  "objective",
+  "adset_id",
+  "adset_name",
+  "col_structure",
+  "creative_id",
+  "creative_type",
+  "thumbnail_url",
+  "instagram_media_id",
+  "fb_post_id",
+  "sec_totals",
+  "spend",
+  "impressions",
+  "reach",
+  "clicks",
+  "link_clicks",
+  "col_totals",
+  "ctr",
+  "cpm",
+  "cpc",
+  "video_plays",
+  "thruplays",
+  "hook_rate",
+  "hold_rate",
+  "sec_results",
+  "purchases",
+  "purchase_value",
+  "roas",
+  "col_results",
+  "cost_per_purchase",
+  "messaging_conversations",
+  "cost_per_message"
+ ],
+ "fields": [
+  {
+   "fieldname": "ad_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Ad ID",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "ad_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Ad Name"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Status"
+  },
+  {
+   "fieldname": "effective_status",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Effective Status"
+  },
+  {
+   "fieldname": "col_ad",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "social_post",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Social Post",
+   "options": "Social Post",
+   "search_index": 1
+  },
+  {
+   "fieldname": "match_method",
+   "fieldtype": "Select",
+   "label": "Match Method",
+   "options": "\ninstagram_media_id\nfb_post_id\nmanual"
+  },
+  {
+   "fieldname": "created_time",
+   "fieldtype": "Datetime",
+   "label": "Created Time"
+  },
+  {
+   "fieldname": "first_spend_date",
+   "fieldtype": "Date",
+   "label": "First Spend Date"
+  },
+  {
+   "fieldname": "last_spend_date",
+   "fieldtype": "Date",
+   "label": "Last Spend Date"
+  },
+  {
+   "fieldname": "sec_structure",
+   "fieldtype": "Section Break",
+   "label": "Campaign and creative"
+  },
+  {
+   "fieldname": "campaign_id",
+   "fieldtype": "Data",
+   "label": "Campaign Id"
+  },
+  {
+   "fieldname": "campaign_name",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Campaign Name"
+  },
+  {
+   "fieldname": "objective",
+   "fieldtype": "Data",
+   "label": "Objective"
+  },
+  {
+   "fieldname": "adset_id",
+   "fieldtype": "Data",
+   "label": "Adset Id"
+  },
+  {
+   "fieldname": "adset_name",
+   "fieldtype": "Data",
+   "label": "Adset Name"
+  },
+  {
+   "fieldname": "col_structure",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "creative_id",
+   "fieldtype": "Data",
+   "label": "Creative Id"
+  },
+  {
+   "description": "video / image / carousel / dynamic",
+   "fieldname": "creative_type",
+   "fieldtype": "Data",
+   "label": "Creative Type"
+  },
+  {
+   "fieldname": "thumbnail_url",
+   "fieldtype": "Small Text",
+   "label": "Thumbnail Url"
+  },
+  {
+   "fieldname": "instagram_media_id",
+   "fieldtype": "Data",
+   "label": "Instagram Media Id"
+  },
+  {
+   "fieldname": "fb_post_id",
+   "fieldtype": "Data",
+   "label": "Fb Post Id"
+  },
+  {
+   "fieldname": "sec_totals",
+   "fieldtype": "Section Break",
+   "label": "Lifetime totals (rolled up from Social Ad Daily)"
+  },
+  {
+   "fieldname": "spend",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Spend"
+  },
+  {
+   "fieldname": "impressions",
+   "fieldtype": "Int",
+   "label": "Impressions"
+  },
+  {
+   "fieldname": "reach",
+   "fieldtype": "Int",
+   "label": "Reach"
+  },
+  {
+   "fieldname": "clicks",
+   "fieldtype": "Int",
+   "label": "Clicks"
+  },
+  {
+   "fieldname": "link_clicks",
+   "fieldtype": "Int",
+   "label": "Link Clicks"
+  },
+  {
+   "fieldname": "col_totals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "ctr",
+   "fieldtype": "Percent",
+   "label": "Ctr"
+  },
+  {
+   "fieldname": "cpm",
+   "fieldtype": "Currency",
+   "label": "Cpm"
+  },
+  {
+   "fieldname": "cpc",
+   "fieldtype": "Currency",
+   "label": "Cpc"
+  },
+  {
+   "fieldname": "video_plays",
+   "fieldtype": "Int",
+   "label": "Video Plays"
+  },
+  {
+   "fieldname": "thruplays",
+   "fieldtype": "Int",
+   "label": "Thruplays"
+  },
+  {
+   "description": "3-second plays / impressions",
+   "fieldname": "hook_rate",
+   "fieldtype": "Percent",
+   "label": "Hook Rate"
+  },
+  {
+   "description": "ThruPlays / 3-second plays",
+   "fieldname": "hold_rate",
+   "fieldtype": "Percent",
+   "label": "Hold Rate"
+  },
+  {
+   "fieldname": "sec_results",
+   "fieldtype": "Section Break",
+   "label": "Meta-reported results"
+  },
+  {
+   "fieldname": "purchases",
+   "fieldtype": "Int",
+   "label": "Purchases"
+  },
+  {
+   "fieldname": "purchase_value",
+   "fieldtype": "Currency",
+   "label": "Purchase Value"
+  },
+  {
+   "fieldname": "roas",
+   "fieldtype": "Float",
+   "label": "Roas",
+   "precision": "2"
+  },
+  {
+   "fieldname": "col_results",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cost_per_purchase",
+   "fieldtype": "Currency",
+   "label": "Cost Per Purchase"
+  },
+  {
+   "fieldname": "messaging_conversations",
+   "fieldtype": "Int",
+   "label": "Messaging Conversations"
+  },
+  {
+   "fieldname": "cost_per_message",
+   "fieldtype": "Currency",
+   "label": "Cost Per Message"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-10-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Social",
+ "name": "Social Ad",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Social Approver",
+   "write": 1
+  },
+  {
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Social Editor"
+  }
+ ],
+ "search_fields": "ad_name,campaign_name",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "ad_name"
+}

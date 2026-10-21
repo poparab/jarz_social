@@ -1,0 +1,8 @@
+# Jarz Social Dependencies
+#
+# Intentionally empty of third-party packages: requests and Pillow ship with frappe.
+#
+# If you add a runtime dependency, add it to BOTH this file and pyproject.toml.
+# deploy_backend.ps1 keys its editable-reinstall step off a diff in these two files.
+#
+# frappe / erpnext are installed and managed by bench.

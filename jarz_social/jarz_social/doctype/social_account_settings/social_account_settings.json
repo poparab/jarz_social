@@ -1,0 +1,421 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-10-21 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sec_meta",
+  "ig_user_id",
+  "fb_page_id",
+  "access_token",
+  "col_meta",
+  "api_version",
+  "connection_status",
+  "last_checked_at",
+  "sec_kill",
+  "publishing_enabled",
+  "kill_reason",
+  "sec_defaults",
+  "default_trial_reel",
+  "default_post_to_facebook",
+  "col_defaults",
+  "graduation_top_n",
+  "graduation_day",
+  "max_attempts",
+  "sec_slots",
+  "slots",
+  "sec_preflight",
+  "banned_words",
+  "col_preflight",
+  "max_hashtags",
+  "max_caption_chars",
+  "max_emojis",
+  "sec_alerts",
+  "alert_users",
+  "alert_emails",
+  "sec_whatsapp",
+  "whatsapp_enabled",
+  "whatsapp_phone_number_id",
+  "whatsapp_token",
+  "col_whatsapp",
+  "whatsapp_template",
+  "whatsapp_template_lang",
+  "whatsapp_recipients",
+  "sec_ads",
+  "ads_sync_enabled",
+  "ad_account_id",
+  "ads_access_token",
+  "col_ads",
+  "ads_lookback_days",
+  "ads_last_synced_at",
+  "currency",
+  "sec_tiktok",
+  "tiktok_enabled",
+  "tiktok_client_key",
+  "tiktok_client_secret",
+  "tiktok_access_token",
+  "col_tiktok",
+  "tiktok_refresh_token",
+  "tiktok_token_expires_at",
+  "tiktok_privacy_level",
+  "tiktok_audited",
+  "sec_comments",
+  "comments_sync_enabled",
+  "comments_last_synced_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "sec_meta",
+   "fieldtype": "Section Break",
+   "label": "Instagram / Facebook"
+  },
+  {
+   "fieldname": "ig_user_id",
+   "fieldtype": "Data",
+   "label": "Instagram Business Account ID"
+  },
+  {
+   "fieldname": "fb_page_id",
+   "fieldtype": "Data",
+   "label": "Facebook Page ID"
+  },
+  {
+   "description": "Long-lived system-user token with instagram_content_publish and pages_manage_posts.",
+   "fieldname": "access_token",
+   "fieldtype": "Password",
+   "label": "Access Token (system user)"
+  },
+  {
+   "fieldname": "col_meta",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "v23.0",
+   "fieldname": "api_version",
+   "fieldtype": "Data",
+   "label": "Api Version"
+  },
+  {
+   "fieldname": "connection_status",
+   "fieldtype": "Data",
+   "label": "Connection Status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_checked_at",
+   "fieldtype": "Datetime",
+   "label": "Last Checked At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_kill",
+   "fieldtype": "Section Break",
+   "label": "Kill switch"
+  },
+  {
+   "default": "0",
+   "description": "OFF = nothing publishes, scheduled posts wait. Turn ON only when the connection test passes.",
+   "fieldname": "publishing_enabled",
+   "fieldtype": "Check",
+   "label": "Publishing enabled"
+  },
+  {
+   "fieldname": "kill_reason",
+   "fieldtype": "Small Text",
+   "label": "Kill Reason"
+  },
+  {
+   "fieldname": "sec_defaults",
+   "fieldtype": "Section Break",
+   "label": "Defaults for new posts"
+  },
+  {
+   "default": "1",
+   "fieldname": "default_trial_reel",
+   "fieldtype": "Check",
+   "label": "Default Trial Reel"
+  },
+  {
+   "default": "1",
+   "fieldname": "default_post_to_facebook",
+   "fieldtype": "Check",
+   "label": "Default Post To Facebook"
+  },
+  {
+   "fieldname": "col_defaults",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "2",
+   "fieldname": "graduation_top_n",
+   "fieldtype": "Int",
+   "label": "Graduate top N per week"
+  },
+  {
+   "default": "7",
+   "fieldname": "graduation_day",
+   "fieldtype": "Int",
+   "label": "Graduation check after (days)"
+  },
+  {
+   "default": "5",
+   "fieldname": "max_attempts",
+   "fieldtype": "Int",
+   "label": "Max publish attempts"
+  },
+  {
+   "fieldname": "sec_slots",
+   "fieldtype": "Section Break",
+   "label": "Posting slots"
+  },
+  {
+   "fieldname": "slots",
+   "fieldtype": "Table",
+   "label": "Slots",
+   "options": "Social Slot"
+  },
+  {
+   "fieldname": "sec_preflight",
+   "fieldtype": "Section Break",
+   "label": "Pre-flight rules"
+  },
+  {
+   "fieldname": "banned_words",
+   "fieldtype": "Table",
+   "label": "Banned words and HOLD claims",
+   "options": "Social Banned Word"
+  },
+  {
+   "fieldname": "col_preflight",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "30",
+   "fieldname": "max_hashtags",
+   "fieldtype": "Int",
+   "label": "Max Hashtags"
+  },
+  {
+   "default": "2200",
+   "fieldname": "max_caption_chars",
+   "fieldtype": "Int",
+   "label": "Max Caption Chars"
+  },
+  {
+   "default": "30",
+   "fieldname": "max_emojis",
+   "fieldtype": "Int",
+   "label": "Max Emojis"
+  },
+  {
+   "fieldname": "sec_alerts",
+   "fieldtype": "Section Break",
+   "label": "Alerts"
+  },
+  {
+   "fieldname": "alert_users",
+   "fieldtype": "Table MultiSelect",
+   "label": "Alert Users",
+   "options": "Social Alert User"
+  },
+  {
+   "description": "Comma separated.",
+   "fieldname": "alert_emails",
+   "fieldtype": "Small Text",
+   "label": "Alert Emails"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_whatsapp",
+   "fieldtype": "Section Break",
+   "label": "WhatsApp alerts (off until configured)"
+  },
+  {
+   "default": "0",
+   "fieldname": "whatsapp_enabled",
+   "fieldtype": "Check",
+   "label": "Whatsapp Enabled"
+  },
+  {
+   "fieldname": "whatsapp_phone_number_id",
+   "fieldtype": "Data",
+   "label": "Whatsapp Phone Number Id"
+  },
+  {
+   "fieldname": "whatsapp_token",
+   "fieldtype": "Password",
+   "label": "Whatsapp Token"
+  },
+  {
+   "fieldname": "col_whatsapp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "whatsapp_template",
+   "fieldtype": "Data",
+   "label": "Whatsapp Template"
+  },
+  {
+   "default": "en",
+   "fieldname": "whatsapp_template_lang",
+   "fieldtype": "Data",
+   "label": "Whatsapp Template Lang"
+  },
+  {
+   "description": "E.164 numbers, comma separated.",
+   "fieldname": "whatsapp_recipients",
+   "fieldtype": "Small Text",
+   "label": "Whatsapp Recipients"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_ads",
+   "fieldtype": "Section Break",
+   "label": "Paid ads (read-only)"
+  },
+  {
+   "default": "0",
+   "fieldname": "ads_sync_enabled",
+   "fieldtype": "Check",
+   "label": "Ads Sync Enabled"
+  },
+  {
+   "description": "With the act_ prefix.",
+   "fieldname": "ad_account_id",
+   "fieldtype": "Data",
+   "label": "Ad Account Id"
+  },
+  {
+   "description": "Read-only system user with ads_read. Never used to write.",
+   "fieldname": "ads_access_token",
+   "fieldtype": "Password",
+   "label": "Ads Access Token"
+  },
+  {
+   "fieldname": "col_ads",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "7",
+   "fieldname": "ads_lookback_days",
+   "fieldtype": "Int",
+   "label": "Ads Lookback Days"
+  },
+  {
+   "fieldname": "ads_last_synced_at",
+   "fieldtype": "Datetime",
+   "label": "Ads Last Synced At",
+   "read_only": 1
+  },
+  {
+   "default": "EGP",
+   "fieldname": "currency",
+   "fieldtype": "Data",
+   "label": "Currency"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_tiktok",
+   "fieldtype": "Section Break",
+   "label": "TikTok (v2)"
+  },
+  {
+   "default": "0",
+   "fieldname": "tiktok_enabled",
+   "fieldtype": "Check",
+   "label": "Tiktok Enabled"
+  },
+  {
+   "fieldname": "tiktok_client_key",
+   "fieldtype": "Data",
+   "label": "Tiktok Client Key"
+  },
+  {
+   "fieldname": "tiktok_client_secret",
+   "fieldtype": "Password",
+   "label": "Tiktok Client Secret"
+  },
+  {
+   "fieldname": "tiktok_access_token",
+   "fieldtype": "Password",
+   "label": "Tiktok Access Token"
+  },
+  {
+   "fieldname": "col_tiktok",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tiktok_refresh_token",
+   "fieldtype": "Password",
+   "label": "Tiktok Refresh Token"
+  },
+  {
+   "fieldname": "tiktok_token_expires_at",
+   "fieldtype": "Datetime",
+   "label": "Tiktok Token Expires At"
+  },
+  {
+   "default": "SELF_ONLY",
+   "fieldname": "tiktok_privacy_level",
+   "fieldtype": "Select",
+   "label": "Tiktok Privacy Level",
+   "options": "SELF_ONLY\nPUBLIC_TO_EVERYONE\nMUTUAL_FOLLOW_FRIENDS\nFOLLOWER_OF_CREATOR"
+  },
+  {
+   "default": "0",
+   "description": "Until TikTok audits the app only SELF_ONLY is allowed.",
+   "fieldname": "tiktok_audited",
+   "fieldtype": "Check",
+   "label": "Tiktok Audited"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_comments",
+   "fieldtype": "Section Break",
+   "label": "Comments (v2)"
+  },
+  {
+   "default": "0",
+   "fieldname": "comments_sync_enabled",
+   "fieldtype": "Check",
+   "label": "Comments Sync Enabled"
+  },
+  {
+   "fieldname": "comments_last_synced_at",
+   "fieldtype": "Datetime",
+   "label": "Comments Last Synced At"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-10-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Social",
+ "name": "Social Account Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Social Approver",
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

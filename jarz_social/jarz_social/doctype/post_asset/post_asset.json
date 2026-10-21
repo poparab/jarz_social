@@ -1,0 +1,101 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-10-21 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "media_type",
+  "url",
+  "original_url",
+  "width",
+  "height",
+  "duration_s",
+  "codec",
+  "size_bytes",
+  "check_note"
+ ],
+ "fields": [
+  {
+   "columns": 1,
+   "fieldname": "media_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Media Type",
+   "options": "IMAGE\nVIDEO",
+   "reqd": 1
+  },
+  {
+   "columns": 4,
+   "description": "Public https link (S3 / CloudFront or this site's public files).",
+   "fieldname": "url",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Url",
+   "options": "URL",
+   "reqd": 1
+  },
+  {
+   "description": "Link before JPEG conversion (set by pre-flight).",
+   "fieldname": "original_url",
+   "fieldtype": "Data",
+   "label": "Original Url",
+   "read_only": 1
+  },
+  {
+   "columns": 1,
+   "fieldname": "width",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Width",
+   "read_only": 1
+  },
+  {
+   "columns": 1,
+   "fieldname": "height",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Height",
+   "read_only": 1
+  },
+  {
+   "columns": 1,
+   "fieldname": "duration_s",
+   "fieldtype": "Float",
+   "label": "Duration S",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "codec",
+   "fieldtype": "Data",
+   "label": "Codec",
+   "read_only": 1
+  },
+  {
+   "fieldname": "size_bytes",
+   "fieldtype": "Int",
+   "label": "Size Bytes",
+   "read_only": 1
+  },
+  {
+   "fieldname": "check_note",
+   "fieldtype": "Small Text",
+   "label": "Check Note",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-10-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Social",
+ "name": "Post Asset",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

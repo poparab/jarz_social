@@ -1,0 +1,63 @@
+app_name = "jarz_social"
+app_title = "Jarz Social"
+app_publisher = "Abdelrahman Mamdouh"
+app_description = "Instagram and Facebook post scheduler for Jarz: draft, check, approve, schedule, publish, measure."
+app_email = "abdelrahmanmamdouh1996@gmail.com"
+app_license = "mit"
+
+# No required_apps beyond frappe. This app never imports jarz_pos, jarz_courier or
+# jarz_woocommerce_integration.
+
+# Fixtures
+# --------
+# Roles and the approval workflow ship as fixtures. The files live in
+# jarz_social/fixtures/ (role.json, workflow.json, workflow_state.json,
+# workflow_action_master.json) and are filtered to exactly the records below.
+fixtures = [
+	{
+		"dt": "Role",
+		"filters": [["name", "in", ["Social Editor", "Social Approver", "Social Moderator"]]],
+	},
+	{"dt": "Workflow", "filters": [["name", "=", "Social Post Approval"]]},
+	{
+		"dt": "Workflow State",
+		"filters": [
+			[
+				"name",
+				"in",
+				["Draft", "Checked", "Scheduled", "Publishing", "Published", "Failed", "Cancelled"],
+			]
+		],
+	},
+	{
+		"dt": "Workflow Action Master",
+		"filters": [
+			[
+				"name",
+				"in",
+				["Mark Checked", "Approve", "Send back", "Unschedule", "Retry", "Cancel", "Reopen", "Back to draft"],
+			]
+		],
+	},
+]
+
+# Install / migrate
+# -----------------
+# after_install: roles + the placeholder posting slots (only when the slots table is empty).
+# after_migrate: roles only. Slots are never re-seeded, so emptying the table is respected.
+after_install = "jarz_social.setup.install.after_install"
+after_migrate = ["jarz_social.setup.install.after_migrate"]
+
+# Scheduler
+# ---------
+# Times are the site timezone (Africa/Cairo).
+scheduler_events = {
+	"cron": {
+		"* * * * *": ["jarz_social.services.publisher.run_due"],
+		"*/30 * * * *": ["jarz_social.services.insights.pull_due"],
+		"15 6 * * *": ["jarz_social.services.ads_insights.daily_sync"],
+		"0 9 * * *": ["jarz_social.services.graduation.run_daily"],
+		"*/15 * * * *": ["jarz_social.services.comments.poll"],
+		"*/5 * * * *": ["jarz_social.services.tiktok.poll_status"],
+	}
+}

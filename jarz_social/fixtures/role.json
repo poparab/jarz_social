@@ -1,0 +1,29 @@
+[
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "is_custom": 1,
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Social Editor",
+  "role_name": "Social Editor"
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "is_custom": 1,
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Social Approver",
+  "role_name": "Social Approver"
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "is_custom": 1,
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Social Moderator",
+  "role_name": "Social Moderator"
+ }
+]

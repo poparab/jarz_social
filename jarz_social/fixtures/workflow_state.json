@@ -1,0 +1,58 @@
+[
+ {
+  "doctype": "Workflow State",
+  "icon": "edit",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Draft",
+  "style": "",
+  "workflow_state_name": "Draft"
+ },
+ {
+  "doctype": "Workflow State",
+  "icon": "check",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Checked",
+  "style": "Info",
+  "workflow_state_name": "Checked"
+ },
+ {
+  "doctype": "Workflow State",
+  "icon": "calendar",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Scheduled",
+  "style": "Primary",
+  "workflow_state_name": "Scheduled"
+ },
+ {
+  "doctype": "Workflow State",
+  "icon": "upload",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Publishing",
+  "style": "Warning",
+  "workflow_state_name": "Publishing"
+ },
+ {
+  "doctype": "Workflow State",
+  "icon": "ok",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Published",
+  "style": "Success",
+  "workflow_state_name": "Published"
+ },
+ {
+  "doctype": "Workflow State",
+  "icon": "remove",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Failed",
+  "style": "Danger",
+  "workflow_state_name": "Failed"
+ },
+ {
+  "doctype": "Workflow State",
+  "icon": "ban-circle",
+  "modified": "2026-10-21 12:00:00.000000",
+  "name": "Cancelled",
+  "style": "Inverse",
+  "workflow_state_name": "Cancelled"
+ }
+]

@@ -1,0 +1,185 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-10-21 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "social_post",
+  "pulled_at",
+  "age_bucket",
+  "sec_ig",
+  "reach",
+  "views",
+  "shares",
+  "saves",
+  "likes",
+  "comments_count",
+  "col_ig",
+  "avg_watch_time_ms",
+  "total_watch_time_ms",
+  "skip_rate",
+  "shares_per_reach",
+  "sec_fb",
+  "fb_reach",
+  "col_fb",
+  "fb_views",
+  "sec_raw",
+  "raw"
+ ],
+ "fields": [
+  {
+   "fieldname": "social_post",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Social Post",
+   "options": "Social Post",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "pulled_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Pulled At"
+  },
+  {
+   "fieldname": "age_bucket",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Age Bucket",
+   "options": "24h\n3d\n7d\nmanual"
+  },
+  {
+   "fieldname": "sec_ig",
+   "fieldtype": "Section Break",
+   "label": "Instagram"
+  },
+  {
+   "fieldname": "reach",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Reach"
+  },
+  {
+   "fieldname": "views",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Views"
+  },
+  {
+   "fieldname": "shares",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Shares"
+  },
+  {
+   "fieldname": "saves",
+   "fieldtype": "Int",
+   "label": "Saves"
+  },
+  {
+   "fieldname": "likes",
+   "fieldtype": "Int",
+   "label": "Likes"
+  },
+  {
+   "fieldname": "comments_count",
+   "fieldtype": "Int",
+   "label": "Comments Count"
+  },
+  {
+   "fieldname": "col_ig",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "avg_watch_time_ms",
+   "fieldtype": "Int",
+   "label": "Avg Watch Time Ms"
+  },
+  {
+   "fieldname": "total_watch_time_ms",
+   "fieldtype": "Int",
+   "label": "Total Watch Time Ms"
+  },
+  {
+   "fieldname": "skip_rate",
+   "fieldtype": "Percent",
+   "label": "Skip Rate"
+  },
+  {
+   "fieldname": "shares_per_reach",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "Shares Per Reach"
+  },
+  {
+   "fieldname": "sec_fb",
+   "fieldtype": "Section Break",
+   "label": "Facebook"
+  },
+  {
+   "fieldname": "fb_reach",
+   "fieldtype": "Int",
+   "label": "Fb Reach"
+  },
+  {
+   "fieldname": "col_fb",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fb_views",
+   "fieldtype": "Int",
+   "label": "Fb Views"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_raw",
+   "fieldtype": "Section Break",
+   "label": "Raw response"
+  },
+  {
+   "fieldname": "raw",
+   "fieldtype": "Code",
+   "label": "Raw",
+   "options": "JSON"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-10-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Social",
+ "name": "Post Results",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Social Editor"
+  },
+  {
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Social Approver"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

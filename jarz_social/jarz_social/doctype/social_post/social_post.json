@@ -1,0 +1,678 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "SP-.YYYY.-.#####",
+ "creation": "2026-10-21 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "post_type",
+  "slot_time",
+  "col_top",
+  "status",
+  "workflow_state",
+  "manual_steps_note",
+  "sec_content",
+  "caption",
+  "first_comment",
+  "col_content",
+  "persona",
+  "situation",
+  "caption_snippet",
+  "sec_assets",
+  "assets",
+  "sec_options",
+  "trial_reel",
+  "post_to_instagram",
+  "post_to_facebook",
+  "post_to_tiktok",
+  "share_to_feed",
+  "ai_label",
+  "col_options",
+  "cover_url",
+  "thumb_offset_ms",
+  "audio_name",
+  "location_id",
+  "collaborators",
+  "user_tags",
+  "alt_text",
+  "sec_preflight",
+  "preflight_ok",
+  "preflight_at",
+  "col_preflight",
+  "preflight_view",
+  "preflight_report",
+  "sec_approval",
+  "approved_by",
+  "approved_at",
+  "approval_hash",
+  "content_hash",
+  "sec_publishing",
+  "ig_container_id",
+  "ig_media_id",
+  "ig_permalink",
+  "fb_post_id",
+  "fb_permalink",
+  "tiktok_publish_id",
+  "col_publishing",
+  "published_at",
+  "attempts",
+  "next_attempt_at",
+  "last_error",
+  "publish_lock",
+  "sec_results",
+  "reach",
+  "views",
+  "shares",
+  "saves",
+  "likes",
+  "col_results",
+  "comments_count",
+  "avg_watch_time_ms",
+  "skip_rate",
+  "shares_per_reach",
+  "results_updated_at",
+  "sec_graduation",
+  "graduation_flag",
+  "graduation_rank",
+  "col_graduation",
+  "graduated_done",
+  "sent_to_paid",
+  "sec_paid",
+  "ad_count",
+  "ad_spend",
+  "ad_purchases",
+  "col_paid",
+  "ad_purchase_value",
+  "ad_roas"
+ ],
+ "fields": [
+  {
+   "description": "Internal name, not published.",
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Title",
+   "reqd": 1
+  },
+  {
+   "default": "Reel",
+   "fieldname": "post_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Post Type",
+   "options": "Reel\nImage\nCarousel\nStory",
+   "reqd": 1
+  },
+  {
+   "fieldname": "slot_time",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Slot Time",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "col_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Draft\nChecked\nScheduled\nPublishing\nPublished\nFailed\nCancelled",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "Draft",
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Workflow State",
+   "no_copy": 1,
+   "options": "Workflow State",
+   "read_only": 1
+  },
+  {
+   "fieldname": "manual_steps_note",
+   "fieldtype": "HTML",
+   "label": "Manual Steps Note",
+   "options": "<div class='text-muted small'>Done in the Instagram app, not here: graduating a trial reel, Instagram music, story stickers and links, editing or deleting a live post.</div>"
+  },
+  {
+   "fieldname": "sec_content",
+   "fieldtype": "Section Break",
+   "label": "Content"
+  },
+  {
+   "fieldname": "caption",
+   "fieldtype": "Text",
+   "label": "Caption"
+  },
+  {
+   "fieldname": "first_comment",
+   "fieldtype": "Small Text",
+   "label": "First Comment"
+  },
+  {
+   "fieldname": "col_content",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Who is this for? Required before Checked.",
+   "fieldname": "persona",
+   "fieldtype": "Data",
+   "label": "Persona"
+  },
+  {
+   "description": "What moment is it for? Required before Checked.",
+   "fieldname": "situation",
+   "fieldtype": "Data",
+   "label": "Situation"
+  },
+  {
+   "description": "Helper only. Use the Insert snippet button to paste a snippet into the caption.",
+   "fieldname": "caption_snippet",
+   "fieldtype": "Link",
+   "label": "Caption Snippet",
+   "no_copy": 1,
+   "options": "Social Caption Snippet"
+  },
+  {
+   "fieldname": "sec_assets",
+   "fieldtype": "Section Break",
+   "label": "Media"
+  },
+  {
+   "description": "Reel = 1 video, Image = 1 image, Carousel = 2 to 20, Story = 1.",
+   "fieldname": "assets",
+   "fieldtype": "Table",
+   "label": "Assets",
+   "options": "Post Asset"
+  },
+  {
+   "fieldname": "sec_options",
+   "fieldtype": "Section Break",
+   "label": "Options"
+  },
+  {
+   "default": "1",
+   "depends_on": "eval:doc.post_type=='Reel'",
+   "description": "Shown to non-followers first. Graduation is manual, in the Instagram app.",
+   "fieldname": "trial_reel",
+   "fieldtype": "Check",
+   "label": "Trial Reel"
+  },
+  {
+   "default": "1",
+   "fieldname": "post_to_instagram",
+   "fieldtype": "Check",
+   "label": "Post To Instagram"
+  },
+  {
+   "default": "1",
+   "fieldname": "post_to_facebook",
+   "fieldtype": "Check",
+   "label": "Post To Facebook"
+  },
+  {
+   "default": "0",
+   "description": "Needs TikTok enabled in settings (v2).",
+   "fieldname": "post_to_tiktok",
+   "fieldtype": "Check",
+   "label": "Post To Tiktok"
+  },
+  {
+   "default": "1",
+   "depends_on": "eval:doc.post_type=='Reel'",
+   "fieldname": "share_to_feed",
+   "fieldtype": "Check",
+   "label": "Share To Feed"
+  },
+  {
+   "default": "0",
+   "fieldname": "ai_label",
+   "fieldtype": "Check",
+   "label": "Made with AI"
+  },
+  {
+   "fieldname": "col_options",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.post_type=='Reel'",
+   "description": "Reel cover, JPEG.",
+   "fieldname": "cover_url",
+   "fieldtype": "Data",
+   "label": "Cover Url",
+   "options": "URL"
+  },
+  {
+   "depends_on": "eval:doc.post_type=='Reel'",
+   "fieldname": "thumb_offset_ms",
+   "fieldtype": "Int",
+   "label": "Cover frame offset (ms)"
+  },
+  {
+   "depends_on": "eval:doc.post_type=='Reel'",
+   "fieldname": "audio_name",
+   "fieldtype": "Data",
+   "label": "Audio Name"
+  },
+  {
+   "fieldname": "location_id",
+   "fieldtype": "Data",
+   "label": "Location (Facebook place ID)"
+  },
+  {
+   "description": "Instagram usernames, comma separated, max 3.",
+   "fieldname": "collaborators",
+   "fieldtype": "Small Text",
+   "label": "Collaborators"
+  },
+  {
+   "depends_on": "eval:['Image','Carousel'].includes(doc.post_type)",
+   "description": "JSON list, e.g. [{\"username\":\"abc\",\"x\":0.5,\"y\":0.5}]",
+   "fieldname": "user_tags",
+   "fieldtype": "Small Text",
+   "label": "User Tags"
+  },
+  {
+   "depends_on": "eval:doc.post_type=='Image'",
+   "fieldname": "alt_text",
+   "fieldtype": "Small Text",
+   "label": "Alt Text"
+  },
+  {
+   "fieldname": "sec_preflight",
+   "fieldtype": "Section Break",
+   "label": "Pre-flight"
+  },
+  {
+   "fieldname": "preflight_ok",
+   "fieldtype": "Check",
+   "label": "Preflight Ok",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "preflight_at",
+   "fieldtype": "Datetime",
+   "label": "Preflight At",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_preflight",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "preflight_view",
+   "fieldtype": "HTML",
+   "label": "Pre-flight report"
+  },
+  {
+   "fieldname": "preflight_report",
+   "fieldtype": "Text",
+   "hidden": 1,
+   "label": "Preflight Report",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_approval",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_at",
+   "fieldtype": "Datetime",
+   "label": "Approved At",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "approval_hash",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Approval Hash",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "content_hash",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Content Hash",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_publishing",
+   "fieldtype": "Section Break",
+   "label": "Publishing"
+  },
+  {
+   "fieldname": "ig_container_id",
+   "fieldtype": "Data",
+   "label": "Ig Container Id",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "ig_media_id",
+   "fieldtype": "Data",
+   "label": "Ig Media Id",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "ig_permalink",
+   "fieldtype": "Data",
+   "label": "Ig Permalink",
+   "no_copy": 1,
+   "options": "URL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fb_post_id",
+   "fieldtype": "Data",
+   "label": "Fb Post Id",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "fb_permalink",
+   "fieldtype": "Data",
+   "label": "Fb Permalink",
+   "no_copy": 1,
+   "options": "URL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tiktok_publish_id",
+   "fieldtype": "Data",
+   "label": "Tiktok Publish Id",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_publishing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "published_at",
+   "fieldtype": "Datetime",
+   "label": "Published At",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "attempts",
+   "fieldtype": "Int",
+   "label": "Attempts",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "next_attempt_at",
+   "fieldtype": "Datetime",
+   "label": "Next Attempt At",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Small Text",
+   "label": "Last Error",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "publish_lock",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Publish Lock",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_results",
+   "fieldtype": "Section Break",
+   "label": "Results (latest pull)"
+  },
+  {
+   "fieldname": "reach",
+   "fieldtype": "Int",
+   "label": "Reach",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "views",
+   "fieldtype": "Int",
+   "label": "Views",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "shares",
+   "fieldtype": "Int",
+   "label": "Shares",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "saves",
+   "fieldtype": "Int",
+   "label": "Saves",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "likes",
+   "fieldtype": "Int",
+   "label": "Likes",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_results",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "comments_count",
+   "fieldtype": "Int",
+   "label": "Comments Count",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "avg_watch_time_ms",
+   "fieldtype": "Int",
+   "label": "Avg Watch Time Ms",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "skip_rate",
+   "fieldtype": "Percent",
+   "label": "Skip Rate",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "shares_per_reach",
+   "fieldtype": "Percent",
+   "label": "Shares Per Reach",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "results_updated_at",
+   "fieldtype": "Datetime",
+   "label": "Results Updated At",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_graduation",
+   "fieldtype": "Section Break",
+   "label": "Graduation (trial reels)"
+  },
+  {
+   "fieldname": "graduation_flag",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Graduation Flag",
+   "no_copy": 1,
+   "options": "\nGraduate\nNot selected"
+  },
+  {
+   "fieldname": "graduation_rank",
+   "fieldtype": "Int",
+   "label": "Graduation Rank",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "col_graduation",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Tick after graduating the reel in the Instagram app.",
+   "fieldname": "graduated_done",
+   "fieldtype": "Check",
+   "label": "Graduated in the app",
+   "no_copy": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "sent_to_paid",
+   "fieldtype": "Check",
+   "label": "Sent To Paid",
+   "no_copy": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_paid",
+   "fieldtype": "Section Break",
+   "label": "Paid (from Ads Manager, read-only)"
+  },
+  {
+   "fieldname": "ad_count",
+   "fieldtype": "Int",
+   "label": "Ad Count",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "ad_spend",
+   "fieldtype": "Currency",
+   "label": "Ad Spend",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "ad_purchases",
+   "fieldtype": "Int",
+   "label": "Ad Purchases",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_paid",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "ad_purchase_value",
+   "fieldtype": "Currency",
+   "label": "Ad Purchase Value",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "ad_roas",
+   "fieldtype": "Float",
+   "label": "Ad Roas",
+   "no_copy": 1,
+   "precision": "2",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-10-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Social",
+ "name": "Social Post",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Social Approver",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Social Editor",
+   "write": 1
+  }
+ ],
+ "search_fields": "title,post_type,status",
+ "show_preview_popup": 1,
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

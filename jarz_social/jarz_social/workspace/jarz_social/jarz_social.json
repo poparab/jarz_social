@@ -1,0 +1,124 @@
+{
+ "app": "jarz_social",
+ "charts": [],
+ "content": "[{\"id\":\"r0cDWtd4Ax\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Posts</b></span>\",\"col\":12}},{\"id\":\"CGJVjGwmTY\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Scheduled this week\",\"col\":3}},{\"id\":\"tkyyWog2wB\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Failed posts\",\"col\":3}},{\"id\":\"1T7guDUpxi\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Awaiting approval (Checked)\",\"col\":3}},{\"id\":\"FXIsN24208\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Graduate flags open\",\"col\":3}},{\"id\":\"1aMe8sk1ut\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"vmQsgUu36Q\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Shortcuts</b></span>\",\"col\":12}},{\"id\":\"N3YIw5P9dW\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Social Post\",\"col\":3}},{\"id\":\"uJRnK1gEeP\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Social Calendar\",\"col\":3}},{\"id\":\"eaWfi7KxfP\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Social Account Settings\",\"col\":3}},{\"id\":\"s6HEDqwqIa\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Social Caption Snippet\",\"col\":3}},{\"id\":\"WVyeFgmx5E\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Social Comment\",\"col\":3}},{\"id\":\"gDJrIm9RTv\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Publish Log\",\"col\":3}},{\"id\":\"F5xFxsXSbH\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Social Ad\",\"col\":3}},{\"id\":\"Ahm1njGPaH\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Trial Reel Scorecard\",\"col\":3}},{\"id\":\"tcaCFiWrsH\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Best Time to Post\",\"col\":3}},{\"id\":\"RKHdwNHMW8\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Ad Creative Performance\",\"col\":3}},{\"id\":\"33X1FLAbjF\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Ads Daily\",\"col\":3}}]",
+ "creation": "2026-10-21 12:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "calendar",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Jarz Social",
+ "links": [],
+ "modified": "2026-10-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Social",
+ "name": "Jarz Social",
+ "number_cards": [
+  {
+   "label": "Scheduled this week",
+   "number_card_name": "Scheduled this week"
+  },
+  {
+   "label": "Failed posts",
+   "number_card_name": "Failed posts"
+  },
+  {
+   "label": "Awaiting approval (Checked)",
+   "number_card_name": "Awaiting approval (Checked)"
+  },
+  {
+   "label": "Graduate flags open",
+   "number_card_name": "Graduate flags open"
+  }
+ ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "restrict_to_domain": "",
+ "roles": [
+  {
+   "role": "Social Editor"
+  },
+  {
+   "role": "Social Approver"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 99.0,
+ "shortcuts": [
+  {
+   "label": "Social Post",
+   "link_to": "Social Post",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "label": "Social Calendar",
+   "link_to": "social-calendar",
+   "type": "Page"
+  },
+  {
+   "label": "Social Account Settings",
+   "link_to": "Social Account Settings",
+   "type": "DocType"
+  },
+  {
+   "label": "Social Caption Snippet",
+   "link_to": "Social Caption Snippet",
+   "type": "DocType",
+   "doc_view": "List"
+  },
+  {
+   "label": "Social Comment",
+   "link_to": "Social Comment",
+   "type": "DocType",
+   "doc_view": "List"
+  },
+  {
+   "label": "Publish Log",
+   "link_to": "Publish Log",
+   "type": "DocType",
+   "doc_view": "List"
+  },
+  {
+   "label": "Social Ad",
+   "link_to": "Social Ad",
+   "type": "DocType",
+   "doc_view": "List"
+  },
+  {
+   "label": "Trial Reel Scorecard",
+   "link_to": "Trial Reel Scorecard",
+   "type": "Report",
+   "report_ref_doctype": "Social Post"
+  },
+  {
+   "label": "Best Time to Post",
+   "link_to": "Best Time to Post",
+   "type": "Report",
+   "report_ref_doctype": "Social Post"
+  },
+  {
+   "label": "Ad Creative Performance",
+   "link_to": "Ad Creative Performance",
+   "type": "Report",
+   "report_ref_doctype": "Social Ad"
+  },
+  {
+   "label": "Ads Daily",
+   "link_to": "Ads Daily",
+   "type": "Report",
+   "report_ref_doctype": "Social Ad Daily"
+  }
+ ],
+ "title": "Jarz Social",
+ "type": "Workspace"
+}

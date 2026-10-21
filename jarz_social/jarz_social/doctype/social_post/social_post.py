@@ -1,0 +1,206 @@
+"""Controller for Social Post.
+
+The rules live in ``social_post_logic`` (pure functions, unit-tested without a site); this
+file wires them to the document: content hash, the approval gate, approver-only transitions,
+pre-flight on the way to Checked, and keeping ``status`` equal to ``workflow_state``.
+
+Publishing itself (Published / Publishing / Failed) is set by ``services.publisher`` with
+``db_set`` on both ``status`` and ``workflow_state``, so none of this runs for those writes.
+"""
+
+from __future__ import annotations
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import get_datetime, now_datetime
+
+from jarz_social.jarz_social.doctype.social_post import social_post_logic as logic
+
+DOCTYPE = "Social Post"
+SETTINGS = "Social Account Settings"
+
+
+class SocialPost(Document):
+	# ------------------------------------------------------------------ validate
+	def validate(self):
+		before = self.get_doc_before_save()
+		old_state = before.workflow_state if before else None
+		old_hash = before.content_hash if before else None
+
+		# workflow_state is the source of truth; status mirrors it.
+		if not self.workflow_state:
+			self.workflow_state = self.status or "Draft"
+		new_state = self.workflow_state
+
+		self._normalise_options()
+		self._order_assets()
+		self.content_hash = self._compute_hash()
+
+		errors = logic.transition_errors(
+			old_state=old_state,
+			new_state=new_state,
+			roles=frappe.get_roles(),
+			user=frappe.session.user,
+			persona=self.persona,
+			situation=self.situation,
+			post_type=self.post_type,
+			media_types=[a.media_type for a in self.get("assets") or []],
+			preflight_ok=bool(self.preflight_ok),
+		)
+		if errors:
+			frappe.throw("<br>".join(_(e) for e in errors), title=_("Cannot continue"))
+
+		if logic.should_run_preflight(old_state, new_state):
+			self._run_preflight()
+			if not self.preflight_ok:
+				frappe.throw(
+					_("Pre-flight checks did not pass, so this post cannot be marked Checked.")
+					+ "<br><br>"
+					+ frappe.utils.escape_html(self.preflight_report or "").replace("\n", "<br>"),
+					title=_("Pre-flight failed"),
+				)
+			self.content_hash = self._compute_hash()  # pre-flight may have swapped urls
+			self.flags.just_checked = True
+
+		if logic.is_approval_entry(old_state, new_state):
+			self.approved_by = frappe.session.user
+			self.approved_at = now_datetime()
+			self.approval_hash = self.content_hash
+		elif logic.needs_revert(new_state, self.content_hash, self.approval_hash):
+			self._send_back_to_draft("Changed after approval: sent back for approval")
+		elif logic.checked_edit_reverts(
+			old_state, new_state, old_hash, self.content_hash, bool(self.flags.get("from_preflight"))
+		):
+			self._send_back_to_draft(
+				"Changed after the pre-flight checks: back to Draft, run the checks again", notify=False
+			)
+		elif new_state in logic.CLEAR_APPROVAL_STATES:
+			self._clear_approval()
+
+		self.status = self.workflow_state
+
+	def on_update(self):
+		if self.flags.get("just_checked"):
+			self.flags.just_checked = False
+			self._notify_approvers(
+				_("Social Post {0} is checked and waiting for approval").format(self.name),
+				_("{0} ({1}, {2}) passed the pre-flight checks. Open it and Approve to schedule it.").format(
+					self.title, self.post_type, self.slot_time
+				),
+			)
+
+	# ------------------------------------------------------------------ helpers
+	def _compute_hash(self) -> str:
+		values = {name: self.get(name) for name in logic.HASH_FIELDS}
+		if self.slot_time:
+			values["slot_time"] = get_datetime(self.slot_time)
+		return logic.compute_content_hash(values, [a.url for a in self.get("assets") or []])
+
+	def _normalise_options(self):
+		if self.post_type != "Reel":
+			self.trial_reel = 0
+		if self.post_type == "Story":
+			self.post_to_facebook = 0  # Facebook stories are not published by this app.
+		if len(self.get("assets") or []) > logic.MAX_ASSETS:
+			frappe.throw(_("A post can have at most {0} media files.").format(logic.MAX_ASSETS))
+
+	def _order_assets(self):
+		for i, row in enumerate(self.get("assets") or [], start=1):
+			row.idx = i
+
+	def _run_preflight(self):
+		"""Call W3's run_preflight(doc); it fills asset probe fields, we store the verdict."""
+		from jarz_social.services.preflight import run_preflight
+
+		try:
+			ok, report = run_preflight(self)
+		except Exception as exc:  # network / probe crash must not look like a pass
+			ok, report = False, f"- ERROR: the pre-flight checks crashed ({type(exc).__name__}: {exc}). Try again."
+			try:
+				frappe.log_error(title="Social Post pre-flight crashed", message=frappe.get_traceback())
+			except Exception:
+				pass
+		self.preflight_ok = 1 if ok else 0
+		self.preflight_report = report
+		self.preflight_at = now_datetime()
+
+	def _clear_approval(self):
+		self.approved_by = None
+		self.approved_at = None
+		self.approval_hash = None
+
+	def _send_back_to_draft(self, comment: str, notify: bool = True):
+		self.workflow_state = "Draft"
+		self.status = "Draft"
+		self.preflight_ok = 0
+		self._clear_approval()
+		if not self.is_new():
+			try:
+				self.add_comment("Comment", comment)
+			except Exception:
+				pass
+		frappe.msgprint(_(comment), alert=True, indicator="orange")
+		if notify:
+			self._notify_approvers(
+				_("Social Post {0}: {1}").format(self.name or self.title, _(comment)),
+				_("{0} was edited after it was approved, so it is back in Draft and needs approval again.").format(
+					self.title
+				),
+			)
+
+	def _notify_approvers(self, subject: str, message: str):
+		"""Email every enabled Social Approver. Never raises: a mail failure must not block a save."""
+		try:
+			users = frappe.get_all(
+				"Has Role", filters={"role": logic.APPROVER_ROLE, "parenttype": "User"}, pluck="parent"
+			)
+			recipients = []
+			if users:
+				recipients = frappe.get_all(
+					"User",
+					filters={"name": ["in", users], "enabled": 1, "user_type": "System User"},
+					pluck="email",
+				)
+			recipients = [r for r in recipients if r]
+			if recipients:
+				frappe.sendmail(
+					recipients=recipients,
+					subject=subject,
+					message=message,
+					reference_doctype=DOCTYPE,
+					reference_name=self.name,
+				)
+		except Exception:
+			try:
+				frappe.log_error(title="Social Post approver notification failed", message=frappe.get_traceback())
+			except Exception:
+				pass
+
+
+# ---------------------------------------------------------------------- whitelisted
+@frappe.whitelist()
+def run_preflight_for(name: str) -> dict:
+	"""Run the pre-flight checks on a saved post and store the verdict. Used by the form button."""
+	doc = frappe.get_doc(DOCTYPE, name)
+	doc.check_permission("write")
+	if doc.workflow_state not in ("Draft", "Checked", "Failed"):
+		frappe.throw(_("Send the post back to Draft before running the checks again."))
+	doc.flags.from_preflight = True
+	doc._run_preflight()
+	doc.save()
+	return {
+		"ok": bool(doc.preflight_ok),
+		"report": doc.preflight_report,
+		"preflight_at": str(doc.preflight_at),
+	}
+
+
+@frappe.whitelist()
+def get_new_post_defaults() -> dict:
+	"""Defaults for a new post, from Social Account Settings (the form JS applies them)."""
+	settings = frappe.get_cached_doc(SETTINGS)
+	return {
+		"trial_reel": 1 if settings.default_trial_reel else 0,
+		"post_to_facebook": 1 if settings.default_post_to_facebook else 0,
+	}
