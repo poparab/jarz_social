@@ -105,6 +105,25 @@ class TokenScoring(unittest.TestCase):
 		)
 		self.assertEqual(write["status"], health.WARN)
 
+	def test_debug_ads_falls_back_to_permissions_on_code_100(self):
+		def fake_get(path, params, **kw):
+			if path == "debug_token":
+				raise MetaAPIError("You must provide an app access token", code=100)
+			return {"data": [
+				{"permission": "ads_read", "status": "granted"},
+				{"permission": "ads_management", "status": "declined"},
+			]}
+
+		with patch.object(health.meta_client, "graph_get", side_effect=fake_get):
+			data = health._debug_ads("tok")
+		self.assertEqual(data, {"is_valid": True, "scopes": ["ads_read"]})
+		self.assertEqual(health.ads_token_check(data, NOW_EPOCH)["status"], health.OK)
+
+	def test_debug_ads_other_errors_still_raise(self):
+		with patch.object(health.meta_client, "graph_get", side_effect=MetaAPIError("Invalid OAuth", code=190)):
+			with self.assertRaises(MetaAPIError):
+				health._debug_ads("tok")
+
 	def test_ad_account_and_limit(self):
 		self.assertEqual(health.ad_account_check({"name": "A", "account_status": 1})["status"], health.OK)
 		self.assertEqual(health.ad_account_check({"name": "A", "account_status": 2})["status"], health.FAIL)

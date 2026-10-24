@@ -384,10 +384,19 @@ def _check_ads(settings, now_epoch) -> list[dict]:
 
 
 def _debug_ads(token: str) -> dict:
-	res = meta_client.graph_get(
-		"debug_token", {"input_token": token}, token=token, channel="Ads", step="health_debug_ads"
-	)
-	return res.get("data") or {}
+	try:
+		res = meta_client.graph_get(
+			"debug_token", {"input_token": token}, token=token, channel="Ads", step="health_debug_ads"
+		)
+		return res.get("data") or {}
+	except MetaAPIError as err:
+		# A system user that is not a developer of its app may not debug its own token (code 100,
+		# seen on prod 2026-10-25); /me/permissions still lists the granted scopes.
+		if getattr(err, "code", None) != 100:
+			raise
+	res = meta_client.graph_get("me/permissions", {}, token=token, channel="Ads", step="health_ads_perms")
+	granted = [p.get("permission") for p in (res.get("data") or []) if p.get("status") == "granted"]
+	return {"is_valid": True, "scopes": granted}
 
 
 def _check_public_url() -> dict:
