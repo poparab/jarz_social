@@ -69,6 +69,8 @@ RATE_LIMIT_CODES = {4, 17, 32, 613, 80000, 80003, 80004}
 TOO_MUCH_DATA_HINTS = ("reduce the amount of data", "timed out", "timeout", "unknown error")
 
 PAGE_LIMIT = 500
+#: The ads edge with nested creative fields; Meta answered code 1 for 100 per page on prod.
+ADS_PAGE_LIMIT = 50
 MAX_PAGES = 400
 CHUNK_DAYS = 7
 ASYNC_POLL_MAX_SECONDS = 600
@@ -315,11 +317,24 @@ def _get(path: str, params: dict, token: str) -> dict:
 	return _mc().graph_get(path, params, token=token)
 
 
-def _paged(path: str, params: dict, token: str) -> Iterable[dict]:
-	"""Yield every row of a paged edge, following paging.cursors.after while paging.next exists."""
+def _paged(path: str, params: dict, token: str, min_limit: int | None = None) -> Iterable[dict]:
+	"""Yield every row of a paged edge, following paging.cursors.after while paging.next exists.
+
+	With `min_limit`, a "too much data" error halves the page size and retries the same page,
+	down to `min_limit` (nested creative fields make big pages fail; 100 ads failed on prod).
+	"""
 	params = dict(params)
 	for _ in range(MAX_PAGES):
-		resp = _get(path, params, token) or {}
+		while True:
+			try:
+				resp = _get(path, params, token) or {}
+				break
+			except Exception as exc:
+				limit = cint(params.get("limit"))
+				if not (min_limit and limit > min_limit and _is_meta_error(exc)
+						and not _is_rate_limit(exc) and _is_too_much_data(exc)):
+					raise
+				params["limit"] = max(min_limit, limit // 2)
 		yield from resp.get("data") or []
 		paging = resp.get("paging") or {}
 		after = (paging.get("cursors") or {}).get("after")
@@ -384,7 +399,7 @@ def fetch_insights(account: str, since: str, until: str, token: str) -> list[dic
 
 
 def fetch_ads(account: str, token: str) -> list[dict]:
-	return list(_paged(f"{account}/ads", {"fields": AD_FIELDS, "limit": 100}, token))
+	return list(_paged(f"{account}/ads", {"fields": AD_FIELDS, "limit": ADS_PAGE_LIMIT}, token, min_limit=5))
 
 
 def date_chunks(since: str, until: str, days: int = CHUNK_DAYS) -> list[tuple[str, str]]:

@@ -200,6 +200,31 @@ class PagingAndRateLimitTests(unittest.TestCase):
 		self.assertEqual([r["id"] for r in out], [1, 2, 3])
 		self.assertEqual([c.get("after") for c in calls], [None, "A", "B"])
 
+	def test_fetch_ads_halves_page_size_on_too_much_data(self):
+		calls = []
+
+		def fake_get(path, params, token=None):
+			calls.append(dict(params))
+			if int(params["limit"]) > 20:
+				raise MetaAPIError("Please reduce the amount of data you're asking for", code=1, http_status=500)
+			if params.get("after") is None:
+				return {"data": [{"id": 1}], "paging": {"cursors": {"after": "A"}, "next": "https://x"}}
+			return {"data": [{"id": 2}], "paging": {"cursors": {"after": "B"}}}
+
+		mc = mock.Mock(graph_get=fake_get)
+		with mock.patch.object(ai, "_mc", return_value=mc):
+			out = ai.fetch_ads("act_1", "tok")
+		self.assertEqual([r["id"] for r in out], [1, 2])
+		self.assertEqual([c["limit"] for c in calls], [50, 25, 12, 12])
+		self.assertEqual(calls[-1].get("after"), "A")
+
+	def test_fetch_ads_gives_up_at_min_page_size(self):
+		mc = mock.Mock(graph_get=mock.Mock(side_effect=MetaAPIError("Please reduce the amount of data", code=1, http_status=500)))
+		with mock.patch.object(ai, "_mc", return_value=mc):
+			with self.assertRaises(MetaAPIError):
+				ai.fetch_ads("act_1", "tok")
+		self.assertEqual(mc.graph_get.call_args.args[1]["limit"], 5)
+
 	def test_rate_limit_stops_cleanly_with_resume_point(self):
 		mc = mock.Mock(graph_get=mock.Mock(side_effect=MetaAPIError("Application request limit reached", code=4, http_status=400)))
 		with mock.patch.object(ai, "_mc", return_value=mc):
