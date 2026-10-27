@@ -53,7 +53,6 @@ after_migrate = ["jarz_social.setup.install.after_migrate"]
 # Times are the site timezone (Africa/Cairo).
 scheduler_events = {
 	"cron": {
-		"* * * * *": ["jarz_social.services.publisher.run_due"],
 		"*/30 * * * *": ["jarz_social.services.insights.pull_due"],
 		"0 6 * * *": ["jarz_social.services.health.daily_check"],
 		"*/10 * * * *": [
@@ -65,6 +64,11 @@ scheduler_events = {
 		"30 9 * * *": ["jarz_social.services.digest.weekly"],
 		"0 9 * * *": ["jarz_social.services.graduation.run_daily"],
 		"*/15 * * * *": ["jarz_social.services.comments.poll"],
-		"*/5 * * * *": ["jarz_social.services.tiktok.poll_status"],
+		# Publisher was every minute; five is enough for posts slotted on round
+		# times and spares the worker 48 runs an hour (2026-10-28 CPU credits).
+		"*/5 * * * *": [
+			"jarz_social.services.publisher.run_due",
+			"jarz_social.services.tiktok.poll_status",
+		],
 	}
 }
