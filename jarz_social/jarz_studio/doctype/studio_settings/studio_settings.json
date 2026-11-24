@@ -1,0 +1,91 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "mode",
+  "production_host",
+  "media_bucket",
+  "media_cdn_base",
+  "web_app_url",
+  "compat_token",
+  "service_user"
+ ],
+ "fields": [
+  {
+   "fieldname": "mode",
+   "fieldtype": "Select",
+   "label": "Mode",
+   "options": "Shadow\nLive",
+   "default": "Shadow",
+   "reqd": 1,
+   "description": "Shadow: every Studio write API refuses. Live: writes allowed."
+  },
+  {
+   "fieldname": "production_host",
+   "fieldtype": "Data",
+   "label": "Production Host",
+   "description": "The only site host allowed to publish."
+  },
+  {
+   "fieldname": "media_bucket",
+   "fieldtype": "Data",
+   "label": "Media Bucket"
+  },
+  {
+   "fieldname": "media_cdn_base",
+   "fieldtype": "Data",
+   "label": "Media CDN Base"
+  },
+  {
+   "fieldname": "web_app_url",
+   "fieldtype": "Data",
+   "label": "Web App URL"
+  },
+  {
+   "fieldname": "compat_token",
+   "fieldtype": "Password",
+   "label": "Compat Token",
+   "description": "Token for the old-script compatibility route."
+  },
+  {
+   "fieldname": "service_user",
+   "fieldtype": "Link",
+   "label": "Service User",
+   "options": "User"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "role": "Studio Founder"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
