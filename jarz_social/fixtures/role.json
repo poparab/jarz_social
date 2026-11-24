@@ -25,5 +25,68 @@
   "modified": "2026-10-21 12:00:00.000000",
   "name": "Social Moderator",
   "role_name": "Social Moderator"
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "is_custom": 1,
+  "modified": "2026-11-25 12:00:00.000000",
+  "name": "Studio Founder",
+  "role_name": "Studio Founder"
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "is_custom": 1,
+  "modified": "2026-11-25 12:00:00.000000",
+  "name": "Studio Marketing Lead",
+  "role_name": "Studio Marketing Lead"
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "is_custom": 1,
+  "modified": "2026-11-25 12:00:00.000000",
+  "name": "Studio Creator",
+  "role_name": "Studio Creator"
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "is_custom": 1,
+  "modified": "2026-11-25 12:00:00.000000",
+  "name": "Studio Story Lead",
+  "role_name": "Studio Story Lead"
+ },
+ {
+  "desk_access": 1,
+  "disabled": 0,
+  "doctype": "Role",
+  "is_custom": 1,
+  "modified": "2026-11-25 12:00:00.000000",
+  "name": "Studio Moderator",
+  "role_name": "Studio Moderator"
+ },
+ {
+  "desk_access": 0,
+  "disabled": 0,
+  "doctype": "Role",
+  "is_custom": 1,
+  "modified": "2026-11-25 12:00:00.000000",
+  "name": "Studio Service",
+  "role_name": "Studio Service"
+ },
+ {
+  "desk_access": 0,
+  "disabled": 0,
+  "doctype": "Role",
+  "is_custom": 1,
+  "modified": "2026-11-25 12:00:00.000000",
+  "name": "Studio Uploader",
+  "role_name": "Studio Uploader"
  }
 ]

@@ -16,7 +16,24 @@ app_license = "mit"
 fixtures = [
 	{
 		"dt": "Role",
-		"filters": [["name", "in", ["Social Editor", "Social Approver", "Social Moderator"]]],
+		"filters": [
+			[
+				"name",
+				"in",
+				[
+					"Social Editor",
+					"Social Approver",
+					"Social Moderator",
+					"Studio Founder",
+					"Studio Marketing Lead",
+					"Studio Creator",
+					"Studio Story Lead",
+					"Studio Moderator",
+					"Studio Service",
+					"Studio Uploader",
+				],
+			]
+		],
 	},
 	{"dt": "Workflow", "filters": [["name", "=", "Social Post Approval"]]},
 	{

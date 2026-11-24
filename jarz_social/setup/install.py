@@ -13,6 +13,17 @@ from __future__ import annotations
 
 ROLES = ("Social Editor", "Social Approver", "Social Moderator")
 
+# Jarz Studio roles; Service and Uploader are API-only (no desk access).
+STUDIO_ROLES = {
+	"Studio Founder": 1,
+	"Studio Marketing Lead": 1,
+	"Studio Creator": 1,
+	"Studio Story Lead": 1,
+	"Studio Moderator": 1,
+	"Studio Service": 0,
+	"Studio Uploader": 0,
+}
+
 # (weekday, "HH:MM:SS", slot_kind, label)
 DEFAULT_SLOTS = (
 	("Sunday", "20:00:00", "Reel", "Reel 1"),
@@ -67,10 +78,11 @@ def build_default_slots() -> list[dict]:
 def ensure_roles() -> None:
 	import frappe
 
-	for role in ROLES:
+	wanted = {**{r: 1 for r in ROLES}, **STUDIO_ROLES}
+	for role, desk in wanted.items():
 		if frappe.db.exists("Role", role):
 			continue
-		frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(
+		frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": desk}).insert(
 			ignore_permissions=True
 		)
 
