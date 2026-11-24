@@ -35,4 +35,8 @@ Pure unittest, no site needed. From this folder:
 
     python -m unittest discover -s jarz_social/tests -t . -p "test_social_post.py"
 
+Whole suite, including `jarz_social/tests/studio/`:
+
+    python -m unittest discover -s jarz_social/tests -t .
+
 (Inside the bench container the same files run under `bench run-tests`.)
