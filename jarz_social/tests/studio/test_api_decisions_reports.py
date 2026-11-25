@@ -135,6 +135,13 @@ class TestAnswer(Seeded):
 		self.assertIsNone(dec_api.answer(decision_id="DEC-00007", option_index=2, request_id=rid))
 		self.assertFails("VALIDATION", 422, "request_id")
 
+	def test_an_imported_text_question_with_its_answer_has_a_valid_contract_shape(self):
+		s = self.site
+		s.add("Studio Decision", name="DEC-00091", question="Old answered", status="Answered", answer_kind="Text", raised_by="claude", legacy_id="seed:x:z", answer_text="Do it", answered_at=datetime(2026, 11, 20, 7, 0), waiting_since=datetime(2026, 11, 20, 7, 0))
+		out = dec_api.get(decision_id="DEC-00091")
+		assert_matches_shape(out, "decisions.get")
+		self.assertEqual((out["options"], out["picked_index"], out["recommended_index"], out["answer_text"], out["pick_note"]), ([], None, None, "Do it", None))
+
 	def test_same_pick_again_is_already_done(self):
 		self.answer(option_index=1)
 		self.assertIsNone(self.answer(option_index=1))

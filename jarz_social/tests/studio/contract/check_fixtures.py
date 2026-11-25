@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.1, frozen). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.2, frozen). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.1"
+CONTRACT_VERSION = "1.2"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -52,7 +52,7 @@ ENUMS = {
     "AdRoute": ["ads + feed", "ad only", "feed only", "hold", "off"],
     "Lang": ["en", "ar"],
     "ScriptLang": ["ar", "en", "broll"],
-    "MediaKind": ["image", "video"],
+    "MediaKind": ["image", "video", "audio"],
     "Channel": ["Feed reel", "Trial reel", "Trial reel → feed", "Feed static", "Feed carousel", "TikTok", "Story"],
     "PostStatus": ["Draft", "Checked", "Scheduled", "Publishing", "Published", "Failed", "Cancelled"],
     "PostingMode": ["By system", "By hand"],
@@ -87,6 +87,7 @@ ENUMS = {
     "ReadSource": ["api", "hand", "legacy"],
     "ScorecardStatus": ["Filling", "Ready", "Reviewed"],
     "DecisionStatus": ["Open", "Answered", "Superseded", "Withdrawn"],
+    "DecisionKind": ["option", "text"],
     "ViewBy": ["claude", "neon", "both"],
     "ReportKind": ["Ads read", "Plan", "Study", "Retro", "Competitor daily", "Reference intake", "Weekly working-now", "Sunday review", "Other"],
     "SignalSection": ["paid", "signals", "ai", "budget"],
@@ -1141,12 +1142,14 @@ id: str
 question: str
 context: str?
 status: DecisionStatus
+answer_kind: DecisionKind   # option: answered by option_index; text: no options, answered by text
 options: [DecisionOption]
 recommended_index: int?
 raised_by: str
 report: ReportBrief?
 picked_index: int?
 pick_note: str?
+answer_text: str?       # text kind only, once answered
 answered_by: PersonRef?
 answered_at: datetime?
 changed: DocRef?

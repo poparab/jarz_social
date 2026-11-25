@@ -22,6 +22,10 @@ def get(decision_id: str | None = None):
 
 @studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
 def answer(
-	decision_id: str | None = None, option_index: int | None = None, note: str | None = None, request_id: str = ""
+	decision_id: str | None = None,
+	option_index: int | None = None,
+	note: str | None = None,
+	text: str | None = None,
+	request_id: str = "",
 ):
-	return service.answer(decision_id, option_index, note)
+	return service.answer(decision_id, option_index, note, text)

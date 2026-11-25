@@ -17,6 +17,7 @@ PERSONAL = {
 }  # fmt: skip
 OPEN_TO_ANYONE = {"session.me", "shoots.public_prep"}  # no role list: any signed-in user, or a guest link
 V = actor.SERVICE
+UPLOAD_WRITES = {"media.begin_upload", "media.complete_upload", "media.abort_upload"}  # v1.1: the bot uploads
 
 
 def endpoint(name):
@@ -68,10 +69,15 @@ class TestServiceUserReads(unittest.TestCase):
 	def test_a_person_write_refuses_the_script_user(self):
 		for name in sorted(ENDPOINTS):
 			fn = endpoint(name)
-			if not fn.studio_write or name.startswith("service."):
+			if not fn.studio_write or name.startswith("service.") or name in UPLOAD_WRITES:
 				continue
 			with self.subTest(name):
 				self.assertNotIn(V, fn.studio_roles, "a person's write must refuse the script user")
+
+	def test_the_script_user_may_upload_and_nothing_more_of_media(self):
+		for name in sorted(UPLOAD_WRITES):
+			self.assertIn(V, endpoint(name).studio_roles, name)
+		self.assertIn(V, endpoint("media.download_link").studio_roles)
 
 	def test_the_service_group_is_for_the_script_user_alone(self):
 		for name in sorted(ENDPOINTS):

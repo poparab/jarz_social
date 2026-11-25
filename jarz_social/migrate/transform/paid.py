@@ -153,6 +153,9 @@ def build_tasks(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 			P.add("st_task", tid, "task_done_and_skipped", "both done and skipped; imported as done")
 			skipped = 0
 		by = text(r.get("done_by"))
+		# The old Studio kept no tick time for some done tasks. The best true time left is when the task was made (the
+		# table has no later stamp); a done task is never left without one, so the controller never has to invent "now".
+		done_at = (cairo_dt(r.get("done_at")) or cairo_dt(r.get("created"))) if done else None
 		d = {
 			"doctype": "Studio Task",
 			"legacy_id": tid,
@@ -164,8 +167,8 @@ def build_tasks(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 			"due_time": time_of(r.get("time")),
 			"done": done,
 			"skipped": skipped,
-			"done_by": ref("Studio Person", by) if by in ctx.people else None,
-			"done_at": cairo_dt(r.get("done_at")),
+			"done_by": ref("Studio Person", by) if done and by in ctx.people else None,
+			"done_at": done_at,
 			"shoot": ref("Studio Shoot", shoot),
 			"piece": ref("Studio Piece", piece),
 			"post": ref("Social Post", post),

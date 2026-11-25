@@ -147,6 +147,8 @@ def _media_row(media_id, field="media_id") -> dict:
 	)
 	if not rows:
 		raise StudioNotFoundError("This file is no longer there. Upload it again.")
+	if rows[0].get("kind") == "audio":
+		raise StudioValidationError("A sound file cannot be used here; it is for the listen-back check only.", field=field)
 	return rows[0]
 
 

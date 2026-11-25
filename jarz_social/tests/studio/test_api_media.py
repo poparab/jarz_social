@@ -149,8 +149,10 @@ class TestBeginUpload(Base):
 			self.site.login("u@example.test", [role])
 			self.assertIsNotNone(self.begin(), role)
 
-	def test_service_and_outsiders_refused(self):
-		for roles in ([SERVICE], ["Studio Moderator"], []):
+	def test_the_bot_may_begin_and_outsiders_are_refused(self):
+		self.site.login("bot@example.test", [SERVICE])
+		self.assertIsNotNone(self.begin())
+		for roles in (["Studio Moderator"], []):
 			self.site.login("u@example.test", roles)
 			self.assertIsNone(self.begin())
 			self.assertFails("NOT_PERMITTED", 403)
@@ -195,9 +197,10 @@ class TestBeginUpload(Base):
 			self.begin()
 			self.assertIsNone(self.begin())
 			self.assertFails("RATE_LIMITED", 429)
-			self.site.login("colab@example.test", [UPLOADER])
-			for _ in range(4):
-				self.assertIsNotNone(self.begin())
+			for who, role in (("colab@example.test", UPLOADER), ("bot@example.test", SERVICE)):
+				self.site.login(who, [role])
+				for _ in range(4):
+					self.assertIsNotNone(self.begin(), who)
 
 	def test_missing_aws_setup_is_a_server_error_that_leaks_nothing(self):
 		self.s3.config_error = s3.S3ConfigError("Site config is missing studio_s3_secret_access_key.")
@@ -266,7 +269,7 @@ class TestCompleteUpload(Base):
 
 	def test_role_and_shadow_refusals(self):
 		b = self.begin()
-		self.site.login("bot@example.test", [SERVICE])
+		self.site.login("bot@example.test", ["Studio Moderator"])
 		self.assertIsNone(api.complete_upload(upload_id=b["upload_id"], request_id=self.rid()))
 		self.assertFails("NOT_PERMITTED", 403)
 		self.site.login("reem@example.test", [STORY], mode="Shadow")
@@ -344,7 +347,7 @@ class TestAbortUpload(Base):
 		self.site.login("ali@example.test", [LEAD])
 		self.assertIsNone(api.abort_upload(upload_id=b["upload_id"]))
 		self.assertFails("NOT_FOUND", 404)
-		self.site.login("bot@example.test", [SERVICE])
+		self.site.login("bot@example.test", ["Studio Moderator"])
 		self.assertIsNone(api.abort_upload(upload_id=b["upload_id"]))
 		self.assertFails("NOT_PERMITTED", 403)
 		self.site.login("reem@example.test", [STORY], mode="Shadow")
@@ -417,3 +420,49 @@ class TestRules(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+class TestAudioUpload(Base):
+	"""Sound files for the listen-back check: uploader and service only, purpose asset, small, never in the library."""
+
+	TYPES = (
+		("a.opus", "audio/ogg"), ("a.opus", "audio/opus"), ("a.wav", "audio/x-wav"), ("a.wav", "audio/wav"),
+		("a.m4a", "audio/mp4"), ("a.m4a", "audio/x-m4a"), ("a.mp3", "audio/mpeg"),
+	)  # fmt: skip
+
+	def test_the_uploader_robot_sends_each_audio_type_and_the_row_is_kind_audio(self):
+		self.site.login("robot@example.test", [UPLOADER])
+		for name, ct in self.TYPES:
+			out = self.begin(size=400_000, ct=ct, name=name)
+			self.assertEqual((out["mode"], out["media_kind"]), ("single", "audio"), ct)
+		self.s3.calls.clear()
+		done = self.finish(self.begin(size=400_000, ct="audio/ogg", name="listen.opus"), stored=400_000)
+		self.assertEqual(done["kind"], "audio")
+		self.assertEqual(self.site.rows("Studio Media")[0]["kind"], "audio")
+
+	def test_the_service_role_may_send_audio_through_the_service(self):
+		self.site.login("bot@example.test", [SERVICE])
+		out = media_api.begin_upload("a.opus", "audio/ogg", 1000, "asset")
+		self.assertEqual(out["media_kind"], "audio")
+
+	def test_people_roles_are_refused_audio(self):
+		for role in (FOUNDER, LEAD, CREATOR, STORY):
+			self.site.login("u@example.test", [role])
+			self.assertIsNone(self.begin(size=1000, ct="audio/mpeg", name="a.mp3"), role)
+			self.assertFails("NOT_PERMITTED", 403)
+
+	def test_audio_is_only_for_purpose_asset_and_small(self):
+		self.site.login("robot@example.test", [UPLOADER])
+		self.assertIsNone(self.begin(size=1000, ct="audio/mpeg", name="a.mp3", purpose="version_file"))
+		self.assertFails("VALIDATION", 422, "purpose")
+		self.assertIsNone(self.begin(size=26 * MIB, ct="audio/mpeg", name="a.mp3"))
+		self.assertFails("VALIDATION", 422, "bytes")
+		self.assertIsNotNone(self.begin(size=25 * MIB, ct="audio/mpeg", name="a.mp3"))
+
+	def test_audio_never_joins_the_library_a_version_or_a_reference(self):
+		from jarz_social.services.studio import assets_api
+		from jarz_social.services.studio.errors import StudioValidationError
+
+		self.site.add("Studio Media", name="MED-AUD", kind="audio", storage="s3", cdn_url=f"{CDN}/x.opus")
+		with self.assertRaises(StudioValidationError):
+			assets_api.create("MED-AUD", "Clip")

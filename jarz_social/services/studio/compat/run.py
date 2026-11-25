@@ -5,13 +5,25 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any, NamedTuple
 
 import frappe
 
-from jarz_social.services.studio import settings
+from jarz_social.services.studio import settings, text
 from jarz_social.services.studio.compat import auth, table
 from jarz_social.services.studio.compat.errors import CompatError, from_exception
+
+
+REPLAY_SECONDS = 10 * 60  # the same body to the same path inside this window answers the first answer
+
+
+def replay_key(token: str | None, path: str, body: Any) -> str:
+	"""(who, path, what) of a write: a hash of the token (never the token), the path and the body as sorted JSON."""
+	who = hashlib.sha256((token or "").strip().encode("utf-8")).hexdigest()[:16]
+	what = hashlib.sha256(json.dumps(body, sort_keys=True, default=str, ensure_ascii=False).encode("utf-8")).hexdigest()
+	return f"studio_compat_replay|{who}|{path}|{what}"
 
 
 class Request(NamedTuple):
@@ -39,10 +51,19 @@ def handle(
 		route = table.lookup(method, req.path)
 		if route is None:
 			raise CompatError(404, "not found")
+		if route.write:  # the same rule as the new endpoints: typed "<Two words>" is stored whole
+			req = req._replace(body=text.plain_deep(req.body))
+		key = replay_key(token, req.path, req.body) if route.replay else None
+		if key:
+			stored = frappe.cache().get_value(key)
+			if stored is not None:
+				return 200, stored  # a retry after a timeout: the first answer, nothing runs again
 		with auth.acting_as_service():
 			if route.write and route.fn not in table.REFUSALS:
 				settings.assert_live()  # the new system's Shadow refusal; reads keep working
 			out = route.fn(req)
+		if key:
+			frappe.cache().set_value(key, out, expires_in_sec=REPLAY_SECONDS)  # only a success is kept: a failure may be retried
 		return 200, out
 	except Exception as exc:
 		status, payload, unexpected = from_exception(exc)

@@ -1,0 +1,28 @@
+{
+  "id": "DEC-00012",
+  "question": "Which month do we film the founder series: December or January?",
+  "context": "The studio is free from 6 December; January has the Ramadan prep.",
+  "status": "Open",
+  "answer_kind": "text",
+  "options": [],
+  "recommended_index": null,
+  "raised_by": "claude",
+  "report": {
+    "id": "REP-00041",
+    "title": "Ads read, Wed 25 Nov",
+    "kind": "Ads read",
+    "report_date": "2026-11-25",
+    "url": "https://claude.example.test/artifact/REP-00041"
+  },
+  "picked_index": null,
+  "pick_note": null,
+  "answer_text": null,
+  "answered_by": null,
+  "answered_at": null,
+  "changed": null,
+  "waiting_since": "2026-11-25T07:20:00+02:00",
+  "modified": "2026-11-25T07:20:00+02:00",
+  "actions": [
+    "answer"
+  ]
+}

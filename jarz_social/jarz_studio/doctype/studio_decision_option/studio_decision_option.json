@@ -17,7 +17,7 @@
  "fields": [
   {
    "fieldname": "label",
-   "fieldtype": "Data",
+   "fieldtype": "Small Text",
    "label": "Option",
    "reqd": 1,
    "in_list_view": 1,
@@ -58,14 +58,14 @@
    "fieldname": "raised_by_view",
    "fieldtype": "Select",
    "label": "Raised by view",
-   "options": "claude\nneon\nboth",
+   "options": "\nclaude\nneon\nboth",
    "description": "Which view raised the points."
   }
  ],
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-11-25 14:00:00.000000",
+ "modified": "2026-11-25 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Studio",
  "name": "Studio Decision Option",

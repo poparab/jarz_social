@@ -54,6 +54,7 @@
    "label": "Pulled At"
   },
   {
+   "default": "24h",
    "fieldname": "age_bucket",
    "fieldtype": "Select",
    "in_list_view": 1,

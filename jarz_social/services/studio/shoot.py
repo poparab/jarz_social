@@ -203,7 +203,10 @@ def validate_task(task) -> None:
 		frappe.throw(e)
 
 
-def task_tick_fields(done, done_by, done_at, person, now):
+def task_tick_fields(done, done_by, done_at, person, now, importing=False):
+	"""Who ticked it and when. Under import the old values are history: nothing is invented (no "now", no person)."""
 	if not done:
 		return None, None
+	if importing:
+		return done_by, done_at
 	return (done_by or person), (done_at or now)

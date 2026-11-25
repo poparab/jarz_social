@@ -6,14 +6,15 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from jarz_social.services.studio import actor
+from jarz_social.services.studio import actor, flags
 from jarz_social.services.studio import shoot as rules
 
 
 class StudioTask(Document):
 	def validate(self):
 		rules.validate_task(self)
-		person = actor.person_for_user() if self.done and not self.done_by else None
+		importing = flags.importing()
+		person = actor.person_for_user() if self.done and not self.done_by and not importing else None
 		self.done_by, self.done_at = rules.task_tick_fields(
-			self.done, self.done_by, self.done_at, person, now_datetime()
+			self.done, self.done_by, self.done_at, person, now_datetime(), importing
 		)

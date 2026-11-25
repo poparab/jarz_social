@@ -6,7 +6,7 @@ from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import Json, studio_endpoint
 from jarz_social.services.studio import media_api as service
 
-UPLOADERS = (*roles.PEOPLE, roles.U)
+UPLOADERS = (*roles.PEOPLE, roles.V, roles.U)  # contract v1.1: the bot uploads with its own key
 
 
 @studio_endpoint(roles=UPLOADERS, write=True, idempotent=True)

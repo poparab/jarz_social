@@ -3,6 +3,7 @@
   "question": "Raise the WIN budget step from 3,000 to 3,750 a day?",
   "context": "Two ads sit under 185 EGP per purchase after 7 days. Spend gates 1 (tagged orders) and 5 (WhatsApp first reply) have not held for two weeks.",
   "status": "Answered",
+  "answer_kind": "option",
   "options": [
     {
       "index": 1,
@@ -46,6 +47,7 @@
   },
   "picked_index": 1,
   "pick_note": "Hold until gate 1 passes.",
+  "answer_text": null,
   "answered_by": {
     "key": "abdelrahman",
     "full_name": "Abdelrahman"

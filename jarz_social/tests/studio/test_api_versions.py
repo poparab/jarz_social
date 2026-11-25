@@ -362,9 +362,11 @@ class TestComment(VersionTestCase):
 			[n["studio_event"] for n in self.site.rows("Notification Log")], ["studio_commented"]
 		)
 
-	def test_html_is_kept_as_text(self):
-		out = self.comment(body="a <b>bold</b> & more")
-		self.assertEqual(out["comment"]["body"], "a <b>bold</b> & more")
+	def test_typed_tags_are_kept_as_guillemet_text(self):
+		"""A comment goes through the entry-point rule first (``<b>`` typed reads back as ``‹b›``, no words lost to
+		Frappe's sanitiser), then keeps its ``html.escape`` for ``&`` and stray brackets (core Comment is an HTML field)."""
+		out = self.comment(body="a <b>bold</b> & more <3")
+		self.assertEqual(out["comment"]["body"], "a ‹b›bold‹/b› & more <3")
 
 	def test_a_frame_comment_carries_the_frame(self):
 		out = self.comment(version_id="PC-00003-v1", frame=2, body="Brighter please")

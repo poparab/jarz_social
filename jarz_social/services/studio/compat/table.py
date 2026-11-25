@@ -17,14 +17,15 @@ class Route(NamedTuple):
 	fn: Callable
 	write: bool
 	group: str
+	replay: bool = False  # a repeat of the same body inside the replay window answers the first answer (run.py)
 
 
 def _get(fn, group="read"):
 	return Route(fn, False, group)
 
 
-def _post(fn, group="write"):
-	return Route(fn, True, group)
+def _post(fn, group="write", replay=False):
+	return Route(fn, True, group, replay)
 
 
 ROUTES: dict[tuple[str, str], Route] = {
@@ -55,40 +56,40 @@ ROUTES: dict[tuple[str, str], Route] = {
 	("GET", "admin/st/report"): _get(R.admin_st_report, "admin"),
 	# writes
 	("POST", "st/post/set"): _post(W.st_post_set),
-	("POST", "st/read/set"): _post(W.st_read_set),
+	("POST", "st/read/set"): _post(W.st_read_set, replay=True),
 	("POST", "st/task/set"): _post(W.st_task_set),
 	("POST", "st/task/media"): _post(W.st_task_media),
-	("POST", "st/piece/add"): _post(W.st_piece_add),
+	("POST", "st/piece/add"): _post(W.st_piece_add, replay=True),
 	("POST", "st/piece/set"): _post(W.st_piece_set),
 	("POST", "st/piece/approve"): _post(W.st_piece_approve),
 	("POST", "st/piece/version"): _post(W.st_piece_version),
-	("POST", "st/verdict/add"): _post(W.st_verdict_add),
+	("POST", "st/verdict/add"): _post(W.st_verdict_add, replay=True),
 	("POST", "ref/add"): _post(W.ref_add),
 	("POST", "ref/update"): _post(W.ref_update),
 	("POST", "story/update"): _post(W.story_update),
 	("POST", "cal/update"): _post(W.cal_update),
-	("POST", "cx/item/add"): _post(W.cx_item_add),
+	("POST", "cx/item/add"): _post(W.cx_item_add, replay=True),
 	("POST", "cx/item/update"): _post(W.cx_item_update),
-	("POST", "cx/shoot/add"): _post(W.cx_shoot_add),
+	("POST", "cx/shoot/add"): _post(W.cx_shoot_add, replay=True),
 	("POST", "cx/shoot/update"): _post(W.cx_shoot_update),
 	("POST", "cx/shoot/archive"): _post(W.cx_shoot_archive),
-	("POST", "cx/shot/add"): _post(W.cx_shot_add),
+	("POST", "cx/shot/add"): _post(W.cx_shot_add, replay=True),
 	("POST", "cx/shot/update"): _post(W.cx_shot_update),
-	("POST", "cx/prep/add"): _post(W.cx_prep_add),
+	("POST", "cx/prep/add"): _post(W.cx_prep_add, replay=True),
 	("POST", "cx/rule/add"): _post(W.cx_rule_add),
 	("POST", "cx/rule/archive"): _post(W.cx_rule_archive),
 	("POST", "cx/event/update"): _post(W.cx_event_refuse),
 	("POST", "cx/event/archive"): _post(W.cx_event_refuse),
 	# admin writes
 	("POST", "st/admin/shows"): _post(W.st_admin_shows, "admin"),
-	("POST", "admin/st/gate/attest"): _post(W.st_gate_attest, "admin"),
+	("POST", "admin/st/gate/attest"): _post(W.st_gate_attest, "admin", replay=True),
 	("POST", "admin/st/build"): _post(W.admin_st_build, "admin"),
 	("POST", "admin/st/review/tick"): _post(W.admin_st_review_tick, "admin"),
 	("POST", "admin/today"): _post(W.admin_today, "admin"),
 	("POST", "admin/ref/upsert"): _post(W.admin_ref_upsert, "admin"),
 	("POST", "admin/ref/note"): _post(W.admin_ref_note, "admin"),
 	("POST", "admin/ref/delete"): _post(W.admin_ref_delete, "admin"),
-	("POST", "admin/items"): _post(W.admin_items, "admin"),
+	("POST", "admin/items"): _post(W.admin_items, "admin", replay=True),
 	("POST", "admin/patch"): _post(W.admin_patch, "admin"),
 	("POST", "admin/status"): _post(W.admin_status, "admin"),
 	("POST", "admin/delete"): _post(W.admin_delete, "admin"),
@@ -102,7 +103,7 @@ ROUTES: dict[tuple[str, str], Route] = {
 # learns what to do instead of "Shadow mode".
 REFUSALS = {
 	W.st_task_media, W.st_piece_approve, W.admin_st_build, W.admin_st_review_tick, W.admin_ref_note, W.admin_ref_delete,
-	W.admin_status, W.admin_delete, W.admin_cx_metrics, W.cal_update, W.cx_event_refuse, W.cx_rule_archive,
+	W.admin_delete, W.admin_cx_metrics, W.cal_update, W.cx_event_refuse, W.cx_rule_archive,
 }  # fmt: skip
 
 

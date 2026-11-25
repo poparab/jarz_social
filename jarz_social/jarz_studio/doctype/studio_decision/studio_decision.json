@@ -8,6 +8,7 @@
  "field_order": [
   "question",
   "context",
+  "answer_kind",
   "status",
   "dedupe_key",
   "raised_by",
@@ -15,6 +16,7 @@
   "options",
   "picked_idx",
   "pick_note",
+  "answer_text",
   "answered_by",
   "answered_at",
   "changed_doctype",
@@ -34,6 +36,15 @@
    "fieldname": "context",
    "fieldtype": "Text",
    "label": "Context"
+  },
+  {
+   "fieldname": "answer_kind",
+   "fieldtype": "Select",
+   "label": "Question kind",
+   "options": "Option\nText",
+   "default": "Option",
+   "reqd": 1,
+   "description": "Option: the founder picks one of 2 to 4 options. Text: a question with no options; the founder answers in words (answer_text)."
   },
   {
    "fieldname": "status",
@@ -74,8 +85,7 @@
    "fieldtype": "Table",
    "label": "Options",
    "options": "Studio Decision Option",
-   "reqd": 1,
-   "description": "2 to 4 options, at most one recommended. One should be: keep what we have."
+   "description": "Option kind: 2 to 4 options, at most one recommended; one should be: keep what we have (checked in the controller). Text kind: none."
   },
   {
    "fieldname": "picked_idx",
@@ -88,7 +98,14 @@
    "fieldname": "pick_note",
    "fieldtype": "Small Text",
    "label": "His note",
-   "description": "Founder only. Also the reason when Superseded or Withdrawn.",
+   "description": "Founder only. Also the reason when Superseded or Withdrawn. Not used by a Text question.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "answer_text",
+   "fieldtype": "Text",
+   "label": "His answer",
+   "description": "Text kind only: his answer in words (1 to 2000 characters). Founder only.",
    "permlevel": 1
   },
   {
@@ -138,7 +155,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-25 14:00:00.000000",
+ "modified": "2026-11-25 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Studio",
  "name": "Studio Decision",

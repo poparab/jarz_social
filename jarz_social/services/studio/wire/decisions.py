@@ -65,17 +65,20 @@ def decision(row, options=(), report=None, answered_by=None, roles=()) -> dict:
 		if row.get("changed_doctype") and row.get("changed_name")
 		else None
 	)
+	kind = "text" if row.get("answer_kind") == "Text" else "option"
 	return {
 		"id": row.get("name"),
 		"question": row.get("question") or "",
 		"context": text_or_none(row.get("context")),
 		"status": row.get("status") or "Open",
+		"answer_kind": kind,
 		"options": opts,
 		"recommended_index": recommended,
 		"raised_by": text_or_none(row.get("raised_by")) or CLAUDE,
 		"report": report_brief(report) if report else None,
 		"picked_index": int(picked) if picked else None,
 		"pick_note": text_or_none(row.get("pick_note")),
+		"answer_text": text_or_none(row.get("answer_text")) if kind == "text" else None,
 		"answered_by": answered_by,
 		"answered_at": iso_dt(row.get("answered_at")),
 		"changed": changed,

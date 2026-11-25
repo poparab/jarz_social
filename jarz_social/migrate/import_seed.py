@@ -38,7 +38,7 @@ ALIASES = {
 	"title": ("title", "name"),
 	"kind": ("report_kind", "kind", "type"),
 	"date": ("report_date", "date", "updated", "created"),
-	"summary": ("summary", "text", "description"),
+	"summary": ("summary", "text", "description", "topic"),
 	"url": ("url", "link"),
 	"by": ("created_by", "by", "made_by"),
 	"status": ("status",),
@@ -48,8 +48,8 @@ ALIASES = {
 	"picked": ("picked_idx", "picked"),
 	"picked_label": ("picked_label", "pick_label"),
 	"note": ("pick_note", "note"),
-	"answered_at": ("answered_at", "ts", "updated"),
-	"report": ("report", "artifact", "page"),
+	"answered_at": ("answered_at", "picked_at", "ts", "updated"),
+	"report": ("report", "report_legacy_id", "artifact", "page"),
 	"raised_by": ("raised_by", "by"),
 }
 
@@ -167,6 +167,7 @@ def _option(o: Any) -> dict | None:
 		return None
 	view = (_text(o.get("raised_by_view") or o.get("view")) or "").lower()
 	return {
+		"_key": _text(o.get("key")),
 		"label": _text(o["label"]),
 		"pros": _text(o.get("pros")),
 		"cons": _text(o.get("cons")),
@@ -187,6 +188,9 @@ def _picked_idx(row: dict, options: list[dict], P: Problems, legacy: str) -> int
 	raw = _first(row, "picked")
 	if raw is None:
 		return None
+	for i, o in enumerate(options, 1):  # the page's own option key (the seed stores the key of the pick)
+		if o.get("_key") and o["_key"] == str(raw).strip():
+			return i
 	if str(raw).isdigit() and 1 <= int(raw) <= len(options):
 		return int(raw)
 	if len(str(raw)) == 1 and str(raw).isalpha() and 0 <= ord(str(raw).upper()) - 65 < len(options):
@@ -198,6 +202,11 @@ def _picked_idx(row: dict, options: list[dict], P: Problems, legacy: str) -> int
 def decision_doc(row: dict, P: Problems) -> dict | None:
 	legacy = _text(row.get("legacy_id")) or _text(row.get("id"))
 	question = _text(_first(row, "question"))
+	context = _text(_first(row, "context"))
+	if not question and legacy and context:
+		# a page that stored a pick but no question text: its description is the only words it has (kept, and said)
+		P.add("decisions", legacy, "question_from_context", "no question text on the page; its description is used as the question")
+		question, context = context, None
 	if not (legacy and question):
 		P.add("decisions", legacy or "?", "decision_incomplete", "a decision needs an id and a question; skipped")
 		return None
@@ -207,27 +216,38 @@ def decision_doc(row: dict, P: Problems) -> dict | None:
 	if options and _first(row, "picked") is not None and idx is None:
 		note = " ".join(x for x in (f"Stored pick: {_first(row, 'picked')}.", note) if x)
 	answered = (_text(row.get("status")) or "").lower() == "answered" or _first(row, "picked") is not None or bool(_text(_first(row, "picked_label")))
+	answer_text = None
 	if not options:
-		P.add("decisions", legacy, "decision_without_options", "no options on the page (DATA_MODEL 9.1 asks for 2 to 4); kept as stored")
+		P.add("decisions", legacy, "decision_without_options", "no options on the page; kept as a text question, its answer (if any) is stored as text")
 		if answered:
-			note = " ".join(x for x in (f"Answer: {_text(_first(row, 'picked_label')) or _first(row, 'picked')}.", note) if x)
+			answer_text = _text(_first(row, "picked_label")) or _text(_first(row, "picked"))
 	elif not 2 <= len(options) <= 4:
-		P.add("decisions", legacy, "option_count", f"{len(options)} options (9.1 asks for 2 to 4); kept as stored")
+		P.add("decisions", legacy, "option_count", f"{len(options)} options (a new decision has 2 to 4); kept as stored")
+	rec_key = _text(row.get("recommended"))  # the page names the recommended option by its key
+	if rec_key and not any(o["recommended"] for o in options):
+		for o in options:
+			if o["_key"] == rec_key:
+				o["recommended"] = 1
+				break
 	rec = [i for i, o in enumerate(options) if o["recommended"]]
 	for i in rec[1:]:
 		options[i]["recommended"] = 0  # at most one recommended
+	for o in options:
+		o.pop("_key", None)
 	return {
 		"doctype": "Studio Decision",
 		"legacy_id": f"seed:{legacy}",
 		"dedupe_key": f"seed:{legacy}",
 		"question": question,
-		"context": _text(_first(row, "context")),
+		"context": context,
+		"answer_kind": "Option" if options else "Text",
 		"status": "Answered" if answered else "Open",
 		"raised_by": _text(_first(row, "raised_by")) or "claude",
 		"report": ref("Studio Report", f"seed:{_text(_first(row, 'report'))}") if _text(_first(row, "report")) else None,
 		"options": options,
 		"picked_idx": idx,
 		"pick_note": note,
+		"answer_text": answer_text,
 		"answered_at": _stamp(_first(row, "answered_at")) if answered else None,
 		"waiting_since": _stamp(row.get("waiting_since") or row.get("created") or _first(row, "answered_at")),
 	}
@@ -267,14 +287,61 @@ def seed_docs(seed_dir: str | None, refnotes: Iterable[dict] = (), P: Problems |
 	return out
 
 
+def plan(docs: list[dict], existing: dict[str, set[str]] | None = None) -> dict:
+	"""What a real run does with ``docs``, from the pure pre-flight alone (no database write).
+
+	``existing``: ``{DocType: legacy ids already on the site}`` (empty = a fresh site). A kept document whose
+	legacy id is on the site is ``update`` (the importer rewrites only what differs, so it may change nothing); the
+	others are ``create``; a document the pre-flight leaves out is ``refuse`` with its reason. ``notes`` counts what is
+	kept but unusual, so a dry run shows it before the real one.
+	"""
+	from jarz_social.migrate import preflight
+
+	existing = existing or {}
+	pf = preflight.run(docs, None)
+	per: dict[str, dict[str, int]] = {}
+	for d in pf.kept:
+		row = per.setdefault(d["doctype"], {"create": 0, "update": 0, "refuse": 0})
+		row["update" if str(d["legacy_id"]) in existing.get(d["doctype"], ()) else "create"] += 1
+	for r in pf.rejected:
+		per.setdefault(r["doctype"], {"create": 0, "update": 0, "refuse": 0})["refuse"] += 1
+	decisions = [d for d in pf.kept if d["doctype"] == "Studio Decision"]
+	notes = {
+		"decisions_without_options": sum(1 for d in decisions if not d.get("options")),
+		"decisions_with_one_option": sum(1 for d in decisions if len(d.get("options") or []) == 1),
+		"decisions_over_4_options": sum(1 for d in decisions if len(d.get("options") or []) > 4),
+		"open_text_questions": sum(1 for d in decisions if d.get("answer_kind") == "Text" and d["status"] == "Open"),
+	}
+	return {"per_doctype": per, "refused": pf.rejected, "notes": notes, "kept": pf.kept}
+
+
+def _existing(docs: list[dict]) -> dict[str, set[str]]:
+	import frappe
+
+	out: dict[str, set[str]] = {}
+	for dt in sorted({d["doctype"] for d in docs}):
+		out[dt] = {str(r["legacy_id"]) for r in frappe.get_all(dt, filters={"legacy_id": ["is", "set"]}, fields=["legacy_id"], limit_page_length=0)}
+	return out
+
+
 def run(seed_dir: str | None = None, export_dir: str | None = None, dry_run: bool = True, force_live: bool = False) -> dict:
-	"""Write the seed reports and decisions (and the export's ``refnote`` rows when ``export_dir`` is given)."""
+	"""Write the seed reports and decisions (and the export's ``refnote`` rows when ``export_dir`` is given).
+
+	Everything goes through the pre-flight first: a row it refuses is listed (``refused``, with the reason) and never
+	inserted, so no exception is needed to find bad data. ``predicted`` is what the real run does (create / update /
+	refuse per DocType, from the pure pre-flight and the legacy ids on the site); a dry run also executes the writes
+	and rolls them back, and its ``per_doctype`` must agree with ``predicted``. Re-running after a partial run
+	updates the rows that exist (by ``legacy_id``) and adds the missing ones.
+	"""
 	from jarz_social.migrate import import_sqlite
 	from jarz_social.migrate.source import Export
 
 	P = Problems()
 	refnotes = Export(export_dir).rows("refnote") if export_dir else []
 	docs = seed_docs(seed_dir, refnotes, P)
-	out = import_sqlite.apply_docs(docs, dry_run=dry_run, force_live=force_live)
+	pl = plan(docs, _existing(docs))
+	out = import_sqlite.apply_docs(pl["kept"], dry_run=dry_run, force_live=force_live)
 	out["problems"] = P.items
+	out["predicted"] = {"per_doctype": pl["per_doctype"], "notes": pl["notes"]}
+	out["refused"] = pl["refused"]
 	return out

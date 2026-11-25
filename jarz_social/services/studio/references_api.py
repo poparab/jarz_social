@@ -255,6 +255,8 @@ def create(
 		raise StudioValidationError("This competitor does not exist.", field="competitor_key")
 	if image_media_id and not frappe.db.exists("Studio Media", image_media_id):
 		raise StudioValidationError("This image does not exist.", field="image_media_id")
+	if image_media_id and frappe.db.get_value("Studio Media", image_media_id, "kind") == "audio":
+		raise StudioValidationError("A sound file cannot be a reference image.", field="image_media_id")
 	key, _name = lookups.my_author()
 	doc = frappe.get_doc(
 		{

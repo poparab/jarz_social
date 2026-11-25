@@ -142,9 +142,10 @@ def decision_ask(
 	context: str | None = None,
 	options: Json = None,
 	report_id: str | None = None,
+	answer_kind: str | None = None,
 	request_id: str = "",
 ):
-	return service_plan.decision_ask(dedupe_key, question, context, options, report_id)
+	return service_plan.decision_ask(dedupe_key, question, context, options, report_id, answer_kind)
 
 
 # The contract gives claims_sync no request_id: the call sends the whole registry, so a repeat changes nothing.

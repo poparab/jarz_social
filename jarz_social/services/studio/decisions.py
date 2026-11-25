@@ -1,7 +1,7 @@
 """Studio Decision rules (DATA_MODEL 9.1). Pure functions, called from the controller.
 
-A decision is a question for the founder with 2 to 4 options. The service role may create and
-withdraw one but never answer it.
+A decision is a question for the founder, of one of two kinds. ``Option``: 2 to 4 options, answered by picking one.
+``Text``: no options, answered in words. The service role may create and withdraw one but never answer it.
 """
 
 from __future__ import annotations
@@ -10,12 +10,24 @@ from jarz_social.services.studio.actor import is_founder
 
 MIN_OPTIONS = 2
 MAX_OPTIONS = 4
+MAX_ANSWER_TEXT = 2000
+KIND_OPTION, KIND_TEXT = "Option", "Text"
+KINDS = (KIND_OPTION, KIND_TEXT)
 STATUSES = ("Open", "Answered", "Superseded", "Withdrawn")
 TERMINAL = ("Superseded", "Withdrawn")
 
 # Fields that stay fixed once a decision is answered (changed_doctype / changed_name stay editable).
-FROZEN_AFTER_ANSWER = ("question", "context", "dedupe_key", "raised_by", "report", "options")
-FOUNDER_FIELDS = ("picked_idx", "pick_note")
+FROZEN_AFTER_ANSWER = ("question", "context", "dedupe_key", "raised_by", "report", "options", "answer_kind")
+FOUNDER_FIELDS = ("picked_idx", "pick_note", "answer_text")
+
+
+def kind_of(doc) -> str:
+	"""``Option`` or ``Text``; a row that never stored the kind is an Option question."""
+	return KIND_TEXT if _get(doc, "answer_kind") == KIND_TEXT else KIND_OPTION
+
+
+def clean_answer_text(value) -> str:
+	return str(value or "").strip()
 
 
 def check_options(options) -> list[str]:
@@ -54,19 +66,28 @@ def options_signature(options) -> tuple:
 
 def snapshot(doc) -> dict:
 	"""The fields the rules compare, from a Document or a dict."""
-	out = {k: _get(doc, k) for k in ("status", "picked_idx", "pick_note") + FROZEN_AFTER_ANSWER if k != "options"}
+	skip = ("options", "answer_kind")
+	out = {k: _get(doc, k) for k in ("status",) + FOUNDER_FIELDS + FROZEN_AFTER_ANSWER if k not in skip}
+	out["answer_kind"] = kind_of(doc)
 	out["options"] = options_signature(_get(doc, "options"))
 	return out
 
 
 def evaluate(old: dict | None, new: dict, roles, n_options: int) -> list[str]:
-	"""Every refusal for saving ``new`` over ``old`` (None on insert) by an actor with ``roles``."""
+	"""Every refusal for saving ``new`` over ``old`` (None on insert) by an actor with ``roles``.
+
+	An ``Option`` question is answered by a pick between 1 and ``n_options``; a ``Text`` question has no options and is
+	answered by non-empty ``answer_text`` (at most ``MAX_ANSWER_TEXT`` characters). Both are the founder's, once.
+	"""
 	errors: list[str] = []
 	status = new.get("status") or "Open"
 	old_status = (old or {}).get("status") or "Open"
 	picked = _int(new.get("picked_idx"))
 	old_picked = _int((old or {}).get("picked_idx"))
 	founder = is_founder(roles)
+	text_kind = kind_of(new) == KIND_TEXT
+	answer = clean_answer_text(new.get("answer_text"))
+	old_answer = clean_answer_text((old or {}).get("answer_text"))
 
 	if status not in STATUSES:
 		errors.append(f"Unknown status {status}.")
@@ -75,7 +96,23 @@ def evaluate(old: dict | None, new: dict, roles, n_options: int) -> list[str]:
 	if old is not None and old_status in TERMINAL and _changed(old, new, keys=_all_keys()):
 		return [f"This decision is {old_status} and cannot change."]
 
-	if status == "Answered":
+	if text_kind and n_options:
+		errors.append("A text question has no options.")
+	if old is not None and kind_of(old) != kind_of(new):
+		errors.append("The kind of a question cannot change.")
+	if not text_kind and answer:
+		errors.append("Only a text question has a written answer.")
+	if text_kind and picked:
+		errors.append("A text question is answered in words, not by picking an option.")
+
+	if status == "Answered" and text_kind:
+		if not answer:
+			errors.append("Answered needs the answer in words.")
+		elif len(answer) > MAX_ANSWER_TEXT and answer != old_answer:
+			errors.append(f"The answer is at most {MAX_ANSWER_TEXT} characters.")
+		if not founder and (old_status != "Answered" or answer != old_answer):
+			errors.append("Only the founder can answer a decision.")
+	elif status == "Answered":
 		if not picked or not 1 <= picked <= n_options:
 			errors.append(f"Answered needs a picked option between 1 and {n_options}.")
 		if not founder and (old_status != "Answered" or picked != old_picked):
@@ -83,6 +120,8 @@ def evaluate(old: dict | None, new: dict, roles, n_options: int) -> list[str]:
 	elif status == "Open":
 		if picked:
 			errors.append("A picked option needs the status Answered.")
+		if answer:
+			errors.append("An answer needs the status Answered.")
 	elif status in TERMINAL:
 		if not str(new.get("pick_note") or "").strip():
 			errors.append(f"{status} needs a note saying why.")
@@ -94,6 +133,8 @@ def evaluate(old: dict | None, new: dict, roles, n_options: int) -> list[str]:
 		old = old or {}
 		if picked != old_picked:
 			errors.append("Only the founder can set or change the picked option.")
+		if answer != old_answer:
+			errors.append("Only the founder can write the answer.")
 		if (
 			str(new.get("pick_note") or "") != str(old.get("pick_note") or "")
 			and status not in TERMINAL
@@ -108,7 +149,7 @@ def evaluate(old: dict | None, new: dict, roles, n_options: int) -> list[str]:
 
 
 def _all_keys():
-	return ("status", "picked_idx", "pick_note") + FROZEN_AFTER_ANSWER
+	return ("status",) + FOUNDER_FIELDS + FROZEN_AFTER_ANSWER
 
 
 def _changed(old: dict, new: dict, keys) -> bool:

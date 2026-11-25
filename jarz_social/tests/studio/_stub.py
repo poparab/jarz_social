@@ -17,8 +17,11 @@ permissions, real SQL, ``Deleted Document`` writes or Redis expiry (staging chec
 
 from __future__ import annotations
 
+import html
+import json
 import re
 from contextlib import ExitStack
+from pathlib import Path
 from datetime import date, datetime
 from types import SimpleNamespace
 from unittest import mock
@@ -28,6 +31,53 @@ import frappe
 from jarz_social.tests import _frappe_stub
 
 NAME_PREFIX = {"Studio Moment": "MOM", "Notification Log": "nl"}
+
+
+_APP = Path(__file__).resolve().parents[2]
+_JSON: dict = {}
+
+
+def _doctype_meta(doctype):
+	"""The DocType's fields from its real JSON in this app (None for a core DocType the app does not define)."""
+	if not _JSON:
+		for f in _APP.glob("**/doctype/*/*.json"):
+			try:
+				j = json.loads(f.read_text(encoding="utf8"))
+			except ValueError:
+				continue
+			if isinstance(j, dict) and j.get("name") and j.get("fields") is not None:
+				_JSON[j["name"]] = j
+	return _JSON.get(doctype)
+
+
+def frappe_sanitize(value):
+	"""What ``Document._sanitize_content`` does to one string (frappe/model/base_document.py + utils/html_utils.py): a value
+	with ``<`` or ``>`` that is not JSON and in which an HTML parser finds a tag loses every tag; the rest is escaped.
+	An approximation of nh3 (unknown tags are dropped whole, ``& < >`` become entities), faithful for the cases tested."""
+	if not isinstance(value, str) or not value or ("<" not in value and ">" not in value):
+		return value
+	try:
+		json.loads(value)
+		return value
+	except ValueError:
+		pass
+	try:
+		from bs4 import BeautifulSoup
+
+		has_tag = bool(BeautifulSoup(value, "html.parser").find())
+	except ImportError:  # pragma: no cover
+		has_tag = re.search(r"<[A-Za-z/][^>]*>", value) is not None
+	if not has_tag:
+		return value
+	return html.escape(re.sub(r"<[A-Za-z/][^>]*>", "", value), quote=False)
+
+
+def _exempt(df) -> bool:
+	return bool(
+		df.get("ignore_xss_filter")
+		or df.get("fieldtype") in ("Attach", "Attach Image", "Barcode", "Code")
+		or (df.get("fieldtype") in ("Data", "Small Text", "Text") and df.get("options") == "Email")
+	)
 
 
 def _norm(v):
@@ -98,6 +148,7 @@ class FakeDoc:
 		object.__setattr__(self, "_site", site)
 		object.__setattr__(self, "_row", row)
 		object.__setattr__(self, "_new", new)
+		object.__setattr__(self, "_before", None if new else dict(row))
 		self._row["doctype"] = doctype
 		self.flags = SimpleNamespace()
 
@@ -123,10 +174,52 @@ class FakeDoc:
 	def is_new(self):
 		return self._new
 
+	def get_doc_before_save(self):
+		return None if self._before is None else FakeDoc(self._site, self._row["doctype"], dict(self._before))
+
 	def _validate(self):
+		if self._site.frappe_saves:
+			self._frappe_defaults()
 		hook = self._site.validators.get(self._row["doctype"])
 		if hook:
 			hook(self)
+		if self._site.frappe_saves:
+			self._frappe_sanitize()
+
+	def _meta_rows(self):
+		"""``(DocType, row)`` of this document and of each child row, with the real JSON of each DocType."""
+		meta = _doctype_meta(self._row["doctype"]) or {"fields": []}
+		yield meta, self._row
+		for df in meta["fields"]:
+			if df.get("fieldtype") == "Table":
+				child = _doctype_meta(df.get("options")) or {"fields": []}
+				for r in self._row.get(df["fieldname"]) or []:
+					yield child, r
+
+	def _frappe_defaults(self):
+		"""``Document._set_defaults`` on a new document: a field that is None takes the DocField default, or the first option
+		of a Select (create_new.get_static_default_value). Blank-first Selects get an empty string."""
+		for meta, row in self._meta_rows():
+			if row is not self._row and row.get("name"):
+				continue  # only new child rows
+			if row is self._row and not self._new:
+				continue
+			for df in meta["fields"]:
+				k = df.get("fieldname")
+				if row.get(k) is not None or df.get("fieldtype") in ("Table", "Section Break", "Column Break"):
+					continue
+				if df.get("default"):
+					row[k] = df["default"]
+				elif df.get("fieldtype") == "Select" and df.get("options"):
+					row[k] = df["options"].split("\n", 1)[0]
+
+	def _frappe_sanitize(self):
+		for meta, row in self._meta_rows():
+			by_name = {df.get("fieldname"): df for df in meta["fields"]}
+			for k, v in list(row.items()):
+				df = by_name.get(k)
+				if df is not None and isinstance(v, str) and not _exempt(df):
+					row[k] = frappe_sanitize(v)
 
 	def save(self, **kw):
 		self._validate()
@@ -194,6 +287,9 @@ class FakeSite:
 	def __init__(self, test=None):
 		self.tables: dict[str, list[dict]] = {}
 		self.validators: dict = {}
+		# Opt in (``site.emulate_frappe_saves()``): inserts fill DocField defaults and every save sanitises string fields,
+		# using the real DocType JSON; off by default so no other test changes.
+		self.frappe_saves = False
 		self.cache = FakeCache()
 		self.defaults: dict = {}
 		self.clock = datetime(2026, 11, 25, 14, 0, 0)
@@ -244,6 +340,15 @@ class FakeSite:
 			self.tables["Studio Rule"] = [r for r in self.rows(doctype) if r.get("name") != row["name"]]
 		self.tables.setdefault(doctype, []).append(row)
 		return row
+
+	def emulate_frappe_saves(self):
+		self.frappe_saves = True
+		self._stack.enter_context(mock.patch.object(frappe, "get_meta", self.get_meta, create=True))
+		return self
+
+	def get_meta(self, doctype):
+		j = _doctype_meta(doctype) or {"fields": []}
+		return SimpleNamespace(fields=[frappe._dict(f) for f in j["fields"]])
 
 	def rows(self, doctype):
 		return self.tables.get(doctype, [])

@@ -318,13 +318,14 @@ class TestLibrary(CompatBase):
 		self.assertEqual(status, 200, body)
 		self.assertTrue([v for v in self.site.rows("Studio Verdict") if v.get("why") == "Opens on the spoon"])
 
-	def test_patch_of_notes_tags_or_hide_is_refused_and_nothing_is_applied(self):
+	def test_patch_of_a_field_outside_the_meta_list_is_refused_and_nothing_is_applied(self):
 		status, body = self.post(
 			"admin/patch",
-			{"items": [{"id": "PC-00188-v1", "set": {"verdict": "Run", "tags": ["x"], "hide": 1}}]},
+			{"items": [{"id": "PC-00188-v1", "set": {"verdict": "Run", "tags": ["x"], "status": "closed"}}]},
 		)
 		self.assertEqual(status, 403)
-		self.assertIn("hide", body["error"])
+		self.assertIn("status", body["error"])
+		self.assertEqual(self.site.row("Studio Version", "PC-00188-v1").get("tags"), None)
 		self.assertFalse(
 			[
 				v
@@ -333,8 +334,7 @@ class TestLibrary(CompatBase):
 			]
 		)
 
-	def test_status_and_delete_are_refused(self):
-		self.assertEqual(self.post("admin/status", {"item": "x", "status": "closed"})[0], 403)
+	def test_delete_is_refused(self):
 		self.assertEqual(self.post("admin/delete", {"ids": ["x"]})[0], 403)
 
 	def test_story_update_changes_the_fields_and_refuses_status(self):

@@ -42,7 +42,7 @@ from jarz_social.services.studio.wire import version as version_wire
 
 REPORT, DECISION, AD, RULE = "Studio Report", "Studio Decision", "Studio Ad", "Studio Rule"
 OPTION_KEYS = ("label", "pros", "cons", "main_risk", "when_right", "recommended", "raised_by_view")
-DECISION_KEYS = ("dedupe_key", "question", "context", "options", "report_id")
+DECISION_KEYS = ("dedupe_key", "question", "context", "options", "report_id", "answer_kind")
 VIEWS = ("claude", "neon", "both")
 BOT = "claude"
 
@@ -58,8 +58,12 @@ def _clean_decision(spec) -> dict:
 	key = decisions.normalise_key(spec.get("dedupe_key"))
 	if not key:
 		raise StudioValidationError("A decision needs a dedupe_key.", field="dedupe_key")
+	kind = _kind(spec.get("answer_kind"))
+	raw_options = spec.get("options")
+	if kind == decisions.KIND_TEXT and raw_options:
+		raise StudioValidationError("A text question has no options.", field="options")
 	options = []
-	for i, o in enumerate(as_list(spec.get("options"), "options", empty_ok=False), 1):
+	for i, o in enumerate(as_list(raw_options, "options", empty_ok=kind == decisions.KIND_TEXT), 1):
 		o = as_object(o, "options")
 		extra = sorted(set(o) - set(OPTION_KEYS))
 		if extra:
@@ -68,7 +72,7 @@ def _clean_decision(spec) -> dict:
 		if view and view not in VIEWS:
 			raise StudioValidationError(f"Option {i}: raised_by_view is claude, neon or both.", field="options")
 		options.append({k: (1 if o.get(k) else 0) if k == "recommended" else text(o.get(k)) for k in OPTION_KEYS})
-	errors = decisions.check_options(options)
+	errors = [] if kind == decisions.KIND_TEXT else decisions.check_options(options)
 	if errors:
 		raise StudioValidationError(errors[0], field="options")
 	report = text(spec.get("report_id"))
@@ -78,9 +82,18 @@ def _clean_decision(spec) -> dict:
 		"dedupe_key": key,
 		"question": need(spec.get("question"), "question"),
 		"context": text(spec.get("context")),
+		"answer_kind": kind,
 		"options": options,
 		"report": report,
 	}
+
+
+def _kind(raw) -> str:
+	"""``option`` (the default) or ``text``, as the bot writes it; the stored value is ``Option`` or ``Text``."""
+	value = str(raw or "option").strip().lower()
+	if value not in ("option", "text"):
+		raise StudioValidationError("answer_kind is option or text.", field="answer_kind")
+	return value.capitalize()
 
 
 def _ask(clean: dict) -> tuple[str, bool]:
@@ -93,9 +106,16 @@ def _ask(clean: dict) -> tuple[str, bool]:
 	return name, created
 
 
-def decision_ask(dedupe_key, question, context, options, report_id) -> dict:
+def decision_ask(dedupe_key, question, context, options, report_id, answer_kind=None) -> dict:
 	clean = _clean_decision(
-		{"dedupe_key": dedupe_key, "question": question, "context": context, "options": options, "report_id": report_id}
+		{
+			"dedupe_key": dedupe_key,
+			"question": question,
+			"context": context,
+			"options": options,
+			"report_id": report_id,
+			"answer_kind": answer_kind,
+		}
 	)
 	name, created = _ask(clean)
 	return {"decision": decisions_api._wire(name), "created": created}

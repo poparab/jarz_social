@@ -137,7 +137,7 @@ def build_versions(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 	return docs, P.items
 
 
-def _asset_kind(b: dict) -> str:
+def asset_kind(b: dict) -> str:
 	lib = text(b.get("lib"))
 	if lib == "kitchen":
 		return "Kitchen shot"
@@ -155,7 +155,7 @@ def build_assets(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 	docs = []
 	for item, lid in ctx.asset_of_item.items():
 		row, b = ctx.item_rows[item], ctx.item_body[item]
-		kind = _asset_kind(b)
+		kind = asset_kind(b)
 		base = {"doctype": "Studio Asset", "kind": kind, "status": "New", "archived": 0}
 		base.update(_common(P, "items", item, row, b, ctx))
 		base.update(stamps({"created": b.get("created"), "updated": row.get("updated")}))

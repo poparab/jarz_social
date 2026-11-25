@@ -59,7 +59,7 @@
    "fieldname": "market",
    "fieldtype": "Select",
    "label": "Market",
-   "options": "EG\nGCC\nMENA\nUK\nEU\nUS\nIN\nAU\nTR\nOTHER"
+   "options": "\nEG\nGCC\nMENA\nUK\nEU\nUS\nIN\nAU\nTR\nOTHER"
   },
   {
    "fieldname": "tier",

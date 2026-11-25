@@ -20,6 +20,7 @@ from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import (
 	StudioAlreadyDoneError,
 	StudioNotFoundError,
+	StudioNotPermittedError,
 	StudioValidationError,
 )
 from jarz_social.services.studio.settings import get_settings
@@ -38,16 +39,28 @@ STATE_SECONDS = URL_SECONDS + 10 * 60
 DONE_SECONDS = 24 * 60 * 60
 DOWNLOAD_SECONDS = 10 * 60
 RATE_WINDOW_SECONDS = 60 * 60
-RATE_LIMIT = 200  # begin_upload calls per person per hour; the Colab robot (Studio Uploader) is exempt
+RATE_LIMIT = 200  # begin_upload calls per person per hour; the Colab robot (Studio Uploader) and the bot (Studio Service) are exempt
 
 PURPOSES = ("version_file", "story_frame", "asset", "consent_proof", "reference_image")
 IMAGE_ONLY_PURPOSES = ("consent_proof", "reference_image")
+# Sound files (the listen-back check of a rendered reel). Stored as Studio Media ``kind = "audio"``: that kind is
+# refused wherever a file joins the library (Studio Asset), a version, a reference, a consent proof or a post, so it
+# never reaches the library, the rating feed or a post. Only the uploader and service roles may send one, and only
+# with purpose ``asset``.
+AUDIO_TYPES = (
+	"audio/ogg", "audio/opus", "audio/wav", "audio/x-wav", "audio/vnd.wave", "audio/mp4", "audio/x-m4a", "audio/m4a",
+	"audio/mpeg", "audio/mp3",
+)  # fmt: skip
+AUDIO_PURPOSE = "asset"
+AUDIO_MAX_BYTES = 25 * MIB
 IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "image/heic", "image/heif")
 VIDEO_TYPES = ("video/mp4", "video/quicktime", "video/webm", "video/x-m4v")
 EXT_OF_TYPE = {
 	"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/heic": ".heic",
 	"image/heif": ".heif", "video/mp4": ".mp4", "video/quicktime": ".mov", "video/webm": ".webm",
-	"video/x-m4v": ".m4v",
+	"video/x-m4v": ".m4v", "audio/ogg": ".opus", "audio/opus": ".opus", "audio/wav": ".wav", "audio/x-wav": ".wav",
+	"audio/vnd.wave": ".wav", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a", "audio/m4a": ".m4a", "audio/mpeg": ".mp3",
+	"audio/mp3": ".mp3",
 }  # fmt: skip
 _SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 _SAFE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -59,7 +72,8 @@ MEDIA = "Studio Media"
 
 
 def media_kind(content_type: str) -> str:
-	return "video" if str(content_type).startswith("video/") else "image"
+	ct = str(content_type)
+	return "video" if ct.startswith("video/") else "audio" if ct.startswith("audio/") else "image"
 
 
 def safe_filename(filename: str, content_type: str) -> str:
@@ -83,12 +97,17 @@ def upload_errors(filename, content_type, size, purpose, sha256) -> list[tuple[s
 	if purpose not in PURPOSES:
 		out.append(("purpose", "purpose must be one of: " + ", ".join(PURPOSES) + "."))
 	ct = str(content_type or "").strip().lower()
-	if ct not in IMAGE_TYPES + VIDEO_TYPES:
+	if ct in AUDIO_TYPES:
+		if purpose != AUDIO_PURPOSE:
+			out.append(("purpose", f"A sound file is uploaded with purpose {AUDIO_PURPOSE}."))
+	elif ct not in IMAGE_TYPES + VIDEO_TYPES:
 		out.append(("content_type", "This file type is not supported. Use a JPEG, PNG, WebP or HEIC photo, or an MP4 or MOV video."))
 	elif purpose in IMAGE_ONLY_PURPOSES and ct not in IMAGE_TYPES:
 		out.append(("content_type", "This needs a photo, not a video."))
 	if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
 		out.append(("bytes", "bytes must be the size of the file, more than 0."))
+	elif ct in AUDIO_TYPES and size > AUDIO_MAX_BYTES:
+		out.append(("bytes", f"A sound file can be {AUDIO_MAX_BYTES // MIB} MB at most. This one is {size // MIB} MB."))
 	elif size > MAX_BYTES:
 		out.append(("bytes", f"This file is too large ({size // MIB} MB). The most Studio takes is {MAX_BYTES // MIB} MB."))
 	elif purpose == "story_frame" and ct in VIDEO_TYPES and size > STORY_CLIP_MAX_BYTES:
@@ -154,7 +173,8 @@ def _load(upload_id) -> dict:
 
 
 def _check_rate() -> None:
-	if actor.UPLOADER in set(actor.user_roles()):
+	have = set(actor.user_roles())
+	if actor.UPLOADER in have or actor.is_service(have):  # volume exemption: the Colab robot and the bot send hundreds of files in a run
 		return
 	key = f"studio_upload_rate|{frappe.session.user}"
 	now = time.time()
@@ -183,9 +203,13 @@ def begin_upload(filename, content_type, size, purpose, sha256=None) -> dict:
 	if problems:
 		field, message = problems[0]
 		raise StudioValidationError(message, field=field)
+	ct = str(content_type).strip().lower()
+	if ct in AUDIO_TYPES:
+		roles = set(actor.user_roles())
+		if actor.UPLOADER not in roles and not actor.is_service(roles):
+			raise StudioNotPermittedError("Sound files are sent by the uploader robot and the Studio bot only.")
 	_check_rate()
 	s3.ensure_configured()
-	ct = str(content_type).strip().lower()
 	name = safe_filename(filename, ct)
 	key = build_key(purpose, name, _today(), secrets.token_hex(6))
 	upload_id = "UPL-" + secrets.token_hex(5)

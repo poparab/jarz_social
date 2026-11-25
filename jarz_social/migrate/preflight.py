@@ -106,7 +106,9 @@ AUDIT: list[tuple[str, str, str]] = [
 	("Studio Ad", "version belongs to the piece", PRE),
 	("Studio Actual", "a matched actual names its post; an ignored one has none", PRE),
 	("Studio Report", "date, kind, https link, data is JSON", PRE),
-	("Studio Decision", "options, answer rules (whole check)", SKIPPED),
+	("Studio Decision", "question, status and every option label present and valid; a pick lies inside the options", PRE),
+	("Studio Decision", "2 to 4 options (an old decision may have none)", SKIPPED),
+	("Studio Decision", "answer rules: who answers, the pick, frozen fields once answered", SKIPPED),
 	("Social Post", "channel set; the version belongs to the piece", PRE),
 	("Social Post", "channel fits the piece format and use (TikTok, trial reel)", SKIPPED),
 	("Social Post", "Checked / Scheduled / Published need an Approved version", SKIPPED),
@@ -387,6 +389,13 @@ def _checks(dt, d, live, piece_fmt, moments, launches, version_piece, seen_names
 			out.append(("ad_version_piece", "the version does not belong to the piece"))
 	elif dt == "Studio Actual":
 		add("actual", actual_rules.match_errors(d.get("match") or "", d["post"].key if live(d.get("post")) else None))
+	elif dt == "Studio Decision":
+		n = len(d.get("options") or [])
+		picked = d.get("picked_idx")
+		if picked and not 1 <= int(picked) <= n:
+			out.append(("pick_outside_options", f"the pick {picked} is not one of the {n} options"))
+		if d.get("status") == "Open" and (picked or d.get("answered_at")):
+			out.append(("open_with_answer", "an Open decision carries a pick or an answer time"))
 	elif dt == "Studio Report":
 		add("report", reports.evaluate({"report_date": d.get("report_date"), "report_kind": d.get("report_kind"), "url": d.get("url"), "data_json": d.get("data_json")}))
 	elif dt == "Social Post":

@@ -40,7 +40,8 @@ class TestMedia(unittest.TestCase):
 		self.assertTrue(media.media_errors(self.ok(sha256="g" * 64), CDN))
 
 	def test_enums(self):
-		self.assertTrue(media.media_errors(self.ok(kind="audio"), CDN))
+		self.assertEqual(media.media_errors(self.ok(kind="audio"), CDN), [])
+		self.assertTrue(media.media_errors(self.ok(kind="document"), CDN))
 		self.assertTrue(media.media_errors(self.ok(storage="local"), CDN))
 
 	def test_kind_never_changes(self):

@@ -24,6 +24,10 @@ def rule_set(rule_key: str | None = None, value: float | None = None, request_id
   (aware -> Cairo wall time), `time`, `list[...]`, `dict`, `Json` (a contract `json` param). Blank -> `None`.
   `X | None = UNSET` + `provided(...)` tells "not sent" from "sent null" (null clears). `aliases={"from": "from_date"}`
   maps wire names that are Python keywords.
+- Typed text keeps its words: on a `write=True` endpoint every string argument (nested ones too) goes through
+  `services/studio/text.plain_deep` after coercion and before the idempotency hash, so `<Two words>` is stored as
+  `‹Two words›` (Frappe's sanitiser would otherwise drop it). The same rule runs once on the body of every write route in
+  `services/studio/compat/run.py`; reads are never altered, and services do not call it themselves.
 - Raise from `services/studio/errors.py`: `StudioValidationError(msg, field=)`, `StudioGateError(problems)`,
   `StudioStaleError(fresh_wire_object)`, `StudioAlreadyDoneError(current)`, `StudioNotFoundError()`,
   `StudioNotPermittedError(msg)`. Frappe's own `PermissionError`, `DoesNotExistError`, `ValidationError`,

@@ -46,6 +46,7 @@
    "search_index": 1
   },
   {
+   "default": "Instagram",
    "fieldname": "channel",
    "fieldtype": "Select",
    "in_standard_filter": 1,

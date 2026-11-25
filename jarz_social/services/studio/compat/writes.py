@@ -13,15 +13,18 @@ from datetime import date, datetime
 
 import frappe
 
+from jarz_social.migrate.transform.versions import asset_kind
 from jarz_social.services.studio import (
+	assets_api,
 	service_bulk,
 	service_content,
 	service_plan,
 	service_post,
 	service_review,
 	tasks_api,
+	versions_api,
 )
-from jarz_social.services.studio.compat import docs
+from jarz_social.services.studio.compat import docs, media_link
 from jarz_social.services.studio.compat.errors import CompatError, bad, not_found, refused
 from jarz_social.services.studio.compat.ids import Ids
 from jarz_social.services.studio.compat.reads import gate_old
@@ -478,38 +481,83 @@ def admin_cx_ref_feas(req):
 # ---- the old library (Review Room items) ---------------------------------------------------------------------------------
 
 PATCH_VERDICT = {"verdict", "verdictWhy", "sell", "pct"}
+# Old item field -> the field a locked version may still change (versions.LOCK_FREE_FIELDS). ``tags`` replaces the whole
+# list, as the old patch did (the old export already showed tags and xtags merged).
+PATCH_META = {"hide": "hidden", "tags": "tags", "xnote": "team_note", "note": "rate_prompt", "theme": "theme", "route": "ad_route"}
+PATCH_ASSET_META = {"hide": "hidden", "tags": "tags", "theme": "theme"}
+ROUTE_OLD = {"ads": "ads + feed", "library": None, "": None}
+
+
+def _meta(sets: dict, allowed: dict) -> dict:
+	out = {}
+	for old, field in allowed.items():
+		if old not in sets:
+			continue
+		v = sets[old]
+		if old == "hide":
+			v = bool(v) and str(v).lower() not in ("0", "false")
+		elif old == "route":
+			v = ROUTE_OLD.get(v, v)
+		elif old == "tags":
+			v = list(v) if isinstance(v, (list, tuple)) else v
+		out[field] = v
+	return out
+
+
+def _items_piece(it, ids) -> str | None:
+	"""The piece an old item belongs to: its ``piece_id``, or the piece of the group it is a version of. ``None`` is a
+	loose library item (no piece named, and no group other than the item's own id)."""
+	piece_old = it.get("piece_id") or it.get("piece")
+	if piece_old:
+		piece = ids.new("Studio Piece", piece_old)
+		if not piece:
+			raise bad(f"{it.get('id')}: piece {piece_old} not found.")
+		return piece
+	group = it.get("group")
+	if group:
+		piece = frappe.db.get_value("Studio Version", {"legacy_group": group}, "piece")
+		if piece:
+			return piece
+		if group != it.get("id"):
+			raise bad(
+				f"{it.get('id')}: say which piece this file belongs to (piece_id); the Studio keeps every version on a piece."
+			)
+	return None
+
+
+def _loose_asset(it, media) -> None:
+	"""An old item with no piece is a library item: one Studio Asset per file (the importer's rule, same kind mapping)."""
+	title = str(it.get("title") or it.get("id"))
+	kind = asset_kind(it)
+	for n, media_id in enumerate(media):
+		legacy = it["id"] if n == 0 else f"{it['id']}#{n}"
+		if frappe.db.exists("Studio Asset", {"legacy_id": legacy}) or frappe.db.exists(
+			"Studio Asset", {"media": media_id, "archived": ["!=", 1]}
+		):
+			continue  # posted before: the same batch sent again changes nothing
+		made = assets_api.create(
+			media_id, kind, title if n == 0 else f"{title} ({n + 1})", None, None, it.get("tags") or [], it.get("theme"),
+			it.get("note"), None,
+		)  # fmt: skip
+		frappe.db.set_value("Studio Asset", made["id"], "legacy_id", legacy)
 
 
 def admin_items(req):
 	items = body(req, list)
 	ids = Ids()
-	made, plan = [], []
+	plan = []
 	for it in items:
-		piece_old = it.get("piece_id") or it.get("piece")
-		piece = ids.new("Studio Piece", piece_old) if piece_old else None
-		if not piece and it.get("group"):
-			piece = frappe.db.get_value("Studio Version", {"legacy_group": it["group"]}, "piece")
+		if not isinstance(it, dict) or not str(it.get("id") or "").strip():
+			raise bad(f"bad id {it.get('id') if isinstance(it, dict) else it}")
+		plan.append((it, _items_piece(it, ids), media_link.plan(it.get("id"), it.get("media"))))
+	for it, piece, specs in plan:
+		media = [media_link.ensure(s) for s in specs]
 		if not piece:
-			raise bad(
-				f"{it.get('id')}: say which piece this file belongs to (piece_id); the Studio keeps every file on a piece."
-			)
-		media = [
-			frappe.db.get_value("Studio Media", {"cdn_url": m.get("a") or m.get("p") or ""}, "name")
-			for m in it.get("media") or []
-		]
-		if not media or any(m is None for m in media):
-			raise refused(
-				f"Posting {it.get('id')} from a file URL",
-				"The file is not in the Studio yet: upload it through the media flow (media.begin_upload / complete_upload), then add the version with its media ids.",
-			)
-		plan.append((it, piece, media))
-	for it, piece, media in plan:
+			_loose_asset(it, media)
+			continue
 		kind = {"image": "static"}.get(it.get("kind"), it.get("kind") or "video")
-		out = service_review.version_add(
-			piece, kind, media, None, None, it.get("title"), None, None, None, None
-		)
-		made.append({"id": it.get("id"), "version": Ids().old("Studio Version", out.get("id"))})
-	return {"items": made, "rev": rev()}
+		service_review.version_add(piece, kind, media, None, None, it.get("title"), None, None, None, None)
+	return {"ok": True, "count": len(items)}
 
 
 def admin_patch(req):
@@ -518,17 +566,25 @@ def admin_patch(req):
 	plan = []
 	for it in d.get("items") or []:
 		version = ids.new("Studio Version", it.get("id"))
-		if not version:
+		asset = None if version else ids.new("Studio Asset", it.get("id"))
+		if not version and not asset:
 			raise not_found(f"File {it.get('id')} not found.")
 		sets = it.get("set") or {}
-		extra = sorted(set(sets) - PATCH_VERDICT - {"shows"})
+		allowed = PATCH_META if version else PATCH_ASSET_META
+		extra = sorted(set(sets) - set(allowed) - (PATCH_VERDICT | {"shows"} if version else set()))
 		if extra:
 			raise refused(
 				"Changing " + ", ".join(extra) + " on a file",
-				"File notes, tags, hide and rating windows are set in the Studio app (Library); a script may add a verdict or a reading.",
+				"Rating windows, status and everything about review are set in the Studio app; a script may set hide, tags, notes, theme and route, add a verdict or a reading.",
 			)
-		plan.append((version, sets))
-	for version, sets in plan:
+		plan.append((version or asset, sets, bool(version)))
+	for target, sets, is_version in plan:
+		meta = _meta(sets, PATCH_META if is_version else PATCH_ASSET_META)
+		if meta:
+			(versions_api.set_meta if is_version else assets_api.update)(target, meta)
+		if not is_version:
+			continue
+		version = target
 		piece = frappe.db.get_value("Studio Version", version, "piece")
 		if sets.get("verdict"):
 			service_review.verdict_add(
@@ -537,14 +593,26 @@ def admin_patch(req):
 			)  # fmt: skip
 		if isinstance(sets.get("shows"), dict):
 			service_review.creative_reading_set(version, None, sets["shows"])
-	return {"patched": len(plan), "rev": rev()}
+	return {"ok": True, "patched": len(plan), "rev": rev()}
 
 
 def admin_status(req):
-	raise refused(
-		"Opening or closing a file for rating",
-		"A file closes by itself when it is approved or sent back; hide it from Library in the Studio app.",
-	)
+	"""Open or close a file for rating: the one thing the old handler did (``rating_open`` of the Version or the Asset).
+	Hiding and withdrawing a file are not this call; they are set in the Studio app."""
+	d = body(req)
+	status = d.get("status")
+	if status not in ("open", "closed"):
+		raise bad("status must be open or closed")
+	ids = Ids()
+	version = ids.new("Studio Version", d.get("item"))
+	if version:
+		versions_api.set_meta(version, {"rating_open": status == "open"})
+		return {"ok": True}
+	asset = ids.new("Studio Asset", d.get("item"))
+	if asset:
+		assets_api.update(asset, {"rating_open": status == "open"})
+		return {"ok": True}
+	raise not_found(f"File {d.get('item')} not found.")
 
 
 def admin_delete(req):

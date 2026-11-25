@@ -226,10 +226,21 @@ class TestRefusals(Base):
 
 
 class TestVerify(Base):
+	def seed_app_rules(self):
+		"""The site holds the rules the app seeds on install, besides the ones the old data brings."""
+		from jarz_social.services.studio import rules as rule_seed
+
+		rule_seed.seed_rules()
+
 	def test_a_clean_import_verifies(self):
+		self.seed_app_rules()  # install seeds the rules first; the import then adopts them by key
 		self.run_import()
 		r = verify.report(self.ex.dir, PREFIX)
 		self.assertTrue(r["ok"], r["text"])
+		self.assertEqual(r["verdict"], "PASS")
+		self.assertEqual(r["text"].splitlines()[-1], "PASS")  # the last line is the verdict
+		self.assertEqual(r["rules"]["expected"], r["rules"]["on_site"])
+		self.assertIn("posted history:", r["text"])
 		self.assertEqual(r["rating_checksum"]["source"]["count"], 6)  # 3 ratings + 1 comment + 2 votes skipped (listed)
 		self.assertEqual(r["rating_checksum"]["site"]["count"], 3)
 		self.assertIn("ALL CHECKS PASS", r["text"])

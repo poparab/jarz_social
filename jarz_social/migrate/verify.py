@@ -14,6 +14,7 @@ from collections import Counter
 import frappe
 
 from jarz_social.migrate import checks, preflight, transform
+from jarz_social.migrate.common import Problems
 from jarz_social.migrate.source import Export, source_counts
 
 ALL = 0  # limit_page_length = 0 means no limit
@@ -60,32 +61,99 @@ def site_numbers() -> dict:
 		),
 	}
 	n["orphans"] = orphans
+	n["rule_keys"] = {r["rule_key"] for r in _rows("Studio Rule", ["rule_key"])}
+	n["history"] = site_history()
 	return n
 
 
-def report(export_dir: str, legacy_media_prefix: str | None = None) -> dict:
+def site_history() -> dict:
+	"""Facts the posted history leaves on the site, by legacy id: a Published post (imported or historic), a Used asset."""
+	posts = {p["legacy_id"] for p in _rows("Social Post", ["legacy_id"], {"legacy_id": ["is", "set"], "status": "Published"})}
+	assets = {str(a["legacy_id"]).split("#")[0] for a in _rows("Studio Asset", ["legacy_id"], {"legacy_id": ["is", "set"], "status": "Used"})}
+	return {"posts": posts, "assets": assets}
+
+
+def rules_expected(kept_rules: list[dict]) -> dict:
+	"""The rule keys the site should hold: the union of the app's seed and the old data (a key in both counts once)."""
+	from jarz_social.services.studio import rules as rule_seed
+
+	seed = {r["rule_key"] for r in rule_seed.load_seed()}
+	old = {d["rule_key"] for d in kept_rules}
+	return {"seed": len(seed), "old": len(old), "only_in_old": len(old - seed), "union": seed | old}
+
+
+def posted_history(built, export_dir: str, site_hist: dict) -> dict:
+	"""``N of T carried``: T and the plan's carried count from the old posted list (as ``plan_cli``), N what the site holds."""
+	from jarz_social.migrate import plan_cli
+
+	plan = plan_cli.posted_history(built, plan_cli.golden_dir_for(export_dir))
+	found = 0
+	for r in built.history:
+		if r["how"] in ("post", "historic post"):
+			found += r["ref"] in site_hist["posts"]
+		elif r["how"] == "asset used":
+			found += r["ref"] in site_hist["assets"]
+	return {"total": plan["total"], "planned": plan["carried"], "on_site": found, "against": plan["against"]}
+
+
+def second_run_would_change(export_dir: str, legacy_media_prefix: str | None, seed_dir: str | None) -> dict:
+	"""A dry run of the importer on what is on the site now: how many documents a second run would create or update
+	(it rolls back, so nothing stays written). ``n`` is None when the run is refused (Live mode, no media prefix)."""
+	from jarz_social.migrate import import_sqlite
+
+	try:
+		rep = import_sqlite.run(export_dir, dry_run=True, legacy_media_prefix=legacy_media_prefix, seed_dir=seed_dir)
+	except import_sqlite.ImportRefused as e:
+		return {"n": None, "why": str(e), "by_doctype": {}}
+	by = {dt: v["created"] + v["updated"] for dt, v in rep["per_doctype"].items() if v["created"] + v["updated"]}
+	return {"n": sum(by.values()), "why": None, "by_doctype": by}
+
+
+def _failing(checks_: dict) -> list[str]:
+	return [k for k, v in checks_.items() if not v]
+
+
+def report(export_dir: str, legacy_media_prefix: str | None = None, seed_dir: str | None = None, second_run: bool = True) -> dict:
+	"""Compare the export (and, when ``seed_dir`` is given, the seed files) with the site.
+
+	``out["verdict"]`` is the one line ``PASS`` or ``FAIL: <the failing checks>``. Without ``seed_dir`` the reports and
+	decisions are not compared (the note says so). With ``second_run`` (default) a dry importer run says how many
+	documents a second run would change; it must be 0."""
+	from jarz_social.migrate import import_seed
+
 	src = Export(export_dir)
 	built = transform.build_all(src, legacy_media_prefix)
 	kept: dict[str, list[dict]] = {}
 	for d in preflight.run(built.docs(), None).kept:  # what the importer inserts: rows it leaves out are not expected
 		kept.setdefault(d["doctype"], []).append(d)
 	exp = {dt: len(ds) for dt, ds in kept.items() if dt != "Comment"}
+	rules_exp = rules_expected(kept.get("Studio Rule", []))
+	exp["Studio Rule"] = len(rules_exp["union"])
+	seed_note = None
+	if seed_dir:
+		seed_kept = import_seed.plan(import_seed.seed_docs(seed_dir, src.rows("refnote"), Problems()))["kept"]
+		for dt in ("Studio Report", "Studio Decision"):
+			exp[dt] = sum(1 for d in seed_kept if d["doctype"] == dt)
+	else:
+		seed_note = "no seed_dir given: Studio Report and Studio Decision are not compared"
 	site = site_numbers()
 	rows_cmp = []
 	for dt in transform.DOCTYPE_ORDER:
 		if dt == "Comment":
 			continue
-		rows_cmp.append({"doctype": dt, "expected": exp.get(dt, 0), "on_site": site["documents"].get(dt, 0)})
+		skipped = seed_dir is None and dt in ("Studio Report", "Studio Decision")
+		rows_cmp.append({"doctype": dt, "expected": None if skipped else exp.get(dt, 0), "on_site": site["documents"].get(dt, 0), "skipped": skipped})
 	src_sum = checks.source_ratings(src)  # every old vote as stored
 	plan_sum = checks.rating_checksum((d["person"].key, d["score"]) for d in kept.get("Studio Rating", []))
 	site_sum = site["rating_checksum"]
 	by_stage_exp = Counter(p["stage"] for p in kept.get("Studio Piece", []) if not p.get("archived"))
 	exp_posts = Counter(d["status"] for d in kept.get("Social Post", []))
 	exp_chan = Counter(d["studio_channel"] for d in kept.get("Social Post", []))
+	hist = posted_history(built, export_dir, site["history"])
 	checks_ = {
-		"documents match the plan": all(  # the site also holds the rules the app seeds, so Studio Rule may be higher
-			(r["on_site"] >= r["expected"]) if r["doctype"] == "Studio Rule" else r["expected"] == r["on_site"] for r in rows_cmp
-		),
+		# Studio Rule is compared by key (next check); Report and Decision come from the seed files
+		"documents match the plan": all(r["skipped"] or r["expected"] == r["on_site"] for r in rows_cmp),
+		"rule keys are the app seed plus the old data": site["rule_keys"] == rules_exp["union"],
 		# the plan holds every vote with a score of 1 to 5 whose person and item exist; the rest are listed problems
 		# (on the real export the plan equals the source: 1,310 ratings)
 		"rating checksum equals the source": {k: plan_sum[k] for k in ("count", "sum", "per_rater")}
@@ -93,13 +161,23 @@ def report(export_dir: str, legacy_media_prefix: str | None = None) -> dict:
 		"pieces per stage equal the plan": dict(by_stage_exp) == site["pieces_by_stage"],
 		"posts per status equal the plan": dict(exp_posts) == site["posts_by_status"],
 		"posts per channel equal the plan": dict(exp_chan) == site["posts_by_channel"],
+		"posted history is carried": hist["on_site"] == hist["planned"],
 		"no orphans": not any(site["orphans"].values()),
 	}
+	again = second_run_would_change(export_dir, legacy_media_prefix, seed_dir) if second_run else {"n": None, "why": "not asked", "by_doctype": {}}
+	if again["n"] is not None:
+		checks_["a second run would change nothing"] = again["n"] == 0
+	failing = _failing(checks_)
 	out = {
-		"ok": all(checks_.values()),
+		"ok": not failing,
+		"verdict": "PASS" if not failing else "FAIL: " + ", ".join(failing),
 		"checks": checks_,
 		"source_rows": source_counts(src),
 		"documents": rows_cmp,
+		"seed_note": seed_note,
+		"rules": {"seed": rules_exp["seed"], "old": rules_exp["old"], "only_in_old": rules_exp["only_in_old"], "expected": len(rules_exp["union"]), "on_site": len(site["rule_keys"])},
+		"posted_history": hist,
+		"second_run": again,
 		"rating_checksum": {"source": src_sum, "plan": plan_sum, "site": site_sum},
 		"pieces_by_stage": {"expected": dict(by_stage_exp), "site": site["pieces_by_stage"]},
 		"posts_by_status": {"expected": dict(exp_posts), "site": site["posts_by_status"]},
@@ -119,8 +197,21 @@ def render(r: dict) -> str:
 		L.append(f"  [{'ok' if v else 'FAIL'}] {k}")
 	L += ["", "Documents (plan vs site)"]
 	for x in r["documents"]:
+		if x["skipped"]:
+			L.append(f"  {x['doctype']:28s} {'-':>6} {x['on_site']:>6}   (not compared)")
+			continue
 		flag = "" if x["expected"] == x["on_site"] else "   <-- differs"
 		L.append(f"  {x['doctype']:28s} {x['expected']:>6} {x['on_site']:>6}{flag}")
+	if r.get("seed_note"):
+		L.append("  " + r["seed_note"])
+	ru, h = r["rules"], r["posted_history"]
+	L += ["", f"Rules: the app's seed {ru['seed']} + {ru['only_in_old']} only in the old data (old data holds {ru['old']}) = {ru['expected']} expected, {ru['on_site']} on the site"]
+	L += [f"posted history: {h['on_site']} of {h['total']} carried (the plan carries {h['planned']}; against {h['against']})"]
+	again = r["second_run"]
+	if again["n"] is None:
+		L.append(f"second run would change: not checked ({again['why']})")
+	else:
+		L.append(f"second run would change: {again['n']} documents" + (f" ({again['by_doctype']})" if again["n"] else ""))
 	rs, ss = r["rating_checksum"]["source"], r["rating_checksum"]["site"]
 	ps = r["rating_checksum"]["plan"]
 	L += ["", f"Ratings  source: {rs['count']} rows, sum {rs['sum']}   plan: {ps['count']} / {ps['sum']}   site: {ss['count']} rows, sum {ss['sum']}"]
@@ -133,4 +224,5 @@ def render(r: dict) -> str:
 	L += ["", "Orphans"] + [f"  {k}: {v}" for k, v in r["orphans"].items()]
 	by = Counter(p["code"] for p in r["problems"])
 	L += ["", f"Problems from the transforms: {len(r['problems'])}"] + [f"  {k}: {v}" for k, v in by.most_common()]
+	L += ["", r["verdict"]]
 	return "\n".join(L)

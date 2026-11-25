@@ -26,7 +26,7 @@ from datetime import date, datetime, time
 
 import frappe
 
-from jarz_social.services.studio import actor, settings
+from jarz_social.services.studio import actor, settings, text
 from jarz_social.services.studio.errors import (  # noqa: F401  error_for / SERVER_MESSAGE are re-exported for the API
 	SERVER_MESSAGE,
 	StudioError,
@@ -235,6 +235,9 @@ def studio_endpoint(roles=(), write=False, idempotent=False, allow_guest=False, 
 						inspect.Parameter.VAR_POSITIONAL,
 					):
 						bound.arguments[name] = coerce(name, bound.arguments[name], hints[name])
+				if write:  # one rule at the entry point: typed "<Two words>" is stored whole (services/studio/text.py)
+					for name, value in list(bound.arguments.items()):
+						bound.arguments[name] = text.plain_deep(value)
 				key = digest = None
 				if idempotent:
 					request_id = str(bound.arguments.get("request_id") or "").strip()

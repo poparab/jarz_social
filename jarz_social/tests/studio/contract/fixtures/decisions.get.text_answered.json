@@ -1,0 +1,23 @@
+{
+  "id": "DEC-00011",
+  "question": "What should the founder series be called?",
+  "context": null,
+  "status": "Answered",
+  "answer_kind": "text",
+  "options": [],
+  "recommended_index": null,
+  "raised_by": "claude",
+  "report": null,
+  "picked_index": null,
+  "pick_note": null,
+  "answer_text": "How We Got Here. Keep the English name on the Arabic posts too.",
+  "answered_by": {
+    "key": "abdelrahman",
+    "full_name": "Abdelrahman"
+  },
+  "answered_at": "2026-11-25T09:30:00+02:00",
+  "changed": null,
+  "waiting_since": "2026-11-24T07:00:00+02:00",
+  "modified": "2026-11-25T09:30:00+02:00",
+  "actions": []
+}

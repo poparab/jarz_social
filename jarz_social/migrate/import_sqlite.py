@@ -25,6 +25,7 @@ import frappe
 from jarz_social.migrate import media_keys, preflight, transform
 from jarz_social.migrate.common import Ref, blank
 from jarz_social.migrate.source import Export
+from jarz_social.services.studio import text as plain_text
 
 SETTINGS = "Studio Settings"
 LIST_CAP = 50  # example entries kept per list in the report
@@ -44,6 +45,9 @@ KEEP_IF_SET = {"Studio Rule": ("meaning", "unit", "source", "default_value")}
 # Written once by the copy job: a re-run never overwrites them once set.
 WRITE_ONCE = {"Studio Media": ("s3_key", "sha256", "bytes")}
 # DocTypes named by script from their values: a row the app already made is found by the name it would get.
+# Fields a controller derives on every save (a reference's ``remake`` comes from its competitor and market). An export with
+# no value for one is not a reason to save: the derived value is the app's. A value the export does hold is compared as usual.
+DERIVED = {"Studio Reference": ("remake",)}
 NAMED = ("Studio Actual", "Studio Rating", "Studio Creative Reading", "Studio Version")
 
 
@@ -237,8 +241,36 @@ def _find_existing(doctype: str, d: dict, res: Resolver, values: dict) -> tuple[
 	return None, False
 
 
+def _fields(doctype: str | None) -> dict:
+	"""``fieldname -> DocField`` of a DocType; empty when there is no meta (a bare unit test)."""
+	if not doctype:
+		return {}
+	try:
+		return {f.fieldname: f for f in frappe.get_meta(doctype).fields}
+	except Exception:
+		return {}
+
+
+def clean_text(doctype: str | None, values: dict) -> dict:
+	"""Every plain-text field (and child row) written so Frappe's save keeps all its words (``services/studio/text.py``):
+	the stored text then equals the incoming text, so the next run finds nothing to change."""
+	fields = _fields(doctype)
+	out = {}
+	for k, v in values.items():
+		df = fields.get(k)
+		if isinstance(v, str):
+			out[k] = v if df is not None and plain_text.exempt(df) else plain_text.plain(v)
+		elif isinstance(v, list):
+			child = df.options if df is not None and df.fieldtype == "Table" else None
+			out[k] = [clean_text(child, r) if isinstance(r, dict) else r for r in v]
+		else:
+			out[k] = v
+	return out
+
+
 def _values(d: dict, res: Resolver) -> dict:
-	"""The field values to write: links resolved, importer-only keys (``_x``, ``creation``, ``modified``, ``doctype``) out."""
+	"""The field values to write: links resolved, text made safe, importer-only keys (``_x``, ``creation``, ``modified``,
+	``doctype``) out."""
 	out = {}
 	for k, v in d.items():
 		if k in ("doctype", "creation", "modified") or k.startswith("_"):
@@ -246,7 +278,42 @@ def _values(d: dict, res: Resolver) -> dict:
 		if k == "legacy_id" and d["doctype"] in NO_LEGACY_FIELD:
 			continue
 		out[k] = res.resolve(v, d["doctype"], str(d.get("legacy_id")), k)
-	return out
+	return clean_text(d["doctype"], out)
+
+
+def _held(doc, k: str) -> Any:
+	v = doc.get(k)
+	return [dict(r) for r in v] if isinstance(v, list) else v
+
+
+def _apply(doc, doctype: str, values: dict) -> dict:
+	"""Set every value that differs from what the document holds; ``{field: value it held}`` of what was set."""
+	changed = {}
+	for k, v in values.items():
+		if k in DERIVED.get(doctype, ()) and blank(v):
+			continue
+		if k in KEEP_IF_SET.get(doctype, ()) and not blank(doc.get(k)) and k != "dated_values":
+			continue  # the app's own wording and defaults stay; only the old values replace the seed's
+		if k in WRITE_ONCE.get(doctype, ()) and not blank(doc.get(k)):
+			continue
+		if isinstance(v, list):
+			if not _rows_same(doc.get(k), v):
+				changed[k] = _held(doc, k)
+				doc.set(k, v)
+		elif not same(doc.get(k), v):
+			changed[k] = _held(doc, k)
+			doc.set(k, v)
+	return changed
+
+
+def _really_changed(doc, was: dict) -> bool:
+	"""True when, after the save, some field holds something other than before. A controller that derives a field (a
+	reference's ``remake``) gives back what it held, so the old value in the export cannot make every run an update."""
+	for k, old in was.items():
+		now = _held(doc, k)
+		if not (_rows_same(old, now) if isinstance(now, list) else same(old, now)):
+			return True
+	return False
 
 
 def _upsert(d: dict, res: Resolver, rep: dict, touched: list) -> str:
@@ -261,6 +328,10 @@ def _upsert(d: dict, res: Resolver, rep: dict, touched: list) -> str:
 		doc.insert()
 		name = doc.name
 		res.remember(doctype, d["legacy_id"], name)
+		# Insert fills defaults (a Select with no blank option takes its first one) and controllers derive values; the
+		# old data is the truth, so settle those in this same run. A second run then finds nothing to change.
+		if _apply(doc, doctype, values):
+			doc.save()
 		_stamp(doctype, name, d)
 		_db_set(doctype, name, db_set, new=True)
 		rep["created"] += 1
@@ -268,25 +339,15 @@ def _upsert(d: dict, res: Resolver, rep: dict, touched: list) -> str:
 		return "created"
 	res.remember(doctype, d["legacy_id"], name)
 	doc = frappe.get_doc(doctype, name)
-	changed = False
 	if adopted:
 		rep["adopted"] = rep.get("adopted", 0) + 1
-	for k, v in values.items():
-		if k in KEEP_IF_SET.get(doctype, ()) and not blank(doc.get(k)) and k != "dated_values":
-			continue  # the app's own wording and defaults stay; only the old values replace the seed's
-		if k in WRITE_ONCE.get(doctype, ()) and not blank(doc.get(k)):
-			continue
-		if isinstance(v, list):
-			if not _rows_same(doc.get(k), v):
-				doc.set(k, v)
-				changed = True
-		elif not same(doc.get(k), v):
-			doc.set(k, v)
-			changed = True
-	if changed:
+	was = _apply(doc, doctype, values)
+	changed = False
+	if was:
 		doc.flags.ignore_permissions = True
 		doc.save()
 		_stamp(doctype, name, d)
+		changed = _really_changed(doc, was)
 	db_changed = _db_set(doctype, name, db_set, new=False, doc=doc)
 	if changed or db_changed:
 		rep["updated"] += 1

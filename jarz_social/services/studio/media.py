@@ -10,7 +10,7 @@ from typing import Any, Mapping
 
 from jarz_social.services.studio.common import blank
 
-KINDS = ("image", "video")
+KINDS = ("image", "video", "audio")  # audio: QC listen-back files only; see media_api.AUDIO_TYPES
 STORAGES = ("s3", "review_server")
 SOURCES = ("upload", "legacy_item", "legacy_story", "legacy_reference")
 _SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
@@ -33,7 +33,7 @@ REFERENCED_BY = (
 def media_errors(doc: Mapping[str, Any], cdn_base: str | None) -> list[str]:
 	out: list[str] = []
 	if doc.get("kind") not in KINDS:
-		out.append("A media file is an image or a video.")
+		out.append("A media file is an image, a video or (QC listen-back only) a sound.")
 	if doc.get("storage") not in STORAGES:
 		out.append("Storage is s3 or review_server.")
 	if doc.get("source") not in SOURCES:

@@ -96,8 +96,8 @@ callers and direct HTTP, found by reading each candidate script; server code, th
 | admin | POST `admin/cx/shoots` | 2 | load_plan.py, seed_cx.py | answered |
 | admin | POST `admin/delete` | 1 | post_cal_2026_11.py | do this in the app |
 | admin | GET `admin/export` | 20 | caption_check.py, close_old_versions.py, close_replaced.py, cx_metrics.py, export.py, keep_only_batch.py, link_remakes.py, move_mango_2026_11_08.py, pick_review.py, post_b2.py, post_batch.py, post_cal_2026_11.py, post_round.py, post_versions.py, post_w.py, ref_feas.py, retire_verdict.py, seed_cx.py, tidy.py | answered, partly: items and story; refs and people are empty |
-| admin | POST `admin/items` | 2 | post_batch.py, post_cal_2026_11.py | answered, partly: only when every file is already a Studio Media row and a piece is named; else refused |
-| admin | POST `admin/patch` | 14 | clean_patch.py, close_old_versions.py, close_replaced.py, keep_only_batch.py, move_mango_2026_11_08.py, post_b2.py, post_batch.py, post_origs.py, post_round.py, post_versions.py, post_w.py, retire_verdict.py, tidy.py, used_check.py | answered, partly: `verdict`+`verdictWhy`+`sell`+`pct` and `shows`; any other field refuses the whole batch |
+| admin | POST `admin/items` | 2 | post_batch.py, post_cal_2026_11.py | answered, partly: answers `{ok, count}`. A file URL on the media CDN (`<cdn>/review/...`) is accepted (its Studio Media row is found by key or made); any other host is refused. A `piece_id` (or a group that is a version group) adds a version; no piece and no group (or a group equal to the item id) is a library item, a Studio Asset per file. Replayed for 10 minutes |
+| admin | POST `admin/patch` | 14 | clean_patch.py, close_old_versions.py, close_replaced.py, keep_only_batch.py, move_mango_2026_11_08.py, post_b2.py, post_batch.py, post_origs.py, post_round.py, post_versions.py, post_w.py, retire_verdict.py, tidy.py, used_check.py | answered, partly: `hide`, `tags`, `xnote`, `note`, `theme`, `route`, `verdict`+`verdictWhy`+`sell`+`pct` and `shows`; any other field refuses the whole batch |
 | admin | POST `admin/ref/delete` | 1 | link_remakes.py | do this in the app |
 | admin | POST `admin/ref/note` | 1 | ref_analysis.py | do this in the app |
 | admin | POST `admin/ref/upsert` | 12 | daily.py, file_egypt_ads.py, file_flow_refs.py, fill_images.py, link_remakes.py, merge.py, ref_intake.py, ref_tag.py, refapi.py, seed_post.py | answered |
@@ -105,7 +105,7 @@ callers and direct HTTP, found by reading each candidate script; server code, th
 | admin | POST `admin/st/gate/attest` | 1 | post_w.py | answered |
 | admin | GET `admin/st/report` | 1 | st_migrate.py | answered, partly: answers 400: the migration is finished |
 | admin | POST `admin/st/review/tick` | 1 | ig_feed.py | do this in the app |
-| admin | POST `admin/status` | 8 | clean_patch.py, close_old_versions.py, close_replaced.py, keep_only_batch.py, post_batch.py, post_round.py, retire_verdict.py, tidy.py | do this in the app |
+| admin | POST `admin/status` | 8 | clean_patch.py, close_old_versions.py, close_replaced.py, keep_only_batch.py, post_batch.py, post_round.py, retire_verdict.py, tidy.py | answered, partly: `open` / `closed` set the rating window of a file (`rating_open` of its Version, or of its library Asset); nothing else |
 | admin | POST `admin/today` | 5 | checks.py, daily_run.py, ig_feed.py, runner.py, trial_vs_paid.py | answered |
 | admin | POST `st/admin/shows` | 2 | finish.py, read_creative.py | answered |
 
@@ -129,8 +129,7 @@ table (`st/today`, `st/changes`, `st/recent`, `st/meta`, `st/shoots`, `st/shoot`
 
 Approve (`st/piece/approve`), setting a stage by hand, archiving or parking a piece, marking a post posted or skipped,
 day-4 and day-7 ad reads, editing or ticking a task, story and prep tasks and `st/task/media`, a reference's status, notes
-and remakes, a shot note or tick, story status (used / skipped), file notes, tags, hide and rating windows
-(`admin/status`, `admin/patch` fields), deleting (`admin/delete`, `admin/ref/delete`), reference analysis notes
+and remakes, a shot note or tick, story status (used / skipped), the review and rating fields of `admin/patch`, deleting (`admin/delete`, `admin/ref/delete`), reference analysis notes
 (`admin/ref/note`), metrics by hand, rebuilding from the old tables, the veto timer, calendar moves (`cal/update`), moments
 and events (`cx/event/*`), archiving a rule value. Each message names the new way.
 
@@ -140,7 +139,8 @@ and events (`cx/event/*`), archiving a rule value. Each message names the new wa
   parallel `scp` into the old server's `/home/ubuntu/review/media/<folder>/`. There is no such folder any more: upload
   through the media flow (`media.begin_upload` / `complete_upload`) and pass the `image_url` of the Studio Media row.
 * `scripts/team-review/server/post_batch.py`, `scripts/team-review/content/shot_briefs/file_flow_refs.py`: scp into the old
-  media folder, then `admin/items` / `admin/ref/upsert`. `admin/items` answers "upload through the media flow first".
+  media folder, then `admin/items` / `admin/ref/upsert`. `admin/items` accepts the CloudFront / media-flow URLs (see below). The
+  replace step of `post_batch.py` (`admin/status` closed, then `admin/patch` with `hide`, `tags`, `xnote`) works.
 * `scripts/video-edit/founder_trial_v2/qc_pack.py`, `founder_trial_v3/qc_pack.py`: host, key and remote folder constants point
   at the old server.
 * `scripts/jobs/runner.py` runs inside the `review-jobs` container on the old server; it must be re-hosted (its API calls
@@ -150,11 +150,64 @@ and events (`cx/event/*`), archiving a rule value. Each message names the new wa
   them; point those readers at the CDN urls of the Studio Media rows.
 * `scripts/tiktok/tt_publish.py` prints a `/review/api/tiktok/connect?s=<token>` link for a browser: not carried.
 
+## `admin/items`: files by URL, library items
+
+* A file entry (`a`, or `p` when there is no `a`) is found by its `s3_key` / `cdn_url`. When no row exists the URL must start
+  with Studio Settings `media_cdn_base` + `/review/`; the key is then `review/...` and passes the importer's rules
+  (`migrate/media_keys.py`): nothing empty, no `..` or `.` segment, no `//`, no query, fragment, space or backslash. The row is
+  made once (kind from the entry's `k` or the extension, as the importer does; `w`, `h`, `l`, `t`, `p` carried; `storage`
+  `s3`, `source` `upload`). `t` and `p` must be on the CDN too. Anything else answers 403 naming the item.
+* The item's piece: `piece_id` / `piece`, else the piece of the version group `group`. No piece named and no group (or a group
+  equal to the item's own id, which `post_batch.py` always sends) is a library item: one Studio Asset per file, its kind from
+  `migrate.transform.versions.asset_kind` (`lib` kitchen / template / calendar, a `story` tag, else Old creative), title, tags,
+  theme, note; its `legacy_id` is the item id (`<id>#1`, ... for more files). Posting it again changes nothing. A group that is
+  not the item id and names no version stays a 400.
+* The answer is the old one: `{"ok": true, "count": <items sent>}`.
+
+## `admin/patch`
+
+Accepted `set` keys, applied through `versions_api.set_meta` (the fields a locked version may still change, so a Version that
+is locked, approved or posted can take them) or, for a library item, `assets_api.update`: `hide` (`hidden`), `tags` (replaces the
+whole list, as the old patch did; the old export showed `tags` and `xtags` merged, and so does this one), `xnote` (`team_note`),
+`note` (`rate_prompt`), `theme`, `route` (`ad_route`; `ads` is `ads + feed`, `library` and empty clear it). For a library item only
+`hide`, `tags` and `theme`. Also `verdict`, `verdictWhy`, `sell`, `pct` and `shows` on a version. Every other key (status, review,
+rating, stage, files, order, votes...) answers 403 naming the Studio app and nothing in the batch is applied. No role of the
+service user was widened: nothing here can approve, send back, rate or move a piece.
+
+## Rating windows
+
+`admin/status` `{item, status: open|closed}` sets `rating_open` of the Version (a locked version may still change it) or of the
+library Asset with that old id. Unknown item: 404 (the old server answered ok for any id). Hiding and withdrawing are not this call.
+
+## Sound files (listen-back)
+
+`media.begin_upload` accepts `audio/ogg`, `audio/opus` (`.opus`), `audio/wav`, `audio/x-wav`, `audio/vnd.wave`, `audio/mp4`,
+`audio/x-m4a`, `audio/m4a` (`.m4a`), `audio/mpeg`, `audio/mp3`. Only a user with the Uploader or Service role, only with
+purpose `asset` (what `qc_pack.py` sends), at most 25 MB. The Studio Media row has `kind = "audio"` (new option; the field that
+marks it). That kind is refused for a library Asset (and its consent proof), a version (`A <kind> version takes video/image
+files`), a reference image and so a post; so it never appears in the library, the rating feed or a post. It is a plain Media
+row with a CDN url for the QC page to link. (Contract v1.1 adds the Service role to `media.begin_upload`, `complete_upload` and `abort_upload`; a person
+role is refused audio by the service. The Uploader and the Service role are not counted against the 200-uploads-an-hour limit of
+the people: it is about volume, and the scripts send hundreds of files in a run.)
+
+## Retries (replay window)
+
+A POST that would repeat harm on a retry is replayed: the same body (sorted JSON) to the same path with the same token
+(hashed, never stored) inside 10 minutes answers the first answer and runs nothing. Only a success is kept; a failure runs again.
+The store is the site cache (Redis), key `studio_compat_replay|<token hash>|<path>|<body hash>`.
+
+* Replayed: `st/piece/add`, `cx/item/add`, `cx/shoot/add`, `cx/shot/add`, `cx/prep/add`, `st/verdict/add`, `st/read/set`,
+  `admin/st/gate/attest`, `admin/items`.
+* Not replayed, naturally idempotent (upsert or set by key; replaying would hide a later real change): `st/post/set`,
+  `st/piece/set`, `st/piece/version`, `st/task/set` (dedupes by text), `ref/add` (id from the url), `ref/update`, `story/update`,
+  `cx/item/update`, `cx/shoot/update`, `cx/shoot/archive`, `cx/shot/update`, `cx/rule/add` (a dated value is replaced),
+  `st/admin/shows`, `admin/today`, `admin/ref/upsert`, `admin/cx/items`, `admin/cx/shoots`, `admin/cx/ref/feas`, `admin/patch`,
+  `admin/status`. The refusals change nothing.
+
 ## Known gaps in what is answered
 
 Shallow answers (listed in the table): `st/calendar.paid`, `st/paid` ranking, `st/match-candidates.candidates`, `cx/state`
 metrics, `state` votes. The parity report lists, kind by kind, every field that differs from the recorded old answers
 and why (derived on a live site, not migrated, or trimmed by the importer). Reads that call the new services (`st/gate`,
 `st/checks`, `st/drift`, `admin/cx/launch-guard`) are covered by unit tests and need a staging read-through.
-`request_id` idempotency does not exist on this route (the old API had none): a retried POST repeats, except the writes
-whose services dedupe by themselves (post slot, reference id, task text, signals).
+There is no `request_id` (the old API had none); retries are covered by the replay window below.

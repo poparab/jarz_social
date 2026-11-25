@@ -14,6 +14,26 @@ runs every transform and the pre-flight below WITHOUT Frappe and prints what a r
    the old values are written. Insert is the last resort.
 5. `post_import_pass` fills derived fields and CHECKS every piece's stage (`lifecycle.verify_stage`); it never changes one.
 
+## One run is final (a second run changes nothing)
+
+A document is settled in the run that creates it, and `verify.report` ends with `second run would change: N documents`
+(a dry run on what is on the site; it must say 0; a non-zero N fails the verdict).
+
+- **Text is written so Frappe's save keeps every word.** Frappe sanitises a string that holds an HTML tag and DROPS the tag,
+  so `<Two words>` would lose its words. `services/studio/text.py` writes such fragments with `‹ ›` (U+2039, U+203A); the
+  importer applies it to every plain-text field and child row of every DocType it writes (`import_sqlite.clean_text`), except
+  the fields Frappe itself does not sanitise (Code, Attach, `ignore_xss_filter`, Email, and JSON values).
+- **Nullable Selects have a blank first option** (`Studio Reference.market`, `Studio Competitor.market`, `Studio Decision Option.raised_by_view`),
+  so Frappe fills nothing in. `import_sqlite.DERIVED` lists fields a controller always derives (a reference's `remake`): an
+  export with no value for one is not a reason to save, so a run that changes nothing saves nothing.
+- **Defaults and derived values settle inside the run** (a guard for anything the schema or a controller still adds). An insert fills DocField defaults (a Select with no blank first
+  option, such as a reference's `market`, takes its first option) and controllers derive fields from them (`remake`). After
+  the insert the importer compares again and saves once more, so the old data (no market, no remake) is what stays. A
+  save that gives a field back unchanged (a derived `remake`) is not counted as an update.
+- **Done tasks.** `done_at` of a done task is the old tick time; the old table has no other stamp than `st_task.created`, so a
+  done task with no tick time gets its `created` time (Cairo). Under the import flag `Studio Task` never stamps "now" or
+  invents who ticked it (`shoot.task_tick_fields(..., importing=True)`).
+
 ## Natural keys (upsert, never a blind insert)
 
 | DocType | natural key | on a match |
@@ -103,7 +123,9 @@ Audit totals: 78 checks: 37 skipped, 40 pre-filtered, 1 enforced.
 | Studio Ad | version belongs to the piece | pre-filtered |
 | Studio Actual | a matched actual names its post; an ignored one has none | pre-filtered |
 | Studio Report | date, kind, https link, data is JSON | pre-filtered |
-| Studio Decision | options, answer rules (whole check) | skipped |
+| Studio Decision | question, status and every option label present and valid; a pick lies inside the options | pre-filtered |
+| Studio Decision | 2 to 4 options (an old decision may have none) | skipped |
+| Studio Decision | answer rules: who answers, the pick, frozen fields once answered | skipped |
 | Social Post | channel set; the version belongs to the piece | pre-filtered |
 | Social Post | channel fits the piece format and use (TikTok, trial reel) | skipped |
 | Social Post | Checked / Scheduled / Published need an Approved version | skipped |
