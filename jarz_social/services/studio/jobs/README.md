@@ -9,14 +9,16 @@ runner: it skips a job that notifies when the Studio is in Shadow mode, takes a 
 same job, commits per item (`ctx.item`) so one bad row does not stop the rest, and writes the run (start, end, counts,
 errors) to one Studio Signal row per job and day (section `signals`, src `jobs-health`, key `job:<name>`, resolved when
 the run was fine). A job that fails tells the founder and lead once per streak (`job_failed`, route `/today`).
-Nothing here posts anything publicly or opens a network connection by itself.
+Nothing here posts anything publicly. `actuals_pull` is the one job that opens a network connection (Graph GET and the TikTok video list, read-only, only with a configured token). Where each outside row comes from, job or Claude's routine: `SOURCES.md`.
 
 | Job | Cron | Runs in Shadow | Writes | Tells |
 |---|---|---|---|---|
+| `actuals_pull` | `*/15 * * * *` | yes: writes actuals, notifies nobody | Studio Actual (new posts, changed captions, links to posts already out) | nobody |
+| `ads_match` | `30 6 * * *` | no | `Studio Ad.social_ad` and `meta_ad_id`; signals `jobs-ads-match` | nobody (signals) |
 | `reminders` | `5 * * * *` | no | Notification Log | crew, founder, owners, assignees, lead |
 | `delivery` | `*/10 * * * *` | no | Notification Log (digest), push through `transport` | the people on digest; held pushes go after quiet hours |
 | `reads72` | `20 * * * *` | no | Post Results (72h), the Post Results controller calls `lifecycle.on_read_filed`; signals `jobs-reads72` | founder (`read_due`) when a read must be filed by hand |
-| `scorecard_fill` | `40 6 * * *` | no | Studio Scorecard (+ system lines) | founder and lead when it is Ready |
+| `scorecard_fill` | `40 6 * * *` | no | Studio Scorecard (+ system lines, website orders) | founder and lead when it is Ready |
 | `repair` | `30 3 * * *` | yes: checks only, `restage` only in Live | piece stages (Live); signals `jobs-repair` | nobody (signals) |
 | `reconcile` | `50 * * * *` | yes | signals `jobs-reconcile` | nobody (signals) |
 | `used_check` | `15 5 * * *` | yes | signals `jobs-used` | nobody (signals) |
@@ -58,8 +60,7 @@ the app: the missing-post minutes are `drift_missing_min` (also Today), the late
 
 ## Old scripts
 
-- `reconcile.py`: ported as the drift read above. The Graph pulls and picture hashing are dropped (the publisher and the
-  calendar match flow write what went out).
+- `reconcile.py`: ported as the drift read above. The Graph pulls moved to `actuals_pull` (this job reads what it writes); picture hashing is dropped, matching is by id and caption.
 - `used_check.py`: ported as signals; it no longer writes `used` marks into the Review Room.
 - `caption_check.py`: the mechanical part ported; the voice gates and the sell judge stay with Claude.
 - `cx_metrics.py`: dropped. Ad numbers are computed from Social Ad Daily when read (DATA_MODEL 10, "never stored on

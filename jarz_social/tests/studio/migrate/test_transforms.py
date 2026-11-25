@@ -325,7 +325,7 @@ class TestPostsStories(Base):
 
 	def test_story_tasks(self):
 		p = {d["legacy_id"]: d for d in self.by["Studio Piece"] if d["legacy_id"].startswith("task:")}
-		self.assertEqual({k: v["stage"] for k, v in p.items()}, {"task:2": "Posted", "task:3": "Approved", "task:4": "Script", "task:5": "Script", "task:9": "Script"})
+		self.assertEqual({k: v["stage"] for k, v in p.items()}, {"task:2": "Posted", "task:3": "Scheduled", "task:4": "Script", "task:5": "Script", "task:9": "Script"})
 		self.assertEqual((p["task:4"]["archived"], p["task:4"]["parked"], p["task:4"]["parked_by"]), (1, "Won't post: no photos", "migration"))
 		self.assertEqual((p["task:2"]["format"], p["task:2"]["use"], p["task:2"]["assignee"]), ("story", "Stories only", Ref("Studio Person", "reem")))
 		sp = {d["legacy_id"]: d for d in self.by["Social Post"] if d["legacy_id"].startswith("task:")}

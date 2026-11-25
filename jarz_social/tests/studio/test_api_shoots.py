@@ -55,10 +55,10 @@ class TestReads(ShootBase):
 		self.assertEqual(out["actions"], ["edit", "share", "tick_shot", "add_shot"])
 
 	def test_get_every_reader_and_refusals(self):
-		for role in (LEAD, CREATOR, STORY):
+		for role in (LEAD, CREATOR, STORY, SERVICE):
 			self.as_(role)
 			assert_matches_shape(api.get(shoot_id="SHOOT-0006"), "shoots.get")
-		for role in (SERVICE, UPLOADER):
+		for role in (UPLOADER,):
 			self.as_(role)
 			self.assertIsNone(api.get(shoot_id="SHOOT-0006"))
 			self.assertFails("NOT_PERMITTED", 403)
@@ -163,10 +163,9 @@ class TestReads(ShootBase):
 		self.assertEqual(out["items"], [])
 		self.assertEqual(out["deleted"], ["SHOOT-0003"])
 
-	def test_sync_refuses_service(self):
+	def test_sync_allows_service(self):
 		self.as_(SERVICE)
-		self.assertIsNone(api.sync())
-		self.assertFails("NOT_PERMITTED", 403)
+		assert_matches_shape(api.sync(), "shoots.sync")  # v1.1: the script user reads
 
 
 class TestCreateUpdate(ShootBase):

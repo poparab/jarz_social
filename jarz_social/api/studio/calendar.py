@@ -86,7 +86,7 @@ def frame_set(post_id: str | None = None, position: int | None = None, status: s
 	return posting.frame_set(post_id, position, status, reason)
 
 
-@studio_endpoint(roles=(roles.F, roles.L, roles.S))
+@studio_endpoint(roles=(roles.F, roles.L, roles.S), personal=True)
 def ready_to_post(assignee: str | None = None, limit: int | None = None, after: str | None = None):
 	return drift_service.ready_to_post(assignee, limit, after)
 

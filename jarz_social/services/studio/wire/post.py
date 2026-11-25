@@ -11,7 +11,7 @@ POST_FIELDS = [
 	"name", "title", "studio_piece", "studio_version", "studio_channel", "slot_time", "status", "posting_mode",
 	"assignee", "assignee_team", "caption_ready", "moment", "moment_offset_days", "published_at", "ig_permalink",
 	"fb_permalink", "caption", "post_how", "skip_reason", "studio_note", "posted_by", "posted_how", "last_error",
-	"modified",
+	"modified", "preflight_ok", "preflight_report",
 ]  # fmt: skip
 
 

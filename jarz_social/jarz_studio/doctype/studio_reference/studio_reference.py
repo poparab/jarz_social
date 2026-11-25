@@ -23,6 +23,7 @@ class StudioReference(Document):
 			before.status if before else None,
 			frappe.get_roles(),
 			privileged,
+			flags.importing(),
 		)
 		group = None
 		if self.competitor:

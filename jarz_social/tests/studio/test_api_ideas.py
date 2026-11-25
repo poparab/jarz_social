@@ -22,7 +22,7 @@ from jarz_social.tests.studio._inbox_common import (
 )
 from jarz_social.tests.studio.contract import assert_matches_shape
 
-NOT_ALLOWED = (BOT_USER, ROBOT_USER, MOD_USER)
+NOT_ALLOWED = (ROBOT_USER, MOD_USER)  # the script user (BOT_USER) reads since contract v1.1
 
 
 class IdeaBase(Base):

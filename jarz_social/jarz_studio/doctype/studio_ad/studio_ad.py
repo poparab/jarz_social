@@ -6,6 +6,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime, nowdate
 
+from jarz_social.services.studio import flags
 from jarz_social.services.studio import paid
 from jarz_social.services.studio.common import refuse
 
@@ -28,6 +29,7 @@ class StudioAd(Document):
 			nowdate(),
 			now_datetime(),
 			self.queue_rank,
+			flags.importing(),
 		)
 		for k, v in updates.items():
 			self.set(k, v)

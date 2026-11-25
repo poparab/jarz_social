@@ -36,6 +36,16 @@ def posted_how(by: str) -> str | None:
 	return "hand"
 
 
+def legacy_status(old: str, piece_stage: str | None, posting_mode: str) -> str | None:
+	"""Social Post status from the old post status (DATA_MODEL 5.1). A planned post is a Draft (it still has to pass
+	its pre-post check), except a system-posted one of a piece the old system had at Scheduled: that one was live in
+	the plan, so it is imported Scheduled and the piece keeps its stage (``gate.live_dated_post``). None: unknown."""
+	status = {"planned": "Draft", "posted": "Published", "skipped": "Cancelled"}.get(old)
+	if status == "Draft" and posting_mode != "By hand" and piece_stage == "Scheduled":
+		return "Scheduled"
+	return status
+
+
 def channel_fields(channel: str) -> dict:
 	pt, trial, feed, ig, tt, grad = CHANNELS[channel]
 	d = {
@@ -84,18 +94,18 @@ def build_posts(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 			continue
 		old = text(r.get("status"))
 		led = ledger.get(pid)
-		status = {"planned": "Draft", "posted": "Published", "skipped": "Cancelled"}.get(old)
-		if status is None:
-			P.add("st_post", pid, "post_status_unknown", f"status {old!r}; imported as Draft")
-			status = "Draft"
 		assignee, team, problem = owner_split(r.get("owner"), r.get("team"), ctx.people)
 		if problem:
 			P.add("st_post", pid, "owner_unknown", problem)
+		by_hand = channel in BY_HAND_CHANNELS and team != "claude"
+		status = legacy_status(old, text(piece.get("stage")) if piece else None, "By hand" if by_hand else "By system")
+		if status is None:
+			P.add("st_post", pid, "post_status_unknown", f"status {old!r}; imported as Draft")
+			status = "Draft"
 		moment = text(r.get("moment_id"))
 		if moment and moment not in moment_ids:
 			P.add("st_post", pid, "moment_missing", f"moment {moment} does not exist; link left empty")
 			moment = ""
-		by_hand = channel in BY_HAND_CHANNELS and team != "claude"
 		d = {
 			"doctype": "Social Post",
 			"legacy_id": pid,

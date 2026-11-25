@@ -8,7 +8,7 @@ from jarz_social.services.studio import notifications as service
 
 
 # The wire name is ``list``; the function shadows the builtin only inside this module.
-@studio_endpoint(roles=roles.PEOPLE)
+@studio_endpoint(roles=roles.PEOPLE, personal=True)
 def list(unread_only: bool = False, limit: int | None = None, after: str | None = None):
 	return service.list_items(bool(unread_only), limit, after)
 
@@ -18,6 +18,6 @@ def mark_read(ids: Json = None, all: bool = False):
 	return service.mark_read(ids, bool(all))
 
 
-@studio_endpoint(roles=roles.PEOPLE)
+@studio_endpoint(roles=roles.PEOPLE, personal=True)
 def unread_count():
 	return service.unread_count()

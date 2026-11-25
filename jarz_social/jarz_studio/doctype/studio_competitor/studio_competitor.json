@@ -87,7 +87,8 @@
    "fieldname": "adlib_url",
    "fieldtype": "Data",
    "label": "Ad Library URL",
-   "options": "URL"
+   "options": "URL",
+   "length": 1000
   },
   {
    "fieldname": "needs_page_id",

@@ -92,9 +92,9 @@ def base_rows() -> dict[str, list[dict]]:
 			{"id": 2, "piece_id": "cx-2", "verdict": "RUN", "phase": "final", "sell": 4.0, "pct": 80.0, "conf": "high", "at": "2026-11-06", "batch": "b2", "why": "w", "stops": "", "fixes": "[]", "stale": 0, "by": "claude", "created": "2026-11-06T09:00:00+00:00"},
 		],
 		"st_gate": [
-			{"id": 1, "piece_id": "cx-2", "media_id": "i2", "cap_hash": "abc", "kind": "attest", "check_key": "voice_en", "ok": 1, "detail": "", "by": "claude", "at": "2026-11-06T09:00:00+00:00"},
-			{"id": 2, "piece_id": "cx-2", "media_id": "i2", "cap_hash": "abc", "kind": "attest", "check_key": "facts", "ok": 0, "detail": "", "by": "claude", "at": "2026-11-06T09:00:00+00:00"},
-			{"id": 3, "piece_id": "cx-2", "media_id": "i2", "cap_hash": "abc", "kind": "attest", "check_key": "nonsense", "ok": 1, "detail": "", "by": "claude", "at": "2026-11-06T09:00:00+00:00"},
+			{"id": 1, "piece_id": "cx-2", "media_id": "i2", "cap_hash": "abcdef012345", "kind": "attest", "check_key": "voice_en", "ok": 1, "detail": "", "by": "claude", "at": "2026-11-06T09:00:00+00:00"},
+			{"id": 2, "piece_id": "cx-2", "media_id": "i2", "cap_hash": "abcdef012345", "kind": "attest", "check_key": "facts", "ok": 0, "detail": "", "by": "claude", "at": "2026-11-06T09:00:00+00:00"},
+			{"id": 3, "piece_id": "cx-2", "media_id": "i2", "cap_hash": "abcdef012345", "kind": "attest", "check_key": "nonsense", "ok": 1, "detail": "", "by": "claude", "at": "2026-11-06T09:00:00+00:00"},
 		],
 		"st_shows": [
 			{"piece_id": "cx-2", "media_id": "i2", "text_ar": "نص", "text_en": "JARZ", "flavours_named": "[]", "flavours_shown": '["mango-cheesecake", "unknown"]', "prices": "[120]", "claims": "[]", "date_words": "[]", "date_ref": "", "label": "old", "tease": 0, "by": "claude", "at": "2026-11-06T09:00:00+00:00"},

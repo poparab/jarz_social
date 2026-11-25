@@ -24,7 +24,7 @@ class StudioGateCheck(Document):
 			self.at = now_datetime()
 		if blank(self.checked_by):
 			self.checked_by = frappe.session.user
-		refuse(gate_checks.gate_check_errors(self.as_dict()))
+		refuse(gate_checks.gate_check_errors(self.as_dict(), importing))
 
 	def after_insert(self):
 		lifecycle.fire(lifecycle.on_gate_check_added, self)

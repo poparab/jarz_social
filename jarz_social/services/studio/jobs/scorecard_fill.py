@@ -3,11 +3,16 @@
 Runs every morning and works on the last COMPLETED week (Sunday to Saturday). It fills only the numbers the system
 can read from Social Ad Daily, Social Ad, Post Results and the posts, and leaves everything else to people:
 
-* filled here: ``ad_spend``, ``ad_purchases``, ``cost_per_purchase``, ``cpm``, ``frequency_max``,
+* filled here: ``orders`` (website orders, read from ERPNext), ``ad_spend``, ``ad_purchases``, ``cost_per_purchase``, ``cpm``, ``frequency_max``,
   ``new_creatives``, ``young_ad_spend_share``, ``hold3_avg``, ``watch_avg_s``, ``pieces_posted``,
   ``gates_held_weeks``, plus two system lines (reads filed, posts that did not go out).
-* left alone: ``orders``, ``tagged_order_share``, ``cost_per_tagged_order``, ``cost_per_new_customer`` (they need the
-  ERPNext order tags, a later mapping) and the five gate Checks, ``whatsapp_first_reply_min`` and every review field.
+* left alone: ``tagged_order_share``, ``cost_per_tagged_order``, ``cost_per_new_customer`` and the five gate Checks.
+  They need the WooCommerce order attribution (paid tag, first-ever order) and the chat sessions, which this app cannot
+  read; Abdelrahman's measurement reaches the card through ``service.scorecard_set`` and this job never overwrites it.
+  Also left alone: ``whatsapp_first_reply_min`` (a person) and every review field.
+* ``orders`` is the old dashboard's definition (``scripts/ads-dashboard/erp_daily_pull.py``): Sales Invoices with
+  ``docstatus = 1`` and a WooCommerce order id, by posting date in the week. It includes orders staff entered from chats.
+  A site without the ``woo_order_id`` column leaves it empty for ``service.scorecard_set``.
 
 Idempotent per week: a missing scorecard is created ``Ready``; a ``Filling`` one is refreshed and set ``Ready``;
 a ``Ready`` one is refreshed only when a number changed; a ``Reviewed`` one is never touched. Lines added by hand
@@ -29,7 +34,7 @@ from jarz_social.services.studio.jobs import base
 
 YOUNG_AD_DAYS = 14
 SYSTEM_NUMBERS = (
-	"ad_spend", "ad_purchases", "cost_per_purchase", "cpm", "frequency_max", "new_creatives",
+	"orders", "ad_spend", "ad_purchases", "cost_per_purchase", "cpm", "frequency_max", "new_creatives",
 	"young_ad_spend_share", "hold3_avg", "watch_avg_s", "pieces_posted", "gates_held_weeks",
 )  # fmt: skip
 LINE_READS = "72-hour reads filed"
@@ -76,6 +81,7 @@ def compute(
 	missed: int,
 	previous: Iterable[Mapping[str, Any]] = (),
 	current_gates: Mapping[str, Any] | None = None,
+	orders: int | None = None,
 ) -> dict:
 	"""The week's numbers from plain rows. ``daily``: Social Ad Daily rows (``ad_id``, ``date``, ``spend``,
 	``impressions``, ``purchases``, ``frequency``). ``ad_first_day``: ``ad_id`` to the day it first spent.
@@ -96,6 +102,7 @@ def compute(
 	holds = [_num(h) for h in holds]
 	watch = [_num(r["avg_watch_time_ms"]) / 1000.0 for r in reads if r.get("avg_watch_time_ms")]
 	values = {
+		"orders": orders,
 		"ad_spend": round(spend, 2),
 		"ad_purchases": purchases,
 		"cost_per_purchase": _div(spend, purchases),
@@ -125,6 +132,8 @@ def plan(existing: Mapping[str, Any] | None, built: Mapping[str, Any]) -> dict:
 	if status == "Reviewed":
 		return {"action": "skip", "set": {}, "tell": False}
 	changed = {k: v for k, v in values.items() if v != existing.get(k) and not (v is None and existing.get(k) in (None, 0, ""))}
+	if values.get("orders") is None:
+		changed.pop("orders", None)  # ERPNext could not say: never wipe a number that service.scorecard_set filled
 	if status == "Filling":
 		return {"action": "update", "set": {**changed, "status": "Ready"}, "tell": True}
 	lines_old = {(ln.get("label"), ln.get("value")) for ln in existing.get("lines") or () if ln.get("source") == "system"}
@@ -134,6 +143,23 @@ def plan(existing: Mapping[str, Any] | None, built: Mapping[str, Any]) -> dict:
 
 
 # ------------------------------------------------------------------ facts and runner
+
+
+def count_orders(week_start: date) -> int | None:
+	"""Website orders of the week (the old dashboard's definition), or ``None`` when ERPNext cannot say."""
+	end = week_start + timedelta(days=6)
+	try:
+		if not frappe.db.has_column("Sales Invoice", "woo_order_id"):
+			return None
+		return int(
+			frappe.db.count(
+				"Sales Invoice",
+				filters={"docstatus": 1, "woo_order_id": ["is", "set"], "posting_date": ["between", [week_start.isoformat(), end.isoformat()]]},
+			)
+			or 0
+		)
+	except Exception:
+		return None
 
 
 def load(week_start: date) -> dict:
@@ -174,7 +200,7 @@ def load(week_start: date) -> dict:
 		fields=["week_start", "gate_pixel", "gate_holdout", "gate_new_customer_cost", "gate_frequency", "gate_whatsapp"],
 		order_by="week_start desc", limit_page_length=12,
 	)]
-	return {"daily": daily, "first_day": first_day, "reads": reads, "published": published, "missed": int(missed or 0), "previous": previous}
+	return {"daily": daily, "first_day": first_day, "reads": reads, "published": published, "missed": int(missed or 0), "previous": previous, "orders": count_orders(week_start)}
 
 
 def _existing(week_start: date) -> dict | None:
@@ -230,7 +256,7 @@ def _run(ctx: base.Ctx) -> None:
 		return
 	facts = load(week)
 	gates = {k: (existing or {}).get(k) for k in ("gate_pixel", "gate_holdout", "gate_new_customer_cost", "gate_frequency", "gate_whatsapp")}
-	built = compute(week, facts["daily"], facts["first_day"], facts["reads"], facts["published"], facts["missed"], facts["previous"], gates if existing else None)
+	built = compute(week, facts["daily"], facts["first_day"], facts["reads"], facts["published"], facts["missed"], facts["previous"], gates if existing else None, facts["orders"])
 	p = plan(existing, built)
 	if p["action"] == "skip":
 		ctx.count("unchanged")

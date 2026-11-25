@@ -54,7 +54,7 @@ def _days(days) -> int:
 
 def _actor_filter(roles, me):
 	"""``(post_ok, actual_ok)``: Creators see only their team's posts, the Story Lead only stories."""
-	if actors.can_review(roles):
+	if actors.can_review(roles) or actors.is_service(roles):  # the script user reads everything (contract v1.1)
 		return (lambda p: True), (lambda a: True)
 	if actors.STORY_LEAD in roles:
 		return (lambda p: p.get("studio_channel") == "Story"), (lambda a: a.get("kind") == "story")

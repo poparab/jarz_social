@@ -114,6 +114,36 @@ def fetch_account_media(limit: int = 50) -> list[dict]:
 	return list((res or {}).get("data") or [])
 
 
+ACTUALS_FRESH_S = 30 * 60  # the actuals job runs every 15 minutes; older than two runs and the tick fetches itself
+KIND_MEDIA_TYPE = {"feed": "IMAGE", "carousel": "CAROUSEL_ALBUM", "reel": "VIDEO", "story": "VIDEO"}
+
+
+def media_from_actuals(now=None, days: int = 3) -> list[dict] | None:
+	"""The account media in the shape ``match_hand_posts`` takes, from the Studio Actual rows the actuals job wrote,
+	when its last good Instagram fetch is fresh. ``None`` means "not fresh": the caller fetches itself."""
+	import time
+
+	stamp = frappe.cache().get_value("studio_actuals_ok_at")
+	try:
+		fresh = stamp is not None and 0 <= time.time() - float(stamp) <= ACTUALS_FRESH_S
+	except (TypeError, ValueError):
+		fresh = False
+	if not fresh:
+		return None
+	now = now or frappe.utils.now_datetime()
+	rows = frappe.get_all(
+		"Studio Actual",
+		filters={"platform": "instagram", "kind": ["in", ["feed", "carousel"]], "posted_at": [">=", (now - timedelta(days=days)).isoformat(sep=" ")]},
+		fields=["ext_id", "caption", "permalink", "posted_at", "kind"],
+		limit_page_length=0,
+	)
+	return [
+		{"id": r["ext_id"], "caption": r.get("caption"), "permalink": r.get("permalink"), "timestamp": r["posted_at"], "media_type": KIND_MEDIA_TYPE[r["kind"]]}
+		for r in rows or ()
+		if r.get("posted_at")
+	]
+
+
 def apply_match(match: dict) -> None:
 	"""Mark the slot Published from the account: ``posted_by`` instagram, ``posted_how`` matched. Never un-posts."""
 	post, media = match["post"], match["media"]
@@ -166,6 +196,8 @@ def hand_check(now=None, account_media=None) -> dict:
 	matched = []
 	if hand_slots(rows, now, before_h):
 		media = account_media
+		if media is None:
+			media = media_from_actuals(now)  # already pulled by the actuals job: no second Graph read
 		if media is None:
 			try:
 				media = fetch_account_media()

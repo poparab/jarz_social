@@ -88,7 +88,10 @@ class TestDecisionList(Seeded):
 	def test_validation_and_roles(self):
 		self.assertIsNone(dec_api.list(status="Maybe"))
 		self.assertFails("VALIDATION", 422, "status")
-		for user in (CREATOR_USER, STORY_USER, BOT_USER, ROBOT_USER, MOD_USER):
+		self.as_(BOT_USER)
+		self.assertIsNotNone(dec_api.list())  # v1.1: the script user reads
+		self.reset_response()
+		for user in (CREATOR_USER, STORY_USER, ROBOT_USER, MOD_USER):
 			self.as_(user)
 			self.assertRefused(dec_api.list)
 			self.reset_response()
@@ -140,19 +143,23 @@ class TestAnswer(Seeded):
 		assert_matches_shape(current, "Decision")
 		self.assertEqual((current["status"], current["picked_index"]), ("Answered", 1))
 
-	def test_founder_can_change_the_pick_and_it_is_restamped(self):
-		self.answer(option_index=1)
-		first_at = self.site.row("Studio Decision", "DEC-00007")["answered_at"]
-		out = self.answer(option_index=3, note="Changed my mind")
-		self.assertEqual((out["picked_index"], out["pick_note"]), (3, "Changed my mind"))
-		self.assertNotEqual(self.site.row("Studio Decision", "DEC-00007")["answered_at"], first_at)
-
-	def test_same_pick_with_a_new_note_updates_the_note(self):
+	def test_another_pick_after_the_answer_is_already_done_and_changes_nothing(self):
 		self.answer(option_index=1, note="first")
-		self.assertEqual(self.answer(option_index=1, note="second")["pick_note"], "second")
+		before = dict(self.site.row("Studio Decision", "DEC-00007"))
+		self.reset_response()
+		self.assertIsNone(self.answer(option_index=3, note="Changed my mind"))
+		self.assertFails("ALREADY_DONE", 409)
+		current = self.site.error["error"]["current"]
+		assert_matches_shape(current, "Decision")
+		self.assertEqual((current["picked_index"], current["pick_note"]), (1, "first"))
+		self.assertEqual(dict(self.site.row("Studio Decision", "DEC-00007")), before)
+
+	def test_same_pick_with_a_new_note_is_already_done_too(self):
+		self.answer(option_index=1, note="first")
 		self.reset_response()
 		self.assertIsNone(self.answer(option_index=1, note="second"))
 		self.assertFails("ALREADY_DONE", 409)
+		self.assertEqual(self.site.row("Studio Decision", "DEC-00007")["pick_note"], "first")
 
 	def test_closed_decision_is_already_done(self):
 		self.assertIsNone(self.answer("DEC-00005", 1))
@@ -247,7 +254,10 @@ class TestReports(Seeded):
 	def test_roles(self):
 		self.as_(LEAD_USER)
 		assert_matches_shape(rep_api.list(), "reports.list")
-		for user in (CREATOR_USER, STORY_USER, BOT_USER, ROBOT_USER, MOD_USER):
+		self.as_(BOT_USER)
+		assert_matches_shape(rep_api.list(), "reports.list")  # v1.1: the script user reads
+		self.reset_response()
+		for user in (CREATOR_USER, STORY_USER, ROBOT_USER, MOD_USER):
 			self.as_(user)
 			self.assertRefused(rep_api.list)
 			self.reset_response()

@@ -25,11 +25,17 @@ FORBIDDEN_NUMBER_FIELDS = (
 
 
 # ---------------------------------------------------------------- round
-def validate_round(round_code, launch_date) -> None:
+def round_errors(round_code, launch_date) -> list[str]:
 	if blank(round_code):
-		frappe.throw("A round needs a code.")
+		return ["A round needs a code."]
 	if blank(launch_date):
-		frappe.throw("A round needs a launch date.")
+		return ["A round needs a launch date."]
+	return []
+
+
+def validate_round(round_code, launch_date) -> None:
+	for e in round_errors(round_code, launch_date)[:1]:
+		frappe.throw(e)
 
 
 def read_dates(launch_date, d4_offset, d7_offset) -> dict:
@@ -51,7 +57,16 @@ def validate_version_belongs(piece, version_piece) -> None:
 		frappe.throw(f"Version belongs to {version_piece}, not to {piece}.")
 
 
-def state_change(old_state, new_state, round_code, round_launch_date, cbo_on, today, now, queue_rank=None) -> dict:
+def state_errors(new_state, round_code, round_launch_date) -> list[str]:
+	"""A state other than Queued needs a round and the round a launch date."""
+	if (new_state or "") not in AD_STATES:
+		return ["Ad state must be blank, Queued, Testing, Winner, One more round, Off or In scale."]
+	if new_state and new_state != QUEUED and (blank(round_code) or blank(round_launch_date)):
+		return ["An ad needs a round with a date before it gets a state."]
+	return []
+
+
+def state_change(old_state, new_state, round_code, round_launch_date, cbo_on, today, now, queue_rank=None, importing=False) -> dict:
 	"""Rules at every state change (12.5). Returns the field updates for the ad.
 
 	A state other than Queued needs a round and the round a launch date; ``queue_rank`` is cleared
@@ -61,7 +76,7 @@ def state_change(old_state, new_state, round_code, round_launch_date, cbo_on, to
 	"""
 	old_state, new_state = old_state or "", new_state or ""
 	validate_state_value(new_state)
-	if new_state and new_state != QUEUED and (blank(round_code) or blank(round_launch_date)):
+	if not importing and new_state and new_state != QUEUED and (blank(round_code) or blank(round_launch_date)):
 		frappe.throw("An ad needs a round with a date before it gets a state.")
 	out = {}
 	if new_state != QUEUED and not blank(queue_rank):

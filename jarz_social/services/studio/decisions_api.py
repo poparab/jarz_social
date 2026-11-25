@@ -74,7 +74,7 @@ def get(decision_id) -> dict:
 
 
 def answer(decision_id, option_index, note=None) -> dict:
-	"""Answer once; the Founder may later change the pick; the same pick again is ``ALREADY_DONE``."""
+	"""Answer once and keep it: any later answer (same pick or another, by anyone) is ``ALREADY_DONE`` with the current decision."""
 	if not decision_id:
 		raise StudioValidationError("decision_id is needed.", field="decision_id")
 	if option_index is None:
@@ -84,15 +84,11 @@ def answer(decision_id, option_index, note=None) -> dict:
 	count = len(doc.get("options") or [])
 	if row["status"] in decisions.TERMINAL:
 		raise StudioAlreadyDoneError(_hydrate([row])[0], f"This decision is {row['status']}, so it cannot be answered.")
+	if row["status"] == "Answered":  # answered once and kept: any later answer, same pick or another, changes nothing
+		raise StudioAlreadyDoneError(_hydrate([row])[0])
 	if not 1 <= option_index <= count:
 		raise StudioValidationError(f"Pick an option from 1 to {count}.", field="option_index")
 	text = None if note is None else str(note).strip()
-	if (
-		row["status"] == "Answered"
-		and int(row.get("picked_idx") or 0) == option_index
-		and (text is None or text == (row.get("pick_note") or ""))
-	):
-		raise StudioAlreadyDoneError(_hydrate([row])[0])
 	old = decisions.snapshot(doc)
 	doc.set("status", "Answered")
 	doc.set("picked_idx", option_index)

@@ -50,7 +50,7 @@ def kind_errors(piece_format: str | None, kind: str | None, n_media: int, n_fram
 	has frames. The importer is exempt from the counts (156 migrated items have no files)."""
 	out: list[str] = []
 	want = _KIND_OF_FORMAT.get(piece_format or "")
-	if want and kind != want:
+	if want and kind != want and not importing:  # a piece whose format changed after its versions were made keeps them
 		out.append(f"A {piece_format} piece needs a {want} version, not {kind or 'a blank kind'}.")
 	if kind != "story" and n_frames:
 		out.append("Only a story version has story frames.")
@@ -142,6 +142,7 @@ def review_change_errors(
 	after: Mapping[str, Any],
 	roles: Iterable[str],
 	published: bool = False,
+	importing: bool = False,
 ) -> list[str]:
 	"""The permission check, in code, for the [L1] review fields.
 
@@ -154,6 +155,11 @@ def review_change_errors(
 	b = before or {}
 	changed = [f for f in REVIEW_FIELDS if _norm(b.get(f)) != _norm(after.get(f))]
 	out: list[str] = []
+	if importing:
+		# who decided, the reason a version was sent back and the published lock are not asked of history;
+		# only a value that is not an outcome is refused.
+		outcome = after.get("review_outcome") or ""
+		return [f"{outcome} is not a review outcome."] if outcome and outcome not in REVIEW_OUTCOMES else []
 	if changed and not is_founder(roles):
 		out.append("Only the Founder can approve a version or send it back.")
 		return out

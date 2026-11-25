@@ -296,7 +296,7 @@ class TestRatings(ReviewCase):
 			self.login(who)
 			self.assertIsNotNone(self.call(versions.ratings, version_id=V188))
 		self.site.login("bot@jarz.test", ["Studio Service"])
-		self.refused("NOT_PERMITTED", versions.ratings, version_id=V188)
+		self.assertIsNotNone(self.call(versions.ratings, version_id=V188))  # v1.1: the script user reads
 		self.login("abdelrahman")
 		self.refused("NOT_FOUND", versions.ratings, version_id="PC-99999-v1")
 

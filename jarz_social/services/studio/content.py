@@ -28,10 +28,11 @@ WAIVER_MIN_STAGE = "In review"
 # ------------------------------------------------------------------ Piece: use / format
 
 
-def conflicts_of(fmt: str | None, use: str | None) -> list[str]:
-	"""Format against use (4.2 validations). ``use`` may be blank until stage Script."""
+def conflicts_of(fmt: str | None, use: str | None, importing: bool = False) -> list[str]:
+	"""Format against use (4.2 validations). ``use`` may be blank until stage Script. Where a piece may go is a
+	posting rule: a migrated piece keeps the labels it had (history as it happened)."""
 	out: list[str] = []
-	if blank(use):
+	if blank(use) or importing:
 		return out
 	if fmt == "story" and use != "Stories only":
 		out.append("A story piece can only be used for Stories only.")

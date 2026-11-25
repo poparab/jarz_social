@@ -1,0 +1,134 @@
+{
+  "id": "SC-2026-11-22",
+  "week_start": "2026-11-22",
+  "week_end": "2026-11-28",
+  "status": "Filling",
+  "numbers": [
+    {
+      "key": "orders",
+      "label": "Orders",
+      "value": 388.0,
+      "unit": "orders",
+      "line": null,
+      "ok": null,
+      "source": "system"
+    },
+    {
+      "key": "tagged_order_share",
+      "label": "Orders tagged by source",
+      "value": 71.0,
+      "unit": "%",
+      "line": 90.0,
+      "ok": false,
+      "source": "system"
+    },
+    {
+      "key": "ad_spend",
+      "label": "Ad spend",
+      "value": 28350.0,
+      "unit": "EGP",
+      "line": null,
+      "ok": null,
+      "source": "system"
+    },
+    {
+      "key": "cost_per_purchase",
+      "label": "Cost per purchase",
+      "value": 200.0,
+      "unit": "EGP",
+      "line": 185.0,
+      "ok": false,
+      "source": "system"
+    },
+    {
+      "key": "frequency_max",
+      "label": "Highest frequency (7 days)",
+      "value": 2.4,
+      "unit": "x",
+      "line": 3.0,
+      "ok": true,
+      "source": "system"
+    },
+    {
+      "key": "new_creatives",
+      "label": "New creatives live",
+      "value": 9.0,
+      "unit": "ads",
+      "line": null,
+      "ok": null,
+      "source": "system"
+    },
+    {
+      "key": "hold3_avg",
+      "label": "3-second hold (average, diagnostic)",
+      "value": 21.4,
+      "unit": "%",
+      "line": null,
+      "ok": null,
+      "source": "system"
+    },
+    {
+      "key": "whatsapp_first_reply_min",
+      "label": "WhatsApp median first reply",
+      "value": null,
+      "unit": "min",
+      "line": 15.0,
+      "ok": null,
+      "source": "missing"
+    }
+  ],
+  "gates": [
+    {
+      "key": "gate_pixel",
+      "label": "Gate 1: pixel fixed, 90% tagged",
+      "ok": false,
+      "detail": "71% tagged"
+    },
+    {
+      "key": "gate_holdout",
+      "label": "Gate 2: holdout read",
+      "ok": false,
+      "detail": null
+    },
+    {
+      "key": "gate_new_customer_cost",
+      "label": "Gate 3: cost within line",
+      "ok": false,
+      "detail": "200 against 185"
+    },
+    {
+      "key": "gate_frequency",
+      "label": "Gate 4: replacements live",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "gate_whatsapp",
+      "label": "Gate 5: first reply under 15 min",
+      "ok": false,
+      "detail": "Not entered yet"
+    }
+  ],
+  "gates_held_weeks": 0,
+  "lines": [
+    {
+      "label": "Google Trends: Jarz",
+      "value": "62",
+      "source": "person",
+      "by": {
+        "key": "kareem",
+        "full_name": "Kareem"
+      },
+      "at": "2026-11-25T10:00:00+02:00"
+    }
+  ],
+  "review_notes": null,
+  "actions_agreed": null,
+  "reviewed_by": null,
+  "reviewed_at": null,
+  "modified": "2026-11-25T06:30:00+02:00",
+  "actions": [
+    "note",
+    "add_line"
+  ]
+}

@@ -73,7 +73,7 @@ def default_digest_time(digest_enabled, digest_time):
 # ---- Studio Flavour --------------------------------------------------------------------------
 
 
-def check_flavour(flavour_id, status, available_from, available_to, today) -> list[str]:
+def check_flavour(flavour_id, status, available_from, available_to, today, importing: bool = False) -> list[str]:
 	out = []
 	if not flavour_id or not SLUG_RE.match(str(flavour_id)):
 		out.append("Id must be a slug: lower-case letters, digits and dashes (for example blueberry-cheesecake).")
@@ -82,7 +82,7 @@ def check_flavour(flavour_id, status, available_from, available_to, today) -> li
 	a, b, t = to_date(available_from), to_date(available_to), to_date(today)
 	if a and b and b < a:
 		out.append("'Out until' cannot be before 'Out from'.")
-	if status == "live" and a and t and a > t:
+	if status == "live" and a and t and a > t and not importing:  # "may only happen now": not for history
 		out.append("A flavour with a future 'Out from' date is not live yet: set its status to coming.")
 	return out
 

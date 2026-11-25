@@ -118,7 +118,7 @@ def person_set(person_key: str | None = None, fields: Json = None, request_id: s
 	return service.person_set(person_key, fields)
 
 
-@studio_endpoint(roles=roles.PEOPLE)
+@studio_endpoint(roles=roles.PEOPLE, personal=True)
 def my_notifications():
 	return service.my_notifications()
 

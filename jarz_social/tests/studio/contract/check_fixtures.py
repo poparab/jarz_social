@@ -21,12 +21,11 @@ Every key of a shape must be present; no other key is allowed.
 Run:  python check_fixtures.py        (from this folder or anywhere)
 Exit code 0 = every fixture parses and matches its shape.
 """
-
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.0, frozen). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.1, frozen). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.0"
+CONTRACT_VERSION = "1.1"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -1495,6 +1494,7 @@ ENDPOINTS = {
     "service.shoot_upsert": "Shoot",
     "service.assets_upsert": "UpsertSummary",
     "service.task_create": "Task",
+    "service.scorecard_set": "Scorecard",  # v1.1
 }
 
 # Fixtures that are not endpoint results: file -> type

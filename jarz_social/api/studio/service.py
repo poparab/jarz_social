@@ -12,7 +12,7 @@ from datetime import date, datetime, time
 
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import Json, studio_endpoint
-from jarz_social.services.studio import service_bulk, service_content, service_plan, service_post, service_review
+from jarz_social.services.studio import service_bulk, service_content, service_plan, service_post, service_review, service_scorecard
 
 BOT = (roles.V,)
 BOT_AND_UPLOADER = (roles.V, roles.U)
@@ -237,3 +237,8 @@ def task_create(
 	request_id: str = "",
 ):
 	return service_plan.task_create(text, assignee, assignee_team, due, due_time, piece_id, shoot_id, post_id, note)
+
+
+@studio_endpoint(roles=BOT, write=True, idempotent=True)
+def scorecard_set(week_start: date | None = None, values: Json = None, request_id: str = ""):
+	return service_scorecard.scorecard_set(week_start, values)

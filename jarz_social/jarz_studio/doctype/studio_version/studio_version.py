@@ -41,7 +41,7 @@ class StudioVersion(Document):
 			"Studio Piece", self.piece, ["format", "stage", "use"]
 		) or (None, None, None)
 
-		errors = versions.scope_errors(frappe.get_roles(), piece_format)
+		errors = [] if importing else versions.scope_errors(frappe.get_roles(), piece_format)
 		errors += versions.kind_errors(
 			piece_format, self.kind, len(self.get("media") or []), len(self.get("frames") or []), importing
 		)
@@ -50,7 +50,7 @@ class StudioVersion(Document):
 		refuse(errors)
 
 		self._check_review(before, importing)
-		if before is not None:
+		if before is not None and not importing:  # a re-run may change a locked version's files: it is the same history
 			self._check_immutability(before)
 		self._check_placements(before, piece_use)
 
@@ -66,7 +66,7 @@ class StudioVersion(Document):
 		if not blank(self.review_outcome):
 			self.locked = 1
 		published = bool(before) and versions.is_published(self.name)
-		refuse(versions.review_change_errors(b, self._review_snapshot(self), frappe.get_roles(), published))
+		refuse(versions.review_change_errors(b, self._review_snapshot(self), frappe.get_roles(), published, importing))
 
 	@staticmethod
 	def _review_snapshot(doc) -> dict:
@@ -101,13 +101,13 @@ class StudioVersion(Document):
 			for asset in frappe.get_all(
 				"Studio Asset", filters={"media": row.media, "kind": assets.CUSTOMER}, fields=fields
 			):
-				errors += assets.placement_errors(asset, in_frame=False, piece_use=piece_use)
+				errors += assets.placement_errors(asset, in_frame=False, piece_use=piece_use, importing=flags.importing())
 		for row in self.get("frames") or []:
 			if row.asset in old_frames:
 				continue
 			asset = frappe.db.get_value("Studio Asset", row.asset, fields, as_dict=True)
 			if asset:
-				errors += assets.placement_errors(asset, in_frame=True, piece_use=piece_use)
+				errors += assets.placement_errors(asset, in_frame=True, piece_use=piece_use, importing=flags.importing())
 		refuse(errors)
 
 	# ------------------------------------------------------------------ after save

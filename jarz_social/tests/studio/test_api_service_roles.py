@@ -14,7 +14,7 @@ PEOPLE = ("abdelrahman", "ali", "kareem", "reem")
 
 class TestRoles(ServiceBase):
 	def test_the_group_has_all_19_contract_functions(self):
-		self.assertEqual(len(SERVICE_FUNCTIONS), 19)
+		self.assertEqual(len(SERVICE_FUNCTIONS), 20)
 		for name in SERVICE_FUNCTIONS:
 			self.assertTrue(callable(getattr(service, name)), name)
 

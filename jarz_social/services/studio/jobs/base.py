@@ -3,7 +3,7 @@
 Every job is a small module with a pure ``decide(...)`` (facts in, actions out) and a thin ``run(now=None)``
 that loads the facts, calls ``decide`` and applies the actions. ``run_job`` wraps the runner:
 
-* **Mode.** A job with ``shadow_ok=True`` only computes and writes Studio Signal rows, so it may run in Shadow.
+* **Mode.** A job with ``shadow_ok=True`` only computes and writes Studio Signal rows (or, for `actuals_pull`, Studio Actual rows that notify nobody), so it may run in Shadow.
   A job that notifies people or writes results does not run in Shadow (it returns ``shadow``, skipped).
 * **Lock.** One cache lock per job, so two workers never run the same job at once.
 * **Items.** ``ctx.item(label, fn)`` commits per item; a bad row is rolled back, logged, counted, and the rest go on.

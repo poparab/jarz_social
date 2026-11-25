@@ -10,12 +10,12 @@ from jarz_social.services.studio import tasks_api as service
 from jarz_social.services.studio import today_api
 
 
-@studio_endpoint(roles=roles.PEOPLE)
+@studio_endpoint(roles=roles.PEOPLE, personal=True)
 def get(date: date | None = None):
 	return today_api.get(date)
 
 
-@studio_endpoint(roles=roles.PEOPLE)
+@studio_endpoint(roles=roles.PEOPLE, personal=True)
 def tasks(
 	assignee: str | None = None,
 	status: str | None = None,

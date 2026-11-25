@@ -10,7 +10,7 @@ from __future__ import annotations
 from jarz_social.migrate.common import Problems
 from jarz_social.migrate.source import Export
 from jarz_social.migrate.transform import (
-	catalog, context, media, paid, people, pieces, posts, ratings, references, shoots, stories, verdicts, versions,
+	catalog, context, history, media, paid, people, pieces, posts, ratings, references, shoots, stories, verdicts, versions,
 )  # fmt: skip
 
 # (group, function) in dependency order. A group is what ``import_sqlite.run(only=[...])`` selects.
@@ -83,8 +83,9 @@ NOT_IMPORTED = {
 
 
 class Built:
-	def __init__(self, ctx, by_group, problems):
+	def __init__(self, ctx, by_group, problems, history=None):
 		self.ctx, self.by_group, self.problems = ctx, by_group, problems
+		self.history = history or []  # one row per old posted-pieces entry: how it was carried (history.py)
 
 	def docs(self, only=None) -> list[dict]:
 		"""Documents in write order (DOCTYPE_ORDER), optionally only those of the named groups."""
@@ -112,8 +113,10 @@ def build_all(src: Export, legacy_media_prefix: str | None = None) -> Built:
 		docs, probs = fn(src, ctx)
 		by_group[name] = docs
 		problems += probs
+	history_rows, probs = history.apply(src, ctx, by_group)  # historic posts, publish logs and used assets
+	problems += probs
 	docs, probs = media.build(src, ctx)
 	by_group["media"] = docs
 	problems += probs
 	problems += ctx.problems.items[n0:]  # files registered while the transforms ran (originals)
-	return Built(ctx, {g: by_group[g] for g in GROUP_NAMES if g in by_group}, problems)
+	return Built(ctx, {g: by_group[g] for g in GROUP_NAMES if g in by_group}, problems, history_rows)

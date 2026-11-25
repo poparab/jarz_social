@@ -7,16 +7,16 @@ from jarz_social.api.studio._endpoint import studio_endpoint
 from jarz_social.services.studio import inbox_api as service
 
 
-@studio_endpoint(roles=roles.PEOPLE)
+@studio_endpoint(roles=roles.PEOPLE, personal=True)
 def counts():
 	return service.counts()
 
 
-@studio_endpoint(roles=roles.PEOPLE)
+@studio_endpoint(roles=roles.PEOPLE, personal=True)
 def to_rate(limit: int | None = None, after: str | None = None, kind: str | None = None):
 	return service.to_rate(limit, after, kind)
 
 
-@studio_endpoint(roles=roles.FOUNDER_ONLY)
+@studio_endpoint(roles=roles.FOUNDER_ONLY, personal=True)
 def to_approve(limit: int | None = None, after: str | None = None):
 	return service.to_approve(limit, after)

@@ -33,12 +33,18 @@ GRADES = ("", "strong", "weak")
 
 
 # ---------------------------------------------------------------- shoot
-def validate_shoot(status, shoot_date) -> None:
+def shoot_errors(status, shoot_date) -> list[str]:
 	"""``status`` is one of the six values; ``Ready`` needs a date."""
 	if status not in SHOOT_STATUSES:
-		frappe.throw(f"Shoot status must be one of {', '.join(SHOOT_STATUSES)}, not {status!r}.")
+		return [f"Shoot status must be one of {', '.join(SHOOT_STATUSES)}, not {status!r}."]
 	if status == "Ready" and blank(shoot_date):
-		frappe.throw("A shoot needs a date before it can be Ready.")
+		return ["A shoot needs a date before it can be Ready."]
+	return []
+
+
+def validate_shoot(status, shoot_date) -> None:
+	for e in shoot_errors(status, shoot_date)[:1]:
+		frappe.throw(e)
 
 
 def new_share_token() -> str:
@@ -123,19 +129,28 @@ def piece_names(rows) -> list:
 	return out
 
 
-def validate_shot_pieces(rows) -> None:
+def shot_pieces_errors(rows) -> list[str]:
 	names = piece_names(rows)
 	if any(blank(n) for n in names):
-		frappe.throw("Every row in 'Serves pieces' needs a piece.")
+		return ["Every row in 'Serves pieces' needs a piece."]
 	dup = sorted({n for n in names if names.count(n) > 1})
 	if dup:
-		frappe.throw("A piece can only be listed once on a shot: " + ", ".join(dup))
+		return ["A piece can only be listed once on a shot: " + ", ".join(dup)]
+	return []
 
 
-def tick_fields(done, done_by, done_at, person, now):
-	"""(done_by, done_at) for a shot after a save. Ticking needs a person; un-ticking clears both."""
+def validate_shot_pieces(rows) -> None:
+	for e in shot_pieces_errors(rows)[:1]:
+		frappe.throw(e)
+
+
+def tick_fields(done, done_by, done_at, person, now, importing: bool = False):
+	"""(done_by, done_at) for a shot after a save. Ticking needs a person; un-ticking clears both.
+	The importer keeps a tick as the old data had it: who and when are not invented (a rule about WHO)."""
 	if not done:
 		return None, None
+	if importing:
+		return (done_by or person or None), done_at
 	who = done_by or person
 	if blank(who):
 		frappe.throw("Ticking a shot needs a Studio Person for your login.")
@@ -143,18 +158,25 @@ def tick_fields(done, done_by, done_at, person, now):
 
 
 # ---------------------------------------------------------------- ref link
-def validate_ref_link(link) -> dict:
+def ref_link_errors(link, importing: bool = False) -> list[str]:
+	"""Exactly one of shot / piece (structure, always); a grade needs ``judged_by`` (who judged: not under import)."""
+	shot, piece = link.get("shot"), link.get("piece")
+	if not exactly_one(shot, piece):
+		return ["A reference link needs exactly one of Shot or Piece."]
+	if (link.get("grade") or "") not in GRADES:
+		return ["Grade must be blank, strong or weak."]
+	if not importing and not blank(link.get("grade")) and blank(link.get("judged_by")):
+		return ["A graded reference link needs 'Judged by'."]
+	return []
+
+
+def validate_ref_link(link, importing: bool = False) -> dict:
 	"""Checks a Studio Ref Link and returns the values to enforce (``real``).
 
 	Exactly one of shot / piece; a grade needs ``judged_by``; ``real`` is 0 for ``gen-`` references.
 	"""
-	shot, piece = link.get("shot"), link.get("piece")
-	if not exactly_one(shot, piece):
-		frappe.throw("A reference link needs exactly one of Shot or Piece.")
-	if (link.get("grade") or "") not in GRADES:
-		frappe.throw("Grade must be blank, strong or weak.")
-	if not blank(link.get("grade")) and blank(link.get("judged_by")):
-		frappe.throw("A graded reference link needs 'Judged by'.")
+	for e in ref_link_errors(link, importing)[:1]:
+		frappe.throw(e)
 	ref = link.get("reference") or ""
 	return {"real": 0 if str(ref).startswith("gen-") else 1}
 
@@ -165,14 +187,20 @@ def ref_link_key(link) -> tuple:
 
 
 # ---------------------------------------------------------------- task
-def validate_task(task) -> None:
+def task_errors(task) -> list[str]:
 	"""Kind is todo or prep; prep needs a shoot; done and skipped are not both set."""
 	if task.get("kind") not in TASK_KINDS:
-		frappe.throw("Task kind must be todo or prep (story and tick tasks are not Studio Tasks).")
+		return ["Task kind must be todo or prep (story and tick tasks are not Studio Tasks)."]
 	if task.get("kind") == "prep" and blank(task.get("shoot")):
-		frappe.throw("A prep task needs a shoot.")
+		return ["A prep task needs a shoot."]
 	if task.get("done") and task.get("skipped"):
-		frappe.throw("A task cannot be both done and skipped.")
+		return ["A task cannot be both done and skipped."]
+	return []
+
+
+def validate_task(task) -> None:
+	for e in task_errors(task)[:1]:
+		frappe.throw(e)
 
 
 def task_tick_fields(done, done_by, done_at, person, now):

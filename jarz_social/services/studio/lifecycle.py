@@ -23,6 +23,7 @@ from frappe.utils import now_datetime
 
 from jarz_social.services.studio import actor as actors
 from jarz_social.services.studio import flags, gate, lifecycle_facts, notify
+from jarz_social.services.studio.stage_rules import _idx, _step, derive_stage  # noqa: F401  (the pure rule lives there)
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import StudioGateError, StudioNotPermittedError, StudioValidationError
 
@@ -159,57 +160,6 @@ def move_problems(piece: Mapping[str, Any], to_stage: str, actor, facts: Mapping
 
 
 # ------------------------------------------------------------------ pure: the stage from the facts
-
-
-def _idx(stage: str) -> int:
-	return STAGES.index(stage)
-
-
-def _step(piece: Mapping[str, Any], facts: Mapping[str, Any], cur: str) -> str:
-	posts = facts.get("posts") or []
-	ver = facts.get("version")
-	vname = (ver or {}).get("name")
-	i = _idx(cur)
-	if any(p.get("status") == "Published" and p.get("has_72h") for p in posts):
-		return "Read" if i < _idx("Read") else cur
-	if any(p.get("status") == "Published" for p in posts):
-		return "Posted" if i < _idx("Posted") else cur
-	outcome = (ver or {}).get("review_outcome") or ""
-	waived = bool(piece.get("legacy_gate_waived"))
-	story_skip = piece.get("format") == "story" and piece.get("use") == "Stories only"  # approved by its own rule
-	if cur == "To shoot":
-		shots = [s for s in facts.get("shots") or () if not s.get("archived")]
-		return "To edit" if shots and all(s.get("done") for s in shots) else cur
-	if cur in ("Approved", "Scheduled"):
-		if outcome == "Fix":
-			return "To edit"
-		if outcome == "Approved" or (not outcome and (waived or story_skip or not ver or facts.get("any_approved"))):
-			return "Scheduled" if gate.dated_open_post(posts, vname if outcome == "Approved" else None) else "Approved"
-		return "In review"  # the approval was cleared and no version is approved
-	if cur in ("To edit", "In review"):
-		if outcome == "Approved":
-			return "Scheduled" if gate.dated_open_post(posts, vname) else "Approved"
-		if outcome == "Fix":
-			return "To edit"
-		if cur == "To edit" and ver and not waived and not gate.gate_problems(piece, "In review", facts):
-			return "In review"
-	return cur
-
-
-def derive_stage(piece: Mapping[str, Any], facts: Mapping[str, Any]) -> str:
-	"""The stage the facts call for, from the piece's current stage. A parked or archived piece stays; Idea and
-	Script are manual stages and stay. The system never moves a piece backwards except on a review outcome
-	(Fix sends it to To edit; a cleared approval with no approved version sends it back to In review) and when
-	an approved piece loses its dated post (Scheduled back to Approved)."""
-	cur = piece.get("stage")
-	if cur not in STAGES or piece.get("archived") or piece.get("parked") or cur in ("Idea", "Script"):
-		return cur
-	for _ in range(len(STAGES)):
-		nxt = _step(piece, facts, cur)
-		if nxt == cur:
-			break
-		cur = nxt
-	return cur
 
 
 # ------------------------------------------------------------------ glue: writing

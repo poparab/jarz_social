@@ -39,7 +39,7 @@ def verdict_errors(doc: Mapping[str, Any], version_piece: str | None, importing:
 	phase = doc.get("phase")
 	if phase not in PHASES:
 		out.append("The phase is script or final.")
-	if phase == "final" and blank(doc.get("version")):
+	if phase == "final" and blank(doc.get("version")) and not importing:  # a link the old data may lack
 		out.append("A final verdict needs the version it judged.")
 	if phase == "script" and not blank(doc.get("version")):
 		out.append("A script verdict has no version.")

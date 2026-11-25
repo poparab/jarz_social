@@ -23,7 +23,7 @@ class StudioShoot(Document):
 			frappe.get_roles(),
 			_privileged(),
 		)
-		if self.status == "Ready" and not self.is_new():
+		if self.status == "Ready" and not self.is_new() and not flags.importing():
 			shots = frappe.get_all(
 				"Studio Shot",
 				filters={"shoot": self.name, "archived": 0},

@@ -17,7 +17,8 @@
   "synced_at",
   "sec_text",
   "caption",
-  "thumb_url"
+  "thumb_url",
+  "legacy_id"
  ],
  "fields": [
   {
@@ -105,12 +106,23 @@
    "fieldname": "thumb_url",
    "fieldtype": "Data",
    "label": "Thumbnail",
-   "options": "URL"
+   "options": "URL",
+   "length": 1000
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy id",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "description": "Old key, exactly as it was (platform:id). NULL when empty."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-25 14:00:00.000000",
+ "modified": "2026-11-26 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Studio",
  "naming_rule": "By script",

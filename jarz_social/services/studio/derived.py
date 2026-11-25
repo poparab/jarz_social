@@ -261,6 +261,17 @@ def _hours_until(slot_time, now) -> float | None:
 	return (slot - now).total_seconds() / 3600.0
 
 
+def first_check_problem(report: str | None) -> str | None:
+	"""The first ``Must fix`` line of a stored pre-post report, as a plain sentence (markdown marks removed)."""
+	inside = False
+	for line in (report or "").splitlines():
+		if line.startswith("###"):
+			inside = line.lower().startswith("### must fix")
+		elif inside and line.startswith("- "):
+			return line[2:].replace("**", "").replace("*", "").strip() or None
+	return None
+
+
 def post_blocker(
 	post: Mapping[str, Any],
 	piece: Mapping[str, Any] | None,
@@ -272,7 +283,10 @@ def post_blocker(
 	"""Why a planned post will not go out and who holds it back, or None when it is fine or not due yet.
 
 	Only a non-cancelled, unpublished post whose slot is within ``lookahead_h`` hours is looked at. Returns
-	``{"waits_on", "reason", "level"}``: ``level`` is ``stop`` inside 24 hours, else ``warn``. A Failed post has
+	``{"waits_on", "reason", "level"}``: ``level`` is ``stop`` inside 24 hours, else ``warn``. A Draft system post of an
+	approved piece waits on Claude for its pre-post check (the piece stays Approved until it is Scheduled); the
+	reason carries the first problem of the stored report. ``post`` may carry ``posting_mode``, ``preflight_ok`` and
+	``preflight_report``. A Failed post has
 	nobody to wait on, so ``waits_on`` is None there and the level is ``stop``.
 	"""
 	if post.get("status") in SKIPPED_STATUSES:
@@ -293,6 +307,10 @@ def post_blocker(
 	if stage not in DONE_STAGES:
 		who = FOUNDER_KEY if stage in ("In review", "To shoot") else CLAUDE
 		return out(who, f"The piece is at {stage}, not approved yet.")
+	if post.get("status") == "Draft" and post.get("posting_mode") == "By system":
+		# a dated system post that has not passed its pre-post check keeps the piece at Approved: say why
+		problem = first_check_problem(post.get("preflight_report")) if not post.get("preflight_ok") else None
+		return out(CLAUDE, f"Post check failed: {problem.rstrip('.')}." if problem else "The post has not passed its pre-post check yet.")
 	channel = post.get("channel")
 	if channel in REEL_CHANNELS and not has_video_file:
 		return out(CLAUDE, "The reel has no video file yet.")

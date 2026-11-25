@@ -191,9 +191,15 @@ def _has_var_kw(sig: inspect.Signature) -> bool:
 # ---- the decorator ---------------------------------------------------------------------------
 
 
-def studio_endpoint(roles=(), write=False, idempotent=False, allow_guest=False, aliases=None):
-	"""See the module docstring. ``aliases`` maps a wire name that is not a Python name (``from``) to a parameter."""
+def studio_endpoint(roles=(), write=False, idempotent=False, allow_guest=False, aliases=None, personal=False):
+	"""See the module docstring. ``aliases`` maps a wire name that is not a Python name (``from``) to a parameter.
+
+	``personal=True`` marks a call that answers "mine" (my Today, my Inbox, my notifications, my settings, my help
+	flags). Contract v1.1: the script user (role V) may call every READ endpoint except the personal ones, so a read
+	that is not ``write`` and not ``personal`` gets V added to its roles here. A write never gets V this way."""
 	roles = tuple(roles or ())
+	if roles and not write and not personal and actor.SERVICE not in roles:
+		roles += (actor.SERVICE,)
 	aliases = dict(aliases or {})
 
 	def decorate(fn):
@@ -259,6 +265,9 @@ def studio_endpoint(roles=(), write=False, idempotent=False, allow_guest=False, 
 			# Frappe passes only the arguments the signature names; the aliased wire names must get through.
 			params = [*sig.parameters.values(), inspect.Parameter("kwargs", inspect.Parameter.VAR_KEYWORD)]
 			wrapper.__signature__ = sig.replace(parameters=params)
+		wrapper.studio_roles = roles
+		wrapper.studio_write = write
+		wrapper.studio_personal = personal
 		return frappe.whitelist(allow_guest=allow_guest)(wrapper)
 
 	return decorate

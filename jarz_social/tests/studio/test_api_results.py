@@ -250,7 +250,7 @@ class TestScorecard(ResultsBase):
 		self.assertEqual(api.scorecard()["actions"], ["add_line"])
 
 	def test_roles(self):
-		for role in (STORY, SERVICE, UPLOADER):
+		for role in (STORY, UPLOADER):
 			self.as_(role)
 			self.assertIsNone(api.scorecard())
 			self.assertFails("NOT_PERMITTED", 403)
@@ -472,7 +472,7 @@ class TestByPiece(ResultsBase):
 		self.assertFails("VALIDATION", 422, "after")
 
 	def test_roles(self):
-		for role in (CREATOR, STORY, SERVICE):
+		for role in (CREATOR, STORY):
 			self.as_(role)
 			self.assertIsNone(api.by_piece())
 			self.assertFails("NOT_PERMITTED", 403)
@@ -533,7 +533,7 @@ class TestSummary(ResultsBase):
 			self.assertFails("VALIDATION", 422, field)
 
 	def test_roles(self):
-		for role in (CREATOR, STORY, SERVICE):
+		for role in (CREATOR, STORY):
 			self.as_(role)
 			self.assertIsNone(self.summary("format"))
 			self.assertFails("NOT_PERMITTED", 403)

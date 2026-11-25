@@ -43,7 +43,7 @@ class TestKind(unittest.TestCase):
 
 	def test_importer_exempt_from_counts_not_from_kind(self):
 		self.assertEqual(v.kind_errors("carousel", "carousel", 0, 0, True), [])
-		self.assertTrue(v.kind_errors("static", "video", 0, 0, True))
+		self.assertEqual(v.kind_errors("static", "video", 0, 0, True), [])  # a format change after the versions were made is history
 
 	def test_story_lead_scope(self):
 		self.assertTrue(v.scope_errors(["Studio Story Lead"], "reel"))

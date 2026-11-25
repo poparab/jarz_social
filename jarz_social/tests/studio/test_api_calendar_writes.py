@@ -209,12 +209,13 @@ class TestPostSet(Base):
 		e = self.refused("GATE_FAILED", calendar.post_set, post_id="SP-2026-00224", caption="Thaw it first #JarzEgypt")
 		self.assertEqual([p["code"] for p in e["problems"]], ["R3"])
 
-	def test_giving_the_last_missing_slot_clears_r9_and_the_piece_is_scheduled_when_approved(self):
+	def test_giving_the_last_missing_slot_clears_r9_and_the_piece_stays_approved_until_its_post_check_passes(self):
 		self.approve_reel()
 		self.site.row("Social Post", "SP-2026-00224")["status"] = "Cancelled"
 		out = self.call(calendar.post_set, piece_id="PC-00188", slot_time="2026-12-02T20:00:00+02:00")
-		self.assertEqual(out["post"]["piece"]["stage"], "Scheduled")
-		self.assertEqual(self.site.row("Studio Piece", "PC-00188")["stage"], "Scheduled")
+		# a new dated system post is a Draft until its pre-post check passes: the piece reads Approved, not Scheduled
+		self.assertEqual(out["post"]["piece"]["stage"], "Approved")
+		self.assertEqual(self.site.row("Studio Piece", "PC-00188")["stage"], "Approved")
 
 	# ---- the state machine -------------------------------------------------------------------------
 	def test_a_post_that_went_out_cannot_be_edited(self):

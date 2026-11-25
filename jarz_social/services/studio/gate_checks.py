@@ -19,7 +19,7 @@ def caption_hash(caption: str | None) -> str:
 	return hashlib.sha1(norm.encode("utf-8")).hexdigest()[:12]
 
 
-def gate_check_errors(doc: Mapping[str, Any]) -> list[str]:
+def gate_check_errors(doc: Mapping[str, Any], importing: bool = False) -> list[str]:
 	out: list[str] = []
 	kind, key = doc.get("kind"), doc.get("check_key")
 	if kind not in KINDS:
@@ -28,7 +28,7 @@ def gate_check_errors(doc: Mapping[str, Any]) -> list[str]:
 		out.append("An attestation is one of voice_en, voice_ar, facts or type.")
 	if kind == "run" and key != "all":
 		out.append("A run covers all checks: use the check key all.")
-	if not doc.get("ok") and blank(doc.get("detail")):
+	if not doc.get("ok") and blank(doc.get("detail")) and not importing:  # a required note
 		out.append("A failing check needs detail.")
 	if not blank(doc.get("caption_hash")) and not _HEX12.match(str(doc.get("caption_hash"))):
 		out.append("The caption hash is 12 hex characters.")

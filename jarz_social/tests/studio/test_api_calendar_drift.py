@@ -121,12 +121,14 @@ class TestDrift(Base):
 		self.login("abdelrahman")
 		self.assertEqual(len(self.call(calendar.drift)["missing"]), 3 + 0)  # the three above, plus nothing else open in the past
 
-	def test_every_role_but_the_bot_may_read_and_a_guest_may_not(self):
+	def test_every_role_including_the_bot_may_read(self):
 		for who in ("abdelrahman", "ali", "kareem", "reem"):
 			self.login(who)
 			self.assertIsNotNone(self.call(calendar.drift))
+		self.login("abdelrahman")
+		everything = self.call(calendar.drift)["counts"]
 		self.site.login("studio-bot@jarz.test", ["Studio Service"])
-		self.refused("NOT_PERMITTED", calendar.drift)
+		self.assertEqual(self.call(calendar.drift)["counts"], everything)  # the script user sees every post, not a team's
 
 
 class TestReadyToPost(Base):

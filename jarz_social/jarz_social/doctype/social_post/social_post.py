@@ -16,7 +16,7 @@ from frappe.model.document import Document
 from frappe.utils import get_datetime, now_datetime
 
 from jarz_social.jarz_social.doctype.social_post import social_post_logic as logic
-from jarz_social.services.studio import lifecycle, post_rules
+from jarz_social.services.studio import flags, lifecycle, post_rules
 
 DOCTYPE = "Social Post"
 SETTINGS = "Social Account Settings"
@@ -173,11 +173,16 @@ class SocialPost(Document):
 		):
 			if err:
 				errors.append(err)
-		if self.get("studio_piece") and self.get("studio_channel"):
+		importing = flags.importing()
+		# History is imported as it happened: which channel a piece may use, who posts by hand, the reason a post was
+		# skipped and "approved before scheduled" are rules for now, not for what already went out or was planned.
+		if self.get("studio_piece") and self.get("studio_channel") and not importing:
 			piece = frappe.db.get_value("Studio Piece", self.get("studio_piece"), ["format", "use"], as_dict=True) or {}
 			err = post_rules.channel_format_error(self.get("studio_channel"), piece.get("format"), piece.get("use"))
 			if err:
 				errors.append(err)
+		if importing:
+			return errors
 		errors += post_rules.approval_errors(
 			old_state=old_state,
 			new_state=new_state,

@@ -32,7 +32,7 @@ class StudioPiece(Document):
 		errors = content.stage_write_errors(
 			before.stage if before else None, self.stage, is_new, in_service, importing
 		)
-		errors += content.conflicts_of(self.format, self.use)
+		errors += content.conflicts_of(self.format, self.use, importing)
 		errors += content.level_errors(self.level)
 		errors += content.duplicate_flavours(r.flavour for r in self.get("flavours") or [])
 		errors += content.parked_errors(self.parked, self.parked_by, self.parked_at)

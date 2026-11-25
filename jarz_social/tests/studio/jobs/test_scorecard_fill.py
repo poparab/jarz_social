@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest import mock
 from datetime import date, datetime, timedelta
 
 from jarz_social.services.studio.jobs import base, scorecard_fill as sf
@@ -47,10 +48,19 @@ class TestCompute(unittest.TestCase):
 		for k in ("cost_per_purchase", "cpm", "frequency_max", "young_ad_spend_share", "hold3_avg", "watch_avg_s"):
 			self.assertIsNone(v[k], k)
 
-	def test_orders_and_the_gates_are_never_filled_by_the_system(self):
-		v = sf.compute(WEEK, [daily("A", "2026-11-15", 10, 100, 1)], {}, [], [], 0)["values"]
-		for k in ("orders", "tagged_order_share", "cost_per_tagged_order", "cost_per_new_customer", "whatsapp_first_reply_min", "gate_pixel"):
-			self.assertNotIn(k, v)
+	def test_the_measured_numbers_and_the_gates_are_never_filled_by_the_job(self):
+		v = sf.compute(WEEK, [daily("A", "2026-11-15", 10, 100, 1)], {}, [], [], 0, orders=41)["values"]
+		self.assertEqual(v["orders"], 41)  # website orders, counted from ERPNext
+		for k in ("tagged_order_share", "cost_per_tagged_order", "cost_per_new_customer", "whatsapp_first_reply_min", "gate_pixel"):
+			self.assertNotIn(k, v)  # these reach the card through service.scorecard_set
+
+	def test_orders_that_erpnext_could_not_say_are_empty_and_never_wipe_a_written_number(self):
+		built = sf.compute(WEEK, [], {}, [], [], 0)
+		self.assertIsNone(built["values"]["orders"])
+		existing = {"status": "Ready", "orders": 52, "lines": [{"label": l, "value": v, "source": "system"} for l, v in built["lines"]], "ad_spend": 0.0, "ad_purchases": 0,
+			"pieces_posted": 0, "new_creatives": 0, "gates_held_weeks": 0}
+		p = sf.plan(existing, built)
+		self.assertNotIn("orders", p["set"])
 
 	def test_weeks_the_gates_held(self):
 		ok = {"gate_pixel": 1, "gate_holdout": 1, "gate_new_customer_cost": 1, "gate_frequency": 1, "gate_whatsapp": 1}
@@ -114,6 +124,15 @@ class TestRunner(World):
 		self.assertEqual(sorted(n["for_user"] for n in told), ["a@x.test", "ali@x.test"])
 		self.assertEqual(told[0]["link"], "/results?week=2026-11-15")
 
+	def test_the_run_fills_orders_and_keeps_a_number_the_service_wrote_when_erpnext_cannot_say(self):
+		with mock.patch.object(sf, "count_orders", return_value=41):
+			sf.run(SUNDAY_MORNING)
+		self.assertEqual(self.card()["orders"], 41)
+		self.site.set_value("Studio Scorecard", self.card()["name"], "orders", 52)
+		with mock.patch.object(sf, "count_orders", return_value=None):
+			sf.run(SUNDAY_MORNING + timedelta(hours=1))
+		self.assertEqual(self.card()["orders"], 52)
+
 	def test_the_week_after_the_end_is_not_counted(self):
 		sf.run(SUNDAY_MORNING)
 		self.assertEqual(self.card()["ad_spend"], 1000.0)  # the 999 on 29 Nov is next week
@@ -155,6 +174,30 @@ class TestRunner(World):
 		base.acquire_lock("scorecard_fill", 600)
 		self.assertEqual(sf.run(SUNDAY_MORNING)["status"], "locked")
 		self.assertIsNone(self.card())
+
+
+class TestOrders(World):
+	def count(self, rows, column=True):
+		for r in rows:
+			self.site.add("Sales Invoice", docstatus=1, **r)
+		with mock.patch.object(sf.frappe.db, "has_column", lambda dt, col: column, create=True):
+			return sf.count_orders(WEEK)
+
+	def test_website_orders_of_the_week_only(self):
+		rows = [
+			{"posting_date": "2026-11-15", "woo_order_id": "W1"},
+			{"posting_date": "2026-11-21", "woo_order_id": "W2"},
+			{"posting_date": "2026-11-22", "woo_order_id": "W3"},  # next week
+			{"posting_date": "2026-11-16", "woo_order_id": ""},  # a POS sale, not a website order
+		]
+		self.assertEqual(self.count(rows), 2)
+
+	def test_a_cancelled_invoice_is_not_an_order(self):
+		self.site.add("Sales Invoice", docstatus=2, posting_date="2026-11-16", woo_order_id="W9")
+		self.assertEqual(self.count([]), 0)
+
+	def test_a_site_without_the_column_leaves_it_to_the_service(self):
+		self.assertIsNone(self.count([{"posting_date": "2026-11-16", "woo_order_id": "W1"}], column=False))
 
 
 if __name__ == "__main__":

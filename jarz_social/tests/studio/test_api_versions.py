@@ -421,7 +421,7 @@ class TestComments(VersionTestCase):
 		self.login("reem")
 		self.assertIsNotNone(self.call(versions.comments, version_id="PC-00163-v2"))
 		self.site.login("bot@jarz.test", ["Studio Service"])
-		self.refused("NOT_PERMITTED", versions.comments, version_id="PC-00163-v2")
+		self.assertIsNotNone(self.call(versions.comments, version_id="PC-00163-v2"))  # v1.1: the script user reads
 
 
 if __name__ == "__main__":

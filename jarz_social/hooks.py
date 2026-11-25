@@ -88,7 +88,10 @@ scheduler_events = {
 		"0 7 * * *": ["jarz_social.services.attribution.run_daily"],
 		"30 9 * * *": ["jarz_social.services.digest.weekly"],
 		"0 9 * * *": ["jarz_social.services.graduation.run_daily"],
-		"*/15 * * * *": ["jarz_social.services.comments.poll"],
+		"*/15 * * * *": [
+			"jarz_social.services.comments.poll",
+			"jarz_social.services.studio.jobs.actuals_pull.run",
+		],
 		# Publisher was every minute; five is enough for posts slotted on round
 		# times and spares the worker 48 runs an hour (2026-10-28 CPU credits).
 		"*/5 * * * *": [
@@ -100,6 +103,7 @@ scheduler_events = {
 		"5 * * * *": ["jarz_social.services.studio.jobs.reminders.run"],
 		"20 * * * *": ["jarz_social.services.studio.jobs.reads72.run"],
 		"50 * * * *": ["jarz_social.services.studio.jobs.reconcile.run"],
+		"30 6 * * *": ["jarz_social.services.studio.jobs.ads_match.run"],
 		"30 3 * * *": ["jarz_social.services.studio.jobs.repair.run"],
 		"15 5 * * *": ["jarz_social.services.studio.jobs.used_check.run"],
 		"40 6 * * *": ["jarz_social.services.studio.jobs.scorecard_fill.run"],

@@ -22,8 +22,8 @@ from typing import Any, Iterable
 
 import frappe
 
-from jarz_social.migrate import media_keys, transform
-from jarz_social.migrate.common import Ref
+from jarz_social.migrate import media_keys, preflight, transform
+from jarz_social.migrate.common import Ref, blank
 from jarz_social.migrate.source import Export
 
 SETTINGS = "Studio Settings"
@@ -35,6 +35,16 @@ DB_SET = {"Social Post": ("status", "workflow_state")}
 # parents whose ``modified`` the child hooks bump (a rating locks its version ...): stamped again at the end.
 RESTAMP = ("Studio Piece", "Studio Version", "Studio Asset")
 NO_LEGACY_FIELD = ("Comment",)
+# A row the app or an earlier run may already hold under another legacy id (or none): found by its natural key and adopted
+# (its ``legacy_id`` is set, its values are updated). Never inserted blindly.
+NATURAL_KEYS = preflight.NATURAL_UNIQUE
+# Studio Rule: the old live values and their dated history replace the seed's value rows; the seed's own text stays
+# unless it is empty (the old system's values are the truth, the seed's wording is the app's).
+KEEP_IF_SET = {"Studio Rule": ("meaning", "unit", "source", "default_value")}
+# Written once by the copy job: a re-run never overwrites them once set.
+WRITE_ONCE = {"Studio Media": ("s3_key", "sha256", "bytes")}
+# DocTypes named by script from their values: a row the app already made is found by the name it would get.
+NAMED = ("Studio Actual", "Studio Rating", "Studio Creative Reading", "Studio Version")
 
 
 class ImportRefused(Exception):
@@ -154,7 +164,7 @@ def order_self_refs(docs: list[dict]) -> list[dict]:
 
 
 def _blank_report() -> dict:
-	return {"created": 0, "updated": 0, "skipped": 0, "warnings": 0, "failed": 0}
+	return {"created": 0, "updated": 0, "skipped": 0, "warnings": 0, "failed": 0, "adopted": 0}
 
 
 def settings_mode() -> str | None:
@@ -176,14 +186,55 @@ def _stamp(doctype: str, name: str, d: dict) -> None:
 		frappe.db.set_value(doctype, name, vals, update_modified=False)
 
 
-def _find_existing(doctype: str, d: dict, res: Resolver, values: dict) -> str | None:
+def _scripted_name(doctype: str, v: dict) -> str | None:
+	try:
+		if doctype == "Studio Actual":
+			from jarz_social.services.studio import actual_rules
+
+			return actual_rules.actual_name(v.get("platform"), v.get("ext_id"))
+		if doctype == "Studio Rating":
+			from jarz_social.services.studio import ratings
+
+			return ratings.rating_name(v.get("version"), v.get("asset"), v.get("person"))
+		if doctype == "Studio Creative Reading":
+			from jarz_social.services.studio import readings
+
+			return readings.reading_name(v.get("version"), v.get("asset"))
+		if doctype == "Studio Version" and v.get("piece") and v.get("version_no"):
+			from jarz_social.services.studio import versions
+
+			return versions.version_name(v["piece"], v["version_no"])
+	except Exception:
+		return None
+	return None
+
+
+def _find_existing(doctype: str, d: dict, res: Resolver, values: dict) -> tuple[str | None, bool]:
+	"""``(name, adopted)``: the document of this legacy id, else the one with the same natural key (adopted)."""
 	if doctype in NO_LEGACY_FIELD:
-		return frappe.db.get_value(
-			doctype,
-			{"reference_doctype": values.get("reference_doctype"), "reference_name": values.get("reference_name"), "content": values.get("content")},
-			"name",
+		return (
+			frappe.db.get_value(
+				doctype,
+				{"reference_doctype": values.get("reference_doctype"), "reference_name": values.get("reference_name"), "content": values.get("content")},
+				"name",
+			),
+			False,
 		)
-	return res.lookup(doctype, d["legacy_id"])
+	name = res.lookup(doctype, d["legacy_id"])
+	if name:
+		return name, False
+	field = NATURAL_KEYS.get(doctype)
+	if field and values.get(field):
+		name = frappe.db.get_value(doctype, {field: values[field]}, "name")
+		if not name and doctype == "Studio Flavour" and values.get("flavour_name"):
+			name = frappe.db.get_value(doctype, {"flavour_name": values["flavour_name"]}, "name")
+		if name:
+			return name, True
+	if doctype in NAMED:
+		name = _scripted_name(doctype, values)
+		if name and frappe.db.exists(doctype, name):
+			return name, True
+	return None, False
 
 
 def _values(d: dict, res: Resolver) -> dict:
@@ -201,7 +252,7 @@ def _values(d: dict, res: Resolver) -> dict:
 def _upsert(d: dict, res: Resolver, rep: dict, touched: list) -> str:
 	doctype = d["doctype"]
 	values = _values(d, res)
-	name = _find_existing(doctype, d, res, values)
+	name, adopted = _find_existing(doctype, d, res, values)
 	db_set = {k: values.pop(k) for k in DB_SET.get(doctype, ()) if k in values}
 	if name is None:
 		insert_vals = {**values, **{k: "Draft" for k in db_set}}  # a new Social Post starts at Draft (workflow rule)
@@ -218,7 +269,13 @@ def _upsert(d: dict, res: Resolver, rep: dict, touched: list) -> str:
 	res.remember(doctype, d["legacy_id"], name)
 	doc = frappe.get_doc(doctype, name)
 	changed = False
+	if adopted:
+		rep["adopted"] = rep.get("adopted", 0) + 1
 	for k, v in values.items():
+		if k in KEEP_IF_SET.get(doctype, ()) and not blank(doc.get(k)) and k != "dated_values":
+			continue  # the app's own wording and defaults stay; only the old values replace the seed's
+		if k in WRITE_ONCE.get(doctype, ()) and not blank(doc.get(k)):
+			continue
 		if isinstance(v, list):
 			if not _rows_same(doc.get(k), v):
 				doc.set(k, v)
@@ -296,10 +353,25 @@ def run(
 		seed_problems = Problems()
 		docs = docs + import_seed.seed_docs(seed_dir, src.rows("refnote"), seed_problems)
 		built.problems = list(built.problems) + seed_problems.items
-	out = apply_docs(docs, dry_run=dry_run, force_live=force_live, batch_size=batch_size, finish=post_import_pass)
+	pf = preflight.run(docs, _cdn_base())
+	out = apply_docs(pf.kept, dry_run=dry_run, force_live=force_live, batch_size=batch_size, finish=post_import_pass)
+	out["not_imported"] = {
+		"count": len(pf.rejected),
+		"by_reason": {f"{dt}: {code}": len(v) for (dt, code), v in pf.by_reason().items()},
+		"rows": pf.rejected[: LIST_CAP * 10],
+	}  # rows the pre-flight left out (a child with no parent, a link with no target ...): never inserted, never an exception
 	out["problems"] = built.problems
 	out["media_copy_manifest"] = transform.media.copy_manifest(built.by_group.get("media", []))
 	return out
+
+
+def _cdn_base() -> str | None:
+	try:
+		from jarz_social.services.studio.settings import get_settings
+
+		return get_settings().get("media_cdn_base") or None
+	except Exception:
+		return None
 
 
 def _refuse_live(force_live: bool) -> str | None:

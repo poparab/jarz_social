@@ -156,7 +156,7 @@ class TestRange(Base):
 			self.rng(**{"from": "2026-11-01", "to": "2027-01-31"})
 		)  # exactly 91 days is fine
 		self.site.login("bot@jarz.test", ["Studio Service"])
-		self.refused("NOT_PERMITTED", calendar.range, **{"from": "2026-11-21", "to": "2026-11-28"})
+		self.assertIsNotNone(self.call(calendar.range, **{"from": "2026-11-21", "to": "2026-11-28"}))  # v1.1: the script user reads
 		self.login("kareem")
 		self.assertIsNotNone(self.rng())
 

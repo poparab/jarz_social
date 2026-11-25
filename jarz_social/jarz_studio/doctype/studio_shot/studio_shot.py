@@ -10,6 +10,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
+from jarz_social.services.studio import flags
 from jarz_social.services.studio import actor
 from jarz_social.services.studio import shoot as rules
 
@@ -19,5 +20,5 @@ class StudioShot(Document):
 		rules.validate_shot_pieces(self.get("pieces"))
 		person = actor.person_for_user() if self.done and not self.done_by else None
 		self.done_by, self.done_at = rules.tick_fields(
-			self.done, self.done_by, self.done_at, person, now_datetime()
+			self.done, self.done_by, self.done_at, person, now_datetime(), flags.importing()
 		)

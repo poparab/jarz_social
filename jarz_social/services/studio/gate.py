@@ -199,15 +199,28 @@ def has_dated_post(posts) -> bool:
 	)
 
 
-def dated_open_post(posts, version_name: str | None = None) -> bool:
-	"""A post that is not Cancelled and not Published, with a slot date, for no version or this one."""
+# A system-posted post holds its piece at Scheduled only from this status on (a Draft is still waiting for, or
+# failing, its pre-post check; a Checked one has passed it but is not scheduled yet).
+LIVE_SYSTEM_STATUSES = ("Scheduled", "Publishing", "Failed")
+
+
+def live_dated_post(posts, version_name: str | None = None) -> bool:
+	"""Is the piece's plan live: an Approved version AND a dated post of that version (or of no version yet) that
+	will go out? A hand-posted post counts while its slot is not Cancelled; a system-posted post only from Scheduled
+	on. A Published post is not asked here (the piece is Posted already); a Cancelled one never counts."""
 	for p in posts or ():
-		if p.get("status") in ("Cancelled", "Published") or blank(p.get("slot_time")):
+		status = p.get("status")
+		if status in ("Cancelled", "Published") or blank(p.get("slot_time")):
 			continue
 		pv = p.get("studio_version")
-		if blank(pv) or blank(version_name) or pv == version_name:
+		if not (blank(pv) or blank(version_name) or pv == version_name):
+			continue
+		if p.get("posting_mode") == "By hand" or status in LIVE_SYSTEM_STATUSES:
 			return True
 	return False
+
+
+dated_open_post = live_dated_post  # the old name, kept for callers that still import it
 
 
 def gate_texts(piece: Mapping[str, Any], caption: str, reading: Mapping[str, Any] | None) -> list[tuple[str, str]]:

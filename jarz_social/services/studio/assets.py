@@ -58,7 +58,7 @@ def consent_change_errors(before: Mapping[str, Any], after: Mapping[str, Any], c
 
 
 def placement_errors(
-	asset: Mapping[str, Any], *, in_frame: bool, piece_use: str | None
+	asset: Mapping[str, Any], *, in_frame: bool, piece_use: str | None, importing: bool = False
 ) -> list[str]:
 	"""Whether this asset may sit in a Version's files or in a Version Frame.
 
@@ -68,7 +68,7 @@ def placement_errors(
 	"""
 	out: list[str] = []
 	title = asset.get("title") or asset.get("name") or "This asset"
-	if in_frame and asset.get("kind") not in FRAME_KINDS:
+	if in_frame and asset.get("kind") not in FRAME_KINDS and not importing:  # where a file may go: not asked of history
 		out.append(
 			f"{title} is a {asset.get('kind')}: only " + ", ".join(FRAME_KINDS) + " can sit in a story frame."
 		)

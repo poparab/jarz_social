@@ -1,0 +1,136 @@
+# Studio importer (`jarz_social/migrate`)
+
+One-time import of the old Studio's SQLite export (DATA_MODEL section 13). `python -m jarz_social.migrate.plan_cli <export_dir>`
+runs every transform and the pre-flight below WITHOUT Frappe and prints what a real run will do. On a site:
+`import_sqlite.run(export_dir, dry_run=True, legacy_media_prefix=...)`.
+
+## What a run does
+
+1. `transform.build_all` turns the export into plain DocType-shaped documents (no Frappe).
+2. `preflight.run` applies the audited controller rules as pure checks. A document that fails is NOT inserted and is listed
+   with its legacy id and reason (`not_imported` in the run report, "LEFT OUT" in the plan). Nothing is found out by an exception.
+3. `apply_docs` writes the kept documents under `frappe.flags.in_import_studio`, in dependency order, as Administrator.
+4. A document is found by its `legacy_id`; if there is none, by its natural key (below) and ADOPTED: its `legacy_id` is set and
+   the old values are written. Insert is the last resort.
+5. `post_import_pass` fills derived fields and CHECKS every piece's stage (`lifecycle.verify_stage`); it never changes one.
+
+## Natural keys (upsert, never a blind insert)
+
+| DocType | natural key | on a match |
+|---|---|---|
+| Studio Rule | `rule_key` | the old dated values replace the seed's value rows; the seed's meaning, unit, source and default stay unless empty; keys only in the old data are added; keys only in the seed stay |
+| Studio Flavour | `flavour_id` (then `flavour_name`) | old values written |
+| Studio Claim, Competitor, Person, Reference, Round, Ad | `claim_id`, `competitor_key`, `person_key`, `reference_id`, `round_code`, `ad_name` | old values written |
+| Studio Media | `s3_key` | old values written; `s3_key`, `sha256`, `bytes` are never overwritten once set (the copy job owns them) |
+| Studio Actual, Rating, Creative Reading, Version | the name the app would give (`platform:id`, `target::person`, `target::read`, `piece-vN`) | old values written |
+
+## Policy: history is imported as it happened
+
+Under the import flag a controller skips rules about WHO did something, required notes and reasons, channel/format posting
+rules and "may only happen now" rules. Structural integrity stays: a child with no parent and a link with no target are not
+inserted and are listed. `skipped` = the controller honours `flags.importing()`; `pre-filtered` = `preflight` checks it and the
+row is left out and listed; `enforced` = left to Frappe, nothing in the data can trip it.
+
+Audit totals: 78 checks: 37 skipped, 40 pre-filtered, 1 enforced.
+(Frappe's own required / Select / 140-character checks run in the pre-flight for every field and child row of every DocType.)
+
+| DocType | Check | Under import |
+|---|---|---|
+| Studio Person | key is a slug / never changes | pre-filtered |
+| Studio Person | event toggles are JSON of booleans | pre-filtered |
+| Studio Person | one login belongs to one person | pre-filtered |
+| Studio Person | at least one enabled Founder remains | skipped |
+| Studio Person | Frappe roles synced to the login | skipped |
+| Studio Flavour | id is a slug, status is one of four, dates in order | pre-filtered |
+| Studio Flavour | live with a future 'Out from' date is refused | skipped |
+| Studio Claim | id is a slug, status and keywords valid | pre-filtered |
+| Studio Rule | dated rows: founder only, date order, no gaps (whole check) | skipped |
+| Studio Moment | kind valid; launch has a flavour and a date; one launch per flavour; Hero end after start | pre-filtered |
+| Studio Moment | pinned-to loop / pinned to itself | pre-filtered |
+| Studio Media | kind, storage, source valid; s3 needs its key; CDN base | pre-filtered |
+| Studio Media | kind and write-once fields never change | skipped |
+| Studio Piece | stage is one of nine | pre-filtered |
+| Studio Piece | stage cannot be typed in | skipped |
+| Studio Piece | format against use (reel + Paid only ...) | skipped |
+| Studio Piece | awareness level 1 to 5 | pre-filtered |
+| Studio Piece | no flavour listed twice | pre-filtered |
+| Studio Piece | parked by/at need a parked reason | pre-filtered |
+| Studio Piece | gate waiver only on In review or later | pre-filtered |
+| Studio Piece | launch is a root launch moment | pre-filtered |
+| Studio Piece | flavour dates against planned posts | skipped |
+| Studio Asset | customer content needs a consent record; Given needs who, date, scope, proof | pre-filtered |
+| Studio Asset | only the team writes consent | skipped |
+| Studio Version | belongs to a piece (parent) | pre-filtered |
+| Studio Version | frames only on a story version; a story holds frames, not files | pre-filtered |
+| Studio Version | kind matches the piece format | skipped |
+| Studio Version | an asset fits a story frame (kind) | skipped |
+| Studio Version | carousel needs 2 files, story needs a frame | skipped |
+| Studio Version | Story Lead writes story versions only | skipped |
+| Studio Version | added from To shoot on | skipped |
+| Studio Version | review outcome value valid | pre-filtered |
+| Studio Version | only the Founder reviews; Fix needs a reason; published lock | skipped |
+| Studio Version | locked version cannot change | skipped |
+| Studio Version | customer content placed with consent | pre-filtered |
+| Studio Rating | exactly one of version / asset; the target exists (parent) | pre-filtered |
+| Studio Rating | score 1 to 5 | pre-filtered |
+| Studio Rating | one rating per person and target | pre-filtered |
+| Studio Rating | your own rating only; the target is open to rate | skipped |
+| Studio Verdict | phase, label, scores in range, confidence | pre-filtered |
+| Studio Verdict | piece exists (parent); the version belongs to the piece | pre-filtered |
+| Studio Verdict | a final verdict names its version | skipped |
+| Studio Verdict | a FIX verdict says what to fix | skipped |
+| Studio Verdict | never edited | skipped |
+| Studio Gate Check | kind and key valid; hash is 12 hex; piece exists (parent) | pre-filtered |
+| Studio Gate Check | a failing check needs detail | skipped |
+| Studio Gate Check | never edited | skipped |
+| Studio Creative Reading | exactly one target; JSON lists; label; one reading per target | pre-filtered |
+| Studio Competitor | group and status valid | pre-filtered |
+| Studio Competitor | removing needs a reason | skipped |
+| Studio Reference | ranges, metrics JSON, made-as rows name one target | pre-filtered |
+| Studio Reference | Remade needs a made-as row | skipped |
+| Studio Reference | Dropped needs a note; only staff drop | skipped |
+| Studio Shoot | status valid; Ready needs a date | pre-filtered |
+| Studio Shoot | every shot has a brief when Ready | skipped |
+| Studio Shoot | only the Founder changes the share token | skipped |
+| Studio Shot | belongs to a shoot (parent); pieces listed once, each named | pre-filtered |
+| Studio Shot | ticking needs a Studio Person for the login | skipped |
+| Studio Ref Link | exactly one of shot / piece (the target exists); grade valid; one link per target | pre-filtered |
+| Studio Ref Link | a graded link needs 'judged by' | skipped |
+| Studio Task | kind todo / prep; prep needs a shoot; not both done and skipped | pre-filtered |
+| Studio Round | needs a code and a launch date | pre-filtered |
+| Studio Ad | queued needs a version and no round; one active ad per version | pre-filtered |
+| Studio Ad | a state needs a round with a date | skipped |
+| Studio Ad | version belongs to the piece | pre-filtered |
+| Studio Actual | a matched actual names its post; an ignored one has none | pre-filtered |
+| Studio Report | date, kind, https link, data is JSON | pre-filtered |
+| Studio Decision | options, answer rules (whole check) | skipped |
+| Social Post | channel set; the version belongs to the piece | pre-filtered |
+| Social Post | channel fits the piece format and use (TikTok, trial reel) | skipped |
+| Social Post | Checked / Scheduled / Published need an Approved version | skipped |
+| Social Post | a Claude-owned post is never posted by hand | skipped |
+| Social Post | a cancelled post says why | skipped |
+| Social Post | pre-flight media checks; send back to Draft on change | enforced |
+| Social Post | lifecycle hooks, approver mail | skipped |
+| Post Results | belongs to a post (parent) | pre-filtered |
+| Post Results | 72h read: post published, date window, one per post | skipped |
+| Publish Log | belongs to a post (parent) | pre-filtered |
+
+## The stage rule
+
+A piece is Scheduled only while its plan is live: an Approved current version and a dated post of that version that will go out
+(`gate.live_dated_post`): a hand-posted post whose slot is not Cancelled, or a system-posted post in status Scheduled, Publishing
+or Failed. A dated post still in Draft (waiting for or failing its pre-post check), or Checked, or Cancelled leaves the piece
+Approved; its "waits on" says why ("Post check failed: ..."). `services/studio/stage_rules.py` holds the pure rule; the importer's
+plan, `lifecycle.restage` and the parity script use it. Imported posts keep the status the old data implies: a planned
+system-posted post of a piece the old system had at Scheduled is imported Scheduled, every other planned post is a Draft
+(`transform/posts.py::legacy_status`). A story task (Approved by its own rule) with frames and a hand-posted slot is Scheduled.
+
+## Posted history
+
+`transform/history.py` rebuilds the old `st/posted-pieces` list from the export and makes every entry a fact (see its docstring):
+the real Social Post (Published, `published_at`, permalink), or a historic Published Social Post for a version the post did not
+use (hand-posted, `posted_by = legacy`, a Publish Log row `legacy_posted` with the remote id, so the publisher, which only
+sends Scheduled posts and checks the Publish Log, never touches it), or the Asset's `status = Used` and `used_count`.
+The item field `used` carries more than that list (feed and trial use with no calendar post, Facebook links); that is carried
+the same way. Paid-only use of an old ad creative is carried only when a Studio Ad of that file is imported; the rest is listed as
+`used_paid_no_ad`. `plan_cli` prints "posted history: N of 101 carried".

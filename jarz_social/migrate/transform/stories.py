@@ -8,6 +8,7 @@ from __future__ import annotations
 from jarz_social.migrate.common import Problems, Ref, blank, cairo_dt, cint, nn, owner_split, ref, slot, stamps, text
 from jarz_social.migrate.transform.pieces import waived
 from jarz_social.migrate.transform.posts import channel_fields
+from jarz_social.services.studio import gate
 
 
 def _state(t: dict, n_frames: int) -> str:
@@ -35,6 +36,10 @@ def build(src, ctx) -> tuple[list[dict], list[dict]]:
 		assignee, team, problem = owner_split(t.get("owner"), t.get("team"), ctx.people)
 		if problem:
 			P.add("st_task", tid, "owner_unknown", problem)
+		st = slot(t.get("due"), t.get("time"))
+		mode = "By system" if (cint(t.get("auto_post")) or team == "claude") else "By hand"
+		if stage == "Approved" and gate.live_dated_post([{"status": "Draft", "slot_time": st, "posting_mode": mode}]):
+			stage = "Scheduled"  # the story is Approved by its own rule and its hand-posted slot is live in the plan
 		title = text(t.get("text")) or lid
 		piece = {
 			"doctype": "Studio Piece",
@@ -95,11 +100,9 @@ def build(src, ctx) -> tuple[list[dict], list[dict]]:
 		elif state == "done":
 			P.add("st_task", tid, "story_done_no_frames", "story marked done but has no frames; piece Posted with no version")
 
-		st = slot(t.get("due"), t.get("time"))
 		if st is None:
 			P.add("st_task", tid, "story_no_due", "story task has no due date; no post created")
 			continue
-		auto = cint(t.get("auto_post"))
 		post = {
 			"doctype": "Social Post",
 			"legacy_id": lid,
@@ -108,7 +111,7 @@ def build(src, ctx) -> tuple[list[dict], list[dict]]:
 			"studio_piece": Ref("Studio Piece", lid),
 			"studio_version": vref,
 			"studio_channel": "Story",
-			"posting_mode": "By system" if (auto or team == "claude") else "By hand",
+			"posting_mode": mode,
 			"assignee": assignee,
 			"assignee_team": team,
 			"studio_note": nn(text(t.get("note"))),

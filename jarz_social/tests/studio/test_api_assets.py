@@ -104,10 +104,10 @@ class TestList(Base):
 			self.assertFails("VALIDATION", 422, field)
 
 	def test_people_may_read_everyone_else_may_not(self):
-		for role in PEOPLE:
+		for role in (*PEOPLE, SERVICE):  # contract v1.1: the script user reads
 			self.site.login("u@example.test", [role])
 			self.assertIsNotNone(api.list(), role)
-		for role in (SERVICE, UPLOADER):
+		for role in (UPLOADER,):
 			self.site.login("u@example.test", [role])
 			self.assertIsNone(api.list())
 			self.assertFails("NOT_PERMITTED", 403)
@@ -180,8 +180,7 @@ class TestGet(Base):
 
 	def test_roles(self):
 		self.site.login("bot@example.test", [SERVICE])
-		self.assertIsNone(api.get(asset_id="AST-0000316"))
-		self.assertFails("NOT_PERMITTED", 403)
+		assert_matches_shape(api.get(asset_id="AST-0000316"), "assets.get")  # v1.1: the script user reads
 
 
 class TestCreate(Base):

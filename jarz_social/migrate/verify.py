@@ -13,7 +13,7 @@ from collections import Counter
 
 import frappe
 
-from jarz_social.migrate import checks, transform
+from jarz_social.migrate import checks, preflight, transform
 from jarz_social.migrate.source import Export, source_counts
 
 ALL = 0  # limit_page_length = 0 means no limit
@@ -66,7 +66,10 @@ def site_numbers() -> dict:
 def report(export_dir: str, legacy_media_prefix: str | None = None) -> dict:
 	src = Export(export_dir)
 	built = transform.build_all(src, legacy_media_prefix)
-	exp = {dt: len(ds) for dt, ds in built.by_doctype().items() if dt != "Comment"}
+	kept: dict[str, list[dict]] = {}
+	for d in preflight.run(built.docs(), None).kept:  # what the importer inserts: rows it leaves out are not expected
+		kept.setdefault(d["doctype"], []).append(d)
+	exp = {dt: len(ds) for dt, ds in kept.items() if dt != "Comment"}
 	site = site_numbers()
 	rows_cmp = []
 	for dt in transform.DOCTYPE_ORDER:
@@ -74,14 +77,15 @@ def report(export_dir: str, legacy_media_prefix: str | None = None) -> dict:
 			continue
 		rows_cmp.append({"doctype": dt, "expected": exp.get(dt, 0), "on_site": site["documents"].get(dt, 0)})
 	src_sum = checks.source_ratings(src)  # every old vote as stored
-	plan_sum = checks.rating_checksum((d["person"].key, d["score"]) for d in built.by_doctype().get("Studio Rating", []))
+	plan_sum = checks.rating_checksum((d["person"].key, d["score"]) for d in kept.get("Studio Rating", []))
 	site_sum = site["rating_checksum"]
-	by_stage_exp = Counter(p["stage"] for p in built.by_group.get("pieces", []) if not p.get("archived"))
-	by_stage_exp.update(p["stage"] for p in built.by_group.get("stories", []) if p["doctype"] == "Studio Piece" and not p.get("archived"))
-	exp_posts = Counter(d["status"] for d in built.by_doctype().get("Social Post", []))
-	exp_chan = Counter(d["studio_channel"] for d in built.by_doctype().get("Social Post", []))
+	by_stage_exp = Counter(p["stage"] for p in kept.get("Studio Piece", []) if not p.get("archived"))
+	exp_posts = Counter(d["status"] for d in kept.get("Social Post", []))
+	exp_chan = Counter(d["studio_channel"] for d in kept.get("Social Post", []))
 	checks_ = {
-		"documents match the plan": all(r["expected"] == r["on_site"] for r in rows_cmp),
+		"documents match the plan": all(  # the site also holds the rules the app seeds, so Studio Rule may be higher
+			(r["on_site"] >= r["expected"]) if r["doctype"] == "Studio Rule" else r["expected"] == r["on_site"] for r in rows_cmp
+		),
 		# the plan holds every vote with a score of 1 to 5 whose person and item exist; the rest are listed problems
 		# (on the real export the plan equals the source: 1,310 ratings)
 		"rating checksum equals the source": {k: plan_sum[k] for k in ("count", "sum", "per_rater")}

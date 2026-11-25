@@ -111,7 +111,7 @@ class TestRegistry(unittest.TestCase):
 	def test_names_are_unique_and_the_shadow_rule_is_what_the_readme_says(self):
 		names = [s.name for s in self.specs]
 		self.assertEqual(len(names), len(set(names)))
-		self.assertEqual(sorted(s.name for s in self.specs if not s.shadow_ok), ["delivery", "reads72", "reminders", "scorecard_fill"])
+		self.assertEqual(sorted(s.name for s in self.specs if not s.shadow_ok), ["ads_match", "delivery", "reads72", "reminders", "scorecard_fill"])
 
 	def test_every_rule_key_the_jobs_read_is_in_the_seed(self):
 		seed = {r["rule_key"] for r in json.loads(SEED.read_text(encoding="utf-8"))}

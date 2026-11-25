@@ -10,6 +10,8 @@ MODULES = (
 	"reads72",
 	"scorecard_fill",
 	"repair",
+	"actuals_pull",
+	"ads_match",
 	"reconcile",
 	"used_check",
 	"caption_check",
