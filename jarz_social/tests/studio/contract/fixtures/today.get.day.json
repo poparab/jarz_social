@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-26",
+  "role": "Founder",
+  "generated_at": "2026-11-25T14:05:00+02:00",
+  "counts": {
+    "to_approve": 0,
+    "decisions": 0,
+    "ideas": 0,
+    "to_rate": 0,
+    "unread_notifications": 0,
+    "total": 0
+  },
+  "blocks": [
+    {
+      "key": "day_shoots",
+      "title": "Shoot of the day",
+      "count": 1,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SHOOT-0006",
+          "kind": "shoot",
+          "title": "Home lifestyle set",
+          "subtitle": "11:00 · Prep",
+          "level": "info",
+          "due": "2026-11-26T11:00:00+02:00",
+          "route": "/shoots/SHOOT-0006",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Shoot",
+            "name": "SHOOT-0006"
+          },
+          "badge": null,
+          "actions": []
+        }
+      ]
+    },
+    {
+      "key": "day_posts",
+      "title": "Posts of the day",
+      "count": 1,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SP-2026-00230",
+          "kind": "post",
+          "title": "Pick one: Mango or Pistachio",
+          "subtitle": "TikTok · 20:30 · Draft",
+          "level": "info",
+          "due": "2026-11-26T20:30:00+02:00",
+          "route": "/calendar/post/SP-2026-00230",
+          "thumb": null,
+          "ref": {
+            "doctype": "Social Post",
+            "name": "SP-2026-00230"
+          },
+          "badge": null,
+          "actions": []
+        }
+      ]
+    }
+  ],
+  "viewing_as": null
+}

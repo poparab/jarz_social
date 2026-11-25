@@ -30,6 +30,10 @@ BLOCKS = {
 	"shoot_tomorrow": (words.line("block.shoot_tomorrow"), "/shoots"),
 	"advice": (words.line("block.advice"), "/today"),
 	"warnings": (words.line("block.warnings"), "/today"),
+	"rules_changed": (words.line("block.rules_changed"), "/settings?section=rules"),
+	"day_posts": (words.line("block.day_posts"), "/calendar"),
+	"day_tasks": (words.line("block.day_tasks"), "/today"),
+	"day_shoots": (words.line("block.day_shoots"), "/shoots"),
 }
 
 
@@ -92,11 +96,12 @@ def block(key, lines, count, cap) -> dict:
 	}
 
 
-def today(day, role, generated_at, counts, blocks) -> dict:
+def today(day, role, generated_at, counts, blocks, viewing_as=None) -> dict:
 	return {
 		"date": iso_date(day),
 		"role": role,
 		"generated_at": iso_dt(generated_at),
 		"counts": counts,
 		"blocks": blocks,
+		"viewing_as": viewing_as,
 	}

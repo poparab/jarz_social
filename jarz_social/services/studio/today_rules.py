@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta
 
-from jarz_social.services.studio import derived, post_rules, signals, stored_lines, words
+from jarz_social.services.studio import derived, post_rules, rule_changes, signals, stored_lines, words
 from jarz_social.services.studio.timefmt import hhmm, parse_dt
 from jarz_social.services.studio.wire import today as wire
 
@@ -25,11 +25,11 @@ FOUNDER, LEAD, CREATOR, STORY = "Founder", "Marketing Lead", "Creator", "Story L
 ROLE_ORDER = {
 	FOUNDER: (
 		"to_approve", "decisions", "ready_to_post", "due_today", "ads_due", "reads_missing", "didnt_go_out",
-		"unplanned", "unconfirmed", "shoot_tomorrow", "ideas", "advice", "warnings",
+		"unplanned", "unconfirmed", "shoot_tomorrow", "ideas", "rules_changed", "advice", "warnings",
 	),
 	LEAD: (
 		"blocked", "didnt_go_out", "due_today", "ready_to_post", "reads_missing", "unconfirmed", "shoot_tomorrow",
-		"ads_due", "advice", "warnings",
+		"ads_due", "rules_changed", "advice", "warnings",
 	),
 	CREATOR: ("sent_back", "due_today", "shoot_tomorrow", "ready_to_post", "reads_missing", "didnt_go_out"),
 	STORY: ("sent_back", "stories", "due_today", "didnt_go_out"),
@@ -624,6 +624,21 @@ def _signals(c: _Ctx):
 		)  # fmt: skip
 
 
+def _rules_changed(c: _Ctx):
+	"""A line for each rule value added in the last 7 days: the rule, old to new, from which day."""
+	for r in c.f.get("rule_changes") or ():
+		unit = r.get("unit")
+		yield wire.line(
+			"rules_changed", f"rule:{r['rule']}:{r['valid_from'].isoformat()}", "summary",
+			words.line(
+				"today.rule_changed", label=rule_changes.label(r["rule"]), old=rule_changes.amount(r["old"], unit),
+				new=rule_changes.amount(r["new"], unit),
+			),
+			"/settings?section=rules", subtitle=words.line("today.rule_from", day=_dow(r["valid_from"])),
+			ref=wire.ref("Studio Rule", r["rule"]),
+		)  # fmt: skip
+
+
 def _scorecard(c: _Ctx):
 	if not c.manager or c.today.weekday() != 6:  # Sunday
 		return
@@ -660,9 +675,9 @@ def today_lines(person: dict, facts: dict, now: datetime) -> list[dict]:
 	role = person["role"]
 	makers = [_my_pieces, _tasks, _shoots, _posts, _to_rate]
 	if role == FOUNDER:
-		makers += [_to_approve, _decisions, _ideas, _reads, _actuals, _ads, _signals, _scorecard]
+		makers += [_to_approve, _decisions, _ideas, _reads, _actuals, _ads, _signals, _scorecard, _rules_changed]
 	elif role == LEAD:
-		makers += [_reads, _ads, _signals, _scorecard, _parked]
+		makers += [_reads, _ads, _signals, _scorecard, _parked, _rules_changed]
 	elif role == CREATOR:
 		makers += [_reads]
 	lines = [l for make in makers for l in make(c) if l["_block"] in order]

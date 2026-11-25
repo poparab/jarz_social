@@ -23,7 +23,7 @@ from jarz_social.services.studio import (
 )
 from jarz_social.services.studio import gate as gate_rules
 from jarz_social.services.studio import rules as rule_service
-from jarz_social.services.studio.common import blank
+from jarz_social.services.studio.common import blank, to_date
 from jarz_social.services.studio.errors import (
 	StudioAlreadyDoneError,
 	StudioNotFoundError,
@@ -35,6 +35,7 @@ from jarz_social.services.studio.load import Loader, get_all
 from jarz_social.services.studio.lookups import bulk, child_rows
 from jarz_social.services.studio.results_rules import read_opens_on
 from jarz_social.services.studio.rules import get_rule, today_cairo
+from jarz_social.services.studio import verdicts as verdict_rules
 from jarz_social.services.studio.timefmt import parse_dt
 from jarz_social.services.studio.wire import moments as moment_wire
 from jarz_social.services.studio.wire import moves as moves_wire
@@ -60,6 +61,8 @@ TEAMS = ("creators", "claude")
 TEAM_KEYS = ("claude", "creators")
 READ_CHANNELS = ("Feed reel", "Trial reel", "Trial reel → feed")
 HISTORY_SHOWN = 20
+VERDICT_FILTERS = ("RUN", "FIX", "DROP", "none")
+SORTS = ("recent", "rating")
 DEFAULT_PER_STAGE, MAX_PER_STAGE = 20, 50
 
 # What ``pieces.update`` may write, and the columns a script or copy change makes the script verdict stale for.
@@ -381,16 +384,18 @@ def _people_filter(assignee) -> dict:
 
 
 def _filters(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None,
-             include_parked=True, parked_only=False, due_before=None, stage=None):  # fmt: skip
+             include_parked=True, parked_only=False, due_before=None, stage=None, batch=None, route=None):  # fmt: skip
 	"""Plain ``Studio Piece`` filters as a dict (used for lists, counts and the board)."""
 	f: dict = {"archived": ["!=", 1]}
 	f.update(_people_filter(assignee))
 	for key, value, allowed in (
 		("format", format, content.FORMATS), ("persona", persona, PERSONAS),
-		("situation", situation, SITUATIONS), ("layer", layer, LAYERS),
+		("situation", situation, SITUATIONS), ("layer", layer, LAYERS), ("route", route, ROUTES),
 	):  # fmt: skip
 		if value:
 			f[key] = _choice(value, allowed, key)
+	if not blank(batch):
+		f["batch"] = str(batch).strip()
 	if stage:
 		f["stage"] = _choice(stage, content.STAGES, "stage")
 	if parked_only:
@@ -423,8 +428,105 @@ def _count(filters, or_filters) -> int:
 	)
 
 
+# ---- the filters that need what a piece's current version says (verdict, ready for ads, rating, week) -----------------
+
+
+def _piece_week(day) -> date:
+	"""The first day of the week ``day`` is in: the same week as "This week" (``derived.week_start``, Saturday), so a
+	week filter and the This week screen on the same Pieces tab never disagree. The scorecard keeps its own Sunday
+	week (a reporting week set in the paid rules)."""
+	return derived.week_start(to_date(day))
+
+
+class Derived:
+	"""The asks a list may make beyond the stored piece columns: ``verdict`` / ``needs_verdict`` (the newest FINAL
+	verdict of the current version), ``ready_for_ads`` and ``sort=rating`` (the current version's fields) and ``week``
+	(the week of the piece's next post). ``active`` is False when none was asked: the list then pages in the database."""
+
+	def __init__(self, verdict=None, needs_verdict=None, ready_for_ads=None, week=None, sort=None):
+		self.verdict = None if blank(verdict) else str(verdict).strip()
+		if self.verdict is not None and self.verdict not in VERDICT_FILTERS:
+			raise StudioValidationError("verdict must be one of: " + ", ".join(VERDICT_FILTERS) + ".", field="verdict")
+		self.needs_verdict = None if needs_verdict in (None, "") else bool(needs_verdict)
+		self.ready_for_ads = None if ready_for_ads in (None, "") else bool(ready_for_ads)
+		if blank(week):
+			self.week = None
+		else:
+			try:
+				self.week = _piece_week(week if isinstance(week, date) else date.fromisoformat(str(week)[:10]))
+			except ValueError:
+				raise StudioValidationError("week must be a date like 2026-11-22.", field="week") from None
+		self.sort = "recent" if blank(sort) else str(sort).strip().lower()
+		if self.sort not in SORTS:
+			raise StudioValidationError("sort must be recent or rating.", field="sort")
+		self.wants_verdict = self.verdict is not None or self.needs_verdict is not None
+		self.wants_version = self.ready_for_ads is not None or self.sort == "rating"
+		self.active = bool(
+			self.wants_verdict or self.wants_version or self.week is not None or self.sort == "rating"
+		)
+
+	def facts(self, rows) -> dict[str, dict]:
+		"""``{piece name: {"verdict", "ready", "rating", "week"}}`` for light piece rows (``name``, ``current_version``,
+		``next_post``): one read each of the versions, their final verdicts and the next posts, only what was asked."""
+		versions = (
+			bulk("Studio Version", [r.get("current_version") for r in rows], ["ready_for_ads", "rating_avg", "rating_n"])
+			if self.wants_version
+			else {}
+		)
+		finals: dict[str, dict | None] = {}
+		if self.wants_verdict:
+			groups: dict[str, list] = {}
+			names = sorted({r["current_version"] for r in rows if r.get("current_version")})
+			for v in (
+				get_all("Studio Verdict", filters={"version": ["in", names], "phase": "final"}, fields=["version", "verdict", "legacy_label", "judged_on", "creation"])
+				if names
+				else []
+			):
+				groups.setdefault(v["version"], []).append(v)
+			finals = {k: verdict_rules.latest(v) for k, v in groups.items()}
+		posts = bulk("Social Post", [r.get("next_post") for r in rows], ["slot_time"]) if self.week is not None else {}
+		out = {}
+		for r in rows:
+			cv = r.get("current_version")
+			v = versions.get(cv) or {}
+			final = finals.get(cv)
+			slot = parse_dt((posts.get(r.get("next_post")) or {}).get("slot_time")) if self.week is not None else None
+			rating = v.get("rating_avg") if v.get("rating_n") else None
+			out[r["name"]] = {
+				"verdict": verdict_wire.label_of(final) if final else None,
+				"ready": bool(v.get("ready_for_ads")),
+				"rating": float(rating) if rating not in (None, "") else None,
+				"week": _piece_week(slot.date()) if slot else None,
+			}
+		return out
+
+	def keep(self, rows, facts) -> list[dict]:
+		"""The rows that pass every filter asked, in the order given."""
+		out = []
+		for r in rows:
+			f = facts[r["name"]]
+			if self.verdict is not None and (f["verdict"] or "none") != self.verdict:
+				continue
+			if self.needs_verdict is not None and (f["verdict"] is None) != self.needs_verdict:
+				continue
+			if self.ready_for_ads is not None and f["ready"] != self.ready_for_ads:
+				continue
+			if self.week is not None and f["week"] != self.week:
+				continue
+			out.append(r)
+		return out
+
+	def order(self, rows, facts) -> list[dict]:
+		"""Newest change first (the default), or best average rating first with the unrated last; ties by the default."""
+		rows = sorted(rows, key=lambda r: (str(r.get("modified") or ""), r["name"]), reverse=True)
+		if self.sort == "rating":
+			rows.sort(key=lambda r: -(facts[r["name"]]["rating"] if facts[r["name"]]["rating"] is not None else -1.0))
+		return rows
+
+
 def board(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None, q=None,
-          include_parked=False, limit_per_stage=None) -> dict:  # fmt: skip
+          include_parked=False, limit_per_stage=None, batch=None, week=None, verdict=None, route=None,
+          ready_for_ads=None, needs_verdict=None, sort=None) -> dict:  # fmt: skip
 	n = DEFAULT_PER_STAGE if limit_per_stage in (None, "") else int(limit_per_stage)
 	if not 1 <= n <= MAX_PER_STAGE:
 		raise StudioValidationError(
@@ -432,6 +534,7 @@ def board(assignee=None, format=None, persona=None, situation=None, layer=None, 
 		)
 	rule_service.preload()
 	loader = Loader(memo=True)
+	ask = Derived(verdict, needs_verdict, ready_for_ads, week, sort)
 	base = dict(
 		assignee=assignee,
 		format=format,
@@ -439,6 +542,8 @@ def board(assignee=None, format=None, persona=None, situation=None, layer=None, 
 		situation=situation,
 		layer=layer,
 		flavour_id=flavour_id,
+		batch=batch,
+		route=route,
 	)
 	# one light read of every matching piece (stage, parked, modified), counted and cut into pages here, then one read of the
 	# few columns' worth of rows the pages show: the same answer as a count and a page per stage, in two queries
@@ -446,13 +551,17 @@ def board(assignee=None, format=None, persona=None, situation=None, layer=None, 
 		PIECE,
 		filters=_filters(**base, include_parked=True),
 		or_filters=_or_filters(q),
-		fields=["name", "stage", "parked", "modified"],
+		fields=["name", "stage", "parked", "modified", "current_version", "next_post"],
 	)
+	facts = ask.facts(rows) if ask.active else {}
+	if ask.active:
+		rows = ask.keep(rows, facts)
 	parked_count = sum(1 for r in rows if not blank(r.get("parked")))
 	live = [r for r in rows if include_parked or blank(r.get("parked"))]
 	pages, total = {}, 0
 	for stage in content.STAGES:
-		mine = sorted((r for r in live if r.get("stage") == stage), key=lambda r: (str(r.get("modified") or ""), r["name"]), reverse=True)
+		mine = [r for r in live if r.get("stage") == stage]
+		mine = ask.order(mine, facts)
 		pages[stage] = mine
 		total += len(mine)
 	shown = {stage: mine[:n] for stage, mine in pages.items()}
@@ -470,27 +579,63 @@ def board(assignee=None, format=None, persona=None, situation=None, layer=None, 
 				"stage": stage,
 				"count": len(pages[stage]),
 				"items": [summaries[r["name"]] for r in items if r["name"] in summaries],
-				"next": paging.encode_cursor(items[-1].get("modified"), items[-1]["name"]) if more and items else None,
+				"next": _board_cursor(ask, items) if more and items else None,
 			}
 		)
 	return {"columns": columns, "total": total, "parked_count": parked_count}
 
 
+def _board_cursor(ask, items) -> str:
+	"""The marker of a column's next page: the last row's modified time and name; with ``sort=rating`` the number of
+	rows shown so far (a position, as the derived list pages read it)."""
+	if ask.sort == "rating":
+		return paging.encode_cursor(len(items), items[-1]["name"])
+	return paging.encode_cursor(items[-1].get("modified"), items[-1]["name"])
+
+
 def list_(
-	stage=None, assignee=None, format=None, q=None, parked=None, due_before=None, limit=None, after=None
-) -> dict:
+	stage=None, assignee=None, format=None, q=None, parked=None, due_before=None, limit=None, after=None,
+	batch=None, situation=None, week=None, verdict=None, route=None, ready_for_ads=None, needs_verdict=None, sort=None,
+) -> dict:  # fmt: skip
 	filters = _filters(
-		assignee=assignee, format=format, stage=stage, parked_only=bool(parked), due_before=due_before
+		assignee=assignee, format=format, stage=stage, parked_only=bool(parked), due_before=due_before,
+		situation=situation, batch=batch, route=route,
+	)  # fmt: skip
+	ask = Derived(verdict, needs_verdict, ready_for_ads, week, sort)
+	if not ask.active:
+		page = paging.page(
+			PIECE,
+			filters=filters,
+			fields=piece_wire.PIECE_FIELDS,
+			limit=limit,
+			after=after,
+			or_filters=_or_filters(q),
+		)
+		return {"items": Loader().piece_summaries(page["items"]), "next": page["next"]}
+	return _derived_page(filters, q, ask, limit, after)
+
+
+def _derived_page(filters, q, ask, limit, after) -> dict:
+	"""A page of the pieces that pass the derived filters, ordered here and cut with a position marker (the shape the
+	by-piece results use): the matching rows are read light, the page's rows whole."""
+	n = paging.clamp_limit(limit)
+	rows = get_all(
+		PIECE, filters=filters, or_filters=_or_filters(q), fields=["name", "modified", "current_version", "next_post"]
 	)
-	page = paging.page(
-		PIECE,
-		filters=filters,
-		fields=piece_wire.PIECE_FIELDS,
-		limit=limit,
-		after=after,
-		or_filters=_or_filters(q),
-	)
-	return {"items": Loader().piece_summaries(page["items"]), "next": page["next"]}
+	facts = ask.facts(rows)
+	names = [r["name"] for r in ask.order(ask.keep(rows, facts), facts)]
+	start = 0
+	if after:
+		marker, last = paging.decode_cursor(after)
+		try:
+			start = names.index(last) + 1 if last in names else int(marker) + 1
+		except (TypeError, ValueError):
+			raise StudioValidationError("This page marker is not valid. Reload the list.", field="after") from None
+	page = names[start : start + n]
+	more = start + n < len(names)
+	nxt = paging.encode_cursor(start + len(page) - 1, page[-1]) if more and page else None
+	full = bulk(PIECE, page, piece_wire.PIECE_FIELDS)
+	return {"items": Loader().piece_summaries([full[name] for name in page if name in full]), "next": nxt}
 
 
 def this_week(week_start=None) -> dict:

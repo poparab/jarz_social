@@ -122,7 +122,7 @@ class TestList(RefBase):
 		for user in (FOUNDER_USER, LEAD_USER, CREATOR_USER, STORY_USER, BOT_USER):
 			self.as_(user)
 			seen[user] = api.list()["items"][0]["actions"]
-		self.assertEqual(seen[FOUNDER_USER], ["shortlist", "send_to_shoot", "drop", "note", "link", "edit"])
+		self.assertEqual(seen[FOUNDER_USER], ["shortlist", "send_to_shoot", "drop", "note", "link", "edit", "set_feasibility"])
 		self.assertEqual(seen[LEAD_USER], seen[FOUNDER_USER])
 		self.assertEqual(seen[CREATOR_USER], ["shortlist", "send_to_shoot", "note"])
 		self.assertEqual((seen[STORY_USER], seen[BOT_USER]), ([], []))
@@ -138,7 +138,7 @@ class TestGet(RefBase):
 	def test_get(self):
 		out = api.get(reference_id=AD)
 		assert_matches_shape(out, "references.get")
-		self.assertEqual(out["actions"], ["shortlist", "send_to_shoot", "drop", "note", "link", "edit"])
+		self.assertEqual(out["actions"], ["shortlist", "send_to_shoot", "drop", "note", "link", "edit", "set_feasibility"])
 
 	def test_not_found_and_roles(self):
 		self.assertIsNone(api.get(reference_id="nope"))

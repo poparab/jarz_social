@@ -1,0 +1,86 @@
+{
+  "id": "ad-1114412864248331",
+  "title": "Crumbl: new menu every week",
+  "brand": "Crumbl",
+  "status": "Shortlisted",
+  "media_type": "reel",
+  "src_type": "meta_ad",
+  "image": {
+    "id": "MED-000000310",
+    "kind": "image",
+    "thumb_url": "https://cdn.example.test/review/MED-000000310/thumb.jpg",
+    "poster_url": null,
+    "feed_url": "https://cdn.example.test/review/MED-000000310/feed.jpg",
+    "url": "https://cdn.example.test/review/MED-000000310/main.jpg",
+    "width": 607,
+    "height": 1080,
+    "duration_s": null
+  },
+  "url": "https://ads.example.test/library/1114412864248331",
+  "remake": "ok",
+  "competitor": {
+    "key": "crumbl",
+    "name": "Crumbl"
+  },
+  "src": "competitor-daily",
+  "source_date": "2026-08-25",
+  "text": "Taste what's new this week! New menu every week! Order now.",
+  "why": "A weekly-change ritual shown in 2 seconds",
+  "take": "Claude LEARN 2/5 · Neon LEARN 3/5. Household evening: short open Gathering Box.",
+  "market": "OTHER",
+  "format_no": 4,
+  "hook_no": 7,
+  "aware": 2,
+  "persona": "household",
+  "situation": "house",
+  "layer": "hub",
+  "look": "Product",
+  "feasibility": "needs",
+  "feasibility_block": "Needs a rooftop shot we do not have",
+  "feasibility_make": "Our version with the Mango jar",
+  "metrics": {
+    "copies": 2.0,
+    "days": 91.0,
+    "rank": 7.0,
+    "survivor": 3.0
+  },
+  "locked": false,
+  "added_by": "claude",
+  "links": [
+    {
+      "label": "Ad Library",
+      "url": "https://ads.example.test/library/1114412864248331"
+    }
+  ],
+  "made": [],
+  "notes": [
+    {
+      "author": {
+        "key": "claude",
+        "full_name": "Claude"
+      },
+      "at": "2026-11-24T05:39:00+02:00",
+      "text": "Intake from competitor-daily."
+    }
+  ],
+  "shot_links": [
+    {
+      "link_id": "RL-00107",
+      "shot_id": "SHOT-00107",
+      "piece_id": null,
+      "grade": "strong",
+      "real": true
+    }
+  ],
+  "created": "2026-11-24T05:39:00+02:00",
+  "modified": "2026-11-25T14:05:00+02:00",
+  "actions": [
+    "shortlist",
+    "send_to_shoot",
+    "drop",
+    "note",
+    "link",
+    "edit",
+    "set_feasibility"
+  ]
+}

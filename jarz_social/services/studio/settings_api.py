@@ -110,7 +110,8 @@ def _require_link(doctype, name, field):
 
 
 def options() -> dict:
-	return option_lists.options()
+	rows = frappe.get_all("Studio Piece", filters={"archived": ["!=", 1], "batch": ["is", "set"]}, fields=["batch"], limit_page_length=0)
+	return option_lists.options(r["batch"] for r in rows)
 
 
 # ---- rules -----------------------------------------------------------------------------------

@@ -5,8 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 
 from jarz_social.api.studio import roles
-from jarz_social.api.studio._endpoint import studio_endpoint
+from jarz_social.api.studio._endpoint import UNSET, provided, studio_endpoint
 from jarz_social.services.studio import references_api as service
+from jarz_social.services.studio import references_people as people
 
 READERS = roles.PEOPLE_AND_BOT
 MOVERS = (roles.F, roles.L, roles.C)  # may change a status and add a note
@@ -101,3 +102,37 @@ def competitors(
 @studio_endpoint(roles=READERS)
 def competitor_get(key: str | None = None):
 	return service.competitor_get(key)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
+def competitor_add(
+	name: str | None = None,
+	ig_handle: str | None = None,
+	adlib_url: str | None = None,
+	market: str | None = None,
+	note: str | None = None,
+	request_id: str = "",
+):
+	return people.competitor_add(name, ig_handle, adlib_url, market, note)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
+def competitor_remove(key: str | None = None, reason: str | None = None, request_id: str = ""):
+	return people.competitor_remove(key, reason)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
+def competitor_restore(key: str | None = None, request_id: str = ""):
+	return people.competitor_restore(key)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
+def set_feasibility(
+	reference_id: str | None = None,
+	feasibility: str | None = None,
+	make: str | None = UNSET,
+	block: str | None = UNSET,
+	base_modified: datetime | None = None,
+	request_id: str = "",
+):
+	return people.set_feasibility(reference_id, feasibility, provided(make=make, block=block), base_modified)

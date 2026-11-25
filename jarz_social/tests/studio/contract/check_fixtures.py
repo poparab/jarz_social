@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.3, frozen). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.4, frozen). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.3"
+CONTRACT_VERSION = "1.4"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -104,10 +104,11 @@ ENUMS = {
     "ActualMatch": ["", "auto", "hand", "ignored"],
     "TargetType": ["version", "asset"],
     "MoveKind": ["forward", "back"],
+    "ChangeKind": ["moved", "wont_post", "put_back", "added"],
     "MoveNeeds": ["", "reason", "skip_shoot_reason"],
     "BlockKey": ["sent_back", "to_approve", "decisions", "ideas", "due_today", "ready_to_post", "stories",
                  "reads_missing", "ads_due", "didnt_go_out", "unplanned", "unconfirmed", "blocked",
-                 "shoot_tomorrow", "advice", "warnings"],
+                 "shoot_tomorrow", "advice", "warnings", "rules_changed", "day_posts", "day_tasks", "day_shoots"],
     "LineKind": ["piece", "version", "post", "task", "shoot", "decision", "idea", "read", "ad", "signal", "actual", "summary"],
     "PaidDueKind": ["read_d4", "read_d7", "round_launch", "budget_step", "retire", "step_gate"],
     "ScoreSource": ["system", "person", "missing"],
@@ -293,9 +294,9 @@ needs: MoveNeeds    # extra input the move takes
 """)
 S("GateCheckItem", """
 key: str            # file read banned claims ad_copy caption arabic_first jarzegypt format sell voice_en voice_ar facts type
-label: str
+label: str              # in the reader's language
 ok: bool
-detail: str?
+detail: str?            # in the reader's language
 """)
 S("GateResult", """
 ok: bool
@@ -538,7 +539,7 @@ modified: datetime
 S("CheckItem", """
 code: str               # R1..R9
 severity: CheckSeverity
-message: str
+message: str            # in the reader's language
 """)
 S("Post", """
 +PostSummary
@@ -554,7 +555,7 @@ files: [Media]
 frames: [StoryFrame]
 version: VersionBrief?
 checks: [CheckItem]
-caption_problems: [Problem]
+caption_problems: [Problem]   # message in the reader's language
 reads: [Read]
 actions: [str]          # edit move wont_post mark_posted retry reopen set_caption
 """)
@@ -606,7 +607,7 @@ counts: DriftCounts
 S("CheckRow", """
 code: str
 severity: CheckSeverity
-message: str
+message: str            # in the reader's language
 post_id: str?
 piece_id: str?
 date: date?
@@ -636,6 +637,22 @@ launch_date: date
 d4_date: date
 d7_date: date
 n_ads: int
+""")
+S("CalendarChange", """
+id: str
+kind: ChangeKind
+post: PostSummary
+old_slot: datetime?     # moved: where it was
+new_slot: datetime?     # moved: where it is now; added: its slot
+reason: str?            # wont_post: why
+by: PersonRef?
+at: datetime
+text: str               # one line in the reader's language (moved from X to Y, marked won't post: why ...)
+""")
+S("CalendarChanges", """
+since: datetime
+items: [CalendarChange]   # newest first, at most 200
+server_time: datetime
 """)
 S("CalendarRange", """
 from: date
@@ -892,7 +909,7 @@ notes: [Note]
 shot_links: [ShotLink]
 created: datetime
 modified: datetime
-actions: [str]          # shortlist send_to_shoot drop note link edit
+actions: [str]          # shortlist send_to_shoot drop note link edit set_feasibility
 """)
 S("Competitor", """
 key: str
@@ -915,6 +932,58 @@ removed_why: str?
 notes: [Note]
 references_count: int
 modified: datetime
+actions: [str]          # remove (an active competitor) or restore (a removed one); Founder and Lead only
+""")
+
+# --- ratings roll-up (results.ratings)
+S("RatingsThresholds", """
+ready_avg: float        # Ready to run: average at least this (4)
+drop_avg: float         # Drop or rework: average under this (3)
+split_sd: float         # Team is split: spread (population sd) at least this (1.2)
+split_min_n: int        # ... and at least this many ratings (2)
+min_ratings: int        # ratings a piece needs for Ready to run / Drop or rework: max(1, min(3, required people))
+""")
+S("RatingsCounts", """
+ready_to_run: int
+team_split: int
+drop_or_rework: int
+""")
+S("RatedPiece", """
+piece: PieceSummary
+version_id: str         # the current version the numbers are about
+n: int
+avg: float
+sd: float
+waiting: [PersonRef]    # required raters who have not rated it
+""")
+S("RaterProgress", """
+person: PersonRef
+required: bool          # must_rate
+rated: int              # open pieces this person has rated
+left: int               # open pieces still to rate
+total: int              # open pieces
+""")
+S("RatingComment", """
+piece: PieceSummary
+version_id: str
+person: PersonRef
+score: int
+comment: str
+at: datetime
+""")
+S("RatingsRollup", """
+open_count: int         # open pieces: current versions open to rate, piece past Script
+fully_rated: int        # open pieces rated by every required person
+required_count: int
+ratings_count: int      # every version rating, open or not
+comments_count: int
+thresholds: RatingsThresholds
+counts: RatingsCounts   # the full size of the three lists (each list shows at most 25)
+ready_to_run: [RatedPiece]
+team_split: [RatedPiece]
+drop_or_rework: [RatedPiece]
+progress: [RaterProgress]   # required people first
+latest_comments: [RatingComment]   # newest first, at most 60
 """)
 
 # --- paid
@@ -1227,6 +1296,7 @@ role: StudioRole
 generated_at: datetime
 counts: InboxCounts
 blocks: [TodayBlock]    # already in this role's order; empty blocks omitted
+viewing_as: PersonRef?  # set when a Founder or Lead asked for another person's Today (as); every line then has no actions
 """)
 
 # --- settings
@@ -1393,6 +1463,7 @@ ENDPOINTS = {
     "versions.clear_review": "Version",
     # calendar
     "calendar.range": "CalendarRange",
+    "calendar.changes": "CalendarChanges",
     "calendar.post_get": "Post",
     "calendar.post_set": "PostResult",
     "calendar.post_move": "PostResult",
@@ -1440,6 +1511,10 @@ ENDPOINTS = {
     "references.note": "Reference",
     "references.competitors": "Page<Competitor>",
     "references.competitor_get": "Competitor",
+    "references.competitor_add": "Competitor",
+    "references.competitor_remove": "Competitor",
+    "references.competitor_restore": "Competitor",
+    "references.set_feasibility": "Reference",
     # paid
     "paid.overview": "PaidOverview",
     "paid.round_get": "Round",
@@ -1454,6 +1529,7 @@ ENDPOINTS = {
     "results.by_piece": "Page<PieceResult>",
     "results.summary": "ResultSummary",
     "results.read_set": "Read",
+    "results.ratings": "RatingsRollup",
     # reports
     "reports.list": "Page<Report>",
     "reports.get": "Report",

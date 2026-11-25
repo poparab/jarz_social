@@ -256,7 +256,7 @@ class TestNotify(unittest.TestCase):
 
 class TestContractHelper(unittest.TestCase):
 	def test_version_stamp(self):
-		self.assertEqual(contract.CONTRACT_VERSION, "1.3")
+		self.assertEqual(contract.CONTRACT_VERSION, "1.4")
 
 	def test_every_vendored_fixture_matches_its_shape(self):
 		names = sorted(p.stem for p in contract.FIXTURES.glob("*.json"))

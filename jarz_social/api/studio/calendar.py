@@ -10,6 +10,7 @@ from datetime import date, datetime
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import UNSET, provided, studio_endpoint
 from jarz_social.services.studio import calendar_api as service
+from jarz_social.services.studio import calendar_changes as changes_service
 from jarz_social.services.studio import calendar_drift as drift_service
 from jarz_social.services.studio import calendar_posting as posting
 from jarz_social.services.studio import calendar_report as report
@@ -25,6 +26,11 @@ def range(
 	modified_since: datetime | None = None,
 ):
 	return service.range_(from_date, to_date, channel, status, assignee, modified_since)
+
+
+@studio_endpoint(roles=roles.PEOPLE)
+def changes(days: int | None = None):
+	return changes_service.changes(days)
 
 
 @studio_endpoint(roles=roles.PEOPLE_AND_BOT)

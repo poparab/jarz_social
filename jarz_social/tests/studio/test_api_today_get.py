@@ -84,11 +84,13 @@ class TestShapes(TodayBase):
 		self.assertIsNone(api.get())
 		self.assertFails("UNAUTHENTICATED", 401)
 
-	def test_only_today_and_no_other_persons_day(self):
+	def test_another_day_is_the_days_list_with_no_actions(self):
 		self.as_(FOUNDER)
 		self.assertIsNotNone(api.get(date(2026, 11, 25)))
-		self.assertIsNone(api.get(date(2026, 11, 26)))
-		self.assertFails("VALIDATION", 422, "date")
+		out = api.get(date(2026, 11, 26))
+		assert_matches_shape(out, "today.get")
+		self.assertEqual(out["date"], "2026-11-26")
+		self.assertTrue(all(l["actions"] == [] for b in out["blocks"] for l in b["lines"]))
 
 
 class TestFounder(TodayBase):
@@ -543,8 +545,8 @@ class TestQueryCount(TodayBase):
 
 	def test_no_query_per_line(self):
 		founder = self.count(FOUNDER)
-		self.assertLessEqual(founder, 26, founder)
-		self.assertLessEqual(self.count(LEAD), 26)
+		self.assertLessEqual(founder, 27, founder)
+		self.assertLessEqual(self.count(LEAD), 27)
 		self.assertLessEqual(self.count(CREATOR), 20)
 		self.assertLessEqual(self.count(STORY), 18)
 		for i in range(20):  # 20 more waiting versions cost no more queries

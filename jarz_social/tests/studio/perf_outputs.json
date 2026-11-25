@@ -14257,7 +14257,8 @@
    },
    "date": "2026-11-25",
    "generated_at": "2026-11-25T14:05:00+02:00",
-   "role": "Creator"
+   "role": "Creator",
+   "viewing_as": null
   },
   "founder": {
    "blocks": [
@@ -14993,7 +14994,8 @@
    },
    "date": "2026-11-25",
    "generated_at": "2026-11-25T14:05:00+02:00",
-   "role": "Founder"
+   "role": "Founder",
+   "viewing_as": null
   },
   "lead": {
    "blocks": [
@@ -15552,7 +15554,8 @@
    },
    "date": "2026-11-25",
    "generated_at": "2026-11-25T14:05:00+02:00",
-   "role": "Marketing Lead"
+   "role": "Marketing Lead",
+   "viewing_as": null
   },
   "story": {
    "blocks": [
@@ -15685,7 +15688,8 @@
    },
    "date": "2026-11-25",
    "generated_at": "2026-11-25T14:05:00+02:00",
-   "role": "Story Lead"
+   "role": "Story Lead",
+   "viewing_as": null
   }
  }
 }

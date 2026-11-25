@@ -1,0 +1,104 @@
+{
+  "date": "2026-11-25",
+  "role": "Creator",
+  "generated_at": "2026-11-25T14:05:00+02:00",
+  "counts": {
+    "to_approve": 0,
+    "decisions": 0,
+    "ideas": 0,
+    "to_rate": 2,
+    "unread_notifications": 1,
+    "total": 0
+  },
+  "blocks": [
+    {
+      "key": "sent_back",
+      "title": "Sent back to you",
+      "count": 1,
+      "level": "warn",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "PC-00112",
+          "kind": "piece",
+          "title": "Spoon through: Tiramisu",
+          "subtitle": "Abdelrahman: Open on the spoon by second 2",
+          "level": "warn",
+          "due": null,
+          "route": "/pieces/PC-00112",
+          "thumb": {
+            "id": "MED-000000156",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000156/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000156/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000156/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000156/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          },
+          "ref": {
+            "doctype": "Studio Piece",
+            "name": "PC-00112"
+          },
+          "badge": "Fix",
+          "actions": []
+        }
+      ]
+    },
+    {
+      "key": "due_today",
+      "title": "Due today",
+      "count": 1,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "TASK-000191",
+          "kind": "task",
+          "title": "Strawberry Cheesecake, Large x2 (jars for Thursday)",
+          "subtitle": "Prep list · shoot tomorrow",
+          "level": "info",
+          "due": null,
+          "route": "/shoots/SHOOT-0006",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Task",
+            "name": "TASK-000191"
+          },
+          "badge": null,
+          "actions": []
+        }
+      ]
+    },
+    {
+      "key": "shoot_tomorrow",
+      "title": "Shoot tomorrow",
+      "count": 1,
+      "level": "warn",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SHOOT-0006",
+          "kind": "shoot",
+          "title": "Home lifestyle set: evenings and guests",
+          "subtitle": "Thu 26 Nov, 11:00",
+          "level": "warn",
+          "due": null,
+          "route": "/shoots/SHOOT-0006",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Shoot",
+            "name": "SHOOT-0006"
+          },
+          "badge": null,
+          "actions": []
+        }
+      ]
+    }
+  ],
+  "viewing_as": {
+    "key": "kareem",
+    "full_name": "Kareem"
+  }
+}

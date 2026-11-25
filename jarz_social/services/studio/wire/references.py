@@ -33,10 +33,18 @@ COMPETITOR_FIELDS = [
 def _reference_actions(roles, obj):
 	"""Founder and Lead: everything. Creator: move it along and note it, never drop or link. Others: read only."""
 	if actor.can_review(roles):
-		return ["shortlist", "send_to_shoot", "drop", "note", "link", "edit"]
+		return ["shortlist", "send_to_shoot", "drop", "note", "link", "edit", "set_feasibility"]
 	if actor.CREATOR in set(roles or ()):
 		return ["shortlist", "send_to_shoot", "note"]
 	return []
+
+
+@register("Competitor")
+def _competitor_actions(roles, obj):
+	"""Founder and Lead take a competitor off the list or bring it back; nobody else changes it."""
+	if not actor.can_review(roles):
+		return []
+	return ["restore"] if (obj.get("competitor_status") or "Active") == "Removed" else ["remove"]
 
 
 def _int_or_none(value):
@@ -146,7 +154,7 @@ def reference(row, image=None, competitor=None, links=(), made=(), notes=(), sho
 	return out
 
 
-def competitor(row, image=None, notes=(), references_count=0) -> dict:
+def competitor(row, image=None, notes=(), references_count=0, roles=()) -> dict:
 	return {
 		"key": row.get("competitor_key") or row.get("name"),
 		"name": row.get("competitor_name") or "",
@@ -168,4 +176,5 @@ def competitor(row, image=None, notes=(), references_count=0) -> dict:
 		"notes": [note(r) for r in notes],
 		"references_count": int(references_count or 0),
 		"modified": iso_dt(row.get("modified")),
+		"actions": actions_for("Competitor", roles, row),
 	}

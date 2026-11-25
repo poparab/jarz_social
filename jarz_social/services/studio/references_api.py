@@ -166,8 +166,9 @@ def _hydrate_competitors(rows) -> list[dict]:
 			"Studio Reference", filters={"competitor": ["in", names]}, fields=["competitor"], limit_page_length=0
 		):
 			counts[r["competitor"]] = counts.get(r["competitor"], 0) + 1
+	roles = _roles()
 	return [
-		wire.competitor(r, media.get(r.get("image")), notes.get(r["name"], []), counts.get(r["name"], 0))
+		wire.competitor(r, media.get(r.get("image")), notes.get(r["name"], []), counts.get(r["name"], 0), roles)
 		for r in rows
 	]
 

@@ -22,6 +22,10 @@ TEXT = {
 	"block.shoot_tomorrow": "Shoot tomorrow",
 	"block.advice": "Claude's advice",
 	"block.warnings": "System warnings",
+	"block.rules_changed": "Rules changed this week",
+	"block.day_posts": "Posts of the day",
+	"block.day_tasks": "Tasks of the day",
+	"block.day_shoots": "Shoot of the day",
 	# ---- Today: lines
 	"today.waiting_today": "waiting today",
 	"today.waiting": "waiting {days}",
@@ -215,6 +219,14 @@ TEXT = {
 	"scorecard.against": "{a} against {b}",
 	"scorecard.not_entered": "Not entered yet",
 	"scorecard.minutes": "{x} min",
+	# ---- v1.4: rule changes on Today, what changed on the calendar
+	"today.rule_changed": "{label}: {old} → {new}",
+	"today.rule_from": "From {day}",
+	"cal.moved": "Moved from {old} to {new}",
+	"cal.wont_post": "Marked won't post: {reason}",
+	"cal.wont_post_plain": "Marked won't post",
+	"cal.put_back": "Put back on the calendar",
+	"cal.added": "Added to the calendar for {when}",
 	# ---- dates: weekday and month names, Cairo calendar
 	"date.dow": "{wd} {day} {mon}",
 	"date.at": "{t}",

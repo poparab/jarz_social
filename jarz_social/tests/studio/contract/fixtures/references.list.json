@@ -82,7 +82,8 @@
         "drop",
         "note",
         "link",
-        "edit"
+        "edit",
+        "set_feasibility"
       ]
     },
     {
@@ -145,7 +146,8 @@
         "drop",
         "note",
         "link",
-        "edit"
+        "edit",
+        "set_feasibility"
       ]
     }
   ],

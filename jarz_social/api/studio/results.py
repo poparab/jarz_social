@@ -7,6 +7,7 @@ from datetime import date, datetime
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import Json, studio_endpoint
 from jarz_social.services.studio import results as service
+from jarz_social.services.studio import results_ratings
 
 WITH_CREATORS = (roles.F, roles.L, roles.C)
 
@@ -49,6 +50,11 @@ def by_piece(
 @studio_endpoint(roles=roles.LEAD_UP, aliases={"from": "from_date", "to": "to_date"})
 def summary(from_date: date | None = None, to_date: date | None = None, group_by: str | None = None):
 	return service.summary(from_date, to_date, group_by)
+
+
+@studio_endpoint(roles=roles.LEAD_UP)
+def ratings():
+	return results_ratings.ratings()
 
 
 @studio_endpoint(roles=WITH_CREATORS, write=True, idempotent=True)

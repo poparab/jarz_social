@@ -136,7 +136,7 @@ class TestContentReads(PaidCase):
 
 class TestTodayRead(TodayBase):
 	ROLES = {"founder": FOUNDER, "lead": LEAD, "creator": CREATOR, "story": STORY}
-	CEILING = 26  # the original aim was 20; see the note on CALLS
+	CEILING = 27  # the original aim was 20; see the note on CALLS (v1.4: one more read for the rule changes of the Founder and Lead)
 
 	def seed(self):
 		super().seed()

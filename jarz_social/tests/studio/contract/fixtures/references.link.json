@@ -87,6 +87,7 @@
     "drop",
     "note",
     "link",
-    "edit"
+    "edit",
+    "set_feasibility"
   ]
 }

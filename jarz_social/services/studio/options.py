@@ -56,8 +56,13 @@ LISTS = {
 	"shoot_statuses": ("Idea", "Prep", "Ready", "Shot", "Done", "Skipped"),
 	"reference_statuses": ("New", "Shortlisted", "For a shoot", "Remade", "Dropped"),
 	"ad_states": ("Queued", "Testing", "Winner", "One more round", "Off", "In scale"),
+	"verdicts": ("RUN", "FIX", "DROP", "none"),  # the filter on a piece's current final sell verdict
+	"piece_sorts": ("recent", "rating"),
 }
 
 
-def options() -> dict:
-	return {"lists": {name: list(values) for name, values in LISTS.items()}}
+def options(batches=()) -> dict:
+	"""``batches`` (the batch names pieces carry) is read from the site, so the caller passes it."""
+	lists = {name: list(values) for name, values in LISTS.items()}
+	lists["batches"] = sorted({str(b).strip() for b in batches if b and str(b).strip()})
+	return {"lists": lists}

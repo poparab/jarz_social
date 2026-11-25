@@ -103,6 +103,20 @@
       "One more round",
       "Off",
       "In scale"
+    ],
+    "verdicts": [
+      "RUN",
+      "FIX",
+      "DROP",
+      "none"
+    ],
+    "piece_sorts": [
+      "recent",
+      "rating"
+    ],
+    "batches": [
+      "Statics round",
+      "Round 3 reels"
     ]
   }
 }

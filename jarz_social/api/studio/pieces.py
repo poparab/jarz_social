@@ -23,10 +23,18 @@ def board(
 	q: str | None = None,
 	include_parked: bool | None = None,
 	limit_per_stage: int | None = None,
+	batch: str | None = None,
+	week: date | None = None,
+	verdict: str | None = None,
+	route: str | None = None,
+	ready_for_ads: bool | None = None,
+	needs_verdict: bool | None = None,
+	sort: str | None = None,
 ):
 	return service.board(
-		assignee, format, persona, situation, layer, flavour_id, q, include_parked, limit_per_stage
-	)
+		assignee, format, persona, situation, layer, flavour_id, q, include_parked, limit_per_stage,
+		batch, week, verdict, route, ready_for_ads, needs_verdict, sort,
+	)  # fmt: skip
 
 
 @studio_endpoint(roles=roles.PEOPLE_AND_BOT)
@@ -39,8 +47,19 @@ def list(
 	due_before: date | None = None,
 	limit: int | None = None,
 	after: str | None = None,
+	batch: str | None = None,
+	situation: str | None = None,
+	week: date | None = None,
+	verdict: str | None = None,
+	route: str | None = None,
+	ready_for_ads: bool | None = None,
+	needs_verdict: bool | None = None,
+	sort: str | None = None,
 ):
-	return service.list_(stage, assignee, format, q, parked, due_before, limit, after)
+	return service.list_(
+		stage, assignee, format, q, parked, due_before, limit, after,
+		batch, situation, week, verdict, route, ready_for_ads, needs_verdict, sort,
+	)  # fmt: skip
 
 
 @studio_endpoint(roles=roles.PEOPLE)

@@ -39,7 +39,10 @@
         }
       ],
       "references_count": 26,
-      "modified": "2026-11-11T14:58:00+02:00"
+      "modified": "2026-11-11T14:58:00+02:00",
+      "actions": [
+        "remove"
+      ]
     }
   ],
   "next": null

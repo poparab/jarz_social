@@ -12,7 +12,7 @@ from datetime import timedelta
 
 import frappe
 
-from jarz_social.services.studio import today_rules
+from jarz_social.services.studio import rule_changes, today_rules
 from jarz_social.services.studio import actor, derived, inbox_api, results
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio import versions as version_rules
@@ -348,6 +348,7 @@ def load(loader: Loader, person: dict, now) -> dict:
 		if manager
 		else []
 	)
+	facts["rule_changes"] = rule_changes.recent(now) if manager else []
 	facts["scorecard"] = None
 	if manager and today.weekday() == 6:
 		rows = get_all(

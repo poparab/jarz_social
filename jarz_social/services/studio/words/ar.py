@@ -25,6 +25,10 @@ TEXT = {
 	"block.shoot_tomorrow": "تصوير بكرة",
 	"block.advice": "نصيحة من Claude",
 	"block.warnings": "تحذيرات السيستم",
+	"block.rules_changed": "قواعد اتغيّرت الأسبوع ده",
+	"block.day_posts": "بوستات اليوم",
+	"block.day_tasks": "مهام اليوم",
+	"block.day_shoots": "تصوير اليوم",
 	# ---- Today: lines
 	"today.waiting_today": "مستني من النهارده",
 	"today.waiting": "مستني من {days}",
@@ -235,6 +239,14 @@ TEXT = {
 	"scorecard.against": "{a} مقابل {b}",
 	"scorecard.not_entered": "لسه ما اتسجّلش",
 	"scorecard.minutes": "{x} دقيقة",
+	# ---- v1.4: rule changes on Today, what changed on the calendar
+	"today.rule_changed": "{label}: من {old} لـ {new}",
+	"today.rule_from": "ابتداءً من {day}",
+	"cal.moved": "اتنقل من {old} لـ {new}",
+	"cal.wont_post": "اتحدد إنه مش هيتنشر: {reason}",
+	"cal.wont_post_plain": "اتحدد إنه مش هيتنشر",
+	"cal.put_back": "اترجع على الكالندر",
+	"cal.added": "اتضاف على الكالندر لـ {when}",
 	# ---- dates: weekday and month names, Cairo calendar
 	"date.dow": "{wd} {day} {mon}",
 	"date.at": "{t}",

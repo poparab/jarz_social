@@ -76,6 +76,35 @@
           ]
         }
       ]
+    },
+    {
+      "key": "didnt_go_out",
+      "title": "Didn't go out",
+      "count": 1,
+      "level": "stop",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SP-2026-00309",
+          "kind": "post",
+          "title": "Kitchen evening, raw",
+          "subtitle": "Story · was due Tue 24 Nov, 20:00 · still Scheduled",
+          "level": "stop",
+          "due": "2026-11-24T20:00:00+02:00",
+          "route": "/calendar/post/SP-2026-00309",
+          "thumb": null,
+          "ref": {
+            "doctype": "Social Post",
+            "name": "SP-2026-00309"
+          },
+          "badge": null,
+          "actions": [
+            "wont_post",
+            "open"
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "viewing_as": null
 }
