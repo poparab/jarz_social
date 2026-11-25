@@ -170,3 +170,53 @@ sends Scheduled posts and checks the Publish Log, never touches it), or the Asse
 The item field `used` carries more than that list (feed and trial use with no calendar post, Facebook links); that is carried
 the same way. Paid-only use of an old ad creative is carried only when a Studio Ad of that file is imported; the rest is listed as
 `used_paid_no_ad`. `plan_cli` prints "posted history: N of 101 carried".
+
+## Rows the old Studio no longer has (prune)
+
+The importer never deletes. Two cases leave rows behind: a fixed importer no longer plans a row an earlier run made (the surplus
+`hist:` posts and their `legacy_posted` Publish Log rows), and a row was deleted or cancelled away in the old Studio between two
+runs. `prune.py` removes such rows, and only those a run of the importer made and nobody has touched since.
+
+**Stale** = a site row that carries a `legacy_id` and is not in the current plan. A row with no `legacy_id` (made in the new app by a
+person or the bot) is never stale. Every importer-written DocType is covered except: `Comment` (no key; goes with its document),
+`Studio Rule` (the app's own seed owns the rule keys) and `Studio Person` (accounts, roles, "one Founder must remain").
+
+**What it never deletes** (the row stays and the report says why):
+
+- `Studio Rating`, `Studio Verdict`, `Studio Gate Check`, whatever else is true. Ratings are never lost; the other two are append-only.
+- A row a rating points at (`owns_ratings`).
+- A row the importer only adopted (`adopted`), or that was saved after the import (`changed_since_import`). The importer writes one
+  `Studio Import Mark` per row it creates, updates or adopts: the row's `modified` when the run ended, and whether it was adopted. Any
+  later save changes `modified`, so "changed" is a comparison, not a guess from dates. A stale row with no mark was imported before
+  marks existed (`no_import_mark`): it is kept unless you give `unmarked_untouched_since` (below).
+- A row another document that stays still links to (`linked_from_live_documents`; the report counts the linking DocTypes). A kept stale
+  row counts as a staying linker, so the chain stops at the first protected row and nothing in it is deleted.
+- A row Frappe's own delete check or the DocType's `on_trash` refuses (`refused_by_frappe`, with the message). The delete is not forced.
+
+Deletes go children first (a Publish Log before its post). Deleted rows are archived in Deleted Document, so they can be restored.
+
+**Dry run** (the default; does every step, including the deletes, and rolls back, so it predicts exactly what a real run deletes):
+
+```python
+from jarz_social.migrate import prune
+rep = prune.run(export_dir, "review/legacy-<16 hex>", seed_dir=None)   # seed_dir only if the import used one
+rep["totals"]; rep["per_doctype"]["Social Post"]
+```
+
+**A real run** needs all three: `dry_run=False`, Studio Settings mode **Shadow** (it refuses in Live, dry or real), and
+`confirm_site` equal to the site's name:
+
+```python
+prune.run(export_dir, prefix, seed_dir=None, dry_run=False, confirm_site=frappe.local.site)
+```
+
+Rows imported before marks existed (the staging site today) need one more statement from you: the time the last import run ended.
+`unmarked_untouched_since="2026-11-25 12:00:00"` means "nothing was saved by hand after this time"; an unmarked stale row whose
+`modified` is later than that is kept. Only say it if it is true.
+
+Inside an import run: `import_sqlite.run(export_dir, dry_run=False, legacy_media_prefix=..., prune=True, confirm_site=frappe.local.site)`
+prunes after the upserts and the post-import pass, in the same transaction (a dry run rolls both back); the report has a `prune` key.
+Without `prune=True` the importer behaves as before. A `seed:` report or decision is judged only when `seed_dir` is given.
+
+`verify.report` prints `stale imported rows: N (run prune)` and, where a DocType holds more rows than the plan by exactly its stale
+rows, says so on that line instead of only failing. Prune is not whitelisted, not on any API, and not scheduled: console or bench only.

@@ -16,6 +16,7 @@ from jarz_social.migrate import verify
 from jarz_social.tests.studio._stub import frappe_sanitize
 from jarz_social.tests.studio.migrate._export import PREFIX, body
 from jarz_social.tests.studio.migrate.test_import_run import Base
+from jarz_social.tests.studio.migrate.test_prune import SITE, PruneBase
 
 T = "2026-11-10T10:00:00+00:00"
 LO, HI = "‹", "›"
@@ -115,6 +116,46 @@ class TestConverges(Base):
 		self.assertEqual(r["second_run"]["by_doctype"], {"Studio Task": 1})
 		self.assertIn("second run would change: 1 documents", r["text"])
 		self.assertFalse(r["checks"]["a second run would change nothing"])
+
+
+class TestConvergesWithPrune(PruneBase):
+	"""Import + prune, then import + prune again: the second pass creates, updates and deletes nothing."""
+
+	def setUp(self):
+		super().setUp()
+		self.site.emulate_frappe_saves()
+		self.site.validators["Studio Reference"] = lambda doc: StudioReference.validate(doc)
+		self.site.validators["Studio Task"] = lambda doc: StudioTask.validate(doc)
+		self.ex.add("ref", {"id": "ad-3", "status": "new", "created": T, "updated": T,
+		                    "body": body(title="Fix <Two words> now", brand="Own", media="reel", text="see <Another bit> here")})
+		self.ex.write()
+
+	def snapshot(self):
+		return {dt: [{k: copy.deepcopy(v) for k, v in r.items() if not isinstance(v, list)} for r in rows] for dt, rows in self.site.tables.items()}
+
+	def test_a_second_import_and_prune_changes_nothing(self):
+		self.run_import()
+		self.hist_pair(1)
+		self.hist_pair(2)
+		piece = self.stale("Studio Piece", "cx-gone")
+		self.stale("Studio Version", "gone-v1", piece=piece["name"])
+		first = self.run_import(prune=True, confirm_site=SITE)
+		self.assertEqual(first["prune"]["totals"], {"stale": 6, "deleted": 6, "kept": 0})
+		self.assertEqual(self.totals(first, "failed"), 0, first["failed"])
+		state, calls = self.snapshot(), len(self.calls)
+		second = self.run_import(prune=True, confirm_site=SITE)
+		self.assertEqual((self.totals(second, "created"), self.totals(second, "updated"), self.totals(second, "failed")), (0, 0, 0))
+		self.assertEqual(second["prune"]["totals"], {"stale": 0, "deleted": 0, "kept": 0})
+		self.assertEqual((self.snapshot(), len(self.calls)), (state, calls))
+
+	def test_a_row_deleted_in_the_old_studio_between_two_runs_does_not_survive(self):
+		self.run_import(prune=True, confirm_site=SITE)
+		self.assertIn("ev-12", {r.get("legacy_id") for r in self.rows("Social Post")})
+		del self.ex.rows["st_post"][2]  # ev-12 removed in the old system
+		self.ex.write()
+		rep = self.run_import(prune=True, confirm_site=SITE)
+		self.assertEqual(rep["prune"]["per_doctype"]["Social Post"]["deleted_ids"], ["ev-12"])
+		self.assertNotIn("ev-12", {r.get("legacy_id") for r in self.rows("Social Post")})
 
 
 if __name__ == "__main__":

@@ -1,0 +1,80 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:mark_key",
+ "creation": "2026-11-25 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "mark_key",
+  "ref_doctype",
+  "ref_name",
+  "stamped_modified",
+  "adopted"
+ ],
+ "fields": [
+  {
+   "fieldname": "mark_key",
+   "fieldtype": "Data",
+   "label": "Mark key",
+   "unique": 1,
+   "reqd": 1,
+   "read_only": 1,
+   "description": "sha1 of the DocType and the document name."
+  },
+  {
+   "fieldname": "ref_doctype",
+   "fieldtype": "Data",
+   "label": "DocType",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "ref_name",
+   "fieldtype": "Data",
+   "label": "Document",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "stamped_modified",
+   "fieldtype": "Datetime",
+   "label": "Modified when the importer finished",
+   "read_only": 1,
+   "description": "The row's own modified time at the end of the import run. A different value later means someone saved the row."
+  },
+  {
+   "fieldname": "adopted",
+   "fieldtype": "Check",
+   "label": "Adopted",
+   "read_only": 1,
+   "description": "1 when the row existed before the import and was only taken over (found by its natural key). Prune never deletes it."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 18:00:00.000000",
+ "modified_by": "Administrator",
+ "naming_rule": "By fieldname",
+ "module": "Jarz Studio",
+ "name": "Studio Import Mark",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "role": "System Manager"
+  }
+ ],
+ "search_fields": "ref_doctype,ref_name"
+}

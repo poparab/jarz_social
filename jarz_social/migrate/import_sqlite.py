@@ -12,7 +12,9 @@ Rules it keeps:
   mapping names (Social Post, Post Results, Publish Log), plus core ``Comment`` for old score-0 votes;
 * a dry run rolls back everything; a real run commits every ``batch_size`` writes;
 * it refuses to run while ``Studio Settings.mode`` is Live unless ``force_live=True``;
-* a link that cannot be resolved is left empty and listed with the old id; a bad document is listed and the run goes on.
+* a link that cannot be resolved is left empty and listed with the old id; a bad document is listed and the run goes on;
+* every row it creates, updates or adopts gets an import mark (``marks.py``: the row's ``modified`` when the run ended, and whether
+  the row was only adopted), which is how ``prune.py`` later tells an untouched imported row from one a person saved.
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ from typing import Any, Iterable
 
 import frappe
 
-from jarz_social.migrate import media_keys, preflight, transform
+from jarz_social.migrate import marks, media_keys, preflight, transform
 from jarz_social.migrate.common import Ref, blank
 from jarz_social.migrate.source import Export
 from jarz_social.services.studio import text as plain_text
@@ -321,7 +323,7 @@ def _really_changed(doc, was: dict) -> bool:
 	return False
 
 
-def _upsert(d: dict, res: Resolver, rep: dict, touched: list) -> str:
+def _upsert(d: dict, res: Resolver, rep: dict, touched: list, adopted_rows: set | None = None) -> str:
 	doctype = d["doctype"]
 	values = _values(d, res)
 	name, adopted = _find_existing(doctype, d, res, values)
@@ -346,6 +348,8 @@ def _upsert(d: dict, res: Resolver, rep: dict, touched: list) -> str:
 	doc = frappe.get_doc(doctype, name)
 	if adopted:
 		rep["adopted"] = rep.get("adopted", 0) + 1
+		if adopted_rows is not None:
+			adopted_rows.add((doctype, name))
 	was = _apply(doc, doctype, values)
 	changed = False
 	if was:
@@ -390,10 +394,17 @@ def run(
 	legacy_media_prefix: str | None = None,
 	batch_size: int = 200,
 	seed_dir: str | None = None,
+	prune: bool = False,
+	confirm_site: str | None = None,
+	unmarked_untouched_since: Any = None,
 ) -> dict:
 	"""Import the export. Returns ``{dry_run, mode, per_doctype, problems, unresolved, failed, media_copy_manifest,
 	derived, stage_check}``. With ``seed_dir`` the reports and decisions of the page index go in too; the export's
-	``refnote`` rows become reports either way (DATA_MODEL 9.2)."""
+	``refnote`` rows become reports either way (DATA_MODEL 9.2).
+
+	``prune=True`` (off by default) adds the prune step after the upserts and the post-import pass, in the same transaction
+	(see ``prune.py``): rows an earlier run created that the current plan no longer holds are deleted when nothing blocks it.
+	A real run with ``prune=True`` also needs ``confirm_site`` (the site's own name); it is checked before anything is written."""
 	only = list(only) if only else None
 	unknown = sorted(set(only or ()) - set(transform.GROUP_NAMES))
 	if unknown:
@@ -404,6 +415,40 @@ def run(
 		except ValueError as e:
 			raise ImportRefused(str(e)) from e
 	_refuse_live(force_live)
+	if prune and only:
+		raise ImportRefused("prune needs the whole plan: it cannot be combined with only=.")
+	if prune:
+		from jarz_social.migrate import prune as prune_mod
+
+		prune_mod.refuse_unless_shadow()  # even a dry run: it executes the deletes before it rolls back
+		if not dry_run:
+			prune_mod.refuse_unless_confirmed(confirm_site)
+	built, pf = plan(export_dir, legacy_media_prefix, only, seed_dir)
+	finish = post_import_pass
+	if prune:
+		from jarz_social.migrate import prune as prune_mod
+
+		def finish(res, dry):  # noqa: F811  (the post-import pass first, then the prune in the same transaction)
+			extra = post_import_pass(res, dry)
+			extra["prune"] = prune_mod.apply_plan(
+				pf.kept, dry_run=dry, seed_given=bool(seed_dir), unmarked_untouched_since=unmarked_untouched_since
+			)
+			return extra
+
+	out = apply_docs(pf.kept, dry_run=dry_run, force_live=force_live, batch_size=batch_size, finish=finish)
+	out["not_imported"] = {
+		"count": len(pf.rejected),
+		"by_reason": {f"{dt}: {code}": len(v) for (dt, code), v in pf.by_reason().items()},
+		"rows": pf.rejected[: LIST_CAP * 10],
+	}  # rows the pre-flight left out (a child with no parent, a link with no target ...): never inserted, never an exception
+	out["problems"] = built.problems
+	out["media_copy_manifest"] = transform.media.copy_manifest(built.by_group.get("media", []))
+	return out
+
+
+def plan(export_dir: str, legacy_media_prefix: str | None, only: Iterable[str] | None = None, seed_dir: str | None = None):
+	"""``(built, preflight result)``: the documents a run would write (``pf.kept``) and the ones it leaves out. Nothing is
+	written. ``run`` and ``prune`` use this one function, so both see the same plan."""
 	src, built, docs = build(export_dir, legacy_media_prefix, only)
 	server_files = [d for d in docs if d["doctype"] == "Studio Media" and d.get("storage") == "review_server"]
 	if server_files and not legacy_media_prefix:
@@ -419,16 +464,7 @@ def run(
 		seed_problems = Problems()
 		docs = docs + import_seed.seed_docs(seed_dir, src.rows("refnote"), seed_problems)
 		built.problems = list(built.problems) + seed_problems.items
-	pf = preflight.run(docs, _cdn_base())
-	out = apply_docs(pf.kept, dry_run=dry_run, force_live=force_live, batch_size=batch_size, finish=post_import_pass)
-	out["not_imported"] = {
-		"count": len(pf.rejected),
-		"by_reason": {f"{dt}: {code}": len(v) for (dt, code), v in pf.by_reason().items()},
-		"rows": pf.rejected[: LIST_CAP * 10],
-	}  # rows the pre-flight left out (a child with no parent, a link with no target ...): never inserted, never an exception
-	out["problems"] = built.problems
-	out["media_copy_manifest"] = transform.media.copy_manifest(built.by_group.get("media", []))
-	return out
+	return built, preflight.run(docs, _cdn_base())
 
 
 def _cdn_base() -> str | None:
@@ -455,6 +491,7 @@ def apply_docs(docs: list[dict], dry_run: bool = True, force_live: bool = False,
 	per: dict[str, dict] = {}
 	failed: list[dict] = []
 	touched: list = []
+	adopted_rows: set = set()
 	extra: dict = {}
 	prev_flag = _set_flag("in_import_studio", True)
 	prev_user = getattr(getattr(frappe, "session", None), "user", None)
@@ -476,7 +513,7 @@ def apply_docs(docs: list[dict], dry_run: bool = True, force_live: bool = False,
 				if hasattr(frappe.db, "savepoint"):
 					frappe.db.savepoint(sp)
 				try:
-					_upsert(d, res, rep, touched)
+					_upsert(d, res, rep, touched, adopted_rows)
 				except Exception as e:  # a bad document never stops the run
 					if hasattr(frappe.db, "savepoint"):
 						frappe.db.rollback(save_point=sp)
@@ -488,6 +525,8 @@ def apply_docs(docs: list[dict], dry_run: bool = True, force_live: bool = False,
 				if not dry_run and writes % batch_size == 0:
 					frappe.db.commit()
 		_restamp(touched)
+		for doctype, name, _d in touched:
+			marks.write(doctype, name, (doctype, name) in adopted_rows)
 		if finish is not None:
 			extra = finish(res, dry_run) or {}
 		if dry_run:

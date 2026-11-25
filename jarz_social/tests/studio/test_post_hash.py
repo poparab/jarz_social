@@ -76,6 +76,16 @@ class StoryCountTests(unittest.TestCase):
 		self.assertTrue(logic.transition_errors(**kw))
 		self.assertEqual(logic.transition_errors(importing=True, **kw), [])
 
+	def test_import_keeps_an_old_planned_post_whose_media_count_breaks_todays_rule(self):
+		"""An old static whose version holds two images was planned and approved in the old Studio; it comes in as it
+		was (the publisher's own checks still stand between it and going out)."""
+		kw = dict(
+			old_state="Scheduled", new_state="Scheduled", roles=[], user="x", persona="p", situation="s",
+			post_type="Image", media_types=["IMAGE", "IMAGE"], preflight_ok=True, studio_approved_by="founder",
+		)
+		self.assertIn("An Image post needs exactly 1 image.", logic.transition_errors(**kw))
+		self.assertEqual(logic.transition_errors(importing=True, **kw), [])
+
 	def test_other_types_unchanged(self):
 		self.assertTrue(logic.asset_count_error("Reel", ["VIDEO", "VIDEO"]))
 		self.assertTrue(logic.asset_count_error("Image", ["IMAGE", "IMAGE"]))

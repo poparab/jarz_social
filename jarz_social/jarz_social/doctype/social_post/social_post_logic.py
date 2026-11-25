@@ -147,7 +147,7 @@ def transition_errors(
 ) -> list[str]:
 	"""Everything that must hold for this save to be allowed. Empty list = fine.
 
-	``importing``: history is imported as it happened, so the media cap (a rule for new posts) is not applied.
+	``importing``: history is imported as it happened, so the media rules for new posts (the cap, and the count each post type needs) are not applied.
 	"""
 	errors: list[str] = []
 	media_types = list(media_types or [])
@@ -167,7 +167,7 @@ def transition_errors(
 			errors.append("Persona is required before a post can be Checked.")
 		if not (situation or "").strip():
 			errors.append("Situation is required before a post can be Checked.")
-		media_error = asset_count_error(post_type, media_types)
+		media_error = None if importing else asset_count_error(post_type, media_types)
 		if media_error:
 			errors.append(media_error)
 

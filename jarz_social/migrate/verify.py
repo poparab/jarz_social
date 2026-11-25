@@ -109,6 +109,19 @@ def second_run_would_change(export_dir: str, legacy_media_prefix: str | None, se
 	return {"n": sum(by.values()), "why": None, "by_doctype": by}
 
 
+def stale_imported_rows(export_dir: str, legacy_media_prefix: str | None, seed_dir: str | None) -> dict:
+	"""Site rows an earlier run created that the current plan no longer holds (what ``prune`` looks at). Read-only.
+	``n`` is None when the plan cannot be built (no media prefix)."""
+	from jarz_social.migrate import import_sqlite, prune
+
+	try:
+		_built, pf = import_sqlite.plan(export_dir, legacy_media_prefix, None, seed_dir)
+	except import_sqlite.ImportRefused as e:
+		return {"n": None, "why": str(e), "by_doctype": {}}
+	by = prune.stale_counts(pf.kept, bool(seed_dir))
+	return {"n": sum(by.values()), "why": None, "by_doctype": dict(sorted(by.items()))}
+
+
 def _failing(checks_: dict) -> list[str]:
 	return [k for k, v in checks_.items() if not v]
 
@@ -137,12 +150,17 @@ def report(export_dir: str, legacy_media_prefix: str | None = None, seed_dir: st
 	else:
 		seed_note = "no seed_dir given: Studio Report and Studio Decision are not compared"
 	site = site_numbers()
+	stale_info = stale_imported_rows(export_dir, legacy_media_prefix, seed_dir)
 	rows_cmp = []
 	for dt in transform.DOCTYPE_ORDER:
 		if dt == "Comment":
 			continue
 		skipped = seed_dir is None and dt in ("Studio Report", "Studio Decision")
-		rows_cmp.append({"doctype": dt, "expected": None if skipped else exp.get(dt, 0), "on_site": site["documents"].get(dt, 0), "skipped": skipped})
+		want, have = None if skipped else exp.get(dt, 0), site["documents"].get(dt, 0)
+		extra = stale_info["by_doctype"].get(dt, 0)
+		# a surplus that is exactly the stale imported rows is explained, not a mystery (the stale check below still fails)
+		explained = not skipped and want != have and extra > 0 and have - want == extra
+		rows_cmp.append({"doctype": dt, "expected": want, "on_site": have, "skipped": skipped, "stale": extra, "explained": explained})
 	src_sum = checks.source_ratings(src)  # every old vote as stored
 	plan_sum = checks.rating_checksum((d["person"].key, d["score"]) for d in kept.get("Studio Rating", []))
 	site_sum = site["rating_checksum"]
@@ -152,7 +170,7 @@ def report(export_dir: str, legacy_media_prefix: str | None = None, seed_dir: st
 	hist = posted_history(built, export_dir, site["history"])
 	checks_ = {
 		# Studio Rule is compared by key (next check); Report and Decision come from the seed files
-		"documents match the plan": all(r["skipped"] or r["expected"] == r["on_site"] for r in rows_cmp),
+		"documents match the plan": all(r["skipped"] or r["expected"] == r["on_site"] or r["explained"] for r in rows_cmp),
 		"rule keys are the app seed plus the old data": site["rule_keys"] == rules_exp["union"],
 		# the plan holds every vote with a score of 1 to 5 whose person and item exist; the rest are listed problems
 		# (on the real export the plan equals the source: 1,310 ratings)
@@ -164,6 +182,8 @@ def report(export_dir: str, legacy_media_prefix: str | None = None, seed_dir: st
 		"posted history is carried": hist["on_site"] == hist["planned"],
 		"no orphans": not any(site["orphans"].values()),
 	}
+	if stale_info["n"] is not None:
+		checks_["no stale imported rows"] = stale_info["n"] == 0
 	again = second_run_would_change(export_dir, legacy_media_prefix, seed_dir) if second_run else {"n": None, "why": "not asked", "by_doctype": {}}
 	if again["n"] is not None:
 		checks_["a second run would change nothing"] = again["n"] == 0
@@ -178,6 +198,7 @@ def report(export_dir: str, legacy_media_prefix: str | None = None, seed_dir: st
 		"rules": {"seed": rules_exp["seed"], "old": rules_exp["old"], "only_in_old": rules_exp["only_in_old"], "expected": len(rules_exp["union"]), "on_site": len(site["rule_keys"])},
 		"posted_history": hist,
 		"second_run": again,
+		"stale_imported_rows": stale_info,
 		"rating_checksum": {"source": src_sum, "plan": plan_sum, "site": site_sum},
 		"pieces_by_stage": {"expected": dict(by_stage_exp), "site": site["pieces_by_stage"]},
 		"posts_by_status": {"expected": dict(exp_posts), "site": site["posts_by_status"]},
@@ -200,7 +221,7 @@ def render(r: dict) -> str:
 		if x["skipped"]:
 			L.append(f"  {x['doctype']:28s} {'-':>6} {x['on_site']:>6}   (not compared)")
 			continue
-		flag = "" if x["expected"] == x["on_site"] else "   <-- differs"
+		flag = "" if x["expected"] == x["on_site"] else (f"   <-- differs: {x['stale']} stale imported rows (run prune)" if x.get("explained") else "   <-- differs")
 		L.append(f"  {x['doctype']:28s} {x['expected']:>6} {x['on_site']:>6}{flag}")
 	if r.get("seed_note"):
 		L.append("  " + r["seed_note"])
@@ -212,6 +233,11 @@ def render(r: dict) -> str:
 		L.append(f"second run would change: not checked ({again['why']})")
 	else:
 		L.append(f"second run would change: {again['n']} documents" + (f" ({again['by_doctype']})" if again["n"] else ""))
+	st = r["stale_imported_rows"]
+	if st["n"] is None:
+		L.append(f"stale imported rows: not checked ({st['why']})")
+	else:
+		L.append(f"stale imported rows: {st['n']}" + (" (run prune)" if st["n"] else "") + (f" {st['by_doctype']}" if st["n"] else ""))
 	rs, ss = r["rating_checksum"]["source"], r["rating_checksum"]["site"]
 	ps = r["rating_checksum"]["plan"]
 	L += ["", f"Ratings  source: {rs['count']} rows, sum {rs['sum']}   plan: {ps['count']} / {ps['sum']}   site: {ss['count']} rows, sum {ss['sum']}"]
