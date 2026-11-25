@@ -61,6 +61,7 @@ class SocialPost(Document):
 			preflight_ok=bool(self.preflight_ok),
 			studio_approved_by=self.flags.get("studio_approved_by"),
 			importing=flags.importing(),
+			old_media_count=len(before.get("assets") or []) if before else None,
 		)
 		errors += self._studio_errors(old_state, new_state, before)
 		if errors:

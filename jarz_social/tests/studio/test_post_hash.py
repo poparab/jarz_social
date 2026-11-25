@@ -86,6 +86,17 @@ class StoryCountTests(unittest.TestCase):
 		self.assertIn("An Image post needs exactly 1 image.", logic.transition_errors(**kw))
 		self.assertEqual(logic.transition_errors(importing=True, **kw), [])
 
+	def test_an_old_post_over_the_cap_can_be_edited_while_it_gets_no_more_media(self):
+		kw = dict(
+			old_state="Scheduled", new_state="Draft", roles=[], user="x", persona=None, situation=None,
+			post_type="Story", preflight_ok=False,
+		)
+		self.assertEqual(logic.transition_errors(media_types=["IMAGE"] * 23, old_media_count=23, **kw), [])
+		self.assertEqual(logic.transition_errors(media_types=["IMAGE"] * 22, old_media_count=23, **kw), [])
+		self.assertTrue(logic.transition_errors(media_types=["IMAGE"] * 24, old_media_count=23, **kw))
+		self.assertTrue(logic.transition_errors(media_types=["IMAGE"] * 21, old_media_count=20, **kw))  # a new excess
+		self.assertTrue(logic.transition_errors(media_types=["IMAGE"] * 21, old_media_count=None, **kw))  # a new post
+
 	def test_other_types_unchanged(self):
 		self.assertTrue(logic.asset_count_error("Reel", ["VIDEO", "VIDEO"]))
 		self.assertTrue(logic.asset_count_error("Image", ["IMAGE", "IMAGE"]))

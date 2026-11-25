@@ -147,6 +147,7 @@ def transition_errors(
 	preflight_ok,
 	studio_approved_by: str | None = None,
 	importing: bool = False,
+	old_media_count: int | None = None,
 ) -> list[str]:
 	"""Everything that must hold for this save to be allowed. Empty list = fine.
 
@@ -155,8 +156,10 @@ def transition_errors(
 	errors: list[str] = []
 	media_types = list(media_types or [])
 
-	# Basic media sanity applies in every state once media exists.
-	if len(media_types) > MAX_ASSETS and not importing:
+	# Basic media sanity applies in every state once media exists. A post that was already over the cap (an old post
+	# the import brought in) can still be moved, edited or closed, as long as the save gives it no more media.
+	grandfathered = old_media_count is not None and old_media_count > MAX_ASSETS and len(media_types) <= old_media_count
+	if len(media_types) > MAX_ASSETS and not importing and not grandfathered:
 		errors.append(asset_count_error(post_type, media_types))
 		return errors
 
