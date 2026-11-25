@@ -5,12 +5,12 @@ from __future__ import annotations
 import frappe
 from frappe.utils import now_datetime
 
-from jarz_social.services.studio import settings
+from jarz_social.services.studio import actor, settings
 
 
 def me() -> dict:
 	user = frappe.session.user
-	roles = [r for r in settings.STUDIO_ROLES if r in settings.user_roles(user)]
+	roles = [r for r in settings.STUDIO_ROLES if r in actor.user_roles(user)]
 	full_name = frappe.db.get_value("User", user, "full_name") or user
 	return {
 		"user": user,

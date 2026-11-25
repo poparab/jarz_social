@@ -1,0 +1,209 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "MED-.#########",
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "kind",
+  "s3_key",
+  "cdn_url",
+  "thumb_url",
+  "poster_url",
+  "feed_url",
+  "width",
+  "height",
+  "duration_s",
+  "lang",
+  "sha256",
+  "bytes",
+  "storage",
+  "source",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "image\nvideo",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "s3_key",
+   "fieldtype": "Data",
+   "label": "S3 key",
+   "unique": 1,
+   "mandatory_depends_on": "eval:doc.storage=='s3'",
+   "description": "Unique when set; write-once."
+  },
+  {
+   "fieldname": "cdn_url",
+   "fieldtype": "Data",
+   "label": "CDN URL",
+   "options": "URL",
+   "reqd": 1
+  },
+  {
+   "fieldname": "thumb_url",
+   "fieldtype": "Data",
+   "label": "Thumbnail URL",
+   "options": "URL"
+  },
+  {
+   "fieldname": "poster_url",
+   "fieldtype": "Data",
+   "label": "Poster URL",
+   "options": "URL"
+  },
+  {
+   "fieldname": "feed_url",
+   "fieldtype": "Data",
+   "label": "Feed rendition URL",
+   "options": "URL"
+  },
+  {
+   "fieldname": "width",
+   "fieldtype": "Int",
+   "label": "Width"
+  },
+  {
+   "fieldname": "height",
+   "fieldtype": "Int",
+   "label": "Height"
+  },
+  {
+   "fieldname": "duration_s",
+   "fieldtype": "Float",
+   "label": "Duration (s)"
+  },
+  {
+   "fieldname": "lang",
+   "fieldtype": "Select",
+   "label": "Language",
+   "options": "\nen\nar"
+  },
+  {
+   "fieldname": "sha256",
+   "fieldtype": "Data",
+   "label": "SHA-256"
+  },
+  {
+   "fieldname": "bytes",
+   "fieldtype": "Int",
+   "label": "Bytes",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "storage",
+   "fieldtype": "Select",
+   "label": "Storage",
+   "options": "s3\nreview_server",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "upload\nlegacy_item\nlegacy_story\nlegacy_reference",
+   "reqd": 1
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy id",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "description": "Old key, exactly as it was. NULL when empty."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Media",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Studio Founder",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Creator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Service",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Uploader",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  }
+ ],
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "search_fields": "kind,s3_key,legacy_id"
+}

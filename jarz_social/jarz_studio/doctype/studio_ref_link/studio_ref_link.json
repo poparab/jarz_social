@@ -1,0 +1,138 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "reference",
+  "shot",
+  "piece",
+  "grade",
+  "real",
+  "judged_by",
+  "judged_at",
+  "note",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "reference",
+   "fieldtype": "Link",
+   "label": "Reference",
+   "options": "Studio Reference",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "shot",
+   "fieldtype": "Link",
+   "label": "Shot",
+   "options": "Studio Shot",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "piece",
+   "fieldtype": "Link",
+   "label": "Piece",
+   "options": "Studio Piece",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "grade",
+   "fieldtype": "Select",
+   "label": "Grade",
+   "options": "\nstrong\nweak",
+   "description": "Blank = not judged yet."
+  },
+  {
+   "fieldname": "real",
+   "fieldtype": "Check",
+   "label": "Real (not AI-made)",
+   "default": "1",
+   "description": "0 when the reference id starts with gen-."
+  },
+  {
+   "fieldname": "judged_by",
+   "fieldtype": "Data",
+   "label": "Judged by"
+  },
+  {
+   "fieldname": "judged_at",
+   "fieldtype": "Datetime",
+   "label": "Judged at"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy ID",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Ref Link",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "autoname": "RL-.#####",
+ "naming_rule": "Expression",
+ "search_fields": "reference,legacy_id"
+}

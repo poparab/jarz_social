@@ -1,0 +1,205 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "MOM-.#####",
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "kind",
+  "title",
+  "date",
+  "end_date",
+  "parent_moment",
+  "offset_days",
+  "effective_date",
+  "flavour",
+  "assignee",
+  "note",
+  "meta_json",
+  "archived",
+  "reveal_time",
+  "launch_stage",
+  "label",
+  "name_rule",
+  "approved_lines",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "launch\nhero_window\nbudget_step",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "description": "Own date; ignored when Pinned to and Offset are both set."
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "End date",
+   "description": "Hero window."
+  },
+  {
+   "fieldname": "parent_moment",
+   "fieldtype": "Link",
+   "label": "Pinned to",
+   "options": "Studio Moment",
+   "search_index": 1
+  },
+  {
+   "fieldname": "offset_days",
+   "fieldtype": "Int",
+   "label": "Offset (days)",
+   "description": "From the parent's effective date."
+  },
+  {
+   "fieldname": "effective_date",
+   "fieldtype": "Date",
+   "label": "Effective date",
+   "read_only": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "flavour",
+   "fieldtype": "Link",
+   "label": "Flavour",
+   "options": "Studio Flavour",
+   "search_index": 1,
+   "description": "Launch: required."
+  },
+  {
+   "fieldname": "assignee",
+   "fieldtype": "Link",
+   "label": "Owner",
+   "options": "Studio Person"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "meta_json",
+   "fieldtype": "Code",
+   "label": "Meta",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "archived",
+   "fieldtype": "Check",
+   "label": "Archived"
+  },
+  {
+   "fieldname": "reveal_time",
+   "fieldtype": "Time",
+   "label": "Reveal time",
+   "description": "Launch only: nothing naming the flavour before this time on launch day."
+  },
+  {
+   "fieldname": "launch_stage",
+   "fieldtype": "Select",
+   "label": "Launch stage",
+   "options": "teasing\nlive\npaused\ndone",
+   "default": "teasing",
+   "description": "Launch only."
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Select",
+   "label": "Jar label",
+   "options": "old\nnew",
+   "default": "old",
+   "description": "Launch only."
+  },
+  {
+   "fieldname": "name_rule",
+   "fieldtype": "Check",
+   "label": "Name rule",
+   "default": "1",
+   "description": "Launch only: a tease may not say the flavour name."
+  },
+  {
+   "fieldname": "approved_lines",
+   "fieldtype": "Table",
+   "label": "Approved lines",
+   "options": "Studio Approved Line",
+   "description": "Launch only."
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy Id",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Moment",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "search_fields": "kind,effective_date,legacy_id",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

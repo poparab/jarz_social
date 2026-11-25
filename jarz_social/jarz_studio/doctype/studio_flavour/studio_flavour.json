@@ -1,0 +1,142 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:flavour_id",
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "flavour_id",
+  "flavour_name",
+  "status",
+  "available_from",
+  "available_to",
+  "item_code",
+  "name_keywords",
+  "note",
+  "sort_order",
+  "archived",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "flavour_id",
+   "fieldtype": "Data",
+   "label": "Id",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "Slug, e.g. chocolate-hazelnut-cheesecake."
+  },
+  {
+   "fieldname": "flavour_name",
+   "fieldtype": "Data",
+   "label": "Customer-facing name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Marketing status",
+   "options": "live\npaused\nseasonal\ncoming",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "available_from",
+   "fieldtype": "Date",
+   "label": "Out from",
+   "description": "Empty with status paused or coming means no date yet."
+  },
+  {
+   "fieldname": "available_to",
+   "fieldtype": "Date",
+   "label": "Out until"
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Data",
+   "label": "ERPNext item (text)",
+   "description": "Plain text, no Link; prices are read from ERPNext at runtime."
+  },
+  {
+   "fieldname": "name_keywords",
+   "fieldtype": "Small Text",
+   "label": "Name keywords",
+   "description": "One per line, English and Arabic spellings."
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Order"
+  },
+  {
+   "fieldname": "archived",
+   "fieldtype": "Check",
+   "label": "Archived"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy Id",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Flavour",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1
+  }
+ ],
+ "search_fields": "flavour_id,status,legacy_id",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "flavour_name",
+ "track_changes": 1
+}

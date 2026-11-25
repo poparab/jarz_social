@@ -1,0 +1,151 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:{signal_date}:{section}:{src}:{signal_key}",
+ "creation": "2026-11-25 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "signal_date",
+  "section",
+  "src",
+  "signal_key",
+  "level",
+  "text",
+  "owner_name",
+  "ids_json",
+  "resolved"
+ ],
+ "fields": [
+  {
+   "fieldname": "signal_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "section",
+   "fieldtype": "Select",
+   "label": "Section",
+   "options": "paid\nsignals\nai\nbudget",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "src",
+   "fieldtype": "Data",
+   "label": "Source job",
+   "reqd": 1,
+   "description": "For example jobs-checks, daily-run."
+  },
+  {
+   "fieldname": "signal_key",
+   "fieldtype": "Data",
+   "label": "Key",
+   "reqd": 1,
+   "description": "Stable per source so a rerun replaces its own lines."
+  },
+  {
+   "fieldname": "level",
+   "fieldtype": "Select",
+   "label": "Level",
+   "options": "action\nwarn\nstop\nred\nbad\ninfo\nok",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "stop, red, bad and warn show as stop signs."
+  },
+  {
+   "fieldname": "text",
+   "fieldtype": "Small Text",
+   "label": "Text",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "owner_name",
+   "fieldtype": "Data",
+   "label": "Who acts",
+   "description": "Ali, Abdelrahman, Claude."
+  },
+  {
+   "fieldname": "ids_json",
+   "fieldtype": "Code",
+   "label": "Related ids",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "resolved",
+   "fieldtype": "Check",
+   "label": "Resolved",
+   "permlevel": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Signal",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Service",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

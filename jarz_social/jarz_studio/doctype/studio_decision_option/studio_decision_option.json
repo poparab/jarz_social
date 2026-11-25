@@ -1,0 +1,77 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 14:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "label",
+  "pros",
+  "cons",
+  "main_risk",
+  "when_right",
+  "recommended",
+  "raised_by_view"
+ ],
+ "fields": [
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Option",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "pros",
+   "fieldtype": "Small Text",
+   "label": "Pros",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "cons",
+   "fieldtype": "Small Text",
+   "label": "Cons",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "main_risk",
+   "fieldtype": "Small Text",
+   "label": "Main risk"
+  },
+  {
+   "fieldname": "when_right",
+   "fieldtype": "Small Text",
+   "label": "Right when"
+  },
+  {
+   "fieldname": "recommended",
+   "fieldtype": "Check",
+   "label": "Recommended",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "raised_by_view",
+   "fieldtype": "Select",
+   "label": "Raised by view",
+   "options": "claude\nneon\nboth",
+   "description": "Which view raised the points."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-11-25 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Decision Option",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

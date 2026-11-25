@@ -22,6 +22,10 @@ def redact_tokens(text):
 
 
 class PublishLog(Document):
+	def validate(self):
+		if not self.get("legacy_id"):
+			self.legacy_id = None  # a unique index ignores NULL, never ""
+
 	def before_insert(self):
 		self.request_payload = redact_tokens(self.request_payload)
 		self.request_path = redact_tokens(self.request_path)

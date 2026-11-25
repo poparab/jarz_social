@@ -1,0 +1,418 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "PC-.#####",
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "title_ar",
+  "format",
+  "use",
+  "series",
+  "persona",
+  "situation",
+  "layer",
+  "level",
+  "flavours",
+  "no_flavour",
+  "launch",
+  "stage",
+  "parked",
+  "parked_by",
+  "parked_at",
+  "assignee",
+  "assignee_team",
+  "due_date",
+  "route",
+  "lane",
+  "batch",
+  "legacy_gate_waived",
+  "skip_shoot_reason",
+  "script_len",
+  "script_opening",
+  "script_screen_ar",
+  "script_screen_en",
+  "script_block",
+  "script_holds",
+  "script_notes",
+  "script_lines",
+  "own_text",
+  "ad_copy",
+  "note",
+  "flag",
+  "why",
+  "score",
+  "source_key",
+  "current_version",
+  "verdict_label",
+  "verdict_phase",
+  "verdict_stale",
+  "next_post",
+  "paid_state",
+  "archived",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "title_ar",
+   "fieldtype": "Data",
+   "label": "Arabic title"
+  },
+  {
+   "fieldname": "format",
+   "fieldtype": "Select",
+   "label": "Format",
+   "options": "reel\ntrial\nstatic\ncarousel\nstory",
+   "reqd": 1,
+   "search_index": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "use",
+   "fieldtype": "Select",
+   "label": "Use",
+   "options": "\nFeed only\nFeed + paid\nTrial only\nTrial + paid\nPaid only\nStories only",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "series",
+   "fieldtype": "Data",
+   "label": "Series"
+  },
+  {
+   "fieldname": "persona",
+   "fieldtype": "Select",
+   "label": "Persona",
+   "options": "\nHousehold\nSelf-treater"
+  },
+  {
+   "fieldname": "situation",
+   "fieldtype": "Select",
+   "label": "Core situation",
+   "options": "\nJars for the house\nOne jar for me\nGuests are coming\nA gift to send\nOffice lunch\nOther"
+  },
+  {
+   "fieldname": "layer",
+   "fieldtype": "Select",
+   "label": "Layer",
+   "options": "\nHero\nHub\nHygiene"
+  },
+  {
+   "fieldname": "level",
+   "fieldtype": "Int",
+   "label": "Awareness level",
+   "description": "1 to 5"
+  },
+  {
+   "fieldname": "flavours",
+   "fieldtype": "Table",
+   "label": "Flavours",
+   "options": "Studio Piece Flavour"
+  },
+  {
+   "fieldname": "no_flavour",
+   "fieldtype": "Check",
+   "label": "No flavour shown"
+  },
+  {
+   "fieldname": "launch",
+   "fieldtype": "Link",
+   "label": "Launch it is about",
+   "options": "Studio Moment",
+   "search_index": 1
+  },
+  {
+   "fieldname": "stage",
+   "fieldtype": "Select",
+   "label": "Stage",
+   "options": "Idea\nScript\nTo shoot\nTo edit\nIn review\nApproved\nScheduled\nPosted\nRead",
+   "reqd": 1,
+   "default": "Idea",
+   "read_only": 1,
+   "search_index": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "parked",
+   "fieldtype": "Small Text",
+   "label": "Parked reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "parked_by",
+   "fieldtype": "Data",
+   "label": "Parked by",
+   "read_only": 1
+  },
+  {
+   "fieldname": "parked_at",
+   "fieldtype": "Datetime",
+   "label": "Parked at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "assignee",
+   "fieldtype": "Link",
+   "label": "Owner",
+   "options": "Studio Person",
+   "search_index": 1
+  },
+  {
+   "fieldname": "assignee_team",
+   "fieldtype": "Select",
+   "label": "Owner team",
+   "options": "\ncreators\nclaude"
+  },
+  {
+   "fieldname": "due_date",
+   "fieldtype": "Date",
+   "label": "Due date"
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Select",
+   "label": "Production route",
+   "options": "\nReal shoot\nFlow 3D static\nAI video"
+  },
+  {
+   "fieldname": "lane",
+   "fieldtype": "Data",
+   "label": "Lane"
+  },
+  {
+   "fieldname": "batch",
+   "fieldtype": "Data",
+   "label": "Batch / group"
+  },
+  {
+   "fieldname": "legacy_gate_waived",
+   "fieldtype": "Check",
+   "label": "Gate waived (migrated)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "skip_shoot_reason",
+   "fieldtype": "Small Text",
+   "label": "Why no shoot"
+  },
+  {
+   "fieldname": "script_len",
+   "fieldtype": "Data",
+   "label": "Length"
+  },
+  {
+   "fieldname": "script_opening",
+   "fieldtype": "Text",
+   "label": "Hook / opening"
+  },
+  {
+   "fieldname": "script_screen_ar",
+   "fieldtype": "Small Text",
+   "label": "On-screen Arabic"
+  },
+  {
+   "fieldname": "script_screen_en",
+   "fieldtype": "Small Text",
+   "label": "On-screen English"
+  },
+  {
+   "fieldname": "script_block",
+   "fieldtype": "Small Text",
+   "label": "Block"
+  },
+  {
+   "fieldname": "script_holds",
+   "fieldtype": "Text",
+   "label": "Holds"
+  },
+  {
+   "fieldname": "script_notes",
+   "fieldtype": "Text",
+   "label": "Script notes"
+  },
+  {
+   "fieldname": "script_lines",
+   "fieldtype": "Table",
+   "label": "Script lines",
+   "options": "Studio Script Line"
+  },
+  {
+   "fieldname": "own_text",
+   "fieldtype": "Small Text",
+   "label": "Own text"
+  },
+  {
+   "fieldname": "ad_copy",
+   "fieldtype": "Text",
+   "label": "Ad copy"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "flag",
+   "fieldtype": "Data",
+   "label": "Flag"
+  },
+  {
+   "fieldname": "why",
+   "fieldtype": "Small Text",
+   "label": "Why this piece"
+  },
+  {
+   "fieldname": "score",
+   "fieldtype": "Data",
+   "label": "Idea score"
+  },
+  {
+   "fieldname": "source_key",
+   "fieldtype": "Data",
+   "label": "Source key",
+   "search_index": 1
+  },
+  {
+   "fieldname": "current_version",
+   "fieldtype": "Link",
+   "label": "Current version",
+   "options": "Studio Version",
+   "read_only": 1
+  },
+  {
+   "fieldname": "verdict_label",
+   "fieldtype": "Select",
+   "label": "Verdict",
+   "options": "\nRUN\nFIX\nDROP\nBLOCKED",
+   "read_only": 1
+  },
+  {
+   "fieldname": "verdict_phase",
+   "fieldtype": "Select",
+   "label": "Verdict phase",
+   "options": "\nscript\nfinal",
+   "read_only": 1
+  },
+  {
+   "fieldname": "verdict_stale",
+   "fieldtype": "Check",
+   "label": "Verdict stale",
+   "read_only": 1
+  },
+  {
+   "fieldname": "next_post",
+   "fieldtype": "Link",
+   "label": "Next post",
+   "options": "Social Post",
+   "read_only": 1
+  },
+  {
+   "fieldname": "paid_state",
+   "fieldtype": "Data",
+   "label": "Paid state",
+   "read_only": 1
+  },
+  {
+   "fieldname": "archived",
+   "fieldtype": "Check",
+   "label": "Archived",
+   "search_index": 1
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy id",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "description": "Old key, exactly as it was. NULL when empty."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Piece",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Studio Founder",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Creator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Service",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  }
+ ],
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "title,title_ar,legacy_id,stage"
+}

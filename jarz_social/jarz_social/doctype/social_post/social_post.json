@@ -97,7 +97,24 @@
   "attributed_revenue",
   "cost_per_order",
   "attribution_updated_at",
-  "attribution_detail"
+  "attribution_detail",
+  "sec_studio",
+  "legacy_id",
+  "studio_piece",
+  "studio_version",
+  "studio_channel",
+  "posting_mode",
+  "post_how",
+  "assignee",
+  "assignee_team",
+  "col_studio",
+  "moment",
+  "moment_offset_days",
+  "posted_by",
+  "posted_how",
+  "skip_reason",
+  "studio_note",
+  "caption_ready"
  ],
  "fields": [
   {
@@ -719,11 +736,119 @@
    "label": "Attribution Detail",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_studio",
+   "fieldtype": "Section Break",
+   "label": "Studio"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Legacy id",
+   "no_copy": 1,
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "studio_piece",
+   "fieldtype": "Link",
+   "label": "Studio piece",
+   "options": "Studio Piece",
+   "search_index": 1
+  },
+  {
+   "description": "The version that goes out. Must belong to the Studio piece.",
+   "fieldname": "studio_version",
+   "fieldtype": "Link",
+   "label": "Studio version",
+   "options": "Studio Version",
+   "search_index": 1
+  },
+  {
+   "description": "Sets Post Type, Trial Reel, Share To Feed and the Instagram / TikTok ticks.",
+   "fieldname": "studio_channel",
+   "fieldtype": "Select",
+   "label": "Channel",
+   "options": "\nFeed reel\nTrial reel\nTrial reel → feed\nFeed static\nFeed carousel\nTikTok\nStory",
+   "search_index": 1
+  },
+  {
+   "default": "By system",
+   "fieldname": "posting_mode",
+   "fieldtype": "Select",
+   "label": "Goes out",
+   "options": "By system\nBy hand"
+  },
+  {
+   "fieldname": "post_how",
+   "fieldtype": "Small Text",
+   "label": "Posting instructions"
+  },
+  {
+   "fieldname": "assignee",
+   "fieldtype": "Link",
+   "label": "Owner",
+   "options": "Studio Person",
+   "search_index": 1
+  },
+  {
+   "fieldname": "assignee_team",
+   "fieldtype": "Select",
+   "label": "Owner team",
+   "options": "\ncreators\nclaude"
+  },
+  {
+   "fieldname": "col_studio",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "moment",
+   "fieldtype": "Link",
+   "label": "Pinned to",
+   "options": "Studio Moment",
+   "search_index": 1
+  },
+  {
+   "fieldname": "moment_offset_days",
+   "fieldtype": "Int",
+   "label": "Offset (days)"
+  },
+  {
+   "fieldname": "posted_by",
+   "fieldtype": "Data",
+   "label": "Posted by"
+  },
+  {
+   "fieldname": "posted_how",
+   "fieldtype": "Select",
+   "label": "Posted how",
+   "options": "\nsystem\nhand\nmatched"
+  },
+  {
+   "fieldname": "skip_reason",
+   "fieldtype": "Small Text",
+   "label": "Won't post because"
+  },
+  {
+   "fieldname": "studio_note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "caption_ready",
+   "fieldtype": "Check",
+   "label": "Caption ready",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-10-21 12:00:00.000000",
+ "modified": "2026-11-25 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Social Post",
@@ -762,6 +887,38 @@
    "read": 1,
    "report": 1,
    "role": "Social Editor",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Founder",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Marketing Lead",
+   "write": 1
+  },
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Creator"
+  },
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Story Lead"
+  },
+  {
+   "create": 1,
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Service",
    "write": 1
   }
  ],

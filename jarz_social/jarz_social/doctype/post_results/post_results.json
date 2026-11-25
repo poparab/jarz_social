@@ -26,7 +26,15 @@
   "col_fb",
   "fb_views",
   "sec_raw",
-  "raw"
+  "raw",
+  "sec_studio",
+  "hold3_pct",
+  "sends",
+  "reel_len_s",
+  "col_studio",
+  "entered_by",
+  "source",
+  "legacy_id"
  ],
  "fields": [
   {
@@ -51,7 +59,8 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Age Bucket",
-   "options": "24h\n3d\n7d\nmanual"
+   "options": "24h\n3d\n7d\nmanual\n72h",
+   "search_index": 1
   },
   {
    "fieldname": "sec_ig",
@@ -146,11 +155,57 @@
    "fieldtype": "Code",
    "label": "Raw",
    "options": "JSON"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_studio",
+   "fieldtype": "Section Break",
+   "label": "Studio"
+  },
+  {
+   "fieldname": "hold3_pct",
+   "fieldtype": "Percent",
+   "label": "3-second hold"
+  },
+  {
+   "fieldname": "sends",
+   "fieldtype": "Int",
+   "label": "Sends"
+  },
+  {
+   "fieldname": "reel_len_s",
+   "fieldtype": "Float",
+   "label": "Reel length (s)"
+  },
+  {
+   "fieldname": "col_studio",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "entered_by",
+   "fieldtype": "Data",
+   "label": "Entered by"
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "\napi\nhand\nlegacy"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Legacy id",
+   "no_copy": 1,
+   "read_only": 1,
+   "unique": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-10-21 12:00:00.000000",
+ "modified": "2026-11-25 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Post Results",
@@ -177,6 +232,35 @@
    "read": 1,
    "report": 1,
    "role": "Social Approver"
+  },
+  {
+   "create": 1,
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Founder",
+   "write": 1
+  },
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Marketing Lead"
+  },
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Creator"
+  },
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Story Lead"
+  },
+  {
+   "create": 1,
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Service",
+   "write": 1
   }
  ],
  "sort_field": "creation",

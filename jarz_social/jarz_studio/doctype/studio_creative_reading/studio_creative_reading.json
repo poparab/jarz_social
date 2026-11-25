@@ -1,0 +1,187 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "version",
+  "asset",
+  "text_ar",
+  "text_en",
+  "flavours_named",
+  "flavours_shown",
+  "prices_json",
+  "claims_json",
+  "date_words_json",
+  "date_ref",
+  "label",
+  "tease",
+  "read_by",
+  "at",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "version",
+   "fieldtype": "Link",
+   "label": "Version",
+   "options": "Studio Version"
+  },
+  {
+   "fieldname": "asset",
+   "fieldtype": "Link",
+   "label": "Asset",
+   "options": "Studio Asset"
+  },
+  {
+   "fieldname": "text_ar",
+   "fieldtype": "Small Text",
+   "label": "Arabic text"
+  },
+  {
+   "fieldname": "text_en",
+   "fieldtype": "Small Text",
+   "label": "English text"
+  },
+  {
+   "fieldname": "flavours_named",
+   "fieldtype": "Table MultiSelect",
+   "label": "Flavours named",
+   "options": "Studio Flavour Ref"
+  },
+  {
+   "fieldname": "flavours_shown",
+   "fieldtype": "Table MultiSelect",
+   "label": "Flavours shown",
+   "options": "Studio Flavour Ref"
+  },
+  {
+   "fieldname": "prices_json",
+   "fieldtype": "Code",
+   "label": "Prices shown",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "claims_json",
+   "fieldtype": "Code",
+   "label": "Claims shown",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "date_words_json",
+   "fieldtype": "Code",
+   "label": "Date words",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "date_ref",
+   "fieldtype": "Date",
+   "label": "Date it shows"
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Select",
+   "label": "Jar label",
+   "options": "\nold\nnew"
+  },
+  {
+   "fieldname": "tease",
+   "fieldtype": "Check",
+   "label": "Is a tease"
+  },
+  {
+   "fieldname": "read_by",
+   "fieldtype": "Data",
+   "label": "By"
+  },
+  {
+   "fieldname": "at",
+   "fieldtype": "Datetime",
+   "label": "At"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy id",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "description": "Old key, exactly as it was. NULL when empty."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Creative Reading",
+ "naming_rule": "By script",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Studio Founder",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Creator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Service",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  }
+ ],
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "search_fields": "version,asset"
+}

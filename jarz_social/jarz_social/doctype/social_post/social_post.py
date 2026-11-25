@@ -16,6 +16,7 @@ from frappe.model.document import Document
 from frappe.utils import get_datetime, now_datetime
 
 from jarz_social.jarz_social.doctype.social_post import social_post_logic as logic
+from jarz_social.services.studio import post_rules
 
 DOCTYPE = "Social Post"
 SETTINGS = "Social Account Settings"
@@ -33,6 +34,7 @@ class SocialPost(Document):
 			self.workflow_state = self.status or "Draft"
 		new_state = self.workflow_state
 
+		self._studio_prepare(before)
 		self._normalise_options()
 		self._order_assets()
 		self._set_tracking()
@@ -48,7 +50,9 @@ class SocialPost(Document):
 			post_type=self.post_type,
 			media_types=[a.media_type for a in self.get("assets") or []],
 			preflight_ok=bool(self.preflight_ok),
+			studio_approved_by=self.flags.get("studio_approved_by"),
 		)
+		errors += self._studio_errors(old_state, new_state)
 		if errors:
 			frappe.throw("<br>".join(_(e) for e in errors), title=_("Cannot continue"))
 
@@ -65,7 +69,7 @@ class SocialPost(Document):
 			self.flags.just_checked = True
 
 		if logic.is_approval_entry(old_state, new_state):
-			self.approved_by = frappe.session.user
+			self.approved_by = self.flags.get("studio_approved_by") or frappe.session.user
 			self.approved_at = now_datetime()
 			self.approval_hash = self.content_hash
 		elif logic.needs_revert(new_state, self.content_hash, self.approval_hash):
@@ -90,6 +94,96 @@ class SocialPost(Document):
 					self.title, self.post_type, self.slot_time
 				),
 			)
+
+	# ------------------------------------------------------------------ studio
+	def _studio_prepare(self, before):
+		"""Studio fields (DATA_MODEL 5.1, 5.2). Does nothing for a post with no Studio piece,
+		version or channel, so posts that existed before the Studio module are untouched."""
+		if not self.get("legacy_id"):
+			self.legacy_id = None  # a unique index ignores NULL, never ""
+		if self.get("studio_version") and not self.get("studio_piece"):
+			self.studio_piece = frappe.db.get_value("Studio Version", self.get("studio_version"), "piece")
+		fields = post_rules.channel_fields(self.get("studio_channel"))
+		if fields:
+			old_channel = before.get("studio_channel") if before else None
+			for name, value in fields.items():
+				if name == "graduation_flag":
+					# Only touch the flag when the channel itself changed: graduation owns it afterwards.
+					if old_channel != self.get("studio_channel"):
+						self.graduation_flag = value
+					continue
+				self.set(name, value)
+		if self.get("studio_version"):
+			old_version = before.get("studio_version") if before else None
+			if self.is_new() or old_version != self.get("studio_version") or not self.get("assets"):
+				self._rebuild_assets_from_version()
+
+	def _rebuild_assets_from_version(self):
+		"""Post Asset rows from the version's media in order; a story post takes the frames' media."""
+		media_names = frappe.get_all(
+			"Studio Version Media", filters={"parent": self.get("studio_version")}, pluck="media", order_by="idx"
+		)
+		if not media_names:
+			asset_names = frappe.get_all(
+				"Studio Version Frame", filters={"parent": self.get("studio_version")}, pluck="asset", order_by="idx"
+			)
+			media_names = [
+				frappe.db.get_value("Studio Asset", a, "media") for a in asset_names if a
+			]
+		medias = []
+		for name in media_names:
+			if not name:
+				continue
+			row = frappe.db.get_value(
+				"Studio Media",
+				name,
+				["name", "kind", "feed_url", "cdn_url", "width", "height", "duration_s", "bytes"],
+				as_dict=True,
+			)
+			if row:
+				medias.append(row)
+		rows = post_rules.asset_rows_from_media(medias)
+		if rows:  # a version with no usable file never wipes the files already on the post
+			self.set("assets", [])
+			for row in rows:
+				self.append("assets", row)
+
+	def _studio_errors(self, old_state, new_state) -> list[str]:
+		if not post_rules.is_studio_post(self.get("studio_piece"), self.get("studio_version"), self.get("studio_channel")):
+			return []
+		errors = []
+		version = {}
+		if self.get("studio_version"):
+			version = (
+				frappe.db.get_value("Studio Version", self.get("studio_version"), ["piece", "review_outcome"], as_dict=True)
+				or {}
+			)
+		for err in (
+			post_rules.channel_required_error(self.get("studio_piece"), self.get("studio_version"), self.get("studio_channel")),
+			post_rules.version_link_error(self.get("studio_piece"), self.get("studio_version"), version.get("piece")),
+		):
+			if err:
+				errors.append(err)
+		if self.get("studio_piece") and self.get("studio_channel"):
+			piece = frappe.db.get_value("Studio Piece", self.get("studio_piece"), ["format", "use"], as_dict=True) or {}
+			err = post_rules.channel_format_error(self.get("studio_channel"), piece.get("format"), piece.get("use"))
+			if err:
+				errors.append(err)
+		errors += post_rules.approval_errors(
+			old_state=old_state,
+			new_state=new_state,
+			posting_mode=self.get("posting_mode"),
+			studio_channel=self.get("studio_channel"),
+			studio_piece=self.get("studio_piece"),
+			studio_version=self.get("studio_version"),
+			review_outcome=version.get("review_outcome"),
+			posted_how=self.get("posted_how"),
+		)
+		errors += post_rules.hand_posting_errors(self.get("assignee_team"), self.get("posting_mode"))
+		err = post_rules.cancel_error(old_state, new_state, self.get("skip_reason"), True)
+		if err:
+			errors.append(err)
+		return errors
 
 	# ------------------------------------------------------------------ helpers
 	def _compute_hash(self) -> str:

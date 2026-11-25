@@ -1,0 +1,233 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "competitor_key",
+  "competitor_name",
+  "competitor_group",
+  "market",
+  "tier",
+  "ig_handle",
+  "tiktok_handle",
+  "site",
+  "adlib_url",
+  "needs_page_id",
+  "summary",
+  "followers",
+  "live_ads",
+  "outliers",
+  "survivors",
+  "image",
+  "competitor_status",
+  "removed_by",
+  "removed_at",
+  "removed_why",
+  "added_by",
+  "added_at",
+  "notes",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "competitor_key",
+   "fieldtype": "Data",
+   "label": "Key",
+   "reqd": 1,
+   "unique": 1,
+   "description": "Old k, e.g. 1980-coffee."
+  },
+  {
+   "fieldname": "competitor_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "competitor_group",
+   "fieldtype": "Select",
+   "label": "Group",
+   "options": "eg-dessert\neg-cafe\noom",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "oom = out of market."
+  },
+  {
+   "fieldname": "market",
+   "fieldtype": "Select",
+   "label": "Market",
+   "options": "EG\nGCC\nMENA\nUK\nEU\nUS\nIN\nAU\nTR\nOTHER"
+  },
+  {
+   "fieldname": "tier",
+   "fieldtype": "Select",
+   "label": "Tier",
+   "options": "\nA\nB"
+  },
+  {
+   "fieldname": "ig_handle",
+   "fieldtype": "Data",
+   "label": "Instagram"
+  },
+  {
+   "fieldname": "tiktok_handle",
+   "fieldtype": "Data",
+   "label": "TikTok"
+  },
+  {
+   "fieldname": "site",
+   "fieldtype": "Data",
+   "label": "Website",
+   "options": "URL"
+  },
+  {
+   "fieldname": "adlib_url",
+   "fieldtype": "Data",
+   "label": "Ad Library URL",
+   "options": "URL"
+  },
+  {
+   "fieldname": "needs_page_id",
+   "fieldtype": "Check",
+   "label": "Needs page id"
+  },
+  {
+   "fieldname": "summary",
+   "fieldtype": "Small Text",
+   "label": "Summary"
+  },
+  {
+   "fieldname": "followers",
+   "fieldtype": "Int",
+   "label": "Followers"
+  },
+  {
+   "fieldname": "live_ads",
+   "fieldtype": "Int",
+   "label": "Live ads"
+  },
+  {
+   "fieldname": "outliers",
+   "fieldtype": "Int",
+   "label": "Outliers"
+  },
+  {
+   "fieldname": "survivors",
+   "fieldtype": "Int",
+   "label": "Survivors"
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Link",
+   "label": "Image",
+   "options": "Studio Media"
+  },
+  {
+   "fieldname": "competitor_status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Active\nRemoved",
+   "default": "Active",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "removed_by",
+   "fieldtype": "Data",
+   "label": "Removed by"
+  },
+  {
+   "fieldname": "removed_at",
+   "fieldtype": "Datetime",
+   "label": "Removed at"
+  },
+  {
+   "fieldname": "removed_why",
+   "fieldtype": "Small Text",
+   "label": "Why removed"
+  },
+  {
+   "fieldname": "added_by",
+   "fieldtype": "Data",
+   "label": "Added by"
+  },
+  {
+   "fieldname": "added_at",
+   "fieldtype": "Datetime",
+   "label": "Added at"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Table",
+   "label": "Notes",
+   "options": "Studio Note Row"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy ID",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Competitor",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "autoname": "field:competitor_key",
+ "naming_rule": "By fieldname",
+ "title_field": "competitor_name",
+ "search_fields": "competitor_name,legacy_id"
+}

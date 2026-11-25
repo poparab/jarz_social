@@ -1,0 +1,49 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "lang",
+  "t",
+  "line"
+ ],
+ "fields": [
+  {
+   "fieldname": "lang",
+   "fieldtype": "Select",
+   "label": "Language",
+   "options": "ar\nen\nbroll",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "t",
+   "fieldtype": "Data",
+   "label": "Time",
+   "in_list_view": 1,
+   "description": "Time range, e.g. 0-3"
+  },
+  {
+   "fieldname": "line",
+   "fieldtype": "Small Text",
+   "label": "Line",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Script Line",
+ "owner": "Administrator",
+ "istable": 1,
+ "editable_grid": 1,
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

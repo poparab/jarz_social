@@ -19,7 +19,11 @@
   "sec_payload",
   "request_path",
   "request_payload",
-  "response"
+  "response",
+  "sec_studio",
+  "legacy_id",
+  "ext_id",
+  "permalink"
  ],
  "fields": [
   {
@@ -105,12 +109,37 @@
    "fieldtype": "Code",
    "label": "Response",
    "options": "JSON"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_studio",
+   "fieldtype": "Section Break",
+   "label": "Studio"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Legacy id",
+   "no_copy": 1,
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "ext_id",
+   "fieldtype": "Data",
+   "label": "Platform id"
+  },
+  {
+   "fieldname": "permalink",
+   "fieldtype": "Data",
+   "label": "Link"
   }
  ],
  "in_create": 1,
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-10-21 12:00:00.000000",
+ "modified": "2026-11-25 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Publish Log",
@@ -135,6 +164,22 @@
    "read": 1,
    "report": 1,
    "role": "Social Approver"
+  },
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Founder"
+  },
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Marketing Lead"
+  },
+  {
+   "create": 1,
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Service"
   }
  ],
  "read_only": 1,

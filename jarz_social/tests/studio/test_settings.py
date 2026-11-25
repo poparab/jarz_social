@@ -7,7 +7,7 @@ from jarz_social.tests import _frappe_stub
 _frappe_stub.install()
 
 from jarz_social.api.studio import session as session_api
-from jarz_social.services.studio import settings
+from jarz_social.services.studio import actor, settings
 
 
 class _Doc(dict):
@@ -34,16 +34,16 @@ class TestSettings(unittest.TestCase):
 class TestAssertRole(unittest.TestCase):
 	def test_has_role(self):
 		with patch.object(settings.frappe, "get_roles", return_value=["Studio Creator"]):
-			settings.assert_role("Studio Founder", "Studio Creator")
+			actor.assert_role("Studio Founder", "Studio Creator")
 
 	def test_missing_role(self):
 		with patch.object(settings.frappe, "get_roles", return_value=["Studio Moderator"]):
 			with self.assertRaises(settings.frappe.PermissionError):
-				settings.assert_role("Studio Founder")
+				actor.assert_role("Studio Founder")
 
 	def test_system_manager_always_passes(self):
 		with patch.object(settings.frappe, "get_roles", return_value=["System Manager"]):
-			settings.assert_role("Studio Founder")
+			actor.assert_role("Studio Founder")
 
 
 class TestMe(unittest.TestCase):

@@ -14,7 +14,8 @@
   "duration_s",
   "codec",
   "size_bytes",
-  "check_note"
+  "check_note",
+  "studio_media"
  ],
  "fields": [
   {
@@ -84,12 +85,19 @@
    "fieldtype": "Small Text",
    "label": "Check Note",
    "read_only": 1
+  },
+  {
+   "fieldname": "studio_media",
+   "fieldtype": "Link",
+   "label": "Studio media",
+   "options": "Studio Media",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-10-21 12:00:00.000000",
+ "modified": "2026-11-25 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Post Asset",

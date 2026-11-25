@@ -1,0 +1,121 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:claim_id",
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "claim_id",
+  "text_en",
+  "text_ar",
+  "status",
+  "keywords_json",
+  "registry_ref",
+  "synced_at",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "claim_id",
+   "fieldtype": "Data",
+   "label": "Id",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "text_en",
+   "fieldtype": "Small Text",
+   "label": "English wording",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "text_ar",
+   "fieldtype": "Small Text",
+   "label": "Arabic wording",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "APPROVED\nHOLD\nRETIRED",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "keywords_json",
+   "fieldtype": "Code",
+   "label": "Keywords",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "registry_ref",
+   "fieldtype": "Data",
+   "label": "Registry row",
+   "read_only": 1
+  },
+  {
+   "fieldname": "synced_at",
+   "fieldtype": "Datetime",
+   "label": "Synced at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy Id",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Claim",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1
+  }
+ ],
+ "search_fields": "claim_id,status,legacy_id",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

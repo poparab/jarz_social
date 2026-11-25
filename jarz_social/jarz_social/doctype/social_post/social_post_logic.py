@@ -37,7 +37,11 @@ HASH_FIELDS = (
 	"user_tags",
 	"alt_text",
 	"location_id",
+	"studio_version",  # DATA_MODEL 5.1: changing the version after approval sends the post back to Draft
 )
+# Hashed only when set, so the hash of every post without a Studio version is byte-for-byte what it
+# was before this field existed (approved posts stay approved across the migrate).
+OPTIONAL_HASH_FIELDS = frozenset({"studio_version"})
 CHECK_FIELDS = frozenset({"trial_reel", "post_to_facebook", "post_to_instagram"})
 
 
@@ -63,7 +67,12 @@ def compute_content_hash(values: dict, asset_urls) -> str:
 	``values`` is a dict (or anything with ``.get``); ``asset_urls`` is the list of asset
 	urls already in display order.
 	"""
-	payload = [[name, _norm(name, values.get(name))] for name in HASH_FIELDS]
+	payload = []
+	for name in HASH_FIELDS:
+		value = _norm(name, values.get(name))
+		if name in OPTIONAL_HASH_FIELDS and not value:
+			continue
+		payload.append([name, value])
 	payload.append(["assets", [str(u or "").strip() for u in (asset_urls or [])]])
 	raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 	return hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -117,8 +126,8 @@ def asset_count_error(post_type: str | None, media_types) -> str | None:
 		if n < 2:
 			return "A Carousel needs between 2 and 20 media files."
 	elif post_type == "Story":
-		if n != 1:
-			return "A Story needs exactly 1 media file."
+		if n < 1:
+			return "A Story needs 1 to 20 media files."
 	return None
 
 
@@ -133,6 +142,7 @@ def transition_errors(
 	post_type: str | None,
 	media_types,
 	preflight_ok,
+	studio_approved_by: str | None = None,
 ) -> list[str]:
 	"""Everything that must hold for this save to be allowed. Empty list = fine."""
 	errors: list[str] = []
@@ -143,7 +153,9 @@ def transition_errors(
 		errors.append(asset_count_error(post_type, media_types))
 		return errors
 
-	if is_approval_entry(old_state, new_state) and not is_approver(roles, user):
+	# The Studio service sets studio_approved_by from the version's review outcome (12.3): the
+	# Founder's Approve on the version stands in for the Social Approver check.
+	if is_approval_entry(old_state, new_state) and not is_approver(roles, user) and not studio_approved_by:
 		errors.append("Only a Social Approver can approve or schedule a post.")
 
 	if (new_state in CHECKED_PLUS and old_state != new_state) or new_state in APPROVED_STATES:

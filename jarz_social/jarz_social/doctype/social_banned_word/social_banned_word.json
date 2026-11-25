@@ -8,7 +8,9 @@
  "field_order": [
   "word",
   "kind",
-  "reason"
+  "reason",
+  "exempt_pattern",
+  "needs_pattern"
  ],
  "fields": [
   {
@@ -26,7 +28,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Kind",
-   "options": "Banned\nHOLD claim",
+   "options": "Banned\nHOLD claim\nOffer pattern",
    "reqd": 1
   },
   {
@@ -36,12 +38,24 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Reason"
+  },
+  {
+   "description": "Regex. A hit whose surrounding 40 characters match it is ignored.",
+   "fieldname": "exempt_pattern",
+   "fieldtype": "Data",
+   "label": "Exempt pattern"
+  },
+  {
+   "description": "Regex. The hit counts only when the 60 characters starting at it match.",
+   "fieldname": "needs_pattern",
+   "fieldtype": "Data",
+   "label": "Needs pattern"
   }
  ],
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-10-21 12:00:00.000000",
+ "modified": "2026-11-25 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Social Banned Word",

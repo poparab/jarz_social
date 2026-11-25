@@ -1,0 +1,312 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "reference_id",
+  "title",
+  "brand",
+  "competitor",
+  "status",
+  "src",
+  "src_type",
+  "media_type",
+  "url",
+  "source_date",
+  "text",
+  "why",
+  "take",
+  "remake",
+  "market",
+  "format_no",
+  "hook_no",
+  "aware",
+  "persona",
+  "situation",
+  "layer",
+  "kind",
+  "feasibility",
+  "feasibility_block",
+  "feasibility_by",
+  "feasibility_make",
+  "image",
+  "metrics_json",
+  "locked",
+  "added_by",
+  "links",
+  "made",
+  "notes",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "reference_id",
+   "fieldtype": "Data",
+   "label": "Id",
+   "reqd": 1,
+   "unique": 1,
+   "description": "ad-<meta id>, ig-<shortcode>, tt-<id>, rm-<item>, gen-<..>."
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "brand",
+   "fieldtype": "Data",
+   "label": "Brand"
+  },
+  {
+   "fieldname": "competitor",
+   "fieldtype": "Link",
+   "label": "Competitor",
+   "options": "Studio Competitor",
+   "search_index": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "New\nShortlisted\nFor a shoot\nRemade\nDropped",
+   "default": "New",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "src",
+   "fieldtype": "Data",
+   "label": "Intake source",
+   "search_index": 1
+  },
+  {
+   "fieldname": "src_type",
+   "fieldtype": "Select",
+   "label": "Source type",
+   "options": "\nmeta_ad\ntiktok_ad\nig_post\nig_reel\nother"
+  },
+  {
+   "fieldname": "media_type",
+   "fieldtype": "Select",
+   "label": "Media",
+   "options": "\nstatic\nreel\ncarousel"
+  },
+  {
+   "fieldname": "url",
+   "fieldtype": "Data",
+   "label": "Source link",
+   "options": "URL"
+  },
+  {
+   "fieldname": "source_date",
+   "fieldtype": "Date",
+   "label": "Source date"
+  },
+  {
+   "fieldname": "text",
+   "fieldtype": "Small Text",
+   "label": "Source text"
+  },
+  {
+   "fieldname": "why",
+   "fieldtype": "Small Text",
+   "label": "Why"
+  },
+  {
+   "fieldname": "take",
+   "fieldtype": "Small Text",
+   "label": "Take"
+  },
+  {
+   "fieldname": "remake",
+   "fieldtype": "Select",
+   "label": "Remake rule",
+   "options": "\nok\nlearn",
+   "description": "ok only when the brand is out of the Egyptian dessert and cafe market."
+  },
+  {
+   "fieldname": "market",
+   "fieldtype": "Select",
+   "label": "Market",
+   "options": "EG\nGCC\nMENA\nUK\nEU\nUS\nIN\nAU\nTR\nOTHER"
+  },
+  {
+   "fieldname": "format_no",
+   "fieldtype": "Int",
+   "label": "Format",
+   "description": "1 to 14"
+  },
+  {
+   "fieldname": "hook_no",
+   "fieldtype": "Int",
+   "label": "Hook",
+   "description": "1 to 12"
+  },
+  {
+   "fieldname": "aware",
+   "fieldtype": "Int",
+   "label": "Awareness",
+   "description": "1 to 5"
+  },
+  {
+   "fieldname": "persona",
+   "fieldtype": "Select",
+   "label": "Persona",
+   "options": "\nhousehold\nself\nboth"
+  },
+  {
+   "fieldname": "situation",
+   "fieldtype": "Select",
+   "label": "Situation",
+   "options": "\nhouse\nme\nguests\ngift\noffice\nother"
+  },
+  {
+   "fieldname": "layer",
+   "fieldtype": "Select",
+   "label": "Layer",
+   "options": "\nhero\nhub\nhygiene"
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Look",
+   "options": "\nAesthetic\nFounder\nProduct\nUGC",
+   "search_index": 1
+  },
+  {
+   "fieldname": "feasibility",
+   "fieldtype": "Select",
+   "label": "Can we make it",
+   "options": "\ninbox\ncan\nneeds\ncant\nused",
+   "search_index": 1
+  },
+  {
+   "fieldname": "feasibility_block",
+   "fieldtype": "Small Text",
+   "label": "Blocker"
+  },
+  {
+   "fieldname": "feasibility_by",
+   "fieldtype": "Data",
+   "label": "Judged by"
+  },
+  {
+   "fieldname": "feasibility_make",
+   "fieldtype": "Small Text",
+   "label": "How we would make it"
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Link",
+   "label": "Image",
+   "options": "Studio Media"
+  },
+  {
+   "fieldname": "metrics_json",
+   "fieldtype": "Code",
+   "label": "Metrics",
+   "options": "JSON",
+   "description": "Numbers only."
+  },
+  {
+   "fieldname": "locked",
+   "fieldtype": "Check",
+   "label": "Locked",
+   "description": "An intake upsert never overwrites a locked row's person-owned fields."
+  },
+  {
+   "fieldname": "added_by",
+   "fieldtype": "Data",
+   "label": "Added by"
+  },
+  {
+   "fieldname": "links",
+   "fieldtype": "Table",
+   "label": "Links",
+   "options": "Studio Reference URL"
+  },
+  {
+   "fieldname": "made",
+   "fieldtype": "Table",
+   "label": "Made as",
+   "options": "Studio Reference Made"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Table",
+   "label": "Notes",
+   "options": "Studio Note Row"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy ID",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Reference",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "autoname": "field:reference_id",
+ "naming_rule": "By fieldname",
+ "title_field": "title",
+ "search_fields": "title,reference_id,brand,legacy_id"
+}

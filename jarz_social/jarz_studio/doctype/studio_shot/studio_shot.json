@@ -1,0 +1,219 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "shoot",
+  "setup",
+  "sort_order",
+  "what",
+  "len_s",
+  "note",
+  "ar",
+  "en",
+  "brief_why",
+  "brief_frame",
+  "brief_light",
+  "brief_action",
+  "brief_sound",
+  "brief_copy",
+  "brief_avoid",
+  "brief_check",
+  "brief_takes",
+  "done",
+  "done_by",
+  "done_at",
+  "pieces",
+  "archived",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "shoot",
+   "fieldtype": "Link",
+   "label": "Shoot",
+   "options": "Studio Shoot",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "setup",
+   "fieldtype": "Data",
+   "label": "Setup",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Float",
+   "label": "Order"
+  },
+  {
+   "fieldname": "what",
+   "fieldtype": "Text",
+   "label": "What"
+  },
+  {
+   "fieldname": "len_s",
+   "fieldtype": "Float",
+   "label": "Length (s)"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "ar",
+   "fieldtype": "Small Text",
+   "label": "Arabic line"
+  },
+  {
+   "fieldname": "en",
+   "fieldtype": "Small Text",
+   "label": "English line"
+  },
+  {
+   "fieldname": "brief_why",
+   "fieldtype": "Small Text",
+   "label": "Why"
+  },
+  {
+   "fieldname": "brief_frame",
+   "fieldtype": "Small Text",
+   "label": "Frame"
+  },
+  {
+   "fieldname": "brief_light",
+   "fieldtype": "Small Text",
+   "label": "Light"
+  },
+  {
+   "fieldname": "brief_action",
+   "fieldtype": "Small Text",
+   "label": "Action"
+  },
+  {
+   "fieldname": "brief_sound",
+   "fieldtype": "Small Text",
+   "label": "Sound"
+  },
+  {
+   "fieldname": "brief_copy",
+   "fieldtype": "Small Text",
+   "label": "Copy"
+  },
+  {
+   "fieldname": "brief_avoid",
+   "fieldtype": "Small Text",
+   "label": "Avoid"
+  },
+  {
+   "fieldname": "brief_check",
+   "fieldtype": "Small Text",
+   "label": "Check"
+  },
+  {
+   "fieldname": "brief_takes",
+   "fieldtype": "Small Text",
+   "label": "Takes"
+  },
+  {
+   "fieldname": "done",
+   "fieldtype": "Check",
+   "label": "Filmed",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "done_by",
+   "fieldtype": "Link",
+   "label": "Ticked by",
+   "options": "Studio Person",
+   "read_only": 1
+  },
+  {
+   "fieldname": "done_at",
+   "fieldtype": "Datetime",
+   "label": "Ticked at"
+  },
+  {
+   "fieldname": "pieces",
+   "fieldtype": "Table",
+   "label": "Serves pieces",
+   "options": "Studio Shot Piece"
+  },
+  {
+   "fieldname": "archived",
+   "fieldtype": "Check",
+   "label": "Archived"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy ID",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Shot",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "autoname": "SHOT-.#####",
+ "naming_rule": "Expression",
+ "search_fields": "setup,what,legacy_id"
+}

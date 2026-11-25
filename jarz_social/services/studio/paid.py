@@ -1,0 +1,102 @@
+"""Paid group rules (DATA_MODEL 8.1, 8.2, 12.5): Studio Round and Studio Ad.
+
+Named ``paid`` (not ``ads``): ``services/studio/ads.py`` is the later package that holds ``match``.
+Ad numbers are never stored on Studio Ad; they are read from Social Ad Daily through ``social_ad``.
+"""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+import frappe
+from frappe.utils import getdate
+
+from jarz_social.services.studio.common import blank
+
+AD_STATES = ("", "Queued", "Testing", "Winner", "One more round", "Off", "In scale")
+QUEUED = "Queued"
+# A version may have one ad in the queue or running; Off and blank do not count.
+ACTIVE_STATES = ("Queued", "Testing", "Winner", "One more round", "In scale")
+SCALE_STATES = ("Winner", "In scale")
+DEFAULT_D4_OFFSET = 3
+DEFAULT_D7_OFFSET = 7
+# Any field whose name looks like a metric must not exist on Studio Ad.
+FORBIDDEN_NUMBER_FIELDS = (
+	"spend", "cpa", "ctr", "frequency", "hold3", "impressions", "purchases", "purchase_value", "reach", "clicks", "roas",
+)
+
+
+# ---------------------------------------------------------------- round
+def validate_round(round_code, launch_date) -> None:
+	if blank(round_code):
+		frappe.throw("A round needs a code.")
+	if blank(launch_date):
+		frappe.throw("A round needs a launch date.")
+
+
+def read_dates(launch_date, d4_offset=DEFAULT_D4_OFFSET, d7_offset=DEFAULT_D7_OFFSET) -> dict:
+	"""Derived, never stored: d4 / d7 = launch date + the rule offsets (3 / 7 unless the caller
+	resolved the Studio Rules valid on the launch date)."""
+	d = getdate(launch_date)
+	return {"d4": d + timedelta(days=int(d4_offset)), "d7": d + timedelta(days=int(d7_offset))}
+
+
+# ---------------------------------------------------------------- ad
+def validate_state_value(state) -> None:
+	if (state or "") not in AD_STATES:
+		frappe.throw("Ad state must be blank, Queued, Testing, Winner, One more round, Off or In scale.")
+
+
+def validate_version_belongs(piece, version_piece) -> None:
+	"""When piece and version are both set, the version must belong to that piece."""
+	if not blank(piece) and not blank(version_piece) and piece != version_piece:
+		frappe.throw(f"Version belongs to {version_piece}, not to {piece}.")
+
+
+def state_change(old_state, new_state, round_code, round_launch_date, cbo_on, today, now, queue_rank=None) -> dict:
+	"""Rules at every state change (12.5). Returns the field updates for the ad.
+
+	A state other than Queued needs a round and the round a launch date; ``queue_rank`` is cleared
+	whenever the state is not Queued. Entering ``Winner`` or ``In scale`` from
+	another state stamps ``cbo_on`` with today once. ``state_set_at`` is stamped on any change.
+	No ordering of states is enforced.
+	"""
+	old_state, new_state = old_state or "", new_state or ""
+	validate_state_value(new_state)
+	if new_state and new_state != QUEUED and (blank(round_code) or blank(round_launch_date)):
+		frappe.throw("An ad needs a round with a date before it gets a state.")
+	out = {}
+	if new_state != QUEUED and not blank(queue_rank):
+		out["queue_rank"] = None  # the rank only means something while the ad is queued
+	if new_state != old_state:
+		out["state_set_at"] = now
+		if new_state in SCALE_STATES and old_state not in SCALE_STATES and blank(cbo_on):
+			out["cbo_on"] = today
+	return out
+
+
+def queue_errors(state, version, round_code) -> list[str]:
+	"""A queued ad is waiting for a round: it needs a version and has no round yet."""
+	if (state or "") != QUEUED:
+		return []
+	out = []
+	if blank(version):
+		out.append("A queued ad needs a version.")
+	if not blank(round_code):
+		out.append("A queued ad has no round yet; it gets one when it leaves the queue.")
+	return out
+
+
+def one_active_ad_errors(state, version, other_states) -> list[str]:
+	"""One version has at most one ad that is Queued or running (``other_states``: the states of the
+	version's other ads)."""
+	if blank(version) or (state or "") not in ACTIVE_STATES:
+		return []
+	if any((o or "") in ACTIVE_STATES for o in other_states or ()):
+		return ["This version already has an ad that is queued or running."]
+	return []
+
+
+def forbidden_number_fields(fieldnames) -> list:
+	"""Fieldnames that would store ad numbers on Studio Ad (must be empty)."""
+	return [f for f in fieldnames if f in FORBIDDEN_NUMBER_FIELDS]

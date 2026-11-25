@@ -35,6 +35,10 @@ fixtures = [
 			]
 		],
 	},
+	{
+		"dt": "Custom Field",
+		"filters": [["name", "in", ["Notification Log-studio_event", "Comment-studio_frame"]]],
+	},
 	{"dt": "Workflow", "filters": [["name", "=", "Social Post Approval"]]},
 	{
 		"dt": "Workflow State",

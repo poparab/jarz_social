@@ -1,0 +1,189 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:person_key",
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "person_key",
+  "full_name",
+  "user",
+  "studio_role",
+  "must_rate",
+  "sort_order",
+  "enabled",
+  "quiet_from",
+  "quiet_to",
+  "digest_enabled",
+  "digest_time",
+  "event_toggles_json",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "person_key",
+   "fieldtype": "Data",
+   "label": "Key",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "Lower-case, [a-z0-9-], set once."
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "Login",
+   "options": "User",
+   "unique": 1,
+   "description": "The real Frappe user; empty until a login exists.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "studio_role",
+   "fieldtype": "Select",
+   "label": "Role",
+   "options": "Founder\nMarketing Lead\nCreator\nStory Lead\nModerator",
+   "reqd": 1,
+   "permlevel": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "must_rate",
+   "fieldtype": "Check",
+   "label": "Must rate",
+   "default": "1"
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Order"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "quiet_from",
+   "fieldtype": "Time",
+   "label": "Quiet hours from"
+  },
+  {
+   "fieldname": "quiet_to",
+   "fieldtype": "Time",
+   "label": "Quiet hours to"
+  },
+  {
+   "fieldname": "digest_enabled",
+   "fieldtype": "Check",
+   "label": "Daily digest",
+   "default": "0"
+  },
+  {
+   "fieldname": "digest_time",
+   "fieldtype": "Time",
+   "label": "Digest time",
+   "description": "Defaults to 08:00 when the daily digest is on."
+  },
+  {
+   "fieldname": "event_toggles_json",
+   "fieldtype": "Code",
+   "label": "Event toggles",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy Id",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Person",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "permlevel": 1
+  }
+ ],
+ "search_fields": "person_key,studio_role,legacy_id",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "full_name",
+ "track_changes": 1
+}

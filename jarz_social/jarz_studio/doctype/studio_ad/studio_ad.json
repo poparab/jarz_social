@@ -1,0 +1,220 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ad_name",
+  "piece",
+  "version",
+  "round",
+  "adset",
+  "social_ad",
+  "meta_ad_id",
+  "state",
+  "queue_rank",
+  "queue_note",
+  "cbo_on",
+  "state_set_at",
+  "headline_ar",
+  "headline_en",
+  "primary_text",
+  "legacy_media_id",
+  "note",
+  "archived",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "ad_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "The plan name for the ad, e.g. reel-e08-v3."
+  },
+  {
+   "fieldname": "piece",
+   "fieldtype": "Link",
+   "label": "Piece",
+   "options": "Studio Piece",
+   "search_index": 1
+  },
+  {
+   "fieldname": "version",
+   "fieldtype": "Link",
+   "label": "Version",
+   "options": "Studio Version",
+   "description": "Must belong to piece when both are set.",
+   "search_index": 1
+  },
+  {
+   "fieldname": "round",
+   "fieldtype": "Link",
+   "label": "Round",
+   "options": "Studio Round",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "adset",
+   "fieldtype": "Data",
+   "label": "Ad set"
+  },
+  {
+   "fieldname": "social_ad",
+   "fieldtype": "Link",
+   "label": "Synced ad",
+   "options": "Social Ad",
+   "description": "Set by ads.match once the ad exists in Meta. Ad numbers come from Social Ad Daily through this link and are never stored here.",
+   "search_index": 1
+  },
+  {
+   "fieldname": "meta_ad_id",
+   "fieldtype": "Data",
+   "label": "Meta ad id"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "\nQueued\nTesting\nWinner\nOne more round\nOff\nIn scale",
+   "permlevel": 1,
+   "in_list_view": 1,
+   "description": "Blank = Not set. Founder only.",
+   "search_index": 1
+  },
+  {
+   "fieldname": "queue_rank",
+   "fieldtype": "Int",
+   "label": "Queue rank",
+   "description": "Only while Queued; cleared when the state leaves Queued."
+  },
+  {
+   "fieldname": "queue_note",
+   "fieldtype": "Small Text",
+   "label": "Queue note"
+  },
+  {
+   "fieldname": "cbo_on",
+   "fieldtype": "Date",
+   "label": "In scale since"
+  },
+  {
+   "fieldname": "state_set_at",
+   "fieldtype": "Datetime",
+   "label": "State set at",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "headline_ar",
+   "fieldtype": "Data",
+   "label": "Headline (Arabic)"
+  },
+  {
+   "fieldname": "headline_en",
+   "fieldtype": "Data",
+   "label": "Headline (English)"
+  },
+  {
+   "fieldname": "primary_text",
+   "fieldtype": "Small Text",
+   "label": "Primary text"
+  },
+  {
+   "fieldname": "legacy_media_id",
+   "fieldtype": "Data",
+   "label": "Old file id"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "archived",
+   "fieldtype": "Check",
+   "label": "Archived"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy ID",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Ad",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "autoname": "AD-.#####",
+ "naming_rule": "Expression",
+ "title_field": "ad_name",
+ "search_fields": "ad_name,meta_ad_id,legacy_id"
+}

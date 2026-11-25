@@ -1,0 +1,184 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "shoot_date",
+  "shoot_time",
+  "status",
+  "place",
+  "people",
+  "kit",
+  "notes",
+  "footage",
+  "assignee",
+  "assignee_team",
+  "source_key",
+  "legacy_cal",
+  "share_token",
+  "archived",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "shoot_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "shoot_time",
+   "fieldtype": "Time",
+   "label": "Time"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Idea\nPrep\nReady\nShot\nDone\nSkipped",
+   "default": "Idea",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "place",
+   "fieldtype": "Small Text",
+   "label": "Place"
+  },
+  {
+   "fieldname": "people",
+   "fieldtype": "Small Text",
+   "label": "Who"
+  },
+  {
+   "fieldname": "kit",
+   "fieldtype": "Small Text",
+   "label": "Kit"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "footage",
+   "fieldtype": "Small Text",
+   "label": "Footage",
+   "description": "Where the footage went."
+  },
+  {
+   "fieldname": "assignee",
+   "fieldtype": "Link",
+   "label": "Owner",
+   "options": "Studio Person"
+  },
+  {
+   "fieldname": "assignee_team",
+   "fieldtype": "Select",
+   "label": "Owner team",
+   "options": "\ncreators\nclaude"
+  },
+  {
+   "fieldname": "source_key",
+   "fieldtype": "Data",
+   "label": "Source key",
+   "description": "Old key, e.g. day:founder-origin."
+  },
+  {
+   "fieldname": "legacy_cal",
+   "fieldtype": "Data",
+   "label": "Old calendar id"
+  },
+  {
+   "fieldname": "share_token",
+   "fieldtype": "Data",
+   "label": "Share token",
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Random 32-char token for the read-only prep page."
+  },
+  {
+   "fieldname": "archived",
+   "fieldtype": "Check",
+   "label": "Archived"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy ID",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Shoot",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "autoname": "SHOOT-.####",
+ "naming_rule": "Expression",
+ "title_field": "title",
+ "search_fields": "title,legacy_id,place"
+}

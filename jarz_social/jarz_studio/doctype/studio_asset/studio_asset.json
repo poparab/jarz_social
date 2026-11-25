@@ -1,0 +1,381 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "AST-.#######",
+ "creation": "2026-11-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "kind",
+  "media",
+  "flavour",
+  "category",
+  "tags",
+  "theme",
+  "status",
+  "status_by",
+  "status_at",
+  "note",
+  "uploaded_by",
+  "used_count",
+  "rating_open",
+  "hidden",
+  "rating_n",
+  "rating_avg",
+  "batch",
+  "batch_name",
+  "legacy_group",
+  "legacy_v",
+  "rate_prompt",
+  "team_note",
+  "legacy_where",
+  "ad_route",
+  "consent_status",
+  "consent_who",
+  "consent_date",
+  "consent_scope",
+  "consent_proof",
+  "consent_by",
+  "source_ref",
+  "archived",
+  "legacy_id"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "Clip\nPhoto\nTemplate\nStory frame\nStory photo\nKitchen shot\nCustomer content\nOld creative",
+   "reqd": 1,
+   "search_index": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "media",
+   "fieldtype": "Link",
+   "label": "File",
+   "options": "Studio Media"
+  },
+  {
+   "fieldname": "flavour",
+   "fieldtype": "Link",
+   "label": "Flavour",
+   "options": "Studio Flavour",
+   "search_index": 1
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Select",
+   "label": "Category",
+   "options": "\ncustomers\ndelivery\njars\nkitchen\nother\nteam",
+   "search_index": 1
+  },
+  {
+   "fieldname": "tags",
+   "fieldtype": "Small Text",
+   "label": "Tags"
+  },
+  {
+   "fieldname": "theme",
+   "fieldtype": "Data",
+   "label": "Theme"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "New\nUsed\nSkipped\nRetired",
+   "reqd": 1,
+   "default": "New",
+   "search_index": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status_by",
+   "fieldtype": "Link",
+   "label": "Status by",
+   "options": "Studio Person"
+  },
+  {
+   "fieldname": "status_at",
+   "fieldtype": "Datetime",
+   "label": "Status at"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "uploaded_by",
+   "fieldtype": "Link",
+   "label": "Uploaded by",
+   "options": "Studio Person"
+  },
+  {
+   "fieldname": "used_count",
+   "fieldtype": "Int",
+   "label": "Times used",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rating_open",
+   "fieldtype": "Check",
+   "label": "Open to rate"
+  },
+  {
+   "fieldname": "hidden",
+   "fieldtype": "Check",
+   "label": "Hidden",
+   "search_index": 1
+  },
+  {
+   "fieldname": "rating_n",
+   "fieldtype": "Int",
+   "label": "Ratings",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rating_avg",
+   "fieldtype": "Float",
+   "label": "Average",
+   "read_only": 1
+  },
+  {
+   "fieldname": "batch",
+   "fieldtype": "Data",
+   "label": "Batch id"
+  },
+  {
+   "fieldname": "batch_name",
+   "fieldtype": "Data",
+   "label": "Batch name"
+  },
+  {
+   "fieldname": "legacy_group",
+   "fieldtype": "Data",
+   "label": "Group",
+   "search_index": 1
+  },
+  {
+   "fieldname": "legacy_v",
+   "fieldtype": "Int",
+   "label": "Old version number"
+  },
+  {
+   "fieldname": "rate_prompt",
+   "fieldtype": "Small Text",
+   "label": "Rating prompt"
+  },
+  {
+   "fieldname": "team_note",
+   "fieldtype": "Small Text",
+   "label": "Team note"
+  },
+  {
+   "fieldname": "legacy_where",
+   "fieldtype": "Small Text",
+   "label": "Planned use (text)"
+  },
+  {
+   "fieldname": "ad_route",
+   "fieldtype": "Select",
+   "label": "Ad route",
+   "options": "\nads + feed\nad only\nfeed only\nhold\noff"
+  },
+  {
+   "fieldname": "consent_status",
+   "fieldtype": "Select",
+   "label": "Consent",
+   "options": "\nNot needed\nAsked\nGiven\nRefused",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "consent_who",
+   "fieldtype": "Data",
+   "label": "Who gave consent",
+   "permlevel": 1,
+   "mandatory_depends_on": "eval:doc.consent_status=='Given'"
+  },
+  {
+   "fieldname": "consent_date",
+   "fieldtype": "Date",
+   "label": "Consent date",
+   "permlevel": 1,
+   "mandatory_depends_on": "eval:doc.consent_status=='Given'"
+  },
+  {
+   "fieldname": "consent_scope",
+   "fieldtype": "Select",
+   "label": "Consent for",
+   "options": "\nOrganic only\nOrganic and paid",
+   "permlevel": 1,
+   "mandatory_depends_on": "eval:doc.consent_status=='Given'"
+  },
+  {
+   "fieldname": "consent_proof",
+   "fieldtype": "Link",
+   "label": "Proof",
+   "options": "Studio Media",
+   "permlevel": 1,
+   "mandatory_depends_on": "eval:doc.consent_status=='Given'"
+  },
+  {
+   "fieldname": "consent_by",
+   "fieldtype": "Link",
+   "label": "Logged by",
+   "options": "Studio Person",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "source_ref",
+   "fieldtype": "Small Text",
+   "label": "Source"
+  },
+  {
+   "fieldname": "archived",
+   "fieldtype": "Check",
+   "label": "Archived"
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "label": "Legacy id",
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "description": "Old key, exactly as it was. NULL when empty."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Asset",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Studio Founder",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Creator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Service",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "Studio Uploader",
+   "permlevel": 0,
+   "read": 1,
+   "write": 0,
+   "create": 1,
+   "delete": 0,
+   "report": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Creator",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Service",
+   "permlevel": 1,
+   "read": 1,
+   "write": 0
+  }
+ ],
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "title,kind,legacy_id"
+}

@@ -1,0 +1,166 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-25 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "platform",
+  "kind",
+  "ext_id",
+  "permalink",
+  "posted_at",
+  "col_main",
+  "post",
+  "match",
+  "score",
+  "synced_at",
+  "sec_text",
+  "caption",
+  "thumb_url"
+ ],
+ "fields": [
+  {
+   "fieldname": "platform",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Platform",
+   "options": "instagram\nfacebook\ntiktok",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Kind",
+   "options": "feed\nreel\ncarousel\nstory",
+   "reqd": 1
+  },
+  {
+   "fieldname": "ext_id",
+   "fieldtype": "Data",
+   "label": "Platform id",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "permalink",
+   "fieldtype": "Data",
+   "label": "Link",
+   "options": "URL"
+  },
+  {
+   "fieldname": "posted_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Posted at",
+   "search_index": 1
+  },
+  {
+   "fieldname": "col_main",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "post",
+   "fieldtype": "Link",
+   "label": "Matched post",
+   "options": "Social Post",
+   "search_index": 1
+  },
+  {
+   "description": "Blank means unmatched.",
+   "fieldname": "match",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Match",
+   "options": "\nauto\nhand\nignored",
+   "search_index": 1
+  },
+  {
+   "fieldname": "score",
+   "fieldtype": "Float",
+   "label": "Match score"
+  },
+  {
+   "fieldname": "synced_at",
+   "fieldtype": "Datetime",
+   "label": "Synced at",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sec_text",
+   "fieldtype": "Section Break",
+   "label": "Content"
+  },
+  {
+   "fieldname": "caption",
+   "fieldtype": "Small Text",
+   "label": "Caption"
+  },
+  {
+   "fieldname": "thumb_url",
+   "fieldtype": "Data",
+   "label": "Thumbnail",
+   "options": "URL"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "naming_rule": "By script",
+ "name": "Studio Actual",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Founder",
+   "write": 1
+  },
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Marketing Lead",
+   "write": 1
+  },
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Creator"
+  },
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Story Lead"
+  },
+  {
+   "create": 1,
+   "permlevel": 0,
+   "read": 1,
+   "role": "Studio Service",
+   "write": 1
+  }
+ ],
+ "search_fields": "platform,kind,ext_id",
+ "sort_field": "posted_at",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

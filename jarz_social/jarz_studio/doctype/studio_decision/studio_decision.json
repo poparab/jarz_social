@@ -1,0 +1,213 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "DEC-.#####",
+ "creation": "2026-11-25 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "question",
+  "context",
+  "status",
+  "dedupe_key",
+  "raised_by",
+  "report",
+  "options",
+  "picked_idx",
+  "pick_note",
+  "answered_by",
+  "answered_at",
+  "changed_doctype",
+  "changed_name",
+  "waiting_since"
+ ],
+ "fields": [
+  {
+   "fieldname": "question",
+   "fieldtype": "Small Text",
+   "label": "Question",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "context",
+   "fieldtype": "Text",
+   "label": "Context"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nAnswered\nSuperseded\nWithdrawn",
+   "default": "Open",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "dedupe_key",
+   "fieldtype": "Data",
+   "label": "Dedupe key",
+   "reqd": 1,
+   "unique": 1,
+   "no_copy": 1,
+   "description": "One question, one row: creating with an existing key returns the existing decision."
+  },
+  {
+   "fieldname": "raised_by",
+   "fieldtype": "Data",
+   "label": "Raised by",
+   "description": "claude or a person key."
+  },
+  {
+   "fieldname": "report",
+   "fieldtype": "Link",
+   "label": "Report",
+   "options": "Studio Report",
+   "search_index": 1,
+   "description": "The report that raised it."
+  },
+  {
+   "fieldname": "options",
+   "fieldtype": "Table",
+   "label": "Options",
+   "options": "Studio Decision Option",
+   "reqd": 1,
+   "description": "2 to 4 options, at most one recommended. One should be: keep what we have."
+  },
+  {
+   "fieldname": "picked_idx",
+   "fieldtype": "Int",
+   "label": "Picked option",
+   "description": "1-based row index. Founder only.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "pick_note",
+   "fieldtype": "Small Text",
+   "label": "His note",
+   "description": "Founder only. Also the reason when Superseded or Withdrawn.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "answered_by",
+   "fieldtype": "Link",
+   "label": "Answered by",
+   "options": "Studio Person",
+   "read_only": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "answered_at",
+   "fieldtype": "Datetime",
+   "label": "Answered at",
+   "read_only": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "changed_doctype",
+   "fieldtype": "Link",
+   "label": "Changed (type)",
+   "options": "DocType",
+   "description": "What the answer changed."
+  },
+  {
+   "fieldname": "changed_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Changed (name)",
+   "options": "changed_doctype"
+  },
+  {
+   "fieldname": "waiting_since",
+   "fieldtype": "Datetime",
+   "label": "Waiting since",
+   "read_only": 1,
+   "description": "Set on creation."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Decision",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "Studio Creator",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "question",
+ "track_changes": 1
+}

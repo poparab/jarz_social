@@ -33,15 +33,3 @@ def assert_live() -> None:
 			"Jarz Studio is in Shadow mode: writes are refused. Set Studio Settings > Mode to Live.",
 			frappe.ValidationError,
 		)
-
-
-def user_roles(user: str | None = None) -> list[str]:
-	return list(frappe.get_roles(user or frappe.session.user))
-
-
-def assert_role(*roles: str) -> None:
-	"""Throw PermissionError unless the session user has one of ``roles`` (System Manager always passes)."""
-	have = set(user_roles())
-	if "System Manager" in have or have.intersection(roles):
-		return
-	frappe.throw("Not permitted: needs one of " + ", ".join(roles), frappe.PermissionError)

@@ -1,0 +1,327 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:SC-{week_start}",
+ "creation": "2026-11-25 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "week_start",
+  "week_end",
+  "status",
+  "orders",
+  "tagged_order_share",
+  "ad_spend",
+  "ad_purchases",
+  "cost_per_purchase",
+  "cpm",
+  "cost_per_tagged_order",
+  "cost_per_new_customer",
+  "frequency_max",
+  "new_creatives",
+  "young_ad_spend_share",
+  "hold3_avg",
+  "watch_avg_s",
+  "whatsapp_first_reply_min",
+  "gate_pixel",
+  "gate_holdout",
+  "gate_new_customer_cost",
+  "gate_frequency",
+  "gate_whatsapp",
+  "gates_held_weeks",
+  "pieces_posted",
+  "review_notes",
+  "actions_agreed",
+  "reviewed_by",
+  "reviewed_at",
+  "lines"
+ ],
+ "fields": [
+  {
+   "fieldname": "week_start",
+   "fieldtype": "Date",
+   "label": "Week starts (Sunday)",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "week_end",
+   "fieldtype": "Date",
+   "label": "Week ends",
+   "reqd": 1,
+   "read_only": 1,
+   "description": "Set from the week start."
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Filling\nReady\nReviewed",
+   "default": "Filling",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "orders",
+   "fieldtype": "Int",
+   "label": "Orders",
+   "description": "From ERPNext (read only by the service).",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tagged_order_share",
+   "fieldtype": "Percent",
+   "label": "Orders tagged by source",
+   "description": "Spend gate 1.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ad_spend",
+   "fieldtype": "Currency",
+   "label": "Ad spend",
+   "description": "Sum of Social Ad Daily.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ad_purchases",
+   "fieldtype": "Int",
+   "label": "Purchases",
+   "read_only": 1,
+   "description": "Filled by the system."
+  },
+  {
+   "fieldname": "cost_per_purchase",
+   "fieldtype": "Currency",
+   "label": "Cost per purchase",
+   "read_only": 1,
+   "description": "Filled by the system."
+  },
+  {
+   "fieldname": "cpm",
+   "fieldtype": "Currency",
+   "label": "CPM",
+   "read_only": 1,
+   "description": "Filled by the system."
+  },
+  {
+   "fieldname": "cost_per_tagged_order",
+   "fieldtype": "Currency",
+   "label": "Cost per tagged order",
+   "read_only": 1,
+   "description": "Filled by the system."
+  },
+  {
+   "fieldname": "cost_per_new_customer",
+   "fieldtype": "Currency",
+   "label": "Cost per new customer",
+   "read_only": 1,
+   "description": "Filled by the system."
+  },
+  {
+   "fieldname": "frequency_max",
+   "fieldtype": "Float",
+   "label": "Highest frequency (7 days)",
+   "read_only": 1,
+   "description": "Filled by the system."
+  },
+  {
+   "fieldname": "new_creatives",
+   "fieldtype": "Int",
+   "label": "New creatives live",
+   "description": "Weekly supply.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "young_ad_spend_share",
+   "fieldtype": "Percent",
+   "label": "Spend on ads under 14 days",
+   "read_only": 1,
+   "description": "Filled by the system."
+  },
+  {
+   "fieldname": "hold3_avg",
+   "fieldtype": "Percent",
+   "label": "3-second hold (avg)",
+   "description": "Diagnostic only.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "watch_avg_s",
+   "fieldtype": "Float",
+   "label": "Average watch (s)",
+   "description": "Diagnostic only.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "whatsapp_first_reply_min",
+   "fieldtype": "Float",
+   "label": "WhatsApp median first reply (min)",
+   "description": "Spend gate 5. Entered by a person (not readable by API)."
+  },
+  {
+   "fieldname": "gate_pixel",
+   "fieldtype": "Check",
+   "label": "Gate 1 pixel fixed and 90% tagged",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gate_holdout",
+   "fieldtype": "Check",
+   "label": "Gate 2 holdout read",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gate_new_customer_cost",
+   "fieldtype": "Check",
+   "label": "Gate 3 cost within line",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gate_frequency",
+   "fieldtype": "Check",
+   "label": "Gate 4 replacements live",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gate_whatsapp",
+   "fieldtype": "Check",
+   "label": "Gate 5 first reply under 15 min",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gates_held_weeks",
+   "fieldtype": "Int",
+   "label": "Weeks all gates held",
+   "description": "Stored; recomputed by derive.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pieces_posted",
+   "fieldtype": "Int",
+   "label": "Pieces posted",
+   "read_only": 1,
+   "description": "Filled by the system."
+  },
+  {
+   "fieldname": "review_notes",
+   "fieldtype": "Text",
+   "label": "Review notes",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "actions_agreed",
+   "fieldtype": "Text",
+   "label": "Actions agreed",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "reviewed_by",
+   "fieldtype": "Link",
+   "label": "Reviewed by",
+   "options": "Studio Person",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "reviewed_at",
+   "fieldtype": "Datetime",
+   "label": "Reviewed at",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Added by hand",
+   "options": "Studio Scorecard Line"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Scorecard",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Creator",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "week_start",
+ "track_changes": 1
+}
