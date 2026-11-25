@@ -345,6 +345,24 @@ class TestInbox(Base):
 		self.site.row("Studio Asset", "AST-4")["rating_open"] = 0
 		self.assertEqual(self.call(inbox.to_rate)["items"], [])
 
+	def test_versions_lead_old_creatives_trail_and_file_less_assets_never_enter(self):
+		# The import stamps old creatives with the import day: newer than every version, still last in the queue.
+		self.site.add("Studio Asset", name="AST-8", title="Old static", kind="Old creative", media="MED-000000121",
+			rating_open=1, hidden=0, archived=0, status="New", creation=datetime(2026, 11, 25, 4, 53))  # fmt: skip
+		self.site.add("Studio Asset", name="AST-9", title="Old static, no file", kind="Old creative", media=None,
+			rating_open=1, hidden=0, archived=0, status="New", creation=datetime(2026, 11, 25, 4, 54))  # fmt: skip
+		ids = [(i["version"] or i["asset"])["id"] for i in self.call(inbox.to_rate)["items"]]
+		self.assertEqual(ids, ["PC-00188-v1", "AST-2", "AST-3", "AST-4", "AST-8"])
+		seen, after = [], None
+		for _ in range(8):
+			page = self.call(inbox.to_rate, limit=2, after=after)
+			seen += [(i["version"] or i["asset"])["id"] for i in page["items"]]
+			after = page["next"]
+			if not after:
+				break
+		self.assertEqual(seen, ids)
+		self.assertEqual(self.call(inbox.counts)["to_rate"], 5)
+
 	def test_a_version_of_a_piece_still_at_script_is_not_rateable(self):
 		self.site.row("Studio Piece", "PC-00188")["stage"] = "Script"
 		kinds = [i["target_type"] for i in self.call(inbox.to_rate)["items"]]

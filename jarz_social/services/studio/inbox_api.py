@@ -90,9 +90,15 @@ def approve_queue(pieces_out: dict | None = None) -> list[dict]:
 	return queue
 
 
+# Inbox order: current versions first, then new uploads, then imported old creatives. The import stamps every old
+# creative with the import day, so by date alone 900 of them would bury the versions that wait on the team.
+_RATE_RANK_VERSION, _RATE_RANK_ASSET, _RATE_RANK_OLD = "2", "1", "0"
+
+
 def rate_candidates(loader: Loader, kind="all") -> list[dict]:
-	"""Rows the caller has not rated yet, newest first: ``{"target_type", "name", "key"}``; ``key`` sorts and is the
-	cursor (``creation|name``)."""
+	"""Rows the caller has not rated yet, versions first, then assets, old creatives last, newest first within each:
+	``{"target_type", "name", "key"}``; ``key`` sorts and is the cursor (``rank|creation|name``). An asset with no file
+	has nothing to look at and is left out."""
 	out: list[dict] = []
 	rated = _rated_by(loader.me)
 	if kind in ("all", "version"):
@@ -112,18 +118,25 @@ def rate_candidates(loader: Loader, kind="all") -> list[dict]:
 		mine = rated["version"]
 		for name in derived.waiting_for_rating([v["name"] for v in rateable], mine):
 			v = next(x for x in rateable if x["name"] == name)
-			out.append({"target_type": "version", "name": name, "key": f"{v.get('creation')!s}|{name}"})
+			out.append(
+				{
+					"target_type": "version",
+					"name": name,
+					"key": f"{_RATE_RANK_VERSION}|{v.get('creation')!s}|{name}",
+				}
+			)
 	if kind in ("all", "asset"):
 		assets = get_all(
 			"Studio Asset",
 			filters={"rating_open": 1, "hidden": ["!=", 1], "archived": ["!=", 1]},
-			fields=["name", "kind", "rating_open", "hidden", "archived", "creation"],
+			fields=["name", "kind", "media", "rating_open", "hidden", "archived", "creation"],
 		)
-		rateable = [a for a in assets if derived.is_rateable_asset(a, "all")]
+		rateable = [a for a in assets if a.get("media") and derived.is_rateable_asset(a, "all")]
 		mine = rated["asset"]
 		for name in derived.waiting_for_rating([a["name"] for a in rateable], mine):
 			a = next(x for x in rateable if x["name"] == name)
-			out.append({"target_type": "asset", "name": name, "key": f"{a.get('creation')!s}|{name}"})
+			rank = _RATE_RANK_OLD if a.get("kind") == "Old creative" else _RATE_RANK_ASSET
+			out.append({"target_type": "asset", "name": name, "key": f"{rank}|{a.get('creation')!s}|{name}"})
 	out.sort(key=lambda c: c["key"], reverse=True)
 	return out
 
