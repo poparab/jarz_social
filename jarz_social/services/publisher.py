@@ -263,7 +263,7 @@ def run_due():
 	now = now_datetime()
 	rows = frappe.get_all(
 		"Social Post",
-		filters={"status": "Scheduled", "slot_time": ("<=", now)},
+		**schedule.due_query(now),
 		fields=DUE_FIELDS,
 		order_by="slot_time asc",
 		limit_page_length=50,

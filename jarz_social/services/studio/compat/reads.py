@@ -201,7 +201,18 @@ def st_posts(req):
 def st_posted_pieces(req):
 	posts = docs.rows(docs.POST, {"status": "Published"}, order_by="published_at desc", children=False)
 	ctx = docs.context()
-	return {"posted": [post_t.posted_piece(p, ctx) for p in posts]}
+	stories = [p["studio_version"] for p in posts if p.get("studio_channel") == "Story" and p.get("studio_version")]
+	frames: dict[str, list] = {}
+	if stories:
+		for f in frappe.get_all(
+			"Studio Version Frame",
+			filters={"parent": ["in", stories], "parenttype": "Studio Version"},
+			fields=["parent", "asset", "status"],
+			order_by="idx asc",
+			limit_page_length=0,
+		):
+			frames.setdefault(f["parent"], []).append(dict(f))
+	return {"posted": post_t.posted_pieces(posts, frames, ctx)}
 
 
 def prep(req):

@@ -51,8 +51,30 @@ def post_row(doc: dict, ctx: Ctx) -> dict:
 	}  # fmt: skip
 
 
-def posted_piece(doc: dict, ctx: Ctx) -> dict:
-	"""``st/posted-pieces`` entry: the file's old id (its version's legacy id), where it went, when, the link."""
-	version = doc.get("studio_version")
-	pid = ctx.old("Studio Version", version) if version else ctx.old("Studio Piece", doc.get("studio_piece"))
-	return {"piece": pid, "where": WHERE.get(doc.get("studio_channel"), "feed"), "at": utc(doc.get("published_at")), "link": nz(doc.get("ig_permalink"))}  # fmt: skip
+HISTORY_USED_PREFIX = "hist:used:"  # a post made only to mark an asset Used: the old list never had it
+
+
+def posted_pieces(posts, frames_by_version, ctx: Ctx) -> list[dict]:
+	"""``st/posted-pieces`` entries from Published posts (the old list, DATA_MODEL 13):
+
+	* a feed, trial or TikTok post with a version: one entry, ``piece`` = the version's old id (the file);
+	* a story post: one entry per frame that was not skipped, ``piece`` = the frame's old item id, ``where`` = story;
+	* a post with no version, or a ``hist:used:`` post (it only marks an asset Used): none.
+
+	``frames_by_version``: ``{version name: [frame row: asset, status]}``."""
+	out = []
+	for doc in posts:
+		if doc.get("status") != "Published" or str(doc.get("legacy_id") or "").startswith(HISTORY_USED_PREFIX):
+			continue
+		version = doc.get("studio_version")
+		if not version:
+			continue
+		at, link = utc(doc.get("published_at")), nz(doc.get("ig_permalink"))
+		if doc.get("studio_channel") == "Story":
+			vkey = getattr(version, "key", version)
+			for f in frames_by_version.get(vkey) or ():
+				if f.get("status") != "skipped":
+					out.append({"piece": ctx.old("Studio Asset", f.get("asset")), "where": "story", "at": at, "link": link})
+			continue
+		out.append({"piece": ctx.old("Studio Version", version), "where": WHERE.get(doc.get("studio_channel"), "feed"), "at": at, "link": link})
+	return out

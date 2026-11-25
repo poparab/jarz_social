@@ -16,6 +16,7 @@ from datetime import date, datetime, timedelta
 import frappe
 
 from jarz_social.services.studio import actor, paid
+from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio import verdicts as verdict_rules
 from jarz_social.services.studio.paid import AGAIN, RETIRE, RULE_KEYS, WIN, verdict_call  # noqa: F401  the one rule lives in paid.py
 from jarz_social.services.studio.common import blank, to_date
@@ -280,7 +281,8 @@ def _day_name(d: date) -> str:
 
 
 def overview() -> dict:
-	loader = Loader()
+	rule_service.preload()
+	loader = Loader(memo=True)
 	today = today_cairo()
 	rounds = sorted(
 		get_all(ROUND, filters={"archived": 0}, fields=wire.ROUND_FIELDS),

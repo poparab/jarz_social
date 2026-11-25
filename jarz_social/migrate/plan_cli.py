@@ -21,7 +21,7 @@ from jarz_social.services.studio import stage_rules
 
 DUMMY_PREFIX = "review/legacy-0000000000000000"
 # Problems that are facts about the source, not defects: they explain themselves in their message.
-INFO_CODES = {"media_shared", "asset_extra_media", "item_label_on_asset", "item_no_media", "used_extras_carried", "used_paid_no_ad", "used_story_on_version"}
+INFO_CODES = {"media_shared", "asset_extra_media", "item_label_on_asset", "item_no_media", "used_extras_carried", "used_paid_no_ad", "used_story_on_version", "post_missed_at_export"}
 
 
 def golden_dir_for(export_dir: str) -> str:
@@ -133,7 +133,7 @@ def derived_stages(kept: dict[str, list[dict]], ctx) -> dict:
 			"any_approved": any(x.get("review_outcome") == "Approved" for x in vers.get(pid, [])),
 			"posts": [
 				{"name": p["legacy_id"], "status": p["status"], "slot_time": p.get("slot_time"), "posting_mode": p.get("posting_mode"),
-				 "studio_version": p["studio_version"].key if isinstance(p.get("studio_version"), Ref) else None, "has_72h": any(
+				 "studio_fail_kind": p.get("studio_fail_kind"), "studio_version": p["studio_version"].key if isinstance(p.get("studio_version"), Ref) else None, "has_72h": any(
 					 r["social_post"].key == p["legacy_id"] for r in kept.get("Post Results", []) if r["social_post"].key in read72)}
 				for p in posts.get(pid, [])
 			],

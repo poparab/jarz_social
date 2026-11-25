@@ -21,6 +21,8 @@ from jarz_social.services.studio import (
 	tasks_api,
 )
 from jarz_social.services.studio import gate as gate_rules
+from jarz_social.services.studio import rules as rule_service
+from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import (
 	StudioAlreadyDoneError,
 	StudioNotFoundError,
@@ -200,7 +202,7 @@ def _date_or_none(value, field):
 # ---- reads -----------------------------------------------------------------------------------
 
 
-def history_of(name, loader: Loader) -> list[dict]:
+def history_of(name, loader: Loader, version_rows=None) -> list[dict]:
 	"""``[HistoryItem]`` newest first: the tracked changes of the piece (stage, owner, due date, parking ...) and the
 	founder's review of each of its versions (approved, sent back with the reason)."""
 	items = piece_wire.history_items(
@@ -211,11 +213,14 @@ def history_of(name, loader: Loader) -> list[dict]:
 		),
 		loader.people,
 	)
-	reviewed = get_all(
-		"Studio Version",
-		filters={"piece": name, "review_outcome": ["in", ["Approved", "Fix"]]},
-		fields=["name", "version_no", "review_outcome", "review_reason", "reviewed_by", "reviewed_at", "modified"],
-	)
+	if version_rows is not None:  # the caller has this piece's versions already (VERSION_FIELDS)
+		reviewed = [v for v in version_rows if v.get("review_outcome") in ("Approved", "Fix")]
+	else:
+		reviewed = get_all(
+			"Studio Version",
+			filters={"piece": name, "review_outcome": ["in", ["Approved", "Fix"]]},
+			fields=["name", "version_no", "review_outcome", "review_reason", "reviewed_by", "reviewed_at", "modified"],
+		)
 	for v in reviewed:
 		by = loader.people.user(v.get("reviewed_by")) if v.get("reviewed_by") else None
 		if by is None:
@@ -256,32 +261,38 @@ def history(piece_id, limit=None, after=None) -> dict:
 
 def piece_full(name, loader: Loader | None = None) -> dict:
 	"""The full ``Piece`` for one piece id."""
-	loader = loader or Loader()
+	if loader is None:
+		rule_service.preload()
+		loader = Loader(memo=True)
 	row = _one(name)
-	base = loader.piece_summaries([row])[0]
-	facts = lifecycle_facts.load_facts(name)
-	lines = child_rows("Studio Script Line", PIECE, [name], piece_wire.SCRIPT_LINE_FIELDS).get(name, [])
-	launch = None
-	if row.get("launch"):
-		m = bulk("Studio Moment", [row["launch"]], ["title", "kind", "effective_date"]).get(row["launch"])
-		launch = moment_wire.moment_ref(m) if m else None
+	# the piece's versions, posts and verdicts are read first, once, and every serializer below answers from them
 	version_rows = get_all(
 		"Studio Version",
 		filters={"piece": name},
 		fields=version_wire.VERSION_FIELDS,
 		order_by="version_no desc",
 	)
+	version_names = [v["name"] for v in version_rows]
+	loader.seed_bulk(PIECE, piece_wire.PIECE_FIELDS, [row])
+	loader.seed_bulk("Studio Version", version_wire.VERSION_FIELDS, version_rows)
+	loader.load_verdicts([name], version_names)
+	loader.load_posts([name], version_names, [row.get("next_post")])
 	versions = loader.versions(version_rows, piece_rows={name: row})
-	post_rows = get_all(
-		"Social Post", filters={"studio_piece": name}, fields=post_wire.POST_FIELDS, order_by="slot_time asc"
-	)
+	base = loader.piece_summaries([row])[0]
+	facts = lifecycle_facts.load_facts_many([name], reader=loader)[name]
+	lines = loader.child("Studio Script Line", PIECE, [name], piece_wire.SCRIPT_LINE_FIELDS).get(name, [])
+	launch = None
+	if row.get("launch"):
+		m = bulk("Studio Moment", [row["launch"]], ["title", "kind", "effective_date"]).get(row["launch"])
+		launch = moment_wire.moment_ref(m) if m else None
+	post_rows = loader.posts_of(name)
 	posts = loader.post_summaries(post_rows)
 	verdict_rows = sorted(
 		loader.verdict_rows(piece_names=[name]),
 		key=lambda v: (str(v.get("judged_on") or ""), str(v.get("creation") or "")),
 		reverse=True,
 	)
-	history = history_of(name, loader)
+	history = history_of(name, loader, version_rows)
 	return piece_wire.piece(
 		row,
 		base=base,
@@ -416,7 +427,8 @@ def board(assignee=None, format=None, persona=None, situation=None, layer=None, 
 		raise StudioValidationError(
 			f"limit_per_stage must be a number from 1 to {MAX_PER_STAGE}.", field="limit_per_stage"
 		)
-	loader = Loader()
+	rule_service.preload()
+	loader = Loader(memo=True)
 	base = dict(
 		assignee=assignee,
 		format=format,
@@ -425,23 +437,40 @@ def board(assignee=None, format=None, persona=None, situation=None, layer=None, 
 		layer=layer,
 		flavour_id=flavour_id,
 	)
-	ors = _or_filters(q)
-	columns, total = [], 0
+	# one light read of every matching piece (stage, parked, modified), counted and cut into pages here, then one read of the
+	# few columns' worth of rows the pages show: the same answer as a count and a page per stage, in two queries
+	rows = get_all(
+		PIECE,
+		filters=_filters(**base, include_parked=True),
+		or_filters=_or_filters(q),
+		fields=["name", "stage", "parked", "modified"],
+	)
+	parked_count = sum(1 for r in rows if not blank(r.get("parked")))
+	live = [r for r in rows if include_parked or blank(r.get("parked"))]
+	pages, total = {}, 0
 	for stage in content.STAGES:
-		filters = _filters(**base, include_parked=bool(include_parked), stage=stage)
-		count = _count(filters, ors)
-		page = paging.page(PIECE, filters=filters, fields=piece_wire.PIECE_FIELDS, limit=n, or_filters=ors)
-		total += count
+		mine = sorted((r for r in live if r.get("stage") == stage), key=lambda r: (str(r.get("modified") or ""), r["name"]), reverse=True)
+		pages[stage] = mine
+		total += len(mine)
+	shown = {stage: mine[:n] for stage, mine in pages.items()}
+	rows_by_name = bulk(PIECE, [r["name"] for mine in shown.values() for r in mine], piece_wire.PIECE_FIELDS)
+	summaries = {
+		w["id"]: w
+		for w in loader.piece_summaries([rows_by_name[r["name"]] for mine in shown.values() for r in mine if r["name"] in rows_by_name])
+	}
+	columns = []
+	for stage in content.STAGES:
+		items = shown[stage]
+		more = len(pages[stage]) > n
 		columns.append(
 			{
 				"stage": stage,
-				"count": count,
-				"items": loader.piece_summaries(page["items"]),
-				"next": page["next"],
+				"count": len(pages[stage]),
+				"items": [summaries[r["name"]] for r in items if r["name"] in summaries],
+				"next": paging.encode_cursor(items[-1].get("modified"), items[-1]["name"]) if more and items else None,
 			}
 		)
-	parked = _count(_filters(**base, parked_only=True), ors)
-	return {"columns": columns, "total": total, "parked_count": parked}
+	return {"columns": columns, "total": total, "parked_count": parked_count}
 
 
 def list_(

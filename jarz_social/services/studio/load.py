@@ -57,7 +57,11 @@ def get_all(doctype, filters=None, fields=None, order_by=None, **kw):
 class Loader:
 	"""The caller (roles, person), the people list and a media cache, plus the bulk builders."""
 
-	def __init__(self, roles=None, user=None):
+	def __init__(self, roles=None, user=None, memo=False):
+		"""``memo=True`` is for a request that only reads: rows of one kind asked for twice (by the thumbs, the versions
+		and the posts of one page, say) are read once. A loader that reads, writes and reads again keeps it off."""
+		self._memo: dict | None = {} if memo else None
+		self._post_rows: dict[str, dict] = {}
 		self.user = user or frappe.session.user
 		self.roles = list(roles) if roles is not None else actor.user_roles(self.user)
 		self.people = People(get_all("Studio Person", fields=PERSON_FIELDS + ["person_key"]))
@@ -65,6 +69,45 @@ class Loader:
 		self.actor = {"user": self.user, "roles": self.roles, "person": self.me}  # the lifecycle's view of the caller
 		self._media: dict[str, dict] = {}
 		self.now = cairo_now()
+
+	# ---- one read per kind (memo) --------------------------------------------------------------
+	def _once(self, tag, names, fetch) -> dict:
+		"""``{name: value}`` for ``names`` from ``fetch(missing names) -> {name: value}``. With ``memo`` a name is
+		fetched once per request (a name with no value is remembered too); without it, this is just ``fetch``."""
+		names = [n for n in dict.fromkeys(names) if n]
+		if self._memo is None:
+			return fetch(names) if names else {}
+		store = self._memo.setdefault(tag, {})
+		miss = [n for n in names if n not in store]
+		if miss:
+			got = fetch(miss)
+			for n in miss:
+				store[n] = got.get(n)
+		return {n: store[n] for n in names if store[n] is not None}
+
+	def bulk(self, doctype, names, fields) -> dict:
+		"""``lookups.bulk`` with each row read once per request when ``memo`` is on."""
+		fields = tuple(sorted(set(fields) | {"name"}))
+		return self._once(("bulk", doctype, fields), names, lambda miss: bulk(doctype, miss, fields))
+
+	def seed_bulk(self, doctype, fields, rows) -> None:
+		"""Tell a memo loader about rows the caller already read with exactly ``fields`` (a name filter and nothing else),
+		so ``bulk`` for the same names costs no query. No effect without ``memo``."""
+		if self._memo is None:
+			return
+		key = ("bulk", doctype, tuple(sorted(set(fields) | {"name"})))
+		store = self._memo.setdefault(key, {})
+		for r in rows:
+			store[r["name"]] = r
+
+	def child(self, child_doctype, parent_doctype, parents, fields) -> dict:
+		"""``lookups.child_rows`` with each parent's rows read once per request when ``memo`` is on."""
+		fields = tuple(fields)
+		return self._once(
+			("child", child_doctype, fields),
+			parents,
+			lambda miss: child_rows(child_doctype, parent_doctype, miss, fields),
+		)
 
 	# ---- who -------------------------------------------------------------------------------
 	def is_mine(self, piece_row) -> bool:
@@ -85,11 +128,11 @@ class Loader:
 
 	# ---- flavours ----------------------------------------------------------------------------
 	def flavour_refs(self, piece_names) -> dict[str, list]:
-		kids = child_rows("Studio Piece Flavour", "Studio Piece", piece_names, ["parent", "flavour", "idx"])
-		rows = bulk(
+		kids = self.child("Studio Piece Flavour", "Studio Piece", piece_names, ["parent", "flavour", "idx"])
+		rows = self.bulk(
 			"Studio Flavour",
 			[r["flavour"] for rs in kids.values() for r in rs],
-			["flavour_id", "flavour_name"],
+			lookups.FLAVOUR_FIELDS,
 		)
 		return {
 			p: [flavour_ref(rows[r["flavour"]]) for r in rs if r["flavour"] in rows] for p, rs in kids.items()
@@ -104,7 +147,39 @@ class Loader:
 			filters["version"] = ["in", sorted({n for n in version_names if n})]
 		if not any(isinstance(v, list) and v[1] for v in filters.values()):
 			return []
+		if self._memo is not None and len(filters) == 1:  # one read per piece or version, grouped by it
+			key = next(iter(filters))
+
+			def fetch(miss):
+				groups: dict[str, list] = {}
+				for r in get_all("Studio Verdict", filters={key: ["in", sorted(miss)]}, fields=verdict_wire.VERDICT_FIELDS):
+					groups.setdefault(r[key], []).append(r)
+				return groups
+
+			got = self._once(("verdicts", key), piece_names if key == "piece" else version_names, fetch)
+			return [r for rows in got.values() for r in rows]
 		return get_all("Studio Verdict", filters=filters, fields=verdict_wire.VERDICT_FIELDS)
+
+	def load_verdicts(self, piece_names=(), version_names=()) -> None:
+		"""Memo only: read the verdicts of these pieces and of these versions in ONE query, and answer ``verdict_rows`` for
+		any of those names from memory. A verdict counts under its piece and under its version, as in the two reads."""
+		if self._memo is None:
+			return
+		pieces, versions = sorted({n for n in piece_names if n}), sorted({n for n in version_names if n})
+		ors = [["piece", "in", pieces]] if pieces else []
+		if versions:
+			ors.append(["version", "in", versions])
+		if not ors:
+			return
+		rows = get_all("Studio Verdict", or_filters=ors, fields=verdict_wire.VERDICT_FIELDS)
+		for key, names in (("piece", pieces), ("version", versions)):
+			store = self._memo.setdefault(("verdicts", key), {})
+			mine: dict[str, list] = {}
+			for r in rows:
+				if r.get(key) in names:
+					mine.setdefault(r[key], []).append(r)
+			for n in names:
+				store[n] = mine.get(n)
 
 	def newest_by(self, rows, key) -> dict:
 		"""Newest verdict row per ``key`` (``piece`` or ``version``)."""
@@ -115,28 +190,24 @@ class Loader:
 		return {k: verdict_rules.latest(v) for k, v in groups.items()}
 
 	def verdict_with_fixes(self, rows) -> list[dict]:
-		fixes = child_rows(
+		fixes = self.child(
 			"Studio Verdict Fix", "Studio Verdict", [r["name"] for r in rows], ["parent", "fix", "idx"]
 		)
 		return [verdict_wire.verdict(r, [f["fix"] for f in fixes.get(r["name"], [])]) for r in rows]
 
 	# ---- versions: files, frames, thumbs -----------------------------------------------------
 	def version_media_rows(self, version_names) -> dict[str, list]:
-		return child_rows(
-			"Studio Version Media", "Studio Version", version_names, version_wire.MEDIA_ROW_FIELDS
-		)
+		return self.child("Studio Version Media", "Studio Version", version_names, version_wire.MEDIA_ROW_FIELDS)
 
 	def version_frame_rows(self, version_names) -> dict[str, list]:
-		return child_rows(
-			"Studio Version Frame", "Studio Version", version_names, version_wire.FRAME_ROW_FIELDS
-		)
+		return self.child("Studio Version Frame", "Studio Version", version_names, version_wire.FRAME_ROW_FIELDS)
 
 	def thumbs(self, version_rows) -> dict[str, dict | None]:
 		"""``Media`` of the first file (or the first frame) of each version."""
 		names = [v["name"] for v in version_rows]
 		files = self.version_media_rows(names)
 		frames = self.version_frame_rows([v["name"] for v in version_rows if v.get("kind") == "story"])
-		assets = bulk("Studio Asset", [r["asset"] for rs in frames.values() for r in rs[:1]], ["media"])
+		assets = self.bulk("Studio Asset", [r["asset"] for rs in frames.values() for r in rs[:1]], ASSET_FIELDS)
 		wanted = [rs[0]["media"] for rs in files.values() if rs] + [a.get("media") for a in assets.values()]
 		media = self.media(wanted)
 		out: dict[str, dict | None] = {}
@@ -153,32 +224,85 @@ class Loader:
 	# ---- posts -----------------------------------------------------------------------------
 	def posts_of_versions(self, version_names) -> dict[str, dict]:
 		"""The post that carries each version: the earliest slot among its non-cancelled posts."""
-		names = sorted({n for n in version_names if n})
-		if not names:
-			return {}
-		rows = get_all(
-			"Social Post",
-			filters={"studio_version": ["in", names], "status": ["!=", "Cancelled"]},
-			fields=post_wire.POST_FIELDS,
-			order_by="slot_time asc",
-		)
-		out: dict[str, dict] = {}
+
+		def fetch(names):
+			rows = get_all(
+				"Social Post",
+				filters={"studio_version": ["in", sorted(names)], "status": ["!=", "Cancelled"]},
+				fields=post_wire.POST_FIELDS,
+				order_by="slot_time asc",
+			)
+			out: dict[str, dict] = {}
+			for r in rows:
+				cur = out.get(r["studio_version"])
+				if cur is None or str(r.get("slot_time") or "9999") < str(cur.get("slot_time") or "9999"):
+					out[r["studio_version"]] = r
+			return out
+
+		return self._once("post_of_version", version_names, fetch)
+
+	def load_posts(self, piece_names=(), version_names=(), post_names=()) -> None:
+		"""Memo only: read the posts of these pieces, of these versions and with these names in ONE query, and answer
+		``posts_of_versions``, ``published_versions``, ``published_pieces``, ``bulk("Social Post", ...)`` and ``posts_of``
+		for those names from memory (each answer is the filter its own read applied)."""
+		if self._memo is None:
+			return
+		pieces, versions = sorted({n for n in piece_names if n}), sorted({n for n in version_names if n})
+		names = sorted({n for n in post_names if n})
+		ors = [[f, "in", v] for f, v in (("studio_piece", pieces), ("studio_version", versions), ("name", names)) if v]
+		if not ors:
+			return
+		rows = get_all("Social Post", or_filters=ors, fields=post_wire.POST_FIELDS, order_by="slot_time asc")
+		self._post_rows = {**self._post_rows, **{r["name"]: r for r in rows}}
+		memo = self._memo
+		earliest = memo.setdefault("post_of_version", {})
+		pub_v = memo.setdefault("published_version", {})
+		pub_p = memo.setdefault("published_piece", {})
+		by_piece = memo.setdefault("posts_of_piece", {})
+		by_name = memo.setdefault(("bulk", "Social Post", tuple(sorted(set(post_wire.POST_FIELDS) | {"name"}))), {})
+		for v in versions:
+			mine = [r for r in rows if r.get("studio_version") == v]
+			cur = None
+			for r in mine:
+				if r.get("status") != "Cancelled" and (cur is None or str(r.get("slot_time") or "9999") < str(cur.get("slot_time") or "9999")):
+					cur = r
+			earliest[v] = cur
+			pub_v[v] = True if any(r.get("status") == "Published" for r in mine) else None
+		for p in pieces:
+			mine = [r for r in rows if r.get("studio_piece") == p]
+			pub_p[p] = True if any(r.get("status") == "Published" for r in mine) else None
+			by_piece[p] = mine or None
 		for r in rows:
-			cur = out.get(r["studio_version"])
-			if cur is None or str(r.get("slot_time") or "9999") < str(cur.get("slot_time") or "9999"):
-				out[r["studio_version"]] = r
-		return out
+			by_name[r["name"]] = r
+		for n in names:
+			by_name.setdefault(n, None)
+
+	def posts_of(self, piece_name) -> list[dict]:
+		"""The posts of one piece, earliest slot first (from ``load_posts`` when it covered the piece)."""
+		return self._once(
+			"posts_of_piece",
+			[piece_name],
+			lambda miss: {
+				n: rows
+				for n in miss
+				if (rows := get_all("Social Post", filters={"studio_piece": n}, fields=post_wire.POST_FIELDS, order_by="slot_time asc"))
+			},
+		).get(piece_name, [])
+
+	def loaded_posts(self) -> list[dict]:
+		"""Every post ``load_posts`` has read, earliest slot first."""
+		return sorted(self._post_rows.values(), key=lambda r: str(r.get("slot_time") or ""))
 
 	def published_versions(self, version_names) -> set[str]:
-		names = sorted({n for n in version_names if n})
-		if not names:
-			return set()
-		rows = get_all(
-			"Social Post",
-			filters={"studio_version": ["in", names], "status": "Published"},
-			fields=["studio_version"],
-		)
-		return {r["studio_version"] for r in rows}
+		def fetch(names):
+			rows = get_all(
+				"Social Post",
+				filters={"studio_version": ["in", sorted(names)], "status": "Published"},
+				fields=["studio_version"],
+			)
+			return {r["studio_version"]: True for r in rows}
+
+		return set(self._once("published_version", version_names, fetch))
 
 	# ---- versions ----------------------------------------------------------------------------
 	def versions(self, rows, piece_rows=None) -> list[dict]:
@@ -189,11 +313,11 @@ class Loader:
 		pieces = (
 			piece_rows
 			if piece_rows is not None
-			else bulk("Studio Piece", [r["piece"] for r in rows], piece_wire.PIECE_FIELDS)
+			else self.bulk("Studio Piece", [r["piece"] for r in rows], piece_wire.PIECE_FIELDS)
 		)
 		files = self.version_media_rows(names)
 		frames = self.version_frame_rows([r["name"] for r in rows if r.get("kind") == "story"])
-		assets = bulk("Studio Asset", [f["asset"] for fs in frames.values() for f in fs], ASSET_FIELDS)
+		assets = self.bulk("Studio Asset", [f["asset"] for fs in frames.values() for f in fs], ASSET_FIELDS)
 		media = self.media(
 			[f["media"] for fs in files.values() for f in fs] + [a.get("media") for a in assets.values()]
 		)
@@ -280,13 +404,14 @@ class Loader:
 
 	def published_pieces(self, piece_names) -> set[str]:
 		"""Pieces with a Published post (a piece that went out cannot be sent back to review)."""
-		names = sorted({n for n in piece_names if n})
-		if not names:
-			return set()
-		rows = get_all(
-			"Social Post", filters={"studio_piece": ["in", names], "status": "Published"}, fields=["studio_piece"]
-		)
-		return {r["studio_piece"] for r in rows}
+
+		def fetch(names):
+			rows = get_all(
+				"Social Post", filters={"studio_piece": ["in", sorted(names)], "status": "Published"}, fields=["studio_piece"]
+			)
+			return {r["studio_piece"]: True for r in rows}
+
+		return set(self._once("published_piece", piece_names, fetch))
 
 	def piece_facts(self, row, published) -> dict:
 		"""The few facts ``lifecycle.allowed_moves`` reads about a piece."""
@@ -315,8 +440,8 @@ class Loader:
 		if not rows:
 			return []
 		piece_names = [r.get("studio_piece") for r in rows]
-		pieces = bulk("Studio Piece", piece_names, piece_wire.PIECE_FIELDS)
-		versions = bulk(
+		pieces = self.bulk("Studio Piece", piece_names, piece_wire.PIECE_FIELDS)
+		versions = self.bulk(
 			"Studio Version",
 			[
 				r.get("studio_version") or (pieces.get(r.get("studio_piece")) or {}).get("current_version")
@@ -330,7 +455,7 @@ class Loader:
 			[v for v in self.verdict_rows(version_names=list(versions)) if v.get("phase") == "final"],
 			"version",
 		)
-		moments = bulk("Studio Moment", [r.get("moment") for r in rows], ["title", "kind", "effective_date"])
+		moments = self.bulk("Studio Moment", [r.get("moment") for r in rows], ["title", "kind", "effective_date"])
 		lookahead = float(get_rule("slot_lookahead_h"))
 		out = []
 		for r in rows:
@@ -371,7 +496,7 @@ class Loader:
 
 	def post_briefs_of_pieces(self, piece_rows) -> dict[str, dict | None]:
 		"""``PostBrief`` of each piece's ``next_post``."""
-		posts = bulk("Social Post", [p.get("next_post") for p in piece_rows], post_wire.POST_FIELDS)
+		posts = self.bulk("Social Post", [p.get("next_post") for p in piece_rows], post_wire.POST_FIELDS)
 		return {
 			p["name"]: (post_wire.post_brief(posts[p["next_post"]]) if p.get("next_post") in posts else None)
 			for p in piece_rows
@@ -384,13 +509,13 @@ class Loader:
 			return []
 		names = [r["name"] for r in rows]
 		flavours = self.flavour_refs(names)
-		cur = bulk("Studio Version", [r.get("current_version") for r in rows], version_wire.VERSION_FIELDS)
+		cur = self.bulk("Studio Version", [r.get("current_version") for r in rows], version_wire.VERSION_FIELDS)
 		briefs = self.version_briefs(list(cur.values()), {r["name"]: r.get("stage") for r in rows})
 		newest = self.newest_by(self.verdict_rows(piece_names=names), "piece")
 		finals = self.newest_by(
 			[v for v in self.verdict_rows(version_names=list(cur)) if v.get("phase") == "final"], "version"
 		)
-		next_posts = bulk("Social Post", [r.get("next_post") for r in rows], post_wire.POST_FIELDS)
+		next_posts = self.bulk("Social Post", [r.get("next_post") for r in rows], post_wire.POST_FIELDS)
 		published = self.published_pieces(names)
 		cur_files = self.version_media_rows(list(cur))
 		lookahead = float(get_rule("slot_lookahead_h"))

@@ -387,17 +387,15 @@ def _piece_rows(names, filters=None) -> dict:
 	return {r["name"]: r for r in rows}
 
 
-def _summaries(pieces, roles) -> dict:
+def _summaries(pieces, loader) -> dict:
 	"""``{piece name: PieceSummary}``: the content group's serializer (``Loader.piece_summaries``)."""
 	rows = list(pieces)
-	loader = Loader(roles=roles)
 	return {r["name"]: w for r, w in zip(rows, loader.piece_summaries(rows), strict=True)}
 
 
-def _post_wires(posts, pieces, roles) -> dict:
+def _post_wires(posts, loader) -> dict:
 	"""``{post name: PostSummary}``: the content group's serializer (``Loader.post_summaries``)."""
 	rows = list(posts)
-	loader = Loader(roles=roles)
 	return {r["name"]: w for r, w in zip(rows, loader.post_summaries(rows), strict=True)}
 
 
@@ -411,6 +409,7 @@ def by_piece(date_from, date_to, fmt, persona, layer, sort, limit, after) -> dic
 	if sort not in SORTS:
 		raise StudioValidationError("sort must be views, hold3 or recent.", field="sort")
 	n = paging.clamp_limit(limit)
+	rule_service.preload()
 	roles = _roles()
 	posts = published_posts(date_from, date_to)
 	extra = [
@@ -447,8 +446,10 @@ def by_piece(date_from, date_to, fmt, persona, layer, sort, limit, after) -> dic
 	more = start + n < len(names)
 	nxt = paging.encode_cursor(start + len(page) - 1, page[-1]) if more and page else None
 	page_posts = [p for name in page for p in entries[name]["posts"]]
-	summaries = _summaries([piece_rows[name] for name in page], roles)
-	post_wires = _post_wires(page_posts, piece_rows, roles)
+	loader = Loader(roles=roles, memo=True)  # one loader for both: people, files and verdicts are read once
+	loader.seed_bulk("Studio Piece", piece_wire.PIECE_FIELDS, [piece_rows[name] for name in page])
+	summaries = _summaries([piece_rows[name] for name in page], loader)
+	post_wires = _post_wires(page_posts, loader)
 	ads = ad_rows(page)
 	rounds = lookups.bulk("Studio Round", [a.get("round") for a in ads], ["name", "round_code"])
 	ads_by = {}

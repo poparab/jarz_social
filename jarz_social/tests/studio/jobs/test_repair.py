@@ -40,8 +40,10 @@ class TestDecide(unittest.TestCase):
 		self.assertEqual(rows[0]["ids"]["expected"], "V2")
 		self.assertEqual(rows[0]["ids"]["versions"], ["V1", "V2"])
 		self.assertEqual(codes(repair.decide([piece(current="V1")], [])), ["current"])  # piece.current_version wrong
-		hidden = piece(versions=[ver("V1", 1, 1, "Approved"), ver("V2", 2, 0, "Approved", hidden=1)], current="V1")
-		self.assertEqual(repair.decide([hidden], []), [])  # a hidden version is never current
+		hidden = piece(versions=[ver("V1", 1, 0, "Approved"), ver("V2", 2, 1, "Approved", hidden=1)], current="V2")
+		self.assertEqual(repair.decide([hidden], []), [])  # a hidden last version is still the current one
+		wrong = piece(versions=[ver("V1", 1, 1, "Approved"), ver("V2", 2, 0, "Approved", hidden=1)], current="V1")
+		self.assertEqual(codes(repair.decide([wrong], [])), ["current"])
 		retired = piece(versions=[ver("V1", 1, 1, "Approved"), ver("V2", 2, 0, "Approved", tags="Retired: old")], current="V1")
 		self.assertEqual(repair.decide([retired], []), [])
 

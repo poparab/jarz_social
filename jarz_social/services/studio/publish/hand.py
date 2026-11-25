@@ -182,8 +182,9 @@ def hand_check(now=None, account_media=None) -> dict:
 		filters={
 			"studio_channel": ["in", HAND_CHANNELS],
 			"status": ["in", list(post_rules.PLANNED_STATES)],
-			"slot_time": ["<=", now + timedelta(hours=before_h)],
-			"modified": [">=", now - timedelta(days=7)],
+			# the slot window: from where the reminders end to where the match window opens. Selecting on ``modified``
+			# lost every imported post (the importer restores the old modified times).
+			"slot_time": ["between", [now - timedelta(hours=until_h), now + timedelta(hours=before_h)]],
 		},
 		fields=HAND_FIELDS,
 		limit_page_length=100,

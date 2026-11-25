@@ -6,10 +6,10 @@ from jarz_social.migrate.common import (
 	Problems, Ref, blank, cairo_dt, cint, dedupe, jload, nn, owner_split, ref, stamps, text,
 )  # fmt: skip
 from jarz_social.migrate.source import Export
+from jarz_social.services.studio.current_version import compute_is_current
 
 AD_ROUTES = ("ads + feed", "ad only", "feed only", "hold", "off")
 POST_STAGES = ("Approved", "Scheduled", "Posted", "Read")
-OUT_OF_PLAY = ("Withdrawn", "Retired", "Old version")
 CATEGORIES = ("customers", "delivery", "jars", "kitchen", "other", "team")
 KIND_MAP = {"video": "video", "static": "static", "image": "static", "carousel": "carousel"}
 
@@ -54,19 +54,14 @@ def _common(P, table, lid, row, b, ctx) -> dict:
 	}
 
 
-def _is_out(b: dict) -> bool:
-	tags = [text(t) for t in (b.get("tags") or []) if isinstance(b.get("tags"), list)]
-	return bool(b.get("hide")) or any(t.startswith(OUT_OF_PLAY) for t in tags)
-
-
 def current_version(ctx, pid: str) -> str | None:
-	"""The is_current version of a piece (section 10 rule) as a version legacy id."""
-	best = None
-	for no, lid, _c in ctx.piece_versions(pid):
-		if _is_out(ctx.item_body.get(ctx.versions[lid]["item"], {})):
-			continue
-		best = lid
-	return best
+	"""The is_current version of a piece (section 10) as a version legacy id: ``versions.compute_is_current`` on the
+	piece's versions, the same function the site uses (the last version goes out; hidden does not matter)."""
+	rows = []
+	for no, lid, created in ctx.piece_versions(pid):
+		b = ctx.item_body.get(ctx.versions[lid]["item"], {})
+		rows.append({"name": lid, "version_no": no, "creation": created, "hidden": 1 if b.get("hide") else 0, "tags": _tags(b), "piece": pid})
+	return compute_is_current(rows, piece_owned=True)
 
 
 def review_outcomes(src: Export, ctx, P: Problems) -> dict[str, dict]:

@@ -18,9 +18,9 @@ class TestLoadFacts(unittest.TestCase):
 		self.site = FakeSite(self)
 		self.site.login("ali@example.test", ["Studio Marketing Lead"])
 		row = F.piece(stage="To edit", current_version="PC-00001-v1")
-		row["flavours"] = [{"flavour": "mango"}]
-		row["script_lines"] = [{"lang": "ar", "line": "كلمة"}]
 		self.site.add("Studio Piece", **row)
+		self.site.add("Studio Piece Flavour", parent="PC-00001", parenttype="Studio Piece", flavour="mango", idx=1)
+		self.site.add("Studio Script Line", parent="PC-00001", parenttype="Studio Piece", lang="ar", line="كلمة", idx=1)
 		self.site.add("Studio Version", name="PC-00001-v1", piece="PC-00001", is_current=1, review_outcome="", kind="video", locked=0)
 		self.site.add("Studio Version", name="PC-00001-v0", piece="PC-00001", is_current=0, review_outcome="Approved", kind="video")
 		self.site.add("Studio Version Frame", parent="PC-00001-v1", asset="A1")

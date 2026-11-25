@@ -59,7 +59,7 @@ def decide(pieces: Iterable[Mapping[str, Any]], media: Iterable[Mapping[str, Any
 		posts = [x for x in p.get("posts") or () if x.get("status") != "Cancelled"]
 
 		if vers or p.get("current_version"):
-			want = versions.compute_is_current(vers)
+			want = versions.compute_is_current(vers, piece_owned=True)
 			wrong = [v["name"] for v in vers if bool(v.get("is_current")) != (v["name"] == want)]
 			if wrong or (p.get("current_version") or None) != want:
 				out.append(_row("current", pname, "warn", f"{title}: the current-version flag is wrong (it should be {want or 'none'}).", "Claude", {"piece": pname, "versions": wrong, "expected": want}))
@@ -115,7 +115,7 @@ def load_pieces() -> list[dict]:
 	for x in frappe.get_all(
 		"Social Post",
 		filters={"studio_piece": ["in", names or ["-"]]},
-		fields=["name", "studio_piece", "status", "studio_version", "studio_channel", "posting_mode", "slot_time", "approval_hash", "content_hash"],
+		fields=["name", "studio_piece", "status", "studio_version", "studio_channel", "posting_mode", "slot_time", "approval_hash", "content_hash", "studio_fail_kind"],
 		limit_page_length=0,
 	):
 		posts.setdefault(x["studio_piece"], []).append(dict(x))

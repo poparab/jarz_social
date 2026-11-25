@@ -74,6 +74,7 @@ def base_rows() -> dict[str, list[dict]]:
 			{"id": 2, "piece_id": "cx-2", "media_id": "i1", "ord": 1},
 			{"id": 3, "piece_id": "cx-4", "media_id": "i1", "ord": 0},
 			{"id": 4, "piece_id": "cx-9", "media_id": "i1", "ord": 0},
+			{"id": 5, "piece_id": "cx-4", "media_id": "i2", "ord": 1},  # cx-4 has two versions; its post carries the last
 		],
 		"votes": [
 			{"item": "i1", "k": "reem", "s": 5, "c": "great", "t": "2026-11-02T10:00:00+00:00"},

@@ -207,11 +207,14 @@ LIVE_SYSTEM_STATUSES = ("Scheduled", "Publishing", "Failed")
 def live_dated_post(posts, version_name: str | None = None) -> bool:
 	"""Is the piece's plan live: an Approved version AND a dated post of that version (or of no version yet) that
 	will go out? A hand-posted post counts while its slot is not Cancelled; a system-posted post only from Scheduled
-	on. A Published post is not asked here (the piece is Posted already); a Cancelled one never counts."""
+	on. A Published post is not asked here (the piece is Posted already); a Cancelled one never counts, and neither
+	does a post that Failed as Missed (``studio_fail_kind``: its slot passed; moving the slot makes it Scheduled again)."""
 	for p in posts or ():
 		status = p.get("status")
 		if status in ("Cancelled", "Published") or blank(p.get("slot_time")):
 			continue
+		if status == "Failed" and p.get("studio_fail_kind") == "Missed":
+			continue  # the slot passed and nothing went out: the plan is not live until a person moves the slot
 		pv = p.get("studio_version")
 		if not (blank(pv) or blank(version_name) or pv == version_name):
 			continue

@@ -315,11 +315,11 @@ class TestSetMeta(ReviewCase):
 		)
 		self.assertTrue(out["locked"])
 
-	def test_a_json_string_a_null_clears_and_hiding_hands_over_the_current_version(self):
+	def test_a_json_string_a_null_clears_and_hiding_never_changes_the_current_version(self):
 		out = self.meta('{"theme": null, "hidden": true}')
 		assert_matches_shape(out, "versions.set_meta")
 		self.assertEqual((out["theme"], out["hidden"]), (None, True))
-		self.assertEqual(self.version("PC-00163-v2")["is_current"], 0)  # a hidden version stops being the current one
+		self.assertEqual(self.version("PC-00163-v2")["is_current"], 1)  # hidden means "not in the rating feed" only; the last version still goes out
 
 	def test_validation(self):
 		for fields in (None, {}, {"review_outcome": "Approved"}, {"ad_route": "everywhere"}, {"hidden": "yes"}, {"tags": "a"}, {"theme": 4}, {"team_note": "x" * 2001}):

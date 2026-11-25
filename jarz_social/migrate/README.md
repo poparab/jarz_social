@@ -34,6 +34,20 @@ A document is settled in the run that creates it, and `verify.report` ends with 
   done task with no tick time gets its `created` time (Cairo). Under the import flag `Studio Task` never stamps "now" or
   invents who ticked it (`shoot.task_tick_fields(..., importing=True)`).
 
+## Posts: version, mode and missed slots
+
+- **A post carries the last version of its piece** (`services/studio/current_version.compute_is_current`, the same pure function the
+  site runs): the highest `version_no` whose tags do not start with Withdrawn or Retired. `hidden` and the Old version tag do not
+  matter (they only keep a version out of the rating feed). A post that carries its version gets no `hist:` copy for it.
+- **A Feed static or Feed carousel is always `By hand`**, whoever the old plan names as owner (`publish.schedule.HAND_ONLY_CHANNELS`).
+  A live save of "owned by Claude, posted by hand" is refused (`post_rules.hand_posting_errors`); the importer skips it with the
+  other who-does-what rules, so the owner stays as it was.
+- **A system post whose slot was already past `trial_grace_h` at the moment of the export** and was never posted is imported as
+  Failed with `studio_fail_kind = Missed` (no notification is sent on import; the problem `post_missed_at_export` lists each).
+  "Now" is the export's own `exported` stamp (`_index.json`, UTC), never the wall clock. Future slots stay Scheduled; a hand post
+  keeps whatever status the old plan gave it (a person says "posted", moves the slot or says "won't post"). A piece the old
+  system had at Scheduled whose only live slot became Missed is imported at Approved (`gate.live_dated_post` ignores a Missed post).
+
 ## Natural keys (upsert, never a blind insert)
 
 | DocType | natural key | on a match |

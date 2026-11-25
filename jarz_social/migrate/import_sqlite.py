@@ -281,9 +281,14 @@ def _values(d: dict, res: Resolver) -> dict:
 	return clean_text(d["doctype"], out)
 
 
+def _row_dict(r) -> dict:
+	"""A child row as a plain dict: on a real site it is a Document (not iterable), in a unit test a dict."""
+	return dict(r) if isinstance(r, dict) else dict(r.as_dict())
+
+
 def _held(doc, k: str) -> Any:
 	v = doc.get(k)
-	return [dict(r) for r in v] if isinstance(v, list) else v
+	return [_row_dict(r) for r in v] if isinstance(v, list) else v
 
 
 def _apply(doc, doctype: str, values: dict) -> dict:

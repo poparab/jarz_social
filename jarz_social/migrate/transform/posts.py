@@ -22,6 +22,9 @@ CHANNELS = {
 	"Story": ("Story", 0, 0, 1, 0, None),
 }
 BY_HAND_CHANNELS = ("Feed static", "Feed carousel", "Story")
+ALWAYS_BY_HAND = ("Feed static", "Feed carousel")  # the founder posts them in the app, whoever the plan names as owner
+SYSTEM_CHANNELS = ("Feed reel", "Trial reel", "Trial reel → feed", "TikTok")  # publish.schedule.SYSTEM_CHANNELS; a story's
+# first frame type is not in the export, so a system story is left Scheduled
 LEDGER_CHANNEL = {"tt_posted.json": "TikTok"}
 
 
@@ -71,12 +74,73 @@ def ledger_entries(src: Export) -> dict[str, tuple[str, dict]]:
 	return out
 
 
+def export_now(src: Export) -> str | None:
+	"""The moment of the export as naive Cairo time (the export stamps it in UTC): "now" for every rule that needs
+	one, so a plan is the same on any day."""
+	import json
+	import os
+
+	try:
+		with open(os.path.join(src.dir, "_index.json"), encoding="utf-8") as fh:
+			stamp = json.load(fh).get("exported")
+	except (OSError, ValueError):
+		return None
+	stamp = text(stamp)
+	if stamp and "+" not in stamp and not stamp.endswith("Z"):
+		stamp += "+00:00"
+	return cairo_dt(stamp)
+
+
+def grace_hours(src: Export) -> float:
+	"""``trial_grace_h`` as the old data holds it (newest live row), else the seed's default."""
+	rows = [r for r in src.rows("rule") if text(r.get("key")) == "trial_grace_h" and not cint(r.get("archived"))]
+	for r in sorted(rows, key=lambda r: text(r.get("valid_from")), reverse=True):
+		try:
+			return float(r.get("value"))
+		except (TypeError, ValueError):
+			continue
+	import json
+	import os
+
+	seed = os.path.join(os.path.dirname(__file__), "..", "..", "jarz_studio", "seed", "rules.json")
+	with open(seed, encoding="utf-8") as fh:
+		return float(next(r["default_value"] for r in json.load(fh) if r["rule_key"] == "trial_grace_h"))
+
+
+def _past_grace(slot_time: str | None, now: str | None, grace_h: float) -> bool:
+	if not slot_time or not now:
+		return False
+	from datetime import datetime, timedelta
+
+	fmt = "%Y-%m-%d %H:%M:%S"
+	return datetime.strptime(now, fmt) > datetime.strptime(slot_time, fmt) + timedelta(hours=grace_h)
+
+
+def demote_missed(by_group: dict) -> list[str]:
+	"""A piece the old system had at Scheduled whose posts are now all Missed (Failed) or closed is Approved: the plan is
+	not live until a person moves a slot (``gate.live_dated_post``). Returns the legacy ids of the pieces changed."""
+	from jarz_social.services.studio import gate
+
+	by_piece: dict[str, list[dict]] = {}
+	for p in by_group.get("posts", []):
+		if isinstance(p.get("studio_piece"), Ref):
+			by_piece.setdefault(p["studio_piece"].key, []).append(p)
+	changed = []
+	for pc in by_group.get("pieces", []):
+		posts = by_piece.get(pc["legacy_id"], [])
+		if pc.get("stage") == "Scheduled" and any(p.get("studio_fail_kind") == "Missed" for p in posts) and not gate.live_dated_post(posts):
+			pc["stage"] = "Approved"
+			changed.append(pc["legacy_id"])
+	return changed
+
+
 def build_posts(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 	from jarz_social.migrate.transform import versions as tv
 
 	P = Problems()
 	ledger = ledger_entries(src)
 	moment_ids = {m["id"] for m in src.rows("st_moment")}
+	now, grace_h = export_now(src), grace_hours(src)
 	docs = []
 	for pid, r in ctx.post_rows.items():
 		piece_id = r.get("piece_id")
@@ -97,7 +161,10 @@ def build_posts(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 		assignee, team, problem = owner_split(r.get("owner"), r.get("team"), ctx.people)
 		if problem:
 			P.add("st_post", pid, "owner_unknown", problem)
-		by_hand = channel in BY_HAND_CHANNELS and team != "claude"
+		# A static or carousel is always posted by hand (publish.schedule.HAND_ONLY_CHANNELS), even when the old plan
+		# names team claude as its owner; the controller rule "a post owned by Claude is never posted by hand" is
+		# skipped under the import flag (social_post.py returns before hand_posting_errors), so the row is kept as it was.
+		by_hand = channel in ALWAYS_BY_HAND or (channel in BY_HAND_CHANNELS and team != "claude")
 		status = legacy_status(old, text(piece.get("stage")) if piece else None, "By hand" if by_hand else "By system")
 		if status is None:
 			P.add("st_post", pid, "post_status_unknown", f"status {old!r}; imported as Draft")
@@ -131,6 +198,13 @@ def build_posts(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 			cur = tv.current_version(ctx, piece_id)
 			if cur:
 				d["studio_version"] = Ref("Studio Version", cur)
+		if status == "Scheduled" and not by_hand and channel in SYSTEM_CHANNELS and _past_grace(st, now, grace_h):
+			# The slot was already missed when the old data was exported: keep it as Failed / Missed (silently, the
+			# import flag sends no notification) so the first tick after the switch is not a burst of alerts.
+			status = d["status"] = d["workflow_state"] = "Failed"
+			d["studio_fail_kind"] = "Missed"
+			d["last_error"] = f"Missed: the slot was more than {grace_h:g} h before the old data was exported, so it was not posted. Move its slot to send it."
+			P.add("st_post", pid, "post_missed_at_export", "system post whose slot was past the grace window at the export; imported as Failed (Missed)")
 		if status == "Published":
 			at = cairo_dt(r.get("posted_at"))
 			if not at and led:

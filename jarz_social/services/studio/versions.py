@@ -14,6 +14,11 @@ import frappe
 
 from jarz_social.services.studio.actor import CREATOR, FOUNDER, LEAD, SERVICE, STORY_LEAD, SYSTEM_MANAGER, is_founder
 from jarz_social.services.studio.common import blank
+from jarz_social.services.studio.current_version import (  # noqa: F401  (the rule lives there, pure; re-exported)
+	NOT_CURRENT_TAG_PREFIXES,
+	PIECE_NOT_CURRENT_TAG_PREFIXES,
+	compute_is_current,
+)
 
 VERSION = "Studio Version"
 KINDS = ("video", "static", "carousel", "story")
@@ -22,9 +27,6 @@ REVIEW_FIELDS = ("review_outcome", "review_reason", "reviewed_by", "reviewed_at"
 
 # After the lock these may still change (4.4 validations).
 LOCK_FREE_FIELDS = ("rating_open", "hidden", "ad_route", "theme", "tags", "team_note", "rate_prompt")
-
-# is_current skips versions whose tags start with one of these (section 10).
-NOT_CURRENT_TAG_PREFIXES = ("withdrawn", "retired", "old version")
 
 _KIND_OF_FORMAT = {"reel": "video", "trial": "video", "static": "static", "carousel": "carousel", "story": "story"}
 
@@ -206,23 +208,6 @@ def _norm(v: Any) -> Any:
 # ------------------------------------------------------------------ current version (section 10)
 
 
-def compute_is_current(rows: Iterable[Mapping[str, Any]]) -> str | None:
-	"""Name of the current version of one piece: highest ``version_no`` among versions that are not
-	hidden and whose tags do not start with Withdrawn, Retired or Old version (ties: newest)."""
-	best = None
-	best_key = None
-	for r in rows:
-		if r.get("hidden"):
-			continue
-		tags = (r.get("tags") or "").strip().lower()
-		if tags.startswith(NOT_CURRENT_TAG_PREFIXES):
-			continue
-		key = (int(r.get("version_no") or 0), str(r.get("creation") or ""))
-		if best_key is None or key > best_key:
-			best, best_key = r.get("name"), key
-	return best
-
-
 # ------------------------------------------------------------------ DB helpers
 
 
@@ -249,7 +234,7 @@ def refresh_current(piece: str) -> str | None:
 	rows = frappe.get_all(
 		VERSION, filters={"piece": piece}, fields=["name", "version_no", "hidden", "tags", "creation"]
 	)
-	current = compute_is_current(rows)
+	current = compute_is_current(rows, piece_owned=True)
 	for r in rows:
 		frappe.db.set_value(VERSION, r["name"], "is_current", int(r["name"] == current), update_modified=False)
 	frappe.db.set_value("Studio Piece", piece, "current_version", current, update_modified=False)

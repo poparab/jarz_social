@@ -142,7 +142,7 @@ class TestVersionsAssets(Base):
 		v1, v2 = self.one("Studio Version", "i1"), self.one("Studio Version", "i2")
 		self.assertEqual((v1["version_no"], v2["version_no"]), (1, 2))  # by body v, then st_version.ord
 		self.assertEqual(self.one("Studio Version", "i1@cx-4")["piece"], Ref("Studio Piece", "cx-4"))  # one item, two pieces
-		self.assertEqual(self.codes("item_in_many_pieces"), 1)
+		self.assertEqual(self.codes("item_in_many_pieces"), 2)  # i1 and i2 each sit in more than one piece
 		self.assertEqual(self.codes("version_piece_missing"), 1)
 
 	def test_fields(self):

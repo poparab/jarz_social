@@ -21,6 +21,7 @@ INT_UNITS = {"ads", "purchases", "days", "hours", "hour", "weekday", "points"}
 BOOL_UNITS = {"0/1"}
 
 _fallback_cache: dict = {}
+_TABLE = "*"  # cache key of the whole rule table, once ``preload`` has read it
 
 
 def today_cairo() -> date:
@@ -100,6 +101,8 @@ def get_rule(key: str, on_date=None):
 	ck = (key, on.isoformat())
 	if ck in cache:
 		return cache[ck]
+	if _from_table(cache, key, on):
+		return cache[ck]
 	rule = frappe.db.get_value("Studio Rule", key, ["default_value", "unit"], as_dict=True)
 	if not rule:
 		frappe.throw(f"Unknown rule {key}: add it to the Studio rules first.", frappe.ValidationError)
@@ -120,7 +123,7 @@ def get_many(keys, on_date=None) -> dict:
 	cache ``get_rule`` uses. A key that is not a rule raises like ``get_rule``."""
 	on = to_date(on_date) or today_cairo()
 	cache = _cache()
-	need = [k for k in dict.fromkeys(keys) if (k, on.isoformat()) not in cache]
+	need = [k for k in dict.fromkeys(keys) if (k, on.isoformat()) not in cache and not _from_table(cache, k, on)]
 	if need:
 		heads = {
 			r["name"]: r
@@ -141,6 +144,38 @@ def get_many(keys, on_date=None) -> dict:
 			mine = [v for v in values if v["parent"] == k]
 			cache[(k, on.isoformat())] = typed(resolve_value(heads[k].get("default_value"), mine, on), heads[k].get("unit"))
 	return {k: cache[(k, on.isoformat())] for k in keys}
+
+
+def preload() -> None:
+	"""Read the whole rule table (heads, then dated values: TWO queries) into the per-request cache, once. Every
+	``get_rule`` / ``get_many`` after it, for any day, is answered from memory. The read endpoints that touch many
+	rules call it first; a caller that reads one rule keeps the single-rule path."""
+	cache = _cache()
+	if _TABLE in cache:
+		return
+	heads = frappe.get_all("Studio Rule", fields=["name", "default_value", "unit"], limit_page_length=0)
+	values = frappe.get_all(
+		"Studio Rule Value",
+		filters={"parenttype": "Studio Rule", "archived": 0},
+		fields=["parent", "valid_from", "value", "archived"],
+		parent_doctype="Studio Rule",
+		order_by="valid_from desc",
+		limit_page_length=0,
+	)
+	by_rule: dict[str, list] = {}
+	for v in values:
+		by_rule.setdefault(v["parent"], []).append(v)
+	cache[_TABLE] = {h["name"]: (h.get("default_value"), h.get("unit"), by_rule.get(h["name"], [])) for h in heads}
+
+
+def _from_table(cache, key, on):
+	"""Rule ``key`` on day ``on`` from the preloaded table into the cache; False when there is no table or no such rule."""
+	table = cache.get(_TABLE)
+	if table is None or key not in table:
+		return False
+	default, unit, rows = table[key]
+	cache[(key, on.isoformat())] = typed(resolve_value(default, rows, on), unit)
+	return True
 
 
 def set_rule(key: str, value, valid_from, note: str = ""):

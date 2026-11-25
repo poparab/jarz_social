@@ -113,6 +113,7 @@ def build_all(src: Export, legacy_media_prefix: str | None = None) -> Built:
 		docs, probs = fn(src, ctx)
 		by_group[name] = docs
 		problems += probs
+	posts.demote_missed(by_group)  # a Scheduled piece whose only live slot was already missed at the export is Approved
 	history_rows, probs = history.apply(src, ctx, by_group)  # historic posts, publish logs and used assets
 	problems += probs
 	docs, probs = media.build(src, ctx)

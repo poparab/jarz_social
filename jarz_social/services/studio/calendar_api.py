@@ -12,6 +12,7 @@ import frappe
 from jarz_social.services.studio import approval, calendar_facts, derived, lifecycle_facts, paging, settings_api, tasks_api
 from jarz_social.services.studio.errors import StudioNotFoundError, StudioValidationError
 from jarz_social.services.studio.load import Loader, get_all
+from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio.rules import get_rule
 from jarz_social.services.studio.lookups import bulk, child_rows
 from jarz_social.services.studio.timefmt import hhmm, iso_date, now_iso
@@ -46,7 +47,8 @@ def range_(from_date, to_date, channel=None, status=None, assignee=None, modifie
 		raise StudioValidationError("to must not be before from.", field="to")
 	if (end - start).days > MAX_WINDOW_DAYS:
 		raise StudioValidationError(f"The window is at most {MAX_WINDOW_DAYS} days.", field="to")
-	loader = Loader()
+	rule_service.preload()
+	loader = Loader(memo=True)
 	lo, hi = start.isoformat(), (end + timedelta(days=1)).isoformat()
 	deleted: set[str] = set()
 
@@ -140,13 +142,23 @@ def _shoot_briefs(rows) -> list[dict]:
 
 def _round_briefs(rows, start: date, end: date, offsets) -> list[dict]:
 	out = []
+	shown = []
 	for r in sorted(rows, key=lambda r: (str(r.get("launch_date") or ""), r["name"])):
 		launch = _day(r["launch_date"], "launch_date")
 		d4, d7 = launch + timedelta(days=offsets[0]), launch + timedelta(days=offsets[1])
-		if not any(start <= d <= end for d in (launch, d4, d7)):
-			continue
+		if any(start <= d <= end for d in (launch, d4, d7)):
+			shown.append((r, launch, d4, d7))
+	ads = (  # one read for every round shown (the live ads of each)
+		get_all("Studio Ad", filters={"round": ["in", [r["name"] for r, *_ in shown]], "archived": ["!=", 1]}, fields=["round"])
+		if shown
+		else []
+	)
+	in_round: dict[str, int] = {}
+	for a in ads:
+		in_round[a["round"]] = in_round.get(a["round"], 0) + 1
+	for r, launch, d4, d7 in shown:
 		code = r.get("round_code") or r["name"]
-		n_ads = frappe.db.count("Studio Ad", {"round": r["name"], "archived": ["!=", 1]})
+		n_ads = in_round.get(r["name"], 0)
 		out.append(
 			{
 				"code": code,

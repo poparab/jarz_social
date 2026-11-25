@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import frappe
 
+from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio import actor, assets_api, derived, lifecycle_facts, paging, pieces_api
 from jarz_social.services.studio import gate as gate_rules
 from jarz_social.services.studio.wire import assets as asset_wire
@@ -23,24 +24,30 @@ KINDS = ("version", "asset", "all")
 POST_OPEN = ("Draft", "Checked", "Scheduled", "Failed")  # a dated post that has not gone out and was not dropped
 
 
-def _rated_by(person, field) -> set[str]:
+def _rated_by(person) -> dict[str, set[str]]:
+	"""``{"version": names, "asset": names}`` the person has rated: one read of their ratings for both."""
+	out: dict[str, set[str]] = {"version": set(), "asset": set()}
 	if not person:
-		return set()
-	return {
-		r[field]
-		for r in get_all("Studio Rating", filters={"person": person, field: ["is", "set"]}, fields=[field])
-	}
+		return out
+	for r in get_all("Studio Rating", filters={"person": person}, fields=["version", "asset"]):
+		for field in out:
+			if r.get(field):
+				out[field].add(r[field])
+	return out
 
 
-def awaiting_versions() -> list[dict]:
+def awaiting_versions(pieces_out: dict | None = None) -> list[dict]:
 	"""Current versions of pieces In review with no review outcome yet (``versions.awaiting_review``), as Studio
 	Version rows (``version_wire.VERSION_FIELDS``). The one query behind ``counts.to_approve`` and
-	``inbox.to_approve``."""
+	``inbox.to_approve``. With ``pieces_out`` the piece rows are read whole (``piece_wire.PIECE_FIELDS``) and put there
+	by name, so a caller that shows them needs no second read."""
 	pieces = get_all(
 		"Studio Piece",
 		filters={"stage": "In review", "archived": ["!=", 1]},
-		fields=["name", "current_version"],
+		fields=piece_wire.PIECE_FIELDS if pieces_out is not None else ["name", "current_version"],
 	)
+	if pieces_out is not None:
+		pieces_out.update({p["name"]: p for p in pieces})
 	names = [p["current_version"] for p in pieces if p.get("current_version")]
 	return [
 		v for v in bulk("Studio Version", names, version_wire.VERSION_FIELDS).values()
@@ -73,9 +80,9 @@ class _NoPeople:
 		return None
 
 
-def approve_queue() -> list[dict]:
+def approve_queue(pieces_out: dict | None = None) -> list[dict]:
 	"""``[{"version": row, "since": iso datetime}]``: what waits for the founder, the longest wait first."""
-	rows = awaiting_versions()
+	rows = awaiting_versions(pieces_out)
 	by_piece = {r["piece"]: r for r in rows}
 	since = _waiting_since(list(by_piece), by_piece) if rows else {}
 	queue = [{"version": r, "since": since[r["piece"]]} for r in rows]
@@ -87,6 +94,7 @@ def rate_candidates(loader: Loader, kind="all") -> list[dict]:
 	"""Rows the caller has not rated yet, newest first: ``{"target_type", "name", "key"}``; ``key`` sorts and is the
 	cursor (``creation|name``)."""
 	out: list[dict] = []
+	rated = _rated_by(loader.me)
 	if kind in ("all", "version"):
 		versions = get_all(
 			"Studio Version",
@@ -101,7 +109,7 @@ def rate_candidates(loader: Loader, kind="all") -> list[dict]:
 		rateable = [
 			v for v in versions if v["piece"] in stages and derived.is_rateable_version(v, stages[v["piece"]])
 		]
-		mine = _rated_by(loader.me, "version")
+		mine = rated["version"]
 		for name in derived.waiting_for_rating([v["name"] for v in rateable], mine):
 			v = next(x for x in rateable if x["name"] == name)
 			out.append({"target_type": "version", "name": name, "key": f"{v.get('creation')!s}|{name}"})
@@ -112,7 +120,7 @@ def rate_candidates(loader: Loader, kind="all") -> list[dict]:
 			fields=["name", "kind", "rating_open", "hidden", "archived", "creation"],
 		)
 		rateable = [a for a in assets if derived.is_rateable_asset(a, "all")]
-		mine = _rated_by(loader.me, "asset")
+		mine = rated["asset"]
 		for name in derived.waiting_for_rating([a["name"] for a in rateable], mine):
 			a = next(x for x in rateable if x["name"] == name)
 			out.append({"target_type": "asset", "name": name, "key": f"{a.get('creation')!s}|{name}"})
@@ -197,8 +205,10 @@ def to_approve(limit=None, after=None) -> dict:
 	"""``Page<ApproveCard>``: one card per waiting version, oldest wait first. The cursor is the last card's
 	waiting time plus its version id."""
 	n = paging.clamp_limit(limit)
-	loader = Loader()
-	queue = approve_queue()
+	rule_service.preload()
+	loader = Loader(memo=True)
+	pieces_in_review: dict[str, dict] = {}
+	queue = approve_queue(pieces_in_review)
 	total = len(queue)
 	start = 0
 	if after:
@@ -207,31 +217,28 @@ def to_approve(limit=None, after=None) -> dict:
 	page = queue[start : start + n]
 	nxt = paging.encode_cursor(page[-1]["since"], page[-1]["version"]["name"]) if start + n < total and page else None
 	version_rows = [q["version"] for q in page]
-	piece_rows = bulk("Studio Piece", [v["piece"] for v in version_rows], piece_wire.PIECE_FIELDS)
+	piece_rows = {v["piece"]: pieces_in_review[v["piece"]] for v in version_rows}
+	loader.seed_bulk("Studio Piece", piece_wire.PIECE_FIELDS, piece_rows.values())
+	loader.seed_bulk("Studio Version", version_wire.VERSION_FIELDS, version_rows)  # the pieces' current versions
+	loader.load_verdicts(list(piece_rows), [v["name"] for v in version_rows])
+	loader.load_posts(list(piece_rows), [v["name"] for v in version_rows], [p.get("next_post") for p in piece_rows.values()])
 	versions = {w["id"]: w for w in loader.versions(version_rows, piece_rows=piece_rows)}
 	summaries = {w["id"]: w for w in loader.piece_summaries(list(piece_rows.values()))}
-	post_rows = (
-		get_all(
-			"Social Post",
-			filters={
-				"studio_version": ["in", [v["name"] for v in version_rows]],
-				"status": ["in", list(POST_OPEN)],
-				"slot_time": ["is", "set"],
-			},
-			fields=post_wire.POST_FIELDS,
-			order_by="slot_time asc",
-		)
-		if version_rows
-		else []
-	)
+	waiting = {v["name"] for v in version_rows}
+	post_rows = [  # the dated, still open posts of the waiting versions, earliest slot first
+		r
+		for r in loader.loaded_posts()
+		if r.get("studio_version") in waiting and r.get("status") in POST_OPEN and r.get("slot_time")
+	]
 	posts: dict[str, list] = {}
 	for row, wire in zip(post_rows, loader.post_summaries(post_rows), strict=False):
 		posts.setdefault(row["studio_version"], []).append(wire)
+	all_facts = lifecycle_facts.load_facts_many([q["version"]["piece"] for q in page], reader=loader)  # one read per kind, not per card
 	items = []
 	for i, q in enumerate(page):
 		v = q["version"]
 		version = versions[v["name"]]
-		facts = lifecycle_facts.load_facts(v["piece"])
+		facts = all_facts[v["piece"]]
 		report = pieces_api.gate_wire(gate_rules.gate_report(facts.get("version"), facts))
 		items.append(
 			{

@@ -54,6 +54,23 @@ def posted_by_system(row, first_asset_type=None) -> bool:
 	return channel in SYSTEM_CHANNELS
 
 
+def due_query(now) -> dict:
+	"""``frappe.get_all`` arguments for the tick's due posts: only posts the system posts, so a stale hand-posted slot
+	(it stays Scheduled until a person decides) never fills the limit and starves a real one. The same rule as
+	``posted_by_system``, pushed into the query: Scheduled, slot due, not hand-only, not By hand, not already posted by a
+	person or the account. A story still needs its first frame to be a video; ``plan_tick`` checks that."""
+	return {
+		"filters": {
+			"status": "Scheduled",
+			"slot_time": ("<=", now),
+			"studio_channel": ("not in", list(HAND_ONLY_CHANNELS)),
+			"posting_mode": ("!=", "By hand"),
+			"posted_how": ("not in", ["hand", "matched"]),
+		},
+		"or_filters": [["posted_by", "is", "not set"], ["posted_by", "in", list(SYSTEM_POSTERS)]],
+	}
+
+
 def slot_state(slot_time, now, grace_h) -> str:
 	"""``LATER`` before the slot, ``POST`` from the slot to ``grace_h`` after it (inclusive), ``MISS`` after."""
 	if not slot_time:

@@ -17,6 +17,9 @@ MEDIA_FIELDS = [
 ]  # fmt: skip
 
 
+FLAVOUR_FIELDS = ["name", "flavour_id", "flavour_name", "status", "available_from", "available_to"]  # what the refs and the gate read
+
+
 def bulk(doctype, names, fields, key="name") -> dict:
 	"""``{key value: row}`` for the rows of ``doctype`` whose ``key`` is in ``names`` (blanks ignored)."""
 	wanted = sorted({n for n in names if n})
