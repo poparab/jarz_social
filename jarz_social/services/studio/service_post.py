@@ -1,7 +1,7 @@
 """Posts and reads written by ``studio-bot`` (API_CONTRACT 3.18): ``post_set`` and ``read_file``.
 
 ``post_set`` is the calendar group's ``post_set`` (``calendar_posting.post_set(..., bot=True)``): one service
-function, one set of rules and checks (R1 to R9). It differs only in who may call it and that a bot-made post is
+function, one set of rules and checks (R1 to R10). It differs only in who may call it and that a bot-made post is
 never approved by that act: the post stays a Draft. A slot is found by ``post_id`` or, when none is given, by its
 natural key (piece, channel, slot time); a repeat of the same call finds the same post.
 

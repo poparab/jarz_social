@@ -1,4 +1,4 @@
-"""The calendar consistency checks R1 to R9 (DATA_MODEL 11), pure: plain dicts in, plain rows out, no ``frappe``.
+"""The calendar consistency checks R1 to R10 (DATA_MODEL 11), pure: plain dicts in, plain rows out, no ``frappe``.
 
 Each ``message`` is a ``words.Line`` (the English sentence as text, its key and parameters kept), so the endpoint words
 it in the reader's language (``chk.*`` in ``words/en.py`` and ``ar.py``). The code, the level and the key do not change.
@@ -22,10 +22,11 @@ Codes (each ports the old check of the same number):
   R7  a file shows a date, or a date word, that does not fit its launch record
   R8  a file shows the other jar label than the launch's (warn)
   R9  a piece In review, Approved or Scheduled with no dated post and not parked
+  R10 a post not yet Published (Cancelled posts are not loaded) planned on a channel its piece's format or use does not allow
 
 Facts (all dates ``YYYY-MM-DD`` strings, times ``HH:MM``):
   on, days, rules                  today, window length, rule values
-  items   [{kind post|story, post, piece, date, time, channel, title, pinned, pinned_flavour, tease,
+  items   [{kind post|story, post, piece, date, time, channel, status, piece_format, piece_use, title, pinned, pinned_flavour, tease,
             shown_text[], assoc_text[], copy_text[], assoc_flavours[], shows[]}]
   shows   [{media, text_ar, text_en, flavours_named[], flavours_shown[], prices[], claims[], date_words[],
             date_ref, label, tease}]
@@ -41,10 +42,10 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta
 
-from jarz_social.services.studio import words
+from jarz_social.services.studio import post_rules, words
 
 BLOCK, WARN = "block", "warn"
-CODES = ("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9")
+CODES = ("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10")
 
 # The numbers live in the Studio rules (jarz_studio/seed/rules.json): the window starts check_back_days back; more
 # than check_feed_day_warn feed posts a day warns, check_feed_day_block or more is refused; the same piece in one
@@ -396,6 +397,16 @@ def run_checks(facts) -> list[dict]:
 			),
 			"", a.get("post") or "",
 		)  # fmt: skip
+	# R10 a planned post whose channel no longer fits its piece (THE rule is post_rules.channel_format_error)
+	for it in items:
+		if not it.get("post") or not it.get("piece") or it.get("status") in ("Published", "Cancelled"):
+			continue
+		if post_rules.channel_format_error(it.get("channel"), it.get("piece_format"), it.get("piece_use")):
+			add(
+				"R10", BLOCK, it,
+				words.line("chk.r10", who=what(it), channel=str(it.get("channel"))),
+				key="R10|" + it["post"],
+			)  # fmt: skip
 	# R9 a piece at In review or later has a post with a date, a time and a channel, or is parked on purpose
 	for pc in facts.get("pieces") or []:
 		if pc.get("archived") or pc.get("parked") or pc.get("stage") not in REVIEW_STAGES or pc.get("has_dated_post"):

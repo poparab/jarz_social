@@ -182,7 +182,7 @@ CHECK_DAYS = 60
 
 def post_checks(post_id, row=None) -> list[dict]:
 	"""``[CheckItem]`` for one post, the union the contract describes (2.5, ``CheckItem``): the consistency checks
-	R1 to R9 that are about this post (``calendar_checks``; a block is a stop sign, a warning a warning) and what
+	R1 to R10 that are about this post (``calendar_checks``; a block is a stop sign, a warning a warning) and what
 	stops it going out, as ``approval.publishable`` says (approval withdrawn, changed after approval, a newer
 	version, the machine gate failing; each a stop sign). The R checks look at the window of the calendar checks
 	(a few days back, ``CHECK_DAYS`` ahead); a post outside it has only the second kind."""

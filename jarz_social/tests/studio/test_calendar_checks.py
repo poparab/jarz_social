@@ -1,4 +1,4 @@
-"""The calendar consistency checks R1 to R9 (DATA_MODEL 11), pure: every check at its threshold edges."""
+"""The calendar consistency checks R1 to R10 (DATA_MODEL 11), pure: every check at its threshold edges."""
 
 from __future__ import annotations
 
@@ -328,7 +328,7 @@ class TestOrderAndDiff(unittest.TestCase):
 		self.assertEqual(c.new_problems(after, before), [])
 
 	def test_the_codes_are_stable(self):
-		self.assertEqual(c.CODES, ("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9"))
+		self.assertEqual(c.CODES, ("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"))
 		self.assertEqual(set(c.RULE_KEYS), {"check_back_days", "check_feed_day_warn", "check_feed_day_block", "check_repeat_days"})
 
 
@@ -353,6 +353,27 @@ class TestFlavourDateRule(unittest.TestCase):
 
 	def test_a_post_pinned_to_that_flavours_launch_is_exempt(self):
 		self.assertEqual(c.flavour_date_problems([self.fl()], "2026-11-27", ["apple"]), [])
+
+
+class TestR10ChannelFitsPiece(unittest.TestCase):
+	def r10(self, **kw):
+		return [r for r in c.run_checks(facts([item(**kw)])) if r["code"] == "R10"]
+
+	def test_a_misfit_post_blocks(self):
+		rows = self.r10(piece_format="reel", piece_use="Trial + paid", channel="Feed reel", status="Scheduled")
+		self.assertEqual(codes(rows), [("R10", "block")])
+		self.assertEqual(rows[0]["key"], "R10|SP-1")
+
+	def test_a_trial_piece_on_tiktok_blocks(self):
+		self.assertEqual(len(self.r10(piece_format="trial", channel="TikTok", status="Draft")), 1)
+
+	def test_a_fitting_post_does_not(self):
+		self.assertEqual(self.r10(piece_format="reel", piece_use="Feed only", channel="Feed reel", status="Draft"), [])
+		self.assertEqual(self.r10(), [])  # no format or use on the piece
+
+	def test_published_and_cancelled_posts_do_not(self):
+		for st in ("Published", "Cancelled"):
+			self.assertEqual(self.r10(piece_format="reel", piece_use="Trial + paid", channel="Feed reel", status=st), [])
 
 
 if __name__ == "__main__":

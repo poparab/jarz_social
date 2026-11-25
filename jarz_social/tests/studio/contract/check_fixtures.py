@@ -537,7 +537,7 @@ level: Level?           # warn / stop when it needs attention
 modified: datetime
 """)
 S("CheckItem", """
-code: str               # R1..R9
+code: str               # R1..R10
 severity: CheckSeverity
 message: str            # in the reader's language
 """)

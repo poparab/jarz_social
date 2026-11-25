@@ -286,7 +286,7 @@ TEXT = {
 	"sstatus.Done": "خلص", "sstatus.Skipped": "اتخطّى",
 	"scstatus.Not started": "لسه ما اتبدّاش", "scstatus.Filling": "بيتملي", "scstatus.Ready": "جاهز",
 	"scstatus.Reviewed": "اتراجع",
-	# ---- the calendar's check lines R1 to R9 (calendar_checks), what a person reads under "Needs a look"
+	# ---- the calendar's check lines R1 to R10 (calendar_checks), what a person reads under "Needs a look"
 	"sep.comma": "، ", "sep.semi": "؛ ",
 	"chk.no_date": "من غير تاريخ",
 	"chk.at": " الساعة {t}",
@@ -324,6 +324,7 @@ TEXT = {
 	"chk.r7_conflict": "فيه صور عن نفس الـ launch بتعرض تواريخ مختلفة ({parts}). لازم كلها تطابق سجل الـ launch.",
 	"chk.r8": "{who} فيه الـ label {shown} على البرطمان، والـ label الحالي هو {want}.",
 	"chk.r9": "القطعة «{title}» لسه {stage}، ومفيش لها بوست بتاريخ ووقت وقناة. حدّد لها ميعاد، أو أجّلها واكتب السبب.",
+	"chk.r10": "{who} متخطط على {channel}، والقناة دي مش مناسبة لاستخدام القطعة بتاعته. غيّر القناة، أو غيّر استخدام القطعة.",
 	# ---- the gate's problem lines shown on a read (a move that is not allowed yet, what stops a post going out)
 	"gate.blank": "فاضي",
 	"gate.unknown_stage": "{stage} مش مرحلة.",

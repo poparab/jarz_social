@@ -28,7 +28,7 @@ from jarz_social.services.studio.wire import post as post_wire
 LIVE_STATUSES = ("Draft", "Checked", "Scheduled", "Publishing", "Published", "Failed")
 POST_COLS = [*post_wire.POST_FIELDS, "moment", "moment_offset_days"]
 PIECE_COLS = [
-	"name", "title", "title_ar", "format", "series", "launch", "stage", "parked", "archived", "current_version",
+	"name", "title", "title_ar", "format", "use", "series", "launch", "stage", "parked", "archived", "current_version",
 	"own_text", "script_opening", "script_screen_ar", "script_screen_en", "ad_copy", "no_flavour",
 ]  # fmt: skip
 MOMENT_COLS = [
@@ -298,6 +298,9 @@ def load_check_facts(days: int = 60, override: dict | None = None, on: date | No
 				"date": day,
 				"time": iso_time(r.get("slot_time")),
 				"channel": channel,
+				"status": r.get("status") or "",
+				"piece_format": piece.get("format") or "",
+				"piece_use": piece.get("use") or "",
 				"title": title,
 				"pinned": root,
 				"pinned_flavour": root_flavour,

@@ -265,7 +265,7 @@ TEXT = {
 	"sstatus.Done": "Done", "sstatus.Skipped": "Skipped",
 	"scstatus.Not started": "not started", "scstatus.Filling": "filling", "scstatus.Ready": "ready",
 	"scstatus.Reviewed": "reviewed",
-	# ---- the calendar's check lines R1 to R9 (calendar_checks), what a person reads under "Needs a look"
+	# ---- the calendar's check lines R1 to R10 (calendar_checks), what a person reads under "Needs a look"
 	"sep.comma": ", ", "sep.semi": "; ",
 	"chk.no_date": "no date",
 	"chk.at": " at {t}",
@@ -299,6 +299,7 @@ TEXT = {
 	"chk.r7_conflict": "Pictures about the same launch show different dates ({parts}). They all have to match the launch record.",
 	"chk.r8": "{who} shows the {shown} jar label; the current label is the {want} one.",
 	"chk.r9": 'The piece "{title}" is at {stage} but has no post with a date, time and channel. Give it a slot, or park it with a reason.',
+	"chk.r10": "{who} is planned on {channel}, which does not fit what its piece is used for. Change the channel, or change the piece's use.",
 	# ---- the gate's problem lines shown on a read (a move that is not allowed yet, what stops a post going out)
 	"gate.blank": "Blank",
 	"gate.unknown_stage": "{stage} is not a stage.",

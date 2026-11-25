@@ -153,6 +153,20 @@ class TestEnglishIsUnchanged(unittest.TestCase):
 			'The piece "Not mine" is at In review but has no post with a date, time and channel. Give it a slot, or park it with a reason.',
 		)
 
+	def test_r10_line_in_both_languages(self):
+		it = item(title="Old reel", piece_format="reel", piece_use="Trial + paid", channel="Feed reel", status="Draft")
+		(r10,) = by_code(c.run_checks(facts([it])), "R10")
+		self.assertEqual(
+			en(r10["message"]),
+			'The post "Old reel" is planned on Feed reel, which does not fit what its piece is used for. '
+			"Change the channel, or change the piece's use.",
+		)
+		F, P = words.FSI, words.PDI
+		self.assertEqual(
+			ar(r10["message"]),
+			f"البوست «{F}Old reel{P}» متخطط على {F}Feed reel{P}، والقناة دي مش مناسبة لاستخدام القطعة بتاعته. غيّر القناة، أو غيّر استخدام القطعة.",
+		)
+
 	def test_a_launch_with_no_flavour_name_reads_right(self):
 		"""The old line said "the launch launch record"; it now says "the launch record"."""
 		l = {**launch(date="2026-11-30", reveal=""), "flavour": ""}
@@ -172,6 +186,7 @@ class TestArabicChecks(unittest.TestCase):
 			item(post="P5", title="Mango", pinned="L-mango", shows=[show(date_ref="2026-12-01", date_words=["tomorrow"], label="new")]),
 			item(post="P6", title="Apple", shown_text=["apple pie"]),
 			item(post="P7", kind="story", title="قصة", shown_text=["apple pie"]),
+			item(post="P10", title="Old reel", piece_format="reel", piece_use="Trial + paid", status="Draft"),
 			item(post="A", date="2026-11-27", title="One", piece="PC-1"),
 			item(post="B", date="2026-12-03", title="Two", piece="PC-1"),
 		] + [item(post=f"D{i}", date="2026-11-28", time=f"{9 + i}:00".zfill(5), channel="Feed static", title=f"Post {i}") for i in range(5)]
