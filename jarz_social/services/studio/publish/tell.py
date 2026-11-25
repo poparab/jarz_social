@@ -5,7 +5,7 @@ from __future__ import annotations
 import frappe
 
 from jarz_social.services.studio import actor as actors
-from jarz_social.services.studio import lifecycle_facts, notify
+from jarz_social.services.studio import lifecycle_facts, notify, words
 
 POST = "Social Post"
 
@@ -60,7 +60,7 @@ def failed(name: str, reason: str) -> None:
 		notify.notify,
 		"post_failed",
 		founder_and_lead(),
-		f"A post did not go out: {_title(name)}",
+		words.line("note.post_failed", title=_title(name)),
 		str(reason or "")[:500],
 		(POST, name),
 		f"/calendar/post/{name}",
@@ -72,8 +72,8 @@ def missed(name: str, grace_h) -> None:
 		notify.notify,
 		"post_missed",
 		founder_and_lead(),
-		f"A post was missed: {_title(name)}",
-		f"It was more than {grace_h:g} h past its slot and was not sent. Move its slot to send it.",
+		words.line("note.post_missed", title=_title(name)),
+		words.line("note.post_missed_body", h=f"{grace_h:g}"),
 		(POST, name),
 		f"/calendar/post/{name}",
 	)
@@ -84,8 +84,8 @@ def ready_to_post(name: str, channel: str | None, assignee: str | None) -> None:
 		notify.notify,
 		"ready_to_post",
 		poster_users(channel, assignee),
-		f"Post it now: {_title(name)}",
-		"It is time. Open it, post it, then tap I posted it.",
+		words.line("note.post_now", title=_title(name)),
+		words.line("note.post_now_body"),
 		(POST, name),
 		f"/calendar/post/{name}",
 	)
@@ -96,8 +96,8 @@ def hand_late(name: str) -> None:
 		notify.notify,
 		"waited_too_long",
 		founder_and_lead(),
-		f"Not posted yet: {_title(name)}",
-		"Its slot passed and the post is not on the account yet.",
+		words.line("note.not_posted", title=_title(name)),
+		words.line("note.not_posted_body"),
 		(POST, name),
 		f"/calendar/post/{name}",
 	)

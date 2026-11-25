@@ -69,6 +69,13 @@
       "route": "/references",
       "in_bar": false,
       "badge": null
+    },
+    {
+      "key": "results",
+      "label": "Results",
+      "route": "/results",
+      "in_bar": false,
+      "badge": null
     }
   ],
   "seen_help": [

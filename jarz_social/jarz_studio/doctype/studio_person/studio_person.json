@@ -17,6 +17,7 @@
   "quiet_to",
   "digest_enabled",
   "digest_time",
+  "studio_lang",
   "event_toggles_json",
   "legacy_id"
  ],
@@ -94,6 +95,13 @@
    "fieldtype": "Time",
    "label": "Digest time",
    "description": "Defaults to 08:00 when the daily digest is on."
+  },
+  {
+   "fieldname": "studio_lang",
+   "fieldtype": "Select",
+   "label": "Language",
+   "options": "\nen\nar",
+   "description": "The language of the lines and notifications the server words for this person. Empty reads English."
   },
   {
    "fieldname": "event_toggles_json",

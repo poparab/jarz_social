@@ -152,7 +152,7 @@ def approval_errors(
 
 def hand_posting_errors(assignee_team, posting_mode) -> list[str]:
 	if assignee_team == "claude" and posting_mode == "By hand":
-		return ["A post owned by Claude is never posted by hand."]
+		return ["This post is posted by hand, so it needs a person or team to post it. Choose who posts it."]
 	return []
 
 

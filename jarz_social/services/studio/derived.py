@@ -13,6 +13,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from jarz_social.services.studio import words
 from jarz_social.services.studio.common import blank, to_date
 from jarz_social.services.studio.ratings import SCORE_MAX, SCORE_MIN, rating_stats
 from jarz_social.services.studio.versions import NOT_CURRENT_TAG_PREFIXES, compute_is_current
@@ -74,8 +75,8 @@ _SHELF_WORDS = (
 def shelf_of(batch_name: str | None, batch: str | None) -> str:
 	"""The first shelf whose words appear (lower-case) in ``batch_name + " " + batch``; else Other."""
 	text = f"{batch_name or ''} {batch or ''}".lower()
-	for shelf, words in _SHELF_WORDS:
-		if any(w in text for w in words):
+	for shelf, shelf_words in _SHELF_WORDS:
+		if any(w in text for w in shelf_words):
 			return shelf
 	return "Other"
 
@@ -296,26 +297,29 @@ def post_blocker(
 		return None
 	level = "stop" if hours <= URGENT_HOURS else "warn"
 	if post.get("status") == "Failed":
-		return {"waits_on": None, "reason": "The post failed to go out.", "level": "stop"}
+		return {"waits_on": None, "reason": words.line("blocker.failed"), "level": "stop"}
 
 	def out(who, why):
 		return {"waits_on": who, "reason": why, "level": level}
 
 	if not piece:
-		return out(ALI, "No piece is linked to this slot. Ali plans the week.")
+		return out(ALI, words.line("blocker.no_piece"))
 	stage = piece.get("stage")
 	if stage not in DONE_STAGES:
 		who = FOUNDER_KEY if stage in ("In review", "To shoot") else CLAUDE
-		return out(who, f"The piece is at {stage}, not approved yet.")
+		return out(who, words.line("blocker.not_approved", stage=words.term("stage", stage)))
 	if post.get("status") == "Draft" and post.get("posting_mode") == "By system":
 		# a dated system post that has not passed its pre-post check keeps the piece at Approved: say why
 		problem = first_check_problem(post.get("preflight_report")) if not post.get("preflight_ok") else None
-		return out(CLAUDE, f"Post check failed: {problem.rstrip('.')}." if problem else "The post has not passed its pre-post check yet.")
+		return out(
+			CLAUDE,
+			words.line("blocker.check_failed", problem=problem.rstrip(".")) if problem else words.line("blocker.check_pending"),
+		)
 	channel = post.get("channel")
 	if channel in REEL_CHANNELS and not has_video_file:
-		return out(CLAUDE, "The reel has no video file yet.")
+		return out(CLAUDE, words.line("blocker.no_video"))
 	if channel in TRIAL_CHANNELS and not final_run_ok:
-		return out(CLAUDE, "A trial reel needs a final RUN from the sell judge that is not stale.")
+		return out(CLAUDE, words.line("blocker.needs_run"))
 	return None
 
 

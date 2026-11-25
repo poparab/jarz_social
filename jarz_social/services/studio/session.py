@@ -34,7 +34,7 @@ _BAR = ("today", "inbox", "calendar", "pieces", "more")
 NAV_KEYS = {
 	"Studio Founder": _BAR + ("shoots", "assets", "references", "paid", "results", "reports", "settings"),
 	"Studio Marketing Lead": _BAR + ("shoots", "assets", "references", "paid", "results", "reports"),
-	"Studio Creator": _BAR + ("shoots", "assets", "references"),
+	"Studio Creator": _BAR + ("shoots", "assets", "references", "results"),  # the scorecard lines the system cannot read
 	"Studio Story Lead": _BAR + ("assets",),
 }
 # Highest first: the studio_role a login without a Person row is shown as.

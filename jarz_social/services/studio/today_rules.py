@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta
 
-from jarz_social.services.studio import derived, signals
+from jarz_social.services.studio import derived, signals, words
 from jarz_social.services.studio.timefmt import hhmm, parse_dt
 from jarz_social.services.studio.wire import today as wire
 
@@ -57,14 +57,8 @@ SIGNAL_LEVEL = {
 	"info": "info",
 	"ok": "info",
 }
-FORMAT_LABEL = {
-	"reel": "Reel", "trial": "Trial reel", "static": "Static", "carousel": "Carousel", "story": "Story",
-}  # fmt: skip
-STAGE_WORK = {
-	"Script": "Script to write",
-	"To shoot": "Shots to film",
-	"To edit": "Cut to deliver",
-}
+FORMATS = ("reel", "trial", "static", "carousel", "story")  # the words for them: ``fmt.<format>`` in words/
+STAGE_WORK = ("Script", "To shoot", "To edit")  # the words for the work at each: ``work.<stage>``
 SECTION_ROUTE = {"paid": "/paid", "budget": "/paid", "signals": "/calendar", "ai": "/today"}
 
 
@@ -101,12 +95,12 @@ def _midnight(d: date) -> datetime:
 	return datetime(d.year, d.month, d.day)
 
 
-def _dow(d: date) -> str:
-	return f"{d:%a} {d.day} {d:%b}"
+def _dow(d: date):
+	return words.dow(d)
 
 
-def _when(dt: datetime, now: datetime) -> str:
-	return f"{dt:%H:%M}" if dt.date() == now.date() else f"{_dow(dt.date())}, {dt:%H:%M}"
+def _when(dt: datetime, now: datetime):
+	return words.when(dt, now)
 
 
 def _days_since(since, now) -> int:
@@ -114,8 +108,8 @@ def _days_since(since, now) -> int:
 	return max(0, (now - s).days) if s else 0
 
 
-def _waiting(days: int) -> str:
-	return "waiting today" if days < 1 else f"waiting {days} day{'s' if days != 1 else ''}"
+def _waiting(days: int):
+	return words.line("today.waiting_today") if days < 1 else words.line("today.waiting", days=words.count_days(days))
 
 
 def _rank(due, now: datetime, timed: bool) -> int:
@@ -212,7 +206,11 @@ def _to_approve(c: _Ctx):
 	for v in c.f.get("awaiting") or ():
 		piece = c.pieces.get(v.get("piece")) or {}
 		days = _days_since(piece.get("modified") or v.get("modified"), c.now)
-		fmt = FORMAT_LABEL.get(piece.get("format")) or (v.get("kind") or "").capitalize()
+		fmt = (
+			words.term("fmt", piece.get("format"))
+			if piece.get("format") in FORMATS
+			else (v.get("kind") or "").capitalize()
+		)
 		label = piece.get("verdict_label")
 		score = piece.get("score")
 		badge = None
@@ -221,7 +219,7 @@ def _to_approve(c: _Ctx):
 		yield wire.line(
 			"to_approve", v["name"], "version", piece.get("title") or v.get("title") or v["name"],
 			f"/inbox/approve/{v['name']}",
-			subtitle=f"{fmt} · {_waiting(days)}" if fmt else _waiting(days),
+			subtitle=words.joined([fmt, _waiting(days)]) if fmt else _waiting(days),
 			level="warn" if days >= warn_days else "info", rank=2,
 			thumb=(c.f.get("thumbs") or {}).get(v["name"]), ref=wire.ref("Studio Version", v["name"]),
 			badge=badge, actions=("approve", "fix", "open"),
@@ -245,8 +243,8 @@ def _ideas(c: _Ctx):
 		return
 	newest = c.f.get("idea_newest")
 	yield wire.line(
-		"ideas", "ideas", "summary", f"{n} idea{' is' if n == 1 else 's are'} waiting", "/inbox/ideas",
-		subtitle=f"Newest: {newest}" if newest else None,
+		"ideas", "ideas", "summary", words.line("today.ideas_waiting", n=n), "/inbox/ideas",
+		subtitle=words.line("today.newest", title=newest) if newest else None,
 	)  # fmt: skip
 
 
@@ -291,7 +289,11 @@ def _posts(c: _Ctx):
 			n = len(frames)
 			yield wire.line(
 				"stories", post["name"], "post", title, route,
-				subtitle=(f"{n} frames · {posted} posted · {n - decided} to go" if n else "No frames yet"),
+				subtitle=(
+					words.line("today.frames", frames=words.count_frames(n), posted=posted, left=n - decided)
+					if n
+					else words.line("today.no_frames")
+				),
 				level="warn" if slot < c.now and decided < n else "info", due=slot, rank=_rank(slot, c.now, True),
 				thumb=(c.f.get("thumbs") or {}).get(post.get("studio_version")), ref=pref,
 				badge=f"{posted}/{n}" if n else None, actions=("frame_set", "open"),
@@ -302,7 +304,7 @@ def _posts(c: _Ctx):
 			passed = slot < c.now
 			yield wire.line(
 				"ready_to_post", post["name"], "post", title, route,
-				subtitle=f"{channel} · {_when(slot, c.now)} · save the files, copy the caption",
+				subtitle=words.line("today.ready_post", channel=channel, when=_when(slot, c.now)),
 				level="warn" if passed else "info", due=slot, rank=_rank(slot, c.now, True),
 				thumb=(c.f.get("thumbs") or {}).get(post.get("studio_version")), ref=pref,
 				actions=("mark_posted", "open"),
@@ -312,14 +314,11 @@ def _posts(c: _Ctx):
 		limit = grace if channel in TRIAL else missed_min
 		failed = post.get("status") == "Failed"
 		if slot < c.now and slot >= back and (failed or slot + limit <= c.now):
-			due_text = f"was due {_dow(slot.date())}, {slot:%H:%M}"
+			due_text = words.line("today.was_due", day=_dow(slot.date()), t=words.clock(slot))
 			kind = post.get("studio_fail_kind")
-			what = {"Missed": "missed its slot", "Refused": "not approved, so held back"}.get(kind, "failed to go out")
-			why = (
-				f"{channel} · {what} · {due_text}"
-				if failed
-				else f"{channel} · {due_text} · still {post.get('status')}"
-			)
+			what = words.line({"Missed": "today.missed", "Refused": "today.refused"}.get(kind, "today.failed"))
+			still = words.line("today.still", status=words.term("pstatus", post.get("status")))
+			why = words.joined([channel, what, due_text]) if failed else words.joined([channel, due_text, still])
 			yield wire.line(
 				"didnt_go_out", post["name"], "post", title, route, subtitle=why, level="stop", due=slot,
 				rank=_rank(slot, c.now, True), ref=pref,
@@ -345,22 +344,25 @@ def _blocked_post(c: _Ctx, post, slot, title, route, pref):
 	)  # fmt: skip
 	needs, waits_on, level = [], None, "warn"
 	if blocker:
-		needs.append(blocker["reason"].rstrip("."))
+		reason = blocker["reason"]
+		needs.append(reason.trimmed() if isinstance(reason, words.Line) else reason.rstrip("."))
 		waits_on, level = blocker.get("waits_on"), blocker["level"]
 	if not post.get("caption_ready") and not (post.get("caption") or "").strip():
-		needs.append("no caption yet")
+		needs.append(words.line("today.no_caption"))
 		waits_on = waits_on or derived.CLAUDE
 		if slot - c.now <= timedelta(hours=derived.URGENT_HOURS):
 			level = "stop"
 	if not needs:
 		return
 	who = c.person_name(waits_on) if waits_on else None
-	parts = [f"{_dow(slot.date())}, {slot:%H:%M}", *needs]
+	parts = [words.line("date.day_at", d=_dow(slot.date()), t=words.clock(slot)), *needs]
 	if who:
-		parts.append(f"waits on {who}")
+		parts.append(words.line("today.waits_on", who=who))
+	channel = post.get("studio_channel")
 	yield wire.line(
-		"blocked", post["name"], "post", f"{post.get('studio_channel') or 'Post'}: {title}", route,
-		subtitle=" · ".join(parts), level=level, due=slot, rank=2, ref=pref,
+		"blocked", post["name"], "post",
+		words.line("today.post_title", channel=channel, title=title) if channel else words.line("today.post_title_plain", title=title),
+		route, subtitle=words.joined(parts), level=level, due=slot, rank=2, ref=pref,
 	)  # fmt: skip
 
 
@@ -379,7 +381,7 @@ def _reads(c: _Ctx):
 		title = post.get("title") or post["name"]
 		yield wire.line(
 			"reads_missing", f"{post['name']}:72h", "read", title, f"/calendar/post/{post['name']}",
-			subtitle=f"{post.get('studio_channel')} · posted {_dow(slot.date())} · 3-second hold missing",
+			subtitle=words.line("today.read_missing", channel=post.get("studio_channel"), day=_dow(slot.date())),
 			level="warn", rank=2, ref=wire.ref("Social Post", post["name"]), badge="72h",
 		)  # fmt: skip
 
@@ -394,8 +396,9 @@ def _actuals(c: _Ctx):
 			continue
 		what = f"{(a.get('platform') or '').capitalize()} {a.get('kind') or 'post'}".strip()
 		yield wire.line(
-			"unplanned", a["name"], "actual", f"{what} posted {_dow(at.date())}, {at:%H:%M}", f"/calendar?actual={a['name']}",
-			subtitle="Match it to a planned post or ignore it", level="warn", rank=2,
+			"unplanned", a["name"], "actual",
+			words.line("today.unplanned", what=what, day=_dow(at.date()), t=words.clock(at)), f"/calendar?actual={a['name']}",
+			subtitle=words.line("today.unplanned_sub"), level="warn", rank=2,
 			ref=wire.ref("Studio Actual", a["name"]), actions=("match", "ignore"),
 		)  # fmt: skip
 
@@ -421,15 +424,19 @@ def _ads(c: _Ctx):
 		if which is None:
 			continue
 		t = totals.get(ad.get("social_ad")) or {}
-		parts = [ad.get("state") or "Testing"]
+		parts = [words.term("adstate", ad.get("state") or "Testing")]
 		if t.get("purchases"):
-			parts += [f"{t['purchases']} purchases", f"{round(t['spend'] / t['purchases'])} EGP each"]
+			parts += [
+				words.count_purchases(t["purchases"]),
+				words.line("today.egp_each", x=words.egp(round(t["spend"] / t["purchases"]))),
+			]
 		elif t:
-			parts.append("no purchases yet")
+			parts.append(words.line("today.no_purchases"))
 		code = rnd.get("round_code") or rnd.get("name")
 		yield wire.line(
-			"ads_due", f"{ad['name']}:d{which}", "ad", f"{ad.get('ad_name') or ad['name']}: day {which} read",
-			f"/paid?round={code}", subtitle=" · ".join(parts), level="warn", due=_midnight(due),
+			"ads_due", f"{ad['name']}:d{which}", "ad",
+			words.line("today.ad_read", name=ad.get("ad_name") or ad["name"], day=which),
+			f"/paid?round={code}", subtitle=words.joined(parts), level="warn", due=_midnight(due),
 			rank=_rank(_midnight(due), c.now, False), ref=wire.ref("Studio Ad", ad["name"]), badge=f"d{which}",
 		)  # fmt: skip
 	if c.role == FOUNDER and c.today.weekday() in (
@@ -439,8 +446,8 @@ def _ads(c: _Ctx):
 		if not any(_day(r.get("launch_date")) == c.today for r in rounds.values()):
 			queued = sum(1 for a in c.f.get("ads") or () if a.get("state") == "Queued")
 			yield wire.line(
-				"ads_due", f"round:{c.today.isoformat()}", "summary", "Launch today's test round", "/paid",
-				subtitle=f"{queued} ads in the queue" if queued else "The queue is empty",
+				"ads_due", f"round:{c.today.isoformat()}", "summary", words.line("today.launch_round"), "/paid",
+				subtitle=words.line("today.in_queue", ads=words.count_ads(queued)) if queued else words.line("today.queue_empty"),
 				level="warn", due=_midnight(c.today), rank=1,
 			)  # fmt: skip
 
@@ -459,7 +466,7 @@ def _shoots(c: _Ctx):
 		hm = hhmm(s.get("shoot_time"))
 		at = _midnight(d).replace(hour=int(hm[:2]), minute=int(hm[3:5])) if hm else _midnight(d)
 		when = _when(at, c.now) if hm else _dow(d)
-		subtitle = f"{when} · prep {done} of {total}" if total else when
+		subtitle = words.line("today.prep_of", when=when, done=done, total=total) if total else when
 		if c.today <= d <= horizon:
 			yield wire.line(
 				"shoot_tomorrow", s["name"], "shoot", s.get("title") or s["name"], f"/shoots/{s['name']}",
@@ -469,7 +476,7 @@ def _shoots(c: _Ctx):
 		elif d < c.today and status in ("Idea", "Prep", "Ready") and c.manager:
 			yield wire.line(
 				"unconfirmed", s["name"], "shoot", s.get("title") or s["name"], f"/shoots/{s['name']}",
-				subtitle=f"{_dow(d)} · still {status}: was it filmed?", level="warn", due=_midnight(d), rank=0,
+				subtitle=words.line("today.unconfirmed_shoot", day=_dow(d), status=words.term("sstatus", status)), level="warn", due=_midnight(d), rank=0,
 				ref=wire.ref("Studio Shoot", s["name"]),
 			)  # fmt: skip
 
@@ -498,12 +505,16 @@ def _tasks(c: _Ctx):
 			if d is None or not (c.today <= d <= prep_to):
 				continue
 			when = (
-				"shoot today"
+				words.line("today.shoot_today")
 				if d == c.today
-				else ("shoot tomorrow" if d == c.today + timedelta(days=1) else f"shoot {_dow(d)}")
+				else (
+					words.line("today.shoot_tomorrow")
+					if d == c.today + timedelta(days=1)
+					else words.line("today.shoot_on", day=_dow(d))
+				)
 			)
 			yield wire.line(
-				"due_today", t["name"], "task", t.get("text") or t["name"], _task_route(t), subtitle=f"Prep list · {when}",
+				"due_today", t["name"], "task", t.get("text") or t["name"], _task_route(t), subtitle=words.line("today.prep_list", when=when),
 				due=None, rank=2, ref=ref, actions=("tick", "open"),
 			)  # fmt: skip
 			continue
@@ -518,9 +529,9 @@ def _tasks(c: _Ctx):
 		rank = _rank(at, c.now, timed)
 		block = "unconfirmed" if (rank == 0 and due < c.today and c.manager) else "due_today"
 		sub = (
-			f"Due {at:%H:%M}"
+			words.line("today.due_at", t=words.clock(at))
 			if timed and due == c.today
-			else (f"Due {_dow(due)}" if due != c.today else "Due today")
+			else (words.line("today.due_on", day=_dow(due)) if due != c.today else words.line("today.due_today"))
 		)
 		yield wire.line(
 			block, t["name"], "task", t.get("text") or t["name"], _task_route(t), subtitle=sub,
@@ -546,14 +557,20 @@ def _my_pieces(c: _Ctx):
 			reason = (version.get("review_reason") or "").strip()
 			yield wire.line(
 				sent_back, p["name"], "piece", p.get("title") or p["name"], f"/pieces/{p['name']}",
-				subtitle=f"{who}: {reason}" if who and reason else (reason or "Sent back for a fix"),
+				subtitle=words.line("today.who_said", who=who, reason=reason)
+				if who and reason
+				else (reason or words.line("today.sent_back_fix")),
 				level="warn", due=due_at, rank=_rank(due_at, c.now, False), ref=ref, badge="Fix",
 			)  # fmt: skip
 		elif stage in STAGE_WORK and c.role in (CREATOR, STORY, LEAD, FOUNDER):
 			rank = _rank(due_at, c.now, False)
 			yield wire.line(
 				"due_today", p["name"], "piece", p.get("title") or p["name"], f"/pieces/{p['name']}",
-				subtitle=STAGE_WORK[stage] + (f" · due {_dow(due)}" if due else ""),
+				subtitle=(
+					words.line("today.work_due", work=words.line(f"work.{stage}"), day=_dow(due))
+					if due
+					else words.line(f"work.{stage}")
+				),
 				level="warn" if rank == 0 else "info", due=due_at, rank=rank, ref=ref,
 			)  # fmt: skip
 
@@ -569,7 +586,8 @@ def _parked(c: _Ctx):
 		if days >= limit:
 			yield wire.line(
 				"blocked", p["name"], "piece", p.get("title") or p["name"], f"/pieces/{p['name']}",
-				subtitle=f"Parked for {days} days at {p.get('stage')}", level="warn",
+				subtitle=words.line("today.parked", days=words.count_days(days), stage=words.term("stage", p.get("stage"))),
+				level="warn",
 				ref=wire.ref("Studio Piece", p["name"]),
 			)  # fmt: skip
 
@@ -614,8 +632,8 @@ def _scorecard(c: _Ctx):
 	if status == "Reviewed":
 		return
 	yield wire.line(
-		"due_today", f"scorecard:{start.isoformat()}", "summary", "Sunday scorecard", f"/results?week={start.isoformat()}",
-		subtitle=f"Week from {_dow(start)}: {status.lower()}", level="warn", due=_midnight(c.today), rank=1,
+		"due_today", f"scorecard:{start.isoformat()}", "summary", words.line("today.scorecard"), f"/results?week={start.isoformat()}",
+		subtitle=words.line("today.scorecard_week", day=_dow(start), status=words.term("scstatus", status)), level="warn", due=_midnight(c.today), rank=1,
 	)  # fmt: skip
 
 
@@ -623,8 +641,8 @@ def _to_rate(c: _Ctx):
 	n = int((c.f.get("counts") or {}).get("to_rate") or 0)
 	if n:
 		yield wire.line(
-			"due_today", "to_rate", "summary", f"{n} version{'s' if n != 1 else ''} to rate", "/inbox",
-			subtitle="Open the Inbox and rate them",
+			"due_today", "to_rate", "summary", words.line("today.to_rate", n=n), "/inbox",
+			subtitle=words.line("today.to_rate_sub"),
 		)  # fmt: skip
 
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 
+from jarz_social.services.studio import words
 from jarz_social.services.studio.wire._fmt import iso_dt, text_or_none
 from jarz_social.services.studio.wire.actions import actions_for
 
@@ -208,30 +209,30 @@ def piece(
 # ---- history (core Version rows of a Studio Piece, ``track_changes``) ----------------------------------------
 
 _SKIP_HISTORY_FIELDS = ("modified", "modified_by", "idx", "creation", "owner", "docstatus")
-_LABELS = {
-	"due_date": "the due date", "assignee": "the owner", "assignee_team": "the owner team", "title": "the title",
-	"title_ar": "the Arabic title", "use": "the use", "route": "the route", "lane": "the lane", "note": "the note",
-	"parked": "parking", "stage": "the stage",
-}  # fmt: skip
+_LABELS = (
+	"due_date", "assignee", "assignee_team", "title", "title_ar", "use", "route", "lane", "note", "parked", "stage",
+)  # the words for them: ``hlabel.<field>`` in words/
 
 
-def _history_summary(field, old, new, people) -> str:
+def _history_summary(field, old, new, people):
 	def name(key):
 		ref = people.key(key) if key else None
 		return ref["full_name"] if ref else None
 
 	if field == "stage":
-		return f"Moved from {old} to {new}" if old else f"Started at {new}"
+		if old:
+			return words.line("hist.moved", old=words.term("stage", old), new=words.term("stage", new))
+		return words.line("hist.started", new=words.term("stage", new))
 	if field == "parked":
-		return f"Parked: {new}" if new else "Taken out of parking"
+		return words.line("hist.parked", new=new) if new else words.line("hist.unparked")
 	if field == "assignee":
-		return f"Assigned to {name(new)}" if new else "Taken off its owner"
+		return words.line("hist.assigned", name=name(new)) if new else words.line("hist.unassigned")
 	if field == "assignee_team":
-		return f"Given to the {new} team" if new else "Taken off its team"
+		return words.line("hist.team", team=words.term("team", new)) if new else words.line("hist.team_off")
 	if field == "due_date":
-		return f"Due date set to {new}" if new else "Due date cleared"
-	label = _LABELS.get(field) or field.replace("_", " ")
-	return f"Changed {label}"
+		return words.line("hist.due", new=new) if new else words.line("hist.due_off")
+	label = words.term("hlabel", field) if field in _LABELS else field.replace("_", " ")
+	return words.line("hist.changed", label=label)
 
 
 def history_items(rows, people) -> list[dict]:

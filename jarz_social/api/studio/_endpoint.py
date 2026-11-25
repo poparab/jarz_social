@@ -26,7 +26,7 @@ from datetime import date, datetime, time
 
 import frappe
 
-from jarz_social.services.studio import actor, settings, text
+from jarz_social.services.studio import actor, settings, text, words
 from jarz_social.services.studio.errors import (  # noqa: F401  error_for / SERVER_MESSAGE are re-exported for the API
 	SERVER_MESSAGE,
 	StudioError,
@@ -222,6 +222,7 @@ def studio_endpoint(roles=(), write=False, idempotent=False, allow_guest=False, 
 						raise StudioNotPermittedError()
 				if write:
 					settings.assert_live()
+				lang = words.caller_lang()  # the language the lines of this answer come out in
 				for wire, target in aliases.items():
 					if wire in kwargs and target not in kwargs:
 						kwargs[target] = kwargs.pop(wire)
@@ -254,13 +255,15 @@ def studio_endpoint(roles=(), write=False, idempotent=False, allow_guest=False, 
 							raise StudioValidationError(
 								"This request_id was already used with different values.", field="request_id"
 							)
-						return stored.get("result")
+						return words.localize(stored.get("result"), lang)
 				result = fn(*bound.args, **bound.kwargs)
 				if idempotent:
 					frappe.cache().set_value(
 						key, {"hash": digest, "result": result}, expires_in_sec=IDEMPOTENCY_SECONDS
 					)
-				return result
+				# the lines the server worded (``words.Line``) come out in the caller's language; text a person wrote is
+				# returned as written (services/studio/words/)
+				return words.localize(result, lang)
 			except Exception as exc:
 				return _fail(exc, fn.__name__)
 

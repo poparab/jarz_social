@@ -7,6 +7,8 @@ from datetime import date, datetime
 
 import frappe
 
+from jarz_social.services.studio import words
+
 APPROVE_WAITING = "approve_waiting"
 DECISION_WAITING = "decision_waiting"
 PIECE_SENT_BACK = "piece_sent_back"
@@ -38,24 +40,25 @@ EVENTS = (
 )
 
 
-# The wire event codes of API_CONTRACT 1.10 (the app sees them as ``studio_<code>``): code -> (label, audience).
+# The wire event codes of API_CONTRACT 1.10 (the app sees them as ``studio_<code>``): code -> (label, audience), both
+# ``words.Line``: English as text, worded for the reader where they are shown.
 CONTRACT_EVENTS = {
-	"version_waiting": ("A version is ready for your approval", "Founder"),
-	"decision_waiting": ("A decision is waiting for you", "Founder"),
-	"sent_back": ("A version of your piece was sent back", "Piece owner"),
-	"rated": ("A version of your piece was rated", "Piece owner"),
-	"commented": ("A version of your piece was commented on", "Piece owner"),
-	"assigned": ("Something was assigned to you", "Assignee"),
-	"shoot_tomorrow": ("A shoot is tomorrow (18:00)", "Crew"),
-	"ready_to_post": ("A post is due to go out by hand", "Poster"),
-	"post_published": ("A post went out", "Founder, Lead"),
-	"post_failed": ("A post did not go out", "Founder, Lead"),
-	"job_failed": ("A scheduled job failed", "Founder, Lead"),
-	"paid_due": ("A paid step is due", "Founder"),
-	"read_due": ("A 72-hour read is due", "Founder"),
-	"waited_too_long": ("Something has waited too long", "Whoever holds it"),
-	"scorecard_ready": ("The weekly scorecard is ready to review", "Founder, Lead"),  # additive to contract v1.0
-	"digest": ("Your daily digest", "Anyone with the digest on"),
+	"version_waiting": (words.line("event.version_waiting"), words.line("audience.version_waiting")),
+	"decision_waiting": (words.line("event.decision_waiting"), words.line("audience.decision_waiting")),
+	"sent_back": (words.line("event.sent_back"), words.line("audience.sent_back")),
+	"rated": (words.line("event.rated"), words.line("audience.rated")),
+	"commented": (words.line("event.commented"), words.line("audience.commented")),
+	"assigned": (words.line("event.assigned"), words.line("audience.assigned")),
+	"shoot_tomorrow": (words.line("event.shoot_tomorrow"), words.line("audience.shoot_tomorrow")),
+	"ready_to_post": (words.line("event.ready_to_post"), words.line("audience.ready_to_post")),
+	"post_published": (words.line("event.post_published"), words.line("audience.post_published")),
+	"post_failed": (words.line("event.post_failed"), words.line("audience.post_failed")),
+	"job_failed": (words.line("event.job_failed"), words.line("audience.job_failed")),
+	"paid_due": (words.line("event.paid_due"), words.line("audience.paid_due")),
+	"read_due": (words.line("event.read_due"), words.line("audience.read_due")),
+	"waited_too_long": (words.line("event.waited_too_long"), words.line("audience.waited_too_long")),
+	"scorecard_ready": (words.line("event.scorecard_ready"), words.line("audience.scorecard_ready")),
+	"digest": (words.line("event.digest"), words.line("audience.digest")),
 }
 # The older DATA_MODEL names, mapped to the wire codes.
 LEGACY_TO_CONTRACT = {
@@ -95,7 +98,9 @@ def dedupe_key(for_user, doctype, docname, event, on_date) -> str:
 def notify(event, users, title, body="", doc=None, route=None) -> list[str]:
 	"""Write one in-app Notification Log row per user (``studio_event`` = ``studio_<event>``, ``link`` = ``route``).
 
-	``doc`` is ``(doctype, name)`` or a document. A row for the same (user, document, event, day) is not repeated
+	``title`` and ``body`` are plain text or ``words.Line``; a Line is worded in each RECIPIENT's language (never the
+	actor's) when the row is written, and the row keeps that wording. ``doc`` is ``(doctype, name)`` or a document.
+	A row for the same (user, document, event, day) is not repeated
 	(``dedupe_key``). Never raises into the caller: a failure is logged and the rest are still tried.
 	Returns the names of the rows written.
 	"""
@@ -116,11 +121,12 @@ def notify(event, users, title, body="", doc=None, route=None) -> list[str]:
 			filters["document_name"] = docname if docname else ["is", "not set"]
 			if frappe.db.exists("Notification Log", filters):
 				continue
+			lang = words.lang_of_user(user)
 			row = frappe.get_doc(
 				{
 					"doctype": "Notification Log",
-					"subject": str(title or ""),
-					"email_content": str(body or ""),
+					"subject": str(words.render(title, lang) or ""),
+					"email_content": str(words.render(body, lang) or ""),
 					"for_user": user,
 					"type": "Alert",
 					"document_type": doctype or None,

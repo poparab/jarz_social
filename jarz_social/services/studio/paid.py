@@ -11,6 +11,7 @@ from datetime import timedelta
 import frappe
 from frappe.utils import getdate
 
+from jarz_social.services.studio import words
 from jarz_social.services.studio.common import blank
 
 AD_STATES = ("", "Queued", "Testing", "Winner", "One more round", "Off", "In scale")
@@ -140,55 +141,48 @@ def verdict_call(state, numbers, d7, today, rules) -> tuple[str | None, str | No
 		return None, None, None
 	spend, buys = numbers["spend"], numbers["purchases"]
 	cpa = spend / buys if buys else None
-	line = f"{buys} purchase{'s' if buys != 1 else ''}" + (f" at {_egp(cpa)} EGP" if cpa else "")
-	spend_txt = f"{_egp(spend)} EGP spent"
+	line = words.line("paid.buys_at", buys=words.count_purchases(buys), cpa=_egp(cpa)) if cpa else words.count_purchases(buys)
+	spend_txt = words.line("paid.spent", x=_egp(spend))
 	if spend >= rules["retire_min_spend"] and (cpa is None or cpa > rules["retire_cpp"]):
 		return (
 			RETIRE,
-			f"RETIRE: {line}, {spend_txt}. Rule: retire above {_egp(rules['retire_cpp'])} EGP a purchase "
-			f"over at least {_egp(rules['retire_min_spend'])} EGP.",
+			words.line("paid.retire", line=line, spent=spend_txt, cpp=_egp(rules["retire_cpp"]), min=_egp(rules["retire_min_spend"])),
 			"stop",
 		)
 	if (state or "") in SCALE_STATES:
 		return None, None, None
 	before_d7 = d7 is not None and today < d7
 	if before_d7 and buys == 0 and spend >= THREE_LINES * rules["cpp_line_30d"]:
-		return (
-			RETIRE,
-			f"RETIRE: {spend_txt} with no purchase. Rule: cut before day 7 at 3 times the line "
-			f"({_egp(rules['cpp_line_30d'])} EGP).",
-			"stop",
-		)
+		return RETIRE, words.line("paid.retire_early", spent=spend_txt, x=_egp(rules["cpp_line_30d"])), "stop"
 	if buys >= rules["fast_pass_min_purchases"] and cpa <= rules["fast_pass_max_cpp"]:
 		return (
 			WIN,
-			f"WIN: {line}. Fast pass: {int(rules['fast_pass_min_purchases'])} purchases at "
-			f"{_egp(rules['fast_pass_max_cpp'])} EGP or less moves it into WIN as a new ad set.",
+			words.line(
+				"paid.win_fast", line=line, buys=words.count_purchases(int(rules["fast_pass_min_purchases"])),
+				cpp=_egp(rules["fast_pass_max_cpp"]),
+			),
 			"info",
-		)
+		)  # fmt: skip
 	if before_d7:
 		return (
 			None,
-			f"{line}, {spend_txt}. Day 7 sets the winner: {int(rules['winner_min_purchases'])} purchases at "
-			f"{_egp(rules['winner_max_cpp'])} EGP or less.",
+			words.line(
+				"paid.day7_wait", line=line, spent=spend_txt, buys=words.count_purchases(int(rules["winner_min_purchases"])),
+				cpp=_egp(rules["winner_max_cpp"]),
+			),
 			"info",
-		)
+		)  # fmt: skip
 	if buys >= rules["winner_min_purchases"] and cpa <= rules["winner_max_cpp"]:
-		return WIN, f"WIN: {line}. Day-7 winner: {int(rules['winner_min_purchases'])} purchases at {_egp(rules['winner_max_cpp'])} EGP or less.", "info"  # fmt: skip
+		return (
+			WIN,
+			words.line(
+				"paid.win_day7", line=line, buys=words.count_purchases(int(rules["winner_min_purchases"])),
+				cpp=_egp(rules["winner_max_cpp"]),
+			),
+			"info",
+		)  # fmt: skip
 	if spend < rules["one_more_max_spend"]:
-		return (
-			AGAIN,
-			f"AGAIN: {line}, {spend_txt}. Under {_egp(rules['one_more_max_spend'])} EGP is not tested yet: one more round, never off.",
-			"warn",
-		)
+		return AGAIN, words.line("paid.again_under", line=line, spent=spend_txt, x=_egp(rules["one_more_max_spend"])), "warn"
 	if buys >= 1 and cpa <= rules["again_max_cpp"]:
-		return (
-			AGAIN,
-			f"AGAIN: {line}. Not a winner, at or under {_egp(rules['again_max_cpp'])} EGP: one more round.",
-			"warn",
-		)
-	return (
-		RETIRE,
-		f"RETIRE: {line}, {spend_txt}. Day 7, not a winner and above {_egp(rules['again_max_cpp'])} EGP or no purchase: off.",
-		"stop",
-	)
+		return AGAIN, words.line("paid.again_ok", line=line, x=_egp(rules["again_max_cpp"])), "warn"
+	return RETIRE, words.line("paid.retire_d7", line=line, spent=spend_txt, x=_egp(rules["again_max_cpp"])), "stop"

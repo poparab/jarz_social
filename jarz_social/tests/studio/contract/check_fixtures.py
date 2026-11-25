@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.2, frozen). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.3, frozen). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.2"
+CONTRACT_VERSION = "1.3"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -1195,6 +1195,7 @@ quiet_from: time?
 quiet_to: time?
 digest_enabled: bool
 digest_time: time?
+lang: Lang?              # v1.3: the language of the lines the server words for this person (null: English)
 events: [EventInfo]     # what this person is told about, read-only
 """)
 

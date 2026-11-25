@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 from jarz_social.api.studio import calendar, inbox, paid, pieces, results, today
-from jarz_social.services.studio import rules
+from jarz_social.services.studio import rules, words
 from jarz_social.tests.studio import _perf_world as world
 from jarz_social.tests.studio._paid_world import PaidCase
 from jarz_social.tests.studio._querycount import QueryCounter
@@ -81,6 +81,7 @@ class TestContentReads(PaidCase):
 		who, fn, shape, _ = (CALLS.get(name) or EXTRA[name] + (0,))[:4]
 		self.login(who)
 		rules.clear_cache()  # a new request starts with no rules read
+		words.caller_lang()  # ... and finds the person's language in the site cache (not a query of the read)
 		self.site.response.clear()
 		with QueryCounter() as q:
 			out = fn()
@@ -148,6 +149,7 @@ class TestTodayRead(TodayBase):
 	def count(self, role):
 		self.as_(role)
 		rules.clear_cache()
+		words.caller_lang()  # the language is in the site cache when a request starts
 		with QueryCounter() as q:
 			out = today.get()
 		assert_matches_shape(out, "today.get")

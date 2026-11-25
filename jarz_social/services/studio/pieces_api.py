@@ -19,6 +19,7 @@ from jarz_social.services.studio import (
 	notify,
 	paging,
 	tasks_api,
+	words,
 )
 from jarz_social.services.studio import gate as gate_rules
 from jarz_social.services.studio import rules as rule_service
@@ -226,11 +227,13 @@ def history_of(name, loader: Loader, version_rows=None) -> list[dict]:
 		if by is None:
 			continue
 		label = f"v{int(v.get('version_no') or 0)}"
-		text = (
-			f"{by['full_name']} approved {label}"
-			if v["review_outcome"] == "Approved"
-			else f"{by['full_name']} sent {label} back: {v.get('review_reason') or ''}".rstrip(": ")
-		)
+		reason = (v.get("review_reason") or "").strip()
+		if v["review_outcome"] == "Approved":
+			text = words.line("hist.approved", name=by["full_name"], v=label)
+		elif reason:
+			text = words.line("hist.sent_back", name=by["full_name"], v=label, reason=reason)
+		else:
+			text = words.line("hist.sent_back_plain", name=by["full_name"], v=label)
 		items.append(piece_wire.history_item(v.get("reviewed_at") or v.get("modified"), by, "version", None, v["name"], text))
 	return sorted(items, key=_history_key, reverse=True)
 
@@ -773,7 +776,7 @@ def _notify_assigned(person_key, doc) -> None:
 	user = frappe.db.get_value("Studio Person", person_key, "user")
 	if user:
 		notify.notify(
-			"assigned", [user], f"{doc.title} is yours", "A piece was assigned to you.",
+			"assigned", [user], words.line("note.piece_yours", title=doc.title), words.line("note.piece_assigned_body"),
 			doc=(PIECE, doc.name), route=f"/pieces/{doc.name}",
 		)  # fmt: skip
 

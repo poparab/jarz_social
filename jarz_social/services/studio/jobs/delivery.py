@@ -26,7 +26,7 @@ from typing import Any, Iterable, Mapping
 
 import frappe
 
-from jarz_social.services.studio import notify
+from jarz_social.services.studio import notify, words
 from jarz_social.services.studio.jobs import base, transport
 from jarz_social.services.studio.timefmt import hhmm
 
@@ -151,8 +151,10 @@ def plan_delivery(pending: Iterable[Mapping[str, Any]], prefs: Mapping[str, Mapp
 def digest_text(lines: list[dict]) -> tuple[str, str]:
 	"""The title and body of a digest notification from its ``lines``."""
 	total = sum(x["count"] for x in lines)
-	title = f"Your daily digest: {total} {'item' if total == 1 else 'items'}"
-	body = "\n".join(f"{x['count']} x {x['label']} ({x['route']})" for x in lines)
+	title = words.line("note.digest", n=total)
+	body = words.joined(
+		[words.line("note.digest_line", count=x["count"], label=x["label"], route=x["route"]) for x in lines], sep="\n"
+	)
 	return title, body
 
 

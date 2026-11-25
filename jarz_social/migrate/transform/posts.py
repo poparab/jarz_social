@@ -162,9 +162,15 @@ def build_posts(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 		if problem:
 			P.add("st_post", pid, "owner_unknown", problem)
 		# A static or carousel is always posted by hand (publish.schedule.HAND_ONLY_CHANNELS), even when the old plan
-		# names team claude as its owner; the controller rule "a post owned by Claude is never posted by hand" is
-		# skipped under the import flag (social_post.py returns before hand_posting_errors), so the row is kept as it was.
+		# names team claude as its owner. The controller rule "a hand post needs a poster, never Claude" would refuse
+		# such a row, so the importer clears team claude on it (below) and the pre-flight proves no row is left in breach.
 		by_hand = channel in ALWAYS_BY_HAND or (channel in BY_HAND_CHANNELS and team != "claude")
+		if by_hand and team == "claude":
+			# The old team on a post says who MADE the creative (Claude typesets statics), not who posts it; the old
+			# "Ready to post" list ignored it and was the founder's. Claude cannot post by hand, so the poster is left
+			# unassigned (the founder for a static or carousel, the story lead for a story: ``calendar_drift._is_mine``).
+			P.add("st_post", pid, "post_hand_poster_cleared", "a hand-posted static or carousel named team claude (who made it); imported with no assigned poster")
+			team = None
 		status = legacy_status(old, text(piece.get("stage")) if piece else None, "By hand" if by_hand else "By system")
 		if status is None:
 			P.add("st_post", pid, "post_status_unknown", f"status {old!r}; imported as Draft")

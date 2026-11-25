@@ -9,7 +9,7 @@ from unittest import mock
 import frappe
 
 from jarz_social.api.studio import today as api
-from jarz_social.services.studio import inbox_api, today_facts, today_rules
+from jarz_social.services.studio import inbox_api, today_facts, today_rules, words
 from jarz_social.tests.studio._seed_shoots import CREATOR, FOUNDER, LEAD, STORY
 from jarz_social.tests.studio._today_world import NOW, TodayBase, dt
 from jarz_social.tests.studio.contract import assert_matches_shape
@@ -165,7 +165,7 @@ class TestFounder(TodayBase):
 			self.line("ads_due", "AD-00015:d4")["subtitle"], "Testing · 2 purchases · 231 EGP each"
 		)
 		self.assertNotIn("AD-00016:d7", self.ids(self.out, "ads_due"))  # already a Winner
-		self.assertEqual(self.line("ads_due", "round:2026-11-25")["subtitle"], "1 ads in the queue")
+		self.assertEqual(self.line("ads_due", "round:2026-11-25")["subtitle"], "1 ad in the queue")
 
 	def test_not_confirmed_tasks_of_ali_are_hers_and_the_old_shoot_is_shown(self):
 		self.assertEqual(self.ids(self.out, "unconfirmed"), ["SHOOT-0004"])
@@ -327,6 +327,14 @@ class TestTimingAndRules(TodayBase):
 			self.ids(self.lines(ready_post_lead_min=200), "ready_to_post"),
 			["SP-2026-00221", "SP-2026-00222"],
 		)
+
+	def test_a_hand_post_with_no_poster_is_the_founders_and_one_named_claude_is_nobodys(self):
+		row = self.site.row("Social Post", "SP-2026-00221")
+		row.update(assignee=None, assignee_team=None)  # what the importer now leaves on a static the old plan gave to Claude
+		self.assertEqual(self.ids(self.lines(FOUNDER, ready_post_lead_min=55), "ready_to_post"), ["SP-2026-00221"])
+		self.assertIsNone(self.block(self.lines(LEAD, ready_post_lead_min=55), "ready_to_post"))
+		row.update(assignee_team="claude")  # why it must not be kept: nobody would be reminded
+		self.assertIsNone(self.block(self.lines(FOUNDER, ready_post_lead_min=55), "ready_to_post"))
 
 	def test_hand_post_after_its_slot_stays_ready_today(self):
 		out = self.lines(now=datetime(2026, 11, 25, 15, 30))
@@ -514,6 +522,7 @@ class TestEmptyAndOrdering(unittest.TestCase):
 class TestQueryCount(TodayBase):
 	def count(self, role):
 		self.as_(role)
+		words.caller_lang()  # a request finds the language in the site cache: it is not a query of the read
 		n = {"q": 0}
 		real_get_all, real_count, real_value = frappe.get_all, frappe.db.count, frappe.db.get_value
 

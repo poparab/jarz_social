@@ -10,7 +10,7 @@ import html
 
 import frappe
 
-from jarz_social.services.studio import actor, approval, gate, lifecycle, notify, paging, ratings
+from jarz_social.services.studio import actor, approval, gate, lifecycle, notify, paging, ratings, words
 from jarz_social.services.studio import assets as asset_rules
 from jarz_social.services.studio import versions as version_rules
 from jarz_social.services.studio.errors import (
@@ -206,7 +206,7 @@ def rate(version_id, score, comment=None) -> dict:
 			raise StudioValidationError("This one is not open to rate.", field="version_id")
 	text = (comment or "").strip() or None
 	ratings.rate("version", version_id, loader.me, int(score), text)
-	_notify_owner("rated", piece, loader, f"{piece['title']} was rated", f"{int(score)} out of 5")
+	_notify_owner("rated", piece, loader, words.line("note.rated", title=piece["title"]), words.line("note.rated_body", score=int(score)))
 	return version_wire_of(version_id, loader)
 
 
@@ -251,7 +251,7 @@ def comment(version_id, body, frame=None) -> dict:
 	)
 	doc.insert(ignore_permissions=True)
 	version_rules.lock(version_id)
-	_notify_owner("commented", piece, loader, f"{piece['title']} has a new comment", text[:140])
+	_notify_owner("commented", piece, loader, words.line("note.commented", title=piece["title"]), text[:140])
 	positions = {frame_name: int(frame)} if frame_name else {}
 	count = frappe.db.count(
 		"Comment", {"reference_doctype": VERSION, "reference_name": version_id, "comment_type": "Comment"}

@@ -154,7 +154,7 @@ Audit totals: 78 checks: 37 skipped, 40 pre-filtered, 1 enforced.
 | Social Post | channel set; the version belongs to the piece | pre-filtered |
 | Social Post | channel fits the piece format and use (TikTok, trial reel) | skipped |
 | Social Post | Checked / Scheduled / Published need an Approved version | skipped |
-| Social Post | a Claude-owned post is never posted by hand | skipped |
+| Social Post | a hand post needs a poster, never Claude (the importer clears team claude on a hand post) | pre-filtered |
 | Social Post | a cancelled post says why | skipped |
 | Social Post | pre-flight media checks; send back to Draft on change | enforced |
 | Social Post | lifecycle hooks, approver mail | skipped |

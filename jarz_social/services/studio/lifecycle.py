@@ -22,7 +22,7 @@ import frappe
 from frappe.utils import now_datetime
 
 from jarz_social.services.studio import actor as actors
-from jarz_social.services.studio import flags, gate, lifecycle_facts, notify
+from jarz_social.services.studio import flags, gate, lifecycle_facts, notify, words
 from jarz_social.services.studio.stage_rules import _idx, _step, derive_stage  # noqa: F401  (the pure rule lives there)
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import StudioGateError, StudioNotPermittedError, StudioValidationError
@@ -209,8 +209,8 @@ def _notify_stage_change(piece: Mapping[str, Any], old: str, new: str, facts: Ma
 			notify.notify,
 			"version_waiting",
 			lifecycle_facts.users_with_role(actors.FOUNDER),
-			f"Ready for your approval: {_title(piece)}",
-			"A version is waiting for your Approve or Fix.",
+			words.line("note.ready", title=_title(piece)),
+			words.line("note.ready_body"),
 			("Studio Version", vname) if vname else (PIECE, name),
 			f"/inbox/approve/{vname}" if vname else f"/pieces/{name}",
 		)
@@ -220,7 +220,7 @@ def _notify_stage_change(piece: Mapping[str, Any], old: str, new: str, facts: Ma
 			notify.notify,
 			"sent_back",
 			lifecycle_facts.owner_users(dict(piece)),
-			f"Sent back: {_title(piece)}",
+			words.line("note.sent_back", title=_title(piece)),
 			reason,
 			(PIECE, name),
 			f"/pieces/{name}",
@@ -378,7 +378,7 @@ def _tell_post_published(post_name: str, piece_name: str | None) -> None:
 	notify.notify(
 		"post_published",
 		list(dict.fromkeys(users)),
-		f"A post went out: {title or post_name}",
+		words.line("note.post_out", title=title or post_name),
 		"",
 		("Social Post", post_name),
 		f"/calendar/post/{post_name}",

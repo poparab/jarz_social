@@ -71,7 +71,7 @@ class TestThePostCarriesTheLastVersion(unittest.TestCase):
 
 
 class TestHandChannels(unittest.TestCase):
-	def test_a_static_or_carousel_owned_by_claude_is_by_hand(self):
+	def test_a_static_or_carousel_made_by_claude_is_by_hand_with_no_poster_assigned(self):
 		def more(rows):
 			rows["st_post"].append(_post("ev-30", "cx-1", "Feed static", "2026-12-02", "18:00", "planned", team="claude"))
 			rows["st_post"].append(_post("ev-31", "cx-1", "Feed carousel", "2026-12-03", "18:00", "planned", team="claude"))
@@ -81,9 +81,38 @@ class TestHandChannels(unittest.TestCase):
 		self.assertEqual(one(by, "Social Post", "ev-30")["posting_mode"], "By hand")
 		self.assertEqual(one(by, "Social Post", "ev-31")["posting_mode"], "By hand")
 		self.assertEqual(one(by, "Social Post", "ev-32")["posting_mode"], "By system")
-		self.assertEqual(one(by, "Social Post", "ev-30")["assignee_team"], "claude")  # the owner is kept as it was
+		self.assertIsNone(one(by, "Social Post", "ev-30")["assignee_team"])  # who made it is not who posts it: no poster assigned
 
-	def test_the_controller_rule_it_would_have_tripped_stands_down_under_the_import_flag(self):
+	def test_the_old_team_is_noted_by_count_and_a_named_person_keeps_the_post(self):
+		def more(rows):
+			rows["st_post"].append(_post("ev-30", "cx-1", "Feed static", "2026-12-02", "18:00", "planned", team="claude"))
+			rows["st_post"].append(_post("ev-31", "cx-1", "Feed carousel", "2026-12-03", "18:00", "planned", team="claude", owner="ali"))
+			rows["st_post"].append(_post("ev-33", "cx-1", "Story", "2026-12-04", "18:00", "planned", team="claude"))
+
+		built, by = build(self, more)
+		noted = [p["legacy_id"] for p in built.problems if p["code"] == "post_hand_poster_cleared"]
+		self.assertEqual(sorted(noted), ["ev-30", "ev-31"])  # a story named claude goes out By system and is not touched
+		p31 = one(by, "Social Post", "ev-31")
+		self.assertEqual((p31["assignee"], p31["assignee_team"]), (Ref("Studio Person", "ali"), None))
+		self.assertEqual(one(by, "Social Post", "ev-33")["assignee_team"], "claude")
+
+	def test_the_plan_proves_no_imported_post_is_left_in_breach_of_the_hand_rule(self):
+		from jarz_social.services.studio import post_rules
+
+		def more(rows):
+			rows["st_post"].append(_post("ev-30", "cx-1", "Feed static", "2026-12-02", "18:00", "planned", team="claude"))
+
+		built, by = build(self, more)
+		pf = preflight.run(built.docs(), None)
+		self.assertEqual([r for r in pf.rejected if r["code"] == "post_hand_poster"], [])
+		kept = [d for d in pf.kept if d["doctype"] == "Social Post"]
+		self.assertTrue(kept)
+		self.assertEqual([d["legacy_id"] for d in kept if post_rules.hand_posting_errors(d.get("assignee_team"), d.get("posting_mode"))], [])
+		bad = dict(one(by, "Social Post", "ev-30"), assignee_team="claude")  # the pre-flight itself catches a row that would break it
+		docs = [bad if (d["doctype"], d.get("legacy_id")) == ("Social Post", "ev-30") else d for d in built.docs()]
+		self.assertEqual([r["legacy_id"] for r in preflight.run(docs, None).rejected if r["code"] == "post_hand_poster"], ["ev-30"])
+
+	def test_the_controller_rule_still_refuses_a_live_save_and_stands_down_under_the_import_flag(self):
 		from jarz_social.services.studio import post_rules
 
 		self.assertTrue(post_rules.hand_posting_errors("claude", "By hand"))  # a live save is refused

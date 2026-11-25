@@ -50,6 +50,23 @@ class TestConverges(Base):
 		self.assertEqual((self.totals(second, "created"), self.totals(second, "updated"), self.totals(second, "failed")), (0, 0, 0))
 		self.assertEqual(self.snapshot(), state)
 
+	def test_a_claude_made_hand_post_is_repaired_by_a_rerun_and_then_stays(self):
+		from jarz_social.tests.studio.migrate._export import _post
+
+		self.ex.add("st_post", _post("ev-60", "cx-1", "Feed carousel", "2026-11-29", "13:00", "planned", team="claude"))
+		self.ex.write()
+		self.run_import()
+		self.assertEqual(self.row("Social Post", "ev-60")["posting_mode"], "By hand")
+		self.assertFalse(self.row("Social Post", "ev-60").get("assignee_team"))
+		self.row("Social Post", "ev-60")["assignee_team"] = "claude"  # a row the earlier import left on the staging site
+		again = self.run_import()
+		self.assertEqual((self.totals(again, "updated"), self.totals(again, "failed")), (1, 0))
+		self.assertFalse(self.row("Social Post", "ev-60").get("assignee_team"))
+		state = self.snapshot()
+		last = self.run_import()
+		self.assertEqual((self.totals(last, "created"), self.totals(last, "updated"), self.totals(last, "failed")), (0, 0, 0))
+		self.assertEqual(self.snapshot(), state)
+
 	def test_words_inside_angle_brackets_are_kept(self):
 		self.run_import()
 		ref = self.row("Studio Reference", "ad-3")

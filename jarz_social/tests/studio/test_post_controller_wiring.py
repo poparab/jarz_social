@@ -77,6 +77,16 @@ class SocialPostStudioErrorsTests(unittest.TestCase):
 		self.assertTrue(self._errors(_post(), version_piece="PC-2"))
 		self.assertTrue(self._errors(_post(studio_channel="Feed static")))
 
+	def test_a_hand_post_naming_claude_is_refused_when_new_or_changed_but_not_for_an_unrelated_edit(self):
+		post = _post(posting_mode="By hand", assignee_team="claude", studio_channel="Feed static", studio_piece="PC-1")
+		with patch.object(sp_mod.frappe.db, "get_value", side_effect=_db(fmt="static", use="Feed only", version_outcome="Approved")):
+			new = sp_mod.SocialPost._studio_errors(post, "Draft", "Draft", None)  # a new post
+			same = sp_mod.SocialPost._studio_errors(post, "Draft", "Draft", _Post(posting_mode="By hand", assignee_team="claude"))
+			changed = sp_mod.SocialPost._studio_errors(post, "Draft", "Draft", _Post(posting_mode="By system", assignee_team="claude"))
+		self.assertEqual(new, ["This post is posted by hand, so it needs a person or team to post it. Choose who posts it."])
+		self.assertEqual(same, [])
+		self.assertEqual(changed, new)
+
 	def test_post_without_studio_links_is_ignored(self):
 		old_post = _post(studio_piece=None, studio_version=None, studio_channel=None)
 		self.assertEqual(self._errors(old_post, version_outcome=""), [])

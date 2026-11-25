@@ -129,9 +129,14 @@ def set_my_notifications(
 	quiet_to: time | None = UNSET,
 	digest_enabled: bool | None = UNSET,
 	digest_time: time | None = UNSET,
+	lang: str | None = UNSET,
 ):
 	return service.set_my_notifications(
 		provided(
-			quiet_from=quiet_from, quiet_to=quiet_to, digest_enabled=digest_enabled, digest_time=digest_time
+			quiet_from=quiet_from,
+			quiet_to=quiet_to,
+			digest_enabled=digest_enabled,
+			digest_time=digest_time,
+			lang=lang,
 		)
 	)

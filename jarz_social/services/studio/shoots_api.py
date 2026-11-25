@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 import frappe
 
-from jarz_social.services.studio import actor, lifecycle, lookups, notify, paging, settings, tasks_api
+from jarz_social.services.studio import actor, lifecycle, lookups, notify, paging, settings, tasks_api, words
 from jarz_social.services.studio import shoot as shoot_rules
 from jarz_social.services.studio.common import blank, to_date
 from jarz_social.services.studio.errors import (
@@ -379,7 +379,7 @@ def create(title, shoot_date, shoot_time, place, people, kit, notes, assignee, a
 	)
 	doc.insert(ignore_permissions=True)
 	notify_assigned(
-		assignee, "Studio Shoot", doc.name, f"Shoot assigned to you: {title}", f"/shoots/{doc.name}"
+		assignee, "Studio Shoot", doc.name, words.line("note.shoot_assigned", title=title), f"/shoots/{doc.name}"
 	)
 	return _shoot_wire(doc.name)
 
@@ -437,7 +437,7 @@ def update(shoot_id, fields, base_modified=None) -> dict:
 			values["assignee"],
 			"Studio Shoot",
 			shoot_id,
-			f"Shoot assigned to you: {doc.title}",
+			words.line("note.shoot_assigned", title=doc.title),
 			f"/shoots/{shoot_id}",
 		)
 	return _shoot_wire(shoot_id)

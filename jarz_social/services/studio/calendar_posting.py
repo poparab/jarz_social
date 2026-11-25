@@ -18,7 +18,16 @@ from datetime import date, datetime, timedelta
 import frappe
 
 from jarz_social.services.studio import actor as actors
-from jarz_social.services.studio import approval, derived, flavours, lifecycle, lifecycle_facts, notify, post_rules
+from jarz_social.services.studio import (
+	approval,
+	derived,
+	flavours,
+	lifecycle,
+	lifecycle_facts,
+	notify,
+	post_rules,
+	words,
+)
 from jarz_social.services.studio import calendar_checks as checks
 from jarz_social.services.studio import calendar_facts as facts_loader
 from jarz_social.services.studio import load as load_mod
@@ -216,7 +225,10 @@ def _guard(post_name, new_row, changed: bool, day: str):
 def _tell_assigned(person_key, post_name, title):
 	user = frappe.db.get_value("Studio Person", person_key, "user")
 	if user and user != frappe.session.user:
-		notify.notify("assigned", [user], f"{title} is yours to post", "A post was assigned to you.", (POST, post_name), f"/calendar/post/{post_name}")
+		notify.notify(
+			"assigned", [user], words.line("note.post_yours", title=title), words.line("note.post_assigned_body"),
+			(POST, post_name), f"/calendar/post/{post_name}",
+		)
 
 
 # ------------------------------------------------------------------ post_set / post_move
@@ -304,8 +316,9 @@ def _plan(post_id, given: dict, base_modified, *, move: bool, bot: bool = False)
 			raise StudioValidationError("The team is creators or claude.", field="assignee_team")
 		if team and "assignee" not in given:
 			assignee = None
-	for err in post_rules.hand_posting_errors(team, mode):
-		raise StudioValidationError(err, field="posting_mode")
+	if row is None or team != row.get("assignee_team") or mode != row.get("posting_mode"):  # an edit that leaves both as stored is not refused
+		for err in post_rules.hand_posting_errors(team, mode):
+			raise StudioValidationError(err, field="posting_mode")
 
 	# the slot: pinned to a moment, or its own day and time
 	cur_slot = parse_dt((row or {}).get("slot_time"))

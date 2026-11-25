@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import frappe
 
-from jarz_social.services.studio import actor, notify, paging
+from jarz_social.services.studio import actor, notify, paging, words
 from jarz_social.services.studio import flavours as flavour_service
 from jarz_social.services.studio import options as option_lists
 from jarz_social.services.studio import rules as rule_service
@@ -41,7 +41,7 @@ MOMENT_FIELDS = [
 ]  # fmt: skip
 PERSON_FIELDS = [
 	"name", "person_key", "full_name", "studio_role", "user", "must_rate", "enabled", "sort_order",
-	"quiet_from", "quiet_to", "digest_enabled", "digest_time",
+	"quiet_from", "quiet_to", "digest_enabled", "digest_time", "studio_lang",
 ]  # fmt: skip
 PERSON_EDITABLE = ("full_name", "studio_role", "user", "must_rate", "enabled", "sort_order")
 
@@ -371,6 +371,7 @@ def _prefs(row) -> dict:
 		"quiet_to": hhmm(row.get("quiet_to")),
 		"digest_enabled": bool(row.get("digest_enabled")),
 		"digest_time": hhmm(row.get("digest_time")),
+		"lang": words.norm_lang(row.get("studio_lang")) if row.get("studio_lang") else None,
 		"events": [
 			{"event": code, "label": notify.CONTRACT_EVENTS[code][0], "audience": notify.CONTRACT_EVENTS[code][1]}
 			for code in EVENTS_BY_ROLE.get(role, ())
@@ -383,8 +384,11 @@ def my_notifications() -> dict:
 
 
 def set_my_notifications(values) -> dict:
-	"""``values``: the preference fields the client sent; a sent null clears quiet hours or the digest time."""
+	"""``values``: the preference fields the client sent; a sent null clears quiet hours, the digest time or the
+	language (a person with no language set reads English)."""
 	row = _my_person(required=True)
+	if "lang" in values and values["lang"] is not None and str(values["lang"]).strip().lower() not in words.LANGS:
+		raise StudioValidationError("lang must be en or ar.", field="lang")
 	merged = {**{k: row.get(k) for k in ("quiet_from", "quiet_to", "digest_enabled", "digest_time")}, **values}
 	if bool(hhmm(merged["quiet_from"])) != bool(hhmm(merged["quiet_to"])):
 		raise StudioValidationError("Set both quiet hours, or clear both.", field="quiet_to")
@@ -397,7 +401,11 @@ def set_my_notifications(values) -> dict:
 	enabled = bool(update.get("digest_enabled", row.get("digest_enabled")))
 	if enabled and not update.get("digest_time", hhmm(row.get("digest_time"))):
 		update["digest_time"] = "08:00"  # the default digest time (settings_checks.default_digest_time)
+	if "lang" in values:
+		update["studio_lang"] = str(values["lang"]).strip().lower() if values["lang"] else ""
 	if update:
 		frappe.db.set_value("Studio Person", row["name"], update)
+		if "studio_lang" in update:
+			words.lang.remember(frappe.session.user, update["studio_lang"])
 	return _prefs(_one("Studio Person", row["name"], PERSON_FIELDS))
 

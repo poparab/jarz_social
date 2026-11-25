@@ -12,7 +12,7 @@ from contextlib import contextmanager
 
 import frappe
 
-from jarz_social.services.studio import actor, flags, lookups, notify, paging
+from jarz_social.services.studio import actor, flags, lookups, notify, paging, words
 from jarz_social.services.studio.errors import (
 	StudioAlreadyDoneError,
 	StudioNotFoundError,
@@ -244,7 +244,7 @@ def keep(idea_id, assignee=None) -> dict:
 		idea.save()
 	if person and person.get("user") and person["user"] != frappe.session.user:
 		notify.notify(
-			"assigned", person["user"], "A piece was assigned to you", row["title"],
+			"assigned", person["user"], words.line("note.piece_assigned"), row["title"],
 			doc=("Studio Piece", piece.get("name")), route=f"/pieces/{piece.get('name')}",
 		)  # fmt: skip
 	row = frappe.get_all(

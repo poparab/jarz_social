@@ -151,6 +151,12 @@ class TestReadyToPost(Base):
 		self.assertEqual(item["post_how"], "Save the files.")
 		self.assertIsNone(out["next"])
 
+	def test_a_hand_post_with_no_poster_is_the_founders_list_not_the_leads(self):
+		self.p.update(assignee=None, assignee_team=None)  # the importer's state for a static the old plan gave to Claude
+		self.assertEqual([i["post"]["id"] for i in self.call(calendar.ready_to_post)["items"]], ["SP-2026-00218"])
+		self.login("ali")
+		self.assertEqual(self.call(calendar.ready_to_post)["items"], [])
+
 	def test_the_hour_is_the_edge_and_an_overdue_post_stays_until_it_is_posted(self):
 		for slot, listed in ((datetime(2026, 11, 25, 15, 0), True), (datetime(2026, 11, 25, 15, 1), False), (datetime(2026, 11, 24, 9, 0), True)):
 			self.p["slot_time"] = slot

@@ -53,7 +53,7 @@ class SocialPost(Document):
 			studio_approved_by=self.flags.get("studio_approved_by"),
 			importing=flags.importing(),
 		)
-		errors += self._studio_errors(old_state, new_state)
+		errors += self._studio_errors(old_state, new_state, before)
 		if errors:
 			frappe.throw("<br>".join(_(e) for e in errors), title=_("Cannot continue"))
 
@@ -158,7 +158,7 @@ class SocialPost(Document):
 			for row in rows:
 				self.append("assets", row)
 
-	def _studio_errors(self, old_state, new_state) -> list[str]:
+	def _studio_errors(self, old_state, new_state, before=None) -> list[str]:
 		if not post_rules.is_studio_post(self.get("studio_piece"), self.get("studio_version"), self.get("studio_channel")):
 			return []
 		errors = []
@@ -194,7 +194,10 @@ class SocialPost(Document):
 			review_outcome=version.get("review_outcome"),
 			posted_how=self.get("posted_how"),
 		)
-		errors += post_rules.hand_posting_errors(self.get("assignee_team"), self.get("posting_mode"))
+		if before is None or any(before.get(f) != self.get(f) for f in ("posting_mode", "assignee_team")):
+			# A new post, or one whose poster or way of going out changes. A stored post whose team and mode stay as they
+			# were is not refused for an edit to something else (a caption, a slot).
+			errors += post_rules.hand_posting_errors(self.get("assignee_team"), self.get("posting_mode"))
 		err = post_rules.cancel_error(old_state, new_state, self.get("skip_reason"), True)
 		if err:
 			errors.append(err)

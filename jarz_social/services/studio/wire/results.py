@@ -9,7 +9,7 @@ The PieceSummary and PostSummary a result carries come from ``wire/piece.py`` an
 
 from __future__ import annotations
 
-from jarz_social.services.studio import actor
+from jarz_social.services.studio import actor, words
 from jarz_social.services.studio.wire._fmt import iso_date, iso_dt, text_or_none
 from jarz_social.services.studio.wire.actions import actions_for, register
 
@@ -148,7 +148,7 @@ def scorecard_number(row, spec, line) -> dict:
 		source = "person" if key in PERSON_NUMBERS else "system"
 	return {
 		"key": key,
-		"label": label,
+		"label": words.line(f"metric.{key}"),
 		"value": value,
 		"unit": unit,
 		"line": line,
@@ -164,15 +164,15 @@ def scorecard_gates(row, lines) -> list[dict]:
 	cpp_line = lines.get("cost_per_purchase")
 	reply = _value(row, "whatsapp_first_reply_min")
 	detail = {
-		"gate_pixel": None if tagged is None else f"{_g(tagged)}% tagged",
+		"gate_pixel": None if tagged is None else words.line("scorecard.tagged", x=_g(tagged)),
 		"gate_holdout": None,
 		"gate_new_customer_cost": None
 		if cpp is None or cpp_line is None
-		else f"{_g(cpp)} against {_g(cpp_line)}",
+		else words.line("scorecard.against", a=_g(cpp), b=_g(cpp_line)),
 		"gate_frequency": None,
-		"gate_whatsapp": "Not entered yet" if reply is None else f"{_g(reply)} min",
+		"gate_whatsapp": words.line("scorecard.not_entered") if reply is None else words.line("scorecard.minutes", x=_g(reply)),
 	}
-	return [{"key": k, "label": label, "ok": bool(row.get(k)), "detail": detail[k]} for k, label in GATES]
+	return [{"key": k, "label": words.line(f"metric.{k}"), "ok": bool(row.get(k)), "detail": detail[k]} for k, label in GATES]
 
 
 def scorecard_line(row, by) -> dict:

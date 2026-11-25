@@ -126,8 +126,27 @@ class TestPostSet(Base):
 	def test_a_post_owned_by_claude_is_never_by_hand(self):
 		e = self.refused("VALIDATION", calendar.post_set, piece_id="PC-00163", slot_time="2026-12-05T13:00:00+02:00", assignee_team="claude")
 		self.assertEqual(e["field"], "posting_mode")
+		self.assertEqual(e["message"], "This post is posted by hand, so it needs a person or team to post it. Choose who posts it.")
 		e = self.refused("VALIDATION", calendar.post_set, piece_id="PC-00163", slot_time="2026-12-05T13:00:00+02:00", posting_mode="Sometimes")
 		self.assertEqual(e["field"], "posting_mode")
+
+	def test_an_imported_static_with_no_poster_moves_and_takes_a_caption(self):
+		self.row("SP-2026-00218").update(posting_mode="By hand", assignee=None, assignee_team=None)  # the importer's state
+		out = self.call(calendar.post_set, post_id="SP-2026-00218", slot_time="2026-12-06T13:00:00+02:00")
+		self.assertEqual(out["post"]["posting_mode"], "By hand")
+		out = self.call(calendar.post_set, post_id="SP-2026-00218", caption="new words #JarzEgypt")
+		self.assertEqual(self.row("SP-2026-00218")["caption"], "new words #JarzEgypt")
+
+	def test_a_stored_hand_post_still_naming_claude_is_not_a_dead_end_for_other_edits(self):
+		self.row("SP-2026-00218").update(posting_mode="By hand", assignee=None, assignee_team="claude")  # a row imported before the fix
+		self.call(calendar.post_set, post_id="SP-2026-00218", slot_time="2026-12-06T13:00:00+02:00")
+		self.call(calendar.post_set, post_id="SP-2026-00218", caption="new words #JarzEgypt")
+		self.row("SP-2026-00218")["posting_mode"] = "By system"
+		e = self.refused("VALIDATION", calendar.post_set, post_id="SP-2026-00218", posting_mode="By hand")
+		self.assertEqual(e["field"], "posting_mode")  # changing the way it goes out is checked: choose a poster
+		self.row("SP-2026-00218")["posting_mode"] = "By hand"
+		self.call(calendar.post_set, post_id="SP-2026-00218", assignee_team="creators")  # choosing one repairs it
+		self.assertEqual(self.row("SP-2026-00218")["assignee_team"], "creators")
 
 	def test_a_parked_piece_gets_no_slot(self):
 		e = self.refused("VALIDATION", calendar.post_set, piece_id="PC-00002", channel="Feed static", slot_time="2026-12-05T13:00:00+02:00")

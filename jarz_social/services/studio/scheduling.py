@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import frappe
 
-from jarz_social.services.studio import approval, flags, lifecycle_facts, notify, post_rules
+from jarz_social.services.studio import approval, flags, lifecycle_facts, notify, post_rules, words
 
 POST, VERSION, PIECE = "Social Post", "Studio Version", "Studio Piece"
 ADVANCEABLE = ("Draft", "Checked")
@@ -127,7 +127,7 @@ def _failed(doc, problems: list[str]) -> str:
 	notify.notify(
 		"post_failed",
 		lifecycle_facts.owner_users(dict(piece)),
-		f"The checks stopped a post: {piece.get('title') or doc.name}",
+		words.line("note.checks_stopped", title=piece.get("title") or doc.name),
 		"; ".join(problems[:3]),
 		(POST, doc.name),
 		f"/calendar/post/{doc.name}",

@@ -25,7 +25,7 @@ from typing import Any, Callable, Iterable
 
 import frappe
 
-from jarz_social.services.studio import notify, rules, signals
+from jarz_social.services.studio import notify, rules, signals, words
 from jarz_social.services.studio import settings as studio_settings
 
 HEALTH_SRC = "jobs-health"
@@ -280,7 +280,7 @@ def tell_failure(label: str, name: str, detail: str) -> None:
 	notify.notify(
 		"job_failed",
 		recipients(),
-		f"A scheduled job failed: {label}",
+		words.line("note.job_failed", label=label),
 		detail[:300],
 		("Studio Signal", health_key(name)),
 		"/today",

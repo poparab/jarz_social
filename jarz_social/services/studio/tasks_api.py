@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import frappe
 
-from jarz_social.services.studio import actor, lookups, notify, paging
+from jarz_social.services.studio import actor, lookups, notify, paging, words
 from jarz_social.services.studio import shoot as shoot_rules
 from jarz_social.services.studio.common import blank, to_date
 from jarz_social.services.studio.errors import (
@@ -232,7 +232,7 @@ def _notify_assigned(person, task_id, text) -> None:
 	notify.notify(
 		"assigned",
 		[user],
-		f"Task for you: {text}",
+		words.line("note.task_for_you", text=text),
 		"",
 		doc=("Studio Task", task_id),
 		route=f"/today?task={task_id}",

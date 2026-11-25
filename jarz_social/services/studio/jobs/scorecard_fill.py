@@ -28,7 +28,7 @@ from typing import Any, Iterable, Mapping
 import frappe
 
 from jarz_social.services.studio import actor as actors
-from jarz_social.services.studio import lifecycle, lifecycle_facts, notify, readings, scorecard
+from jarz_social.services.studio import lifecycle, lifecycle_facts, notify, readings, scorecard, words
 from jarz_social.services.studio.common import to_date
 from jarz_social.services.studio.jobs import base
 
@@ -241,8 +241,8 @@ def _tell(week_start: date, name: str) -> None:
 	notify.notify(
 		"scorecard_ready",
 		users,
-		f"The scorecard for the week of {week_start.isoformat()} is ready to review",
-		"The system filled the numbers it can read. Add what it cannot and review it.",
+		words.line("note.scorecard", week=words.dow(week_start)),
+		words.line("note.scorecard_body"),
 		("Studio Scorecard", name),
 		f"/results?week={week_start.isoformat()}",
 	)

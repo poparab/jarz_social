@@ -6,7 +6,7 @@ stops it now) and hands both here; the app never works out a stage rule.
 
 from __future__ import annotations
 
-from jarz_social.services.studio import lifecycle
+from jarz_social.services.studio import lifecycle, words
 from jarz_social.services.studio.content import STAGES
 
 SEND_TO_REVIEW = ("To edit", "In review")
@@ -16,10 +16,10 @@ def kind_of(frm: str, to: str) -> str:
 	return "back" if STAGES.index(to) < STAGES.index(frm) else "forward"
 
 
-def label_of(frm: str, to: str) -> str:
+def label_of(frm: str, to: str):
 	if (frm, to) == SEND_TO_REVIEW:
-		return "Send to review"
-	return f"Back to {to}" if kind_of(frm, to) == "back" else f"Move to {to}"
+		return words.line("move.send")
+	return words.line("move.back" if kind_of(frm, to) == "back" else "move.forward", to=words.term("stage", to))
 
 
 def needs_of(frm: str, to: str, reason_required: bool) -> str:

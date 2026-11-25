@@ -6,6 +6,7 @@ the rules use to order a block (``_block``, ``_rank``); ``strip`` removes them b
 
 from __future__ import annotations
 
+from jarz_social.services.studio import words
 from jarz_social.services.studio.timefmt import iso_date, iso_dt
 
 LEVELS = ("info", "warn", "stop")
@@ -13,22 +14,22 @@ LEVEL_RANK = {"info": 0, "warn": 1, "stop": 2}
 
 # block key -> (title, "see all" route when the block is capped)
 BLOCKS = {
-	"sent_back": ("Sent back to you", "/pieces"),
-	"to_approve": ("To approve", "/inbox/approve"),
-	"decisions": ("Decisions", "/inbox"),
-	"ideas": ("Ideas to keep or drop", "/inbox/ideas"),
-	"due_today": ("Due today", "/today"),
-	"ready_to_post": ("Ready to post", "/calendar"),
-	"stories": ("Stories today", "/calendar"),
-	"reads_missing": ("72-hour reads missing", "/results"),
-	"ads_due": ("Paid reads due", "/paid"),
-	"didnt_go_out": ("Didn't go out", "/calendar"),
-	"unplanned": ("On the account, not planned", "/calendar"),
-	"unconfirmed": ("Not confirmed", "/calendar"),
-	"blocked": ("Blocked: who is waiting on whom", "/pieces"),
-	"shoot_tomorrow": ("Shoot tomorrow", "/shoots"),
-	"advice": ("Claude's advice", "/today"),
-	"warnings": ("System warnings", "/today"),
+	"sent_back": (words.line("block.sent_back"), "/pieces"),
+	"to_approve": (words.line("block.to_approve"), "/inbox/approve"),
+	"decisions": (words.line("block.decisions"), "/inbox"),
+	"ideas": (words.line("block.ideas"), "/inbox/ideas"),
+	"due_today": (words.line("block.due_today"), "/today"),
+	"ready_to_post": (words.line("block.ready_to_post"), "/calendar"),
+	"stories": (words.line("block.stories"), "/calendar"),
+	"reads_missing": (words.line("block.reads_missing"), "/results"),
+	"ads_due": (words.line("block.ads_due"), "/paid"),
+	"didnt_go_out": (words.line("block.didnt_go_out"), "/calendar"),
+	"unplanned": (words.line("block.unplanned"), "/calendar"),
+	"unconfirmed": (words.line("block.unconfirmed"), "/calendar"),
+	"blocked": (words.line("block.blocked"), "/pieces"),
+	"shoot_tomorrow": (words.line("block.shoot_tomorrow"), "/shoots"),
+	"advice": (words.line("block.advice"), "/today"),
+	"warnings": (words.line("block.warnings"), "/today"),
 }
 
 

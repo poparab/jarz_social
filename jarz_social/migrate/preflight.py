@@ -112,7 +112,7 @@ AUDIT: list[tuple[str, str, str]] = [
 	("Social Post", "channel set; the version belongs to the piece", PRE),
 	("Social Post", "channel fits the piece format and use (TikTok, trial reel)", SKIPPED),
 	("Social Post", "Checked / Scheduled / Published need an Approved version", SKIPPED),
-	("Social Post", "a Claude-owned post is never posted by hand", SKIPPED),
+	("Social Post", "a hand post needs a poster, never Claude (the importer clears team claude on a hand post)", PRE),
 	("Social Post", "a cancelled post says why", SKIPPED),
 	("Social Post", "pre-flight media checks; send back to Draft on change", ENFORCED),
 	("Social Post", "lifecycle hooks, approver mail", SKIPPED),
@@ -407,6 +407,8 @@ def _checks(dt, d, live, piece_fmt, moments, launches, version_piece, seen_names
 		err = post_rules.version_link_error(piece, ver, version_piece.get(ver) if ver else None)
 		if err:
 			out.append(("post_version_piece", err))
+		for err in post_rules.hand_posting_errors(d.get("assignee_team"), d.get("posting_mode")):
+			out.append(("post_hand_poster", err))
 	return out
 
 

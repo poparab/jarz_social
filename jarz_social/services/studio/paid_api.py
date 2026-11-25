@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta
 
 import frappe
 
-from jarz_social.services.studio import actor, paid
+from jarz_social.services.studio import actor, paid, words
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio import verdicts as verdict_rules
 from jarz_social.services.studio.paid import AGAIN, RETIRE, RULE_KEYS, WIN, verdict_call  # noqa: F401  the one rule lives in paid.py
@@ -276,8 +276,8 @@ def queue_wire(loader=None) -> dict:
 
 
 # ====================================================================================== overview
-def _day_name(d: date) -> str:
-	return d.strftime("%a %d %b").replace(" 0", " ")
+def _day_name(d: date):
+	return words.dow(d)
 
 
 def overview() -> dict:
@@ -308,9 +308,11 @@ def overview() -> dict:
 			dues.append(
 				wire.due(
 					f"read_{due}",
-					f"{a['ad_name']}: day {due[1]} read",
-					f"Round {code} launched {_day_name(launch)}; day {due[1]} "
-					+ ("is today" if day == today else f"was {_day_name(day)}"),
+					words.line("paid.due_title", name=a["ad_name"], day=due[1]),
+					words.line(
+						"paid.due_note_today" if day == today else "paid.due_note_was",
+						round=code, launched=_day_name(launch), day=due[1], was=_day_name(day),
+					),
 					day,
 					"warn",
 					f"/paid?round={code}",
@@ -323,7 +325,7 @@ def overview() -> dict:
 			dues.append(
 				wire.due(
 					"retire",
-					f"{a['ad_name']}: retire",
+					words.line("paid.retire_title", name=a["ad_name"]),
 					hint["text"],
 					today,
 					"stop",
@@ -339,13 +341,14 @@ def overview() -> dict:
 		launch = to_date(r.get("launch_date"))
 		if launch is None or not today <= launch <= today + timedelta(days=LAUNCH_LOOKAHEAD_DAYS):
 			continue
-		when = "today" if launch == today else launch.strftime("%A")
+		when = words.line("paid.launch_today") if launch == today else words.line(f"wdf.{launch.weekday()}")
 		dues.append(
 			wire.due(
 				"round_launch",
-				f"Round {r['name']} launches {when}",
-				f"{len(queued)} ad{'s' if len(queued) != 1 else ''} in the queue, {ready} ready for ads; "
-				f"{count.get(r['name'], 0)} already in the round.",
+				words.line("paid.launch_title", round=r["name"], when=when),
+				words.line(
+					"paid.launch_note", ads=words.count_ads(len(queued)), ready=ready, already=count.get(r["name"], 0)
+				),
 				launch,
 				"warn" if launch == today else "info",
 				f"/paid?round={r['name']}",

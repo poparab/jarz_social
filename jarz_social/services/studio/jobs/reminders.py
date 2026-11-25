@@ -20,7 +20,7 @@ from typing import Any, Iterable, Mapping
 import frappe
 
 from jarz_social.services.studio import actor as actors
-from jarz_social.services.studio import lifecycle_facts, notify, versions
+from jarz_social.services.studio import lifecycle_facts, notify, versions, words
 from jarz_social.services.studio.common import to_date
 from jarz_social.services.studio.jobs import base
 
@@ -72,14 +72,15 @@ def decide(facts: Mapping[str, Any], now: datetime, th: Mapping[str, float]) -> 
 			open_prep = list(s.get("prep_open") or ())
 			if not open_prep:
 				continue
-			lines = "\n".join(f"- {t}" for t in open_prep[:MAX_PREP_LINES])
-			more = f"\n...and {len(open_prep) - MAX_PREP_LINES} more" if len(open_prep) > MAX_PREP_LINES else ""
+			more = (
+				words.line("note.and_more", n=len(open_prep) - MAX_PREP_LINES) if len(open_prep) > MAX_PREP_LINES else ""
+			)
 			out.append(
 				{
 					"event": "shoot_tomorrow",
 					"users": base.unique(list(s.get("crew") or ()) + founders),
-					"title": f"Shoot tomorrow: {s.get('title') or s['name']}",
-					"body": f"{len(open_prep)} prep items are not done yet:\n{lines}{more}",
+					"title": words.line("note.shoot_tomorrow", title=s.get("title") or s["name"]),
+					"body": words.line("note.prep_open", n=len(open_prep), lines=open_prep[:MAX_PREP_LINES], more=more),
 					"doc": ("Studio Shoot", s["name"]),
 					"route": f"/shoots/{s['name']}",
 				}
@@ -94,8 +95,8 @@ def decide(facts: Mapping[str, Any], now: datetime, th: Mapping[str, float]) -> 
 			{
 				"event": "waited_too_long",
 				"users": base.unique(users),
-				"title": f"Waiting for your approval: {v.get('title') or v['piece']}",
-				"body": f"A version has waited {int(waited)} hours.",
+				"title": words.line("note.wait_approval", title=v.get("title") or v["piece"]),
+				"body": words.line("note.wait_hours", hours=words.count_hours(int(waited))),
 				"doc": ("Studio Version", v["name"]),
 				"route": f"/inbox/approve/{v['name']}",
 			}
@@ -109,7 +110,7 @@ def decide(facts: Mapping[str, Any], now: datetime, th: Mapping[str, float]) -> 
 			{
 				"event": "decision_waiting",
 				"users": founders,
-				"title": "A decision is waiting for you",
+				"title": words.line("event.decision_waiting"),
 				"body": str(d.get("question") or "")[:200],
 				"doc": ("Studio Decision", d["name"]),
 				"route": f"/inbox/decisions/{d['name']}",
@@ -125,8 +126,8 @@ def decide(facts: Mapping[str, Any], now: datetime, th: Mapping[str, float]) -> 
 			{
 				"event": "waited_too_long",
 				"users": base.unique(list(p.get("owners") or ()) or leads),
-				"title": f"Sent back and waiting: {p.get('title') or p['piece']}",
-				"body": f"Sent back {days} days ago and not touched since.",
+				"title": words.line("note.sent_back_wait", title=p.get("title") or p["piece"]),
+				"body": words.line("note.sent_back_ago", days=words.count_days(days)),
 				"doc": ("Studio Piece", p["piece"]),
 				"route": f"/pieces/{p['piece']}",
 			}
@@ -140,8 +141,8 @@ def decide(facts: Mapping[str, Any], now: datetime, th: Mapping[str, float]) -> 
 			{
 				"event": "waited_too_long",
 				"users": base.unique(list(t.get("assignees") or ()) or leads),
-				"title": f"Overdue: {str(t.get('text') or '')[:80]}",
-				"body": f"Due {due.isoformat()}.",
+				"title": words.line("note.overdue", text=str(t.get("text") or "")[:80]),
+				"body": words.line("note.due_on", date=due.isoformat()),
 				"doc": ("Studio Task", t["name"]),
 				"route": f"/today?task={t['name']}",
 			}
