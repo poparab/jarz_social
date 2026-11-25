@@ -21,7 +21,7 @@ TEXT = {
 	"block.didnt_go_out": "ما نزلش",
 	"block.unplanned": "اتنشر من غير خطة",
 	"block.unconfirmed": "مستني التأكيد",
-	"block.blocked": "واقف: مين مستني مين",
+	"block.blocked": "متعطّل: مين مستني مين",
 	"block.shoot_tomorrow": "تصوير بكرة",
 	"block.advice": "نصيحة من Claude",
 	"block.warnings": "تحذيرات السيستم",
