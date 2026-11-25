@@ -1,0 +1,43 @@
+{
+  "from": "2026-11-01",
+  "to": "2026-11-25",
+  "group_by": "format",
+  "groups": [
+    {
+      "key": "reel",
+      "label": "Reels",
+      "pieces": 14,
+      "posts": 17,
+      "reads": 11,
+      "avg_views": 6120.0,
+      "avg_hold3": 21.8,
+      "ads": 7,
+      "spend": 21400,
+      "purchases": 112
+    },
+    {
+      "key": "trial",
+      "label": "Trial reels",
+      "pieces": 9,
+      "posts": 12,
+      "reads": 8,
+      "avg_views": 3010.0,
+      "avg_hold3": 24.2,
+      "ads": 4,
+      "spend": 6100,
+      "purchases": 31
+    },
+    {
+      "key": "static",
+      "label": "Statics",
+      "pieces": 6,
+      "posts": 6,
+      "reads": 0,
+      "avg_views": null,
+      "avg_hold3": null,
+      "ads": 3,
+      "spend": 850,
+      "purchases": 4
+    }
+  ]
+}

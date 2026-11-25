@@ -6,6 +6,8 @@ That belongs to the later lifecycle package.
 
 from __future__ import annotations
 
+import hmac
+import re
 import secrets
 
 import frappe
@@ -42,6 +44,21 @@ def validate_shoot(status, shoot_date) -> None:
 def new_share_token() -> str:
 	"""32 hex chars (128 random bits) from the OS CSPRNG."""
 	return secrets.token_hex(16)
+
+
+_TOKEN_RE = re.compile(r"^[0-9A-Za-z]{32}$")
+
+
+def token_looks_valid(token) -> bool:
+	"""A share token is exactly 32 letters or digits; anything else is refused before the database is asked."""
+	return isinstance(token, str) and bool(_TOKEN_RE.match(token))
+
+
+def tokens_match(given, stored) -> bool:
+	"""Constant-time comparison of a presented token with the stored one; blank never matches."""
+	if blank(given) or blank(stored):
+		return False
+	return hmac.compare_digest(str(given).encode(), str(stored).encode())
 
 
 def share_token_for_save(current, previous, roles, privileged: bool = False) -> str:

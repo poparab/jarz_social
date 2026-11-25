@@ -1,0 +1,415 @@
+{
+  "from": "2026-11-21",
+  "to": "2026-11-28",
+  "posts": [
+    {
+      "id": "SP-2026-00218",
+      "title": "#3 Thank you, me",
+      "piece": {
+        "id": "PC-00163",
+        "title": "#3 Thank you, me",
+        "format": "static",
+        "stage": "In review"
+      },
+      "version_id": "PC-00163-v2",
+      "channel": "Feed static",
+      "slot_time": "2026-12-01T13:00:00+02:00",
+      "status": "Draft",
+      "posting_mode": "By hand",
+      "assignee": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "assignee_team": null,
+      "thumb": {
+        "id": "MED-000000100",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      "caption_ready": true,
+      "moment": null,
+      "posted_at": null,
+      "permalink": null,
+      "waits_on": null,
+      "level": null,
+      "modified": "2026-11-24T18:30:00+02:00"
+    },
+    {
+      "id": "SP-2026-00224",
+      "title": "Pick one: Mango or Pistachio",
+      "piece": {
+        "id": "PC-00188",
+        "title": "Pick one: Mango or Pistachio",
+        "format": "reel",
+        "stage": "In review"
+      },
+      "version_id": "PC-00188-v1",
+      "channel": "Feed reel",
+      "slot_time": "2026-11-27T20:00:00+02:00",
+      "status": "Draft",
+      "posting_mode": "By system",
+      "assignee": null,
+      "assignee_team": "creators",
+      "thumb": {
+        "id": "MED-000000107",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 24.0
+      },
+      "caption_ready": true,
+      "moment": null,
+      "posted_at": null,
+      "permalink": null,
+      "waits_on": null,
+      "level": null,
+      "modified": "2026-11-24T18:30:00+02:00"
+    },
+    {
+      "id": "SP-2026-00226",
+      "title": "Seat belt on",
+      "piece": {
+        "id": "PC-00147",
+        "title": "Seat belt on",
+        "format": "carousel",
+        "stage": "In review"
+      },
+      "version_id": "PC-00147-v1",
+      "channel": "Feed carousel",
+      "slot_time": "2026-11-28T13:00:00+02:00",
+      "status": "Draft",
+      "posting_mode": "By hand",
+      "assignee": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "assignee_team": null,
+      "thumb": {
+        "id": "MED-000000114",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000114/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000114/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000114/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      "caption_ready": true,
+      "moment": null,
+      "posted_at": null,
+      "permalink": null,
+      "waits_on": null,
+      "level": null,
+      "modified": "2026-11-24T18:30:00+02:00"
+    },
+    {
+      "id": "SP-2026-00221",
+      "title": "Gathering Box, opened",
+      "piece": {
+        "id": "PC-00139",
+        "title": "Gathering Box, opened",
+        "format": "carousel",
+        "stage": "Scheduled"
+      },
+      "version_id": "PC-00139-v1",
+      "channel": "Feed carousel",
+      "slot_time": "2026-11-25T16:00:00+02:00",
+      "status": "Scheduled",
+      "posting_mode": "By hand",
+      "assignee": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "assignee_team": null,
+      "thumb": {
+        "id": "MED-000000121",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000121/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000121/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000121/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      "caption_ready": true,
+      "moment": null,
+      "posted_at": null,
+      "permalink": null,
+      "waits_on": null,
+      "level": null,
+      "modified": "2026-11-24T18:30:00+02:00"
+    },
+    {
+      "id": "SP-2026-00175",
+      "title": "Build a jar in 10",
+      "piece": {
+        "id": "PC-00129",
+        "title": "Build a jar in 10",
+        "format": "reel",
+        "stage": "Scheduled"
+      },
+      "version_id": "PC-00129-v1",
+      "channel": "Feed reel",
+      "slot_time": "2026-11-24T20:00:00+02:00",
+      "status": "Scheduled",
+      "posting_mode": "By system",
+      "assignee": null,
+      "assignee_team": "claude",
+      "thumb": {
+        "id": "MED-000000142",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000142/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000142/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000142/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000142/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 24.0
+      },
+      "caption_ready": true,
+      "moment": null,
+      "posted_at": null,
+      "permalink": null,
+      "waits_on": "claude",
+      "level": "stop",
+      "modified": "2026-11-24T18:30:00+02:00"
+    },
+    {
+      "id": "SP-2026-00190",
+      "title": "Third jar she tried",
+      "piece": {
+        "id": "PC-00237",
+        "title": "Third jar she tried",
+        "format": "trial",
+        "stage": "Posted"
+      },
+      "version_id": "PC-00237-v1",
+      "channel": "Trial reel",
+      "slot_time": "2026-11-21T20:00:00+02:00",
+      "status": "Published",
+      "posting_mode": "By system",
+      "assignee": null,
+      "assignee_team": "creators",
+      "thumb": {
+        "id": "MED-000000135",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000135/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000135/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000135/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000135/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 24.0
+      },
+      "caption_ready": true,
+      "moment": null,
+      "posted_at": "2026-11-21T20:02:00+02:00",
+      "permalink": "https://social.example.test/reel/EXAMPLE190/",
+      "waits_on": null,
+      "level": null,
+      "modified": "2026-11-24T18:30:00+02:00"
+    },
+    {
+      "id": "SP-2026-00310",
+      "title": "Kitchen morning, raw",
+      "piece": {
+        "id": "PC-00301",
+        "title": "Kitchen morning, raw",
+        "format": "story",
+        "stage": "Scheduled"
+      },
+      "version_id": "PC-00301-v1",
+      "channel": "Story",
+      "slot_time": "2026-11-25T11:00:00+02:00",
+      "status": "Scheduled",
+      "posting_mode": "By hand",
+      "assignee": {
+        "key": "reem",
+        "full_name": "Reem"
+      },
+      "assignee_team": null,
+      "thumb": {
+        "id": "MED-000000163",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000163/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000163/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000163/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      "caption_ready": false,
+      "moment": null,
+      "posted_at": null,
+      "permalink": null,
+      "waits_on": null,
+      "level": null,
+      "modified": "2026-11-24T18:30:00+02:00"
+    },
+    {
+      "id": "SP-2026-00230",
+      "title": "Pick one: Mango or Pistachio",
+      "piece": {
+        "id": "PC-00188",
+        "title": "Pick one: Mango or Pistachio",
+        "format": "reel",
+        "stage": "In review"
+      },
+      "version_id": "PC-00188-v1",
+      "channel": "TikTok",
+      "slot_time": "2026-11-27T20:30:00+02:00",
+      "status": "Draft",
+      "posting_mode": "By system",
+      "assignee": null,
+      "assignee_team": "claude",
+      "thumb": {
+        "id": "MED-000000107",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 24.0
+      },
+      "caption_ready": false,
+      "moment": null,
+      "posted_at": null,
+      "permalink": null,
+      "waits_on": null,
+      "level": null,
+      "modified": "2026-11-24T18:30:00+02:00"
+    }
+  ],
+  "moments": [
+    {
+      "id": "MOM-00027",
+      "kind": "launch",
+      "title": "Mango Cheesecake returns (orders open Mon 9 Nov)",
+      "date": "2026-11-09",
+      "end_date": null,
+      "effective_date": "2026-11-09",
+      "parent": null,
+      "offset_days": null,
+      "flavour": {
+        "id": "mango-cheesecake",
+        "name": "Mango Cheesecake"
+      },
+      "assignee": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "note": null,
+      "reveal_time": "12:00",
+      "launch_stage": "live",
+      "label": "old",
+      "name_rule": true,
+      "approved_lines": [],
+      "modified": "2026-11-10T10:00:00+02:00",
+      "actions": [
+        "edit",
+        "move"
+      ]
+    },
+    {
+      "id": "MOM-00031",
+      "kind": "budget_step",
+      "title": "WIN step review",
+      "date": "2026-11-28",
+      "end_date": null,
+      "effective_date": "2026-11-28",
+      "parent": null,
+      "offset_days": null,
+      "flavour": null,
+      "assignee": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "note": null,
+      "reveal_time": null,
+      "launch_stage": null,
+      "label": null,
+      "name_rule": null,
+      "approved_lines": [],
+      "modified": "2026-11-10T10:00:00+02:00",
+      "actions": [
+        "edit",
+        "move"
+      ]
+    }
+  ],
+  "shoots": [
+    {
+      "id": "SHOOT-0006",
+      "title": "Home lifestyle set: evenings and guests",
+      "shoot_date": "2026-11-26",
+      "shoot_time": "11:00",
+      "status": "Prep",
+      "n_shots": 3,
+      "n_done": 1
+    }
+  ],
+  "rounds": [
+    {
+      "code": "R3",
+      "title": "Test round R3",
+      "launch_date": "2026-11-21",
+      "d4_date": "2026-11-24",
+      "d7_date": "2026-11-28",
+      "n_ads": 6
+    },
+    {
+      "code": "R4",
+      "title": "Test round R4",
+      "launch_date": "2026-11-28",
+      "d4_date": "2026-12-01",
+      "d7_date": "2026-12-05",
+      "n_ads": 0
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-000201",
+      "kind": "todo",
+      "text": "Send Karim the jar counts for Thursday",
+      "assignee": {
+        "key": "ali",
+        "full_name": "Ali"
+      },
+      "assignee_team": null,
+      "due": "2026-11-25",
+      "due_time": "15:00",
+      "done": false,
+      "skipped": false,
+      "done_by": null,
+      "done_at": null,
+      "shoot_id": "SHOOT-0006",
+      "piece_id": null,
+      "post_id": null,
+      "note": null,
+      "sort_order": 201.0,
+      "modified": "2026-11-24T12:00:00+02:00",
+      "actions": [
+        "tick",
+        "skip",
+        "edit"
+      ]
+    }
+  ],
+  "deleted": [],
+  "server_time": "2026-11-25T14:05:00+02:00"
+}

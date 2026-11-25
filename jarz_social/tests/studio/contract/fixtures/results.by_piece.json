@@ -1,0 +1,255 @@
+{
+  "items": [
+    {
+      "piece": {
+        "id": "PC-00237",
+        "legacy_id": "cx-237",
+        "title": "Third jar she tried",
+        "title_ar": null,
+        "format": "trial",
+        "use": "Trial + paid",
+        "stage": "Posted",
+        "parked": null,
+        "persona": "Self-treater",
+        "situation": "One jar for me",
+        "layer": "Hub",
+        "level": 2,
+        "series": null,
+        "flavours": [
+          {
+            "id": "blueberry-cheesecake",
+            "name": "Blueberry Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "creators",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000135",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000135/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000135/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000135/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000135/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.3,
+          "pct": 83.0
+        },
+        "current_version": {
+          "id": "PC-00237-v1",
+          "version_no": 1,
+          "kind": "video",
+          "review_outcome": "Approved",
+          "awaiting_review": false,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000135",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000135/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000135/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000135/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000135/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          }
+        },
+        "next_post": {
+          "id": "SP-2026-00190",
+          "channel": "Trial reel",
+          "slot_time": "2026-11-21T20:00:00+02:00",
+          "status": "Published",
+          "posting_mode": "By system"
+        },
+        "paid_state": null,
+        "blocked": null,
+        "modified": "2026-11-21T20:05:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ]
+      },
+      "posts": [
+        {
+          "id": "SP-2026-00190",
+          "title": "Third jar she tried",
+          "piece": {
+            "id": "PC-00237",
+            "title": "Third jar she tried",
+            "format": "trial",
+            "stage": "Posted"
+          },
+          "version_id": "PC-00237-v1",
+          "channel": "Trial reel",
+          "slot_time": "2026-11-21T20:00:00+02:00",
+          "status": "Published",
+          "posting_mode": "By system",
+          "assignee": null,
+          "assignee_team": "creators",
+          "thumb": {
+            "id": "MED-000000135",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000135/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000135/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000135/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000135/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          },
+          "caption_ready": true,
+          "moment": null,
+          "posted_at": "2026-11-21T20:02:00+02:00",
+          "permalink": "https://social.example.test/reel/EXAMPLE190/",
+          "waits_on": null,
+          "level": null,
+          "modified": "2026-11-24T18:30:00+02:00"
+        }
+      ],
+      "reads": [
+        {
+          "post_id": "SP-2026-00190",
+          "piece_id": "PC-00237",
+          "bucket": "72h",
+          "opens_on": "2026-11-24",
+          "due": true,
+          "filed": false,
+          "reach": null,
+          "views": null,
+          "shares": null,
+          "saves": null,
+          "likes": null,
+          "comments_count": null,
+          "avg_watch_s": null,
+          "total_watch_s": null,
+          "skip_rate": null,
+          "shares_per_reach": null,
+          "fb_reach": null,
+          "fb_views": null,
+          "hold3_pct": null,
+          "sends": null,
+          "reel_len_s": null,
+          "source": null,
+          "entered_by": null,
+          "pulled_at": null,
+          "missing": [
+            "hold3_pct"
+          ]
+        }
+      ],
+      "ads": [],
+      "best_views": null,
+      "best_hold3": null
+    },
+    {
+      "piece": {
+        "id": "PC-00078",
+        "legacy_id": "cx-78",
+        "title": "Aya: come hear my experience",
+        "title_ar": null,
+        "format": "reel",
+        "use": "Trial + paid",
+        "stage": "Read",
+        "parked": null,
+        "persona": "Household",
+        "situation": "Jars for the house",
+        "layer": "Hub",
+        "level": 2,
+        "series": null,
+        "flavours": [
+          {
+            "id": "blueberry-cheesecake",
+            "name": "Blueberry Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "creators",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000128",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000128/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000128/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000128/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000128/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.0,
+          "pct": 77.0
+        },
+        "current_version": {
+          "id": "PC-00078-v1",
+          "version_no": 1,
+          "kind": "video",
+          "review_outcome": "Approved",
+          "awaiting_review": false,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000128",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000128/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000128/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000128/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000128/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          }
+        },
+        "next_post": null,
+        "paid_state": "Testing",
+        "blocked": null,
+        "modified": "2026-11-14T11:00:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ]
+      },
+      "posts": [],
+      "reads": [],
+      "ads": [
+        {
+          "id": "AD-00013",
+          "name": "reel-p18-v7",
+          "round_code": "R2b",
+          "state": "Testing",
+          "thumb": {
+            "id": "MED-000000128",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000128/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000128/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000128/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000128/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          }
+        }
+      ],
+      "best_views": 41200,
+      "best_hold3": 19.5
+    }
+  ],
+  "next": null
+}

@@ -36,7 +36,12 @@ def clamp_limit(limit, default: int = DEFAULT_LIMIT) -> int:
 
 
 def encode_cursor(sort_value, name) -> str:
-	value = sort_value.isoformat(sep=" ") if isinstance(sort_value, (datetime, date)) else sort_value
+	if isinstance(sort_value, datetime):
+		value = sort_value.isoformat(sep=" ")
+	elif isinstance(sort_value, date):  # a Date column (date.isoformat takes no ``sep``)
+		value = sort_value.isoformat()
+	else:
+		value = sort_value
 	raw = json.dumps([value, name], separators=(",", ":"), default=str).encode()
 	return base64.urlsafe_b64encode(raw).decode().rstrip("=")
 

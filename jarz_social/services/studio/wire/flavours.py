@@ -6,8 +6,10 @@ from jarz_social.services.studio.wire._fmt import iso_date, iso_dt, lines, money
 from jarz_social.services.studio.wire.actions import actions_for
 
 
-def flavour_ref(row) -> dict:
-	return {"id": row.get("flavour_id") or row.get("name"), "name": row.get("flavour_name")}
+def flavour_ref(row) -> dict | None:
+	if not row:
+		return None
+	return {"id": row.get("flavour_id") or row.get("name"), "name": row.get("flavour_name") or row.get("name")}
 
 
 def prices(item_code, price_for) -> dict | None:

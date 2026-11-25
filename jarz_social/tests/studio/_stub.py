@@ -17,6 +17,7 @@ permissions, real SQL, ``Deleted Document`` writes or Redis expiry (staging chec
 
 from __future__ import annotations
 
+import re
 from contextlib import ExitStack
 from datetime import date, datetime
 from types import SimpleNamespace
@@ -42,6 +43,10 @@ def _sortkey(v):
 	return (v is not None, str(v) if isinstance(v, str) else (v if v is not None else 0))
 
 
+def _like(a, b):
+	return re.fullmatch(".*".join(re.escape(x) for x in str(b).split("%")), str(a), re.I | re.S) is not None
+
+
 _OPS = {
 	"=": lambda a, b: _norm(a) == _norm(b),
 	"!=": lambda a, b: _norm(a) != _norm(b),
@@ -51,6 +56,8 @@ _OPS = {
 	">=": lambda a, b: a is not None and _norm(a) >= _norm(b),
 	"in": lambda a, b: a in list(b),
 	"not in": lambda a, b: a not in list(b),
+	"like": lambda a, b: a is not None and _like(a, b),
+	"not like": lambda a, b: a is None or not _like(a, b),
 }
 
 
@@ -80,7 +87,7 @@ def _match(row, field, op, value) -> bool:
 	if op == "is":
 		return (have in (None, "")) if str(value).lower() == "not set" else (have not in (None, ""))
 	if op == "between":
-		return _norm(value[0]) <= _norm(have) <= _norm(value[1])
+		return have is not None and _norm(value[0]) <= _norm(have) <= _norm(value[1])
 	return _OPS[op](have, value)
 
 

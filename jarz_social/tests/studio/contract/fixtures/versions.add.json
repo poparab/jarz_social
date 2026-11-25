@@ -1,0 +1,80 @@
+{
+  "id": "PC-00112-v2",
+  "piece": {
+    "id": "PC-00112",
+    "title": "Spoon through: Tiramisu",
+    "format": "reel",
+    "stage": "To edit"
+  },
+  "version_no": 2,
+  "title": "Spoon through: Tiramisu (cut 2)",
+  "kind": "video",
+  "files": [
+    {
+      "position": 1,
+      "lang": null,
+      "media": {
+        "id": "MED-000000247",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000247/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000247/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000247/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000247/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 24.0
+      }
+    }
+  ],
+  "frames": [],
+  "is_current": false,
+  "awaiting_review": false,
+  "review_outcome": null,
+  "review_reason": null,
+  "reviewed_by": null,
+  "reviewed_at": null,
+  "created_by": {
+    "key": "kareem",
+    "full_name": "Kareem"
+  },
+  "created": "2026-11-22T13:10:00+02:00",
+  "modified": "2026-11-24T09:30:00+02:00",
+  "locked": false,
+  "rating_open": false,
+  "hidden": false,
+  "ready_for_ads": false,
+  "ad_route": null,
+  "theme": null,
+  "tags": [],
+  "rate_prompt": null,
+  "team_note": null,
+  "rating": {
+    "n": 0,
+    "avg": 0.0,
+    "sd": 0.0,
+    "distribution": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "with_comment": 0,
+    "waiting": [
+      {
+        "key": "ali",
+        "full_name": "Ali"
+      }
+    ]
+  },
+  "my_rating": null,
+  "comments_count": 0,
+  "verdict": null,
+  "post": null,
+  "caption": null,
+  "actions": [
+    "rate",
+    "comment",
+    "edit_meta"
+  ]
+}

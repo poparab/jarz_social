@@ -1,0 +1,145 @@
+{
+  "results": [
+    {
+      "shot_id": "SHOT-00108",
+      "ok": true,
+      "error": null
+    },
+    {
+      "shot_id": "SHOT-00109",
+      "ok": true,
+      "error": null
+    }
+  ],
+  "shots": [
+    {
+      "id": "SHOT-00108",
+      "shoot_id": "SHOOT-0006",
+      "setup": "Window table",
+      "sort_order": 8.0,
+      "what": "Four jars land on the table, a spoon beside each",
+      "len_s": 15.0,
+      "note": null,
+      "ar": null,
+      "en": null,
+      "brief": {
+        "why": "Opening beat: a woman in motion before the guests arrive.",
+        "frame": "Vertical 9:16, door height, phone 1x",
+        "light": "Natural hallway light, white balance locked",
+        "action": "She glances at the clock, both hands carry the jars",
+        "sound": "Her own words, no script read; record the real doorbell",
+        "copy": null,
+        "avoid": "A bundle box; jars touching glass",
+        "check": "Hands or face in frame by second 2",
+        "takes": "2 takes of the door, 2 of the jars, 2 of the spoon"
+      },
+      "done": true,
+      "done_by": {
+        "key": "kareem",
+        "full_name": "Kareem"
+      },
+      "done_at": "2026-11-25T14:05:00+02:00",
+      "pieces": [
+        {
+          "id": "PC-00101",
+          "title": "Ten minutes before the doorbell",
+          "format": "trial",
+          "stage": "To shoot"
+        },
+        {
+          "id": "PC-00188",
+          "title": "Pick one: Mango or Pistachio",
+          "format": "reel",
+          "stage": "In review"
+        }
+      ],
+      "refs": [
+        {
+          "link_id": "RL-00108",
+          "reference": {
+            "id": "ad-1114412864248331",
+            "title": "Crumbl: new menu every week",
+            "brand": "Crumbl",
+            "status": "Shortlisted",
+            "media_type": "reel",
+            "src_type": "meta_ad",
+            "image": {
+              "id": "MED-000000310",
+              "kind": "image",
+              "thumb_url": "https://cdn.example.test/review/MED-000000310/thumb.jpg",
+              "poster_url": null,
+              "feed_url": "https://cdn.example.test/review/MED-000000310/feed.jpg",
+              "url": "https://cdn.example.test/review/MED-000000310/main.jpg",
+              "width": 607,
+              "height": 1080,
+              "duration_s": null
+            },
+            "url": "https://ads.example.test/library/1114412864248331",
+            "remake": "ok"
+          },
+          "grade": "strong",
+          "real": true
+        }
+      ],
+      "ref_ok": true,
+      "modified": "2026-11-25T14:05:00+02:00",
+      "actions": [
+        "tick",
+        "note",
+        "edit"
+      ]
+    },
+    {
+      "id": "SHOT-00109",
+      "shoot_id": "SHOOT-0006",
+      "setup": "Window table",
+      "sort_order": 9.0,
+      "what": "Spoon through the layers, close",
+      "len_s": 15.0,
+      "note": null,
+      "ar": null,
+      "en": null,
+      "brief": {
+        "why": "Opening beat: a woman in motion before the guests arrive.",
+        "frame": "Vertical 9:16, door height, phone 1x",
+        "light": "Natural hallway light, white balance locked",
+        "action": "She glances at the clock, both hands carry the jars",
+        "sound": "Her own words, no script read; record the real doorbell",
+        "copy": null,
+        "avoid": "A bundle box; jars touching glass",
+        "check": "Hands or face in frame by second 2",
+        "takes": "2 takes of the door, 2 of the jars, 2 of the spoon"
+      },
+      "done": true,
+      "done_by": {
+        "key": "kareem",
+        "full_name": "Kareem"
+      },
+      "done_at": "2026-11-25T14:05:00+02:00",
+      "pieces": [
+        {
+          "id": "PC-00188",
+          "title": "Pick one: Mango or Pistachio",
+          "format": "reel",
+          "stage": "In review"
+        }
+      ],
+      "refs": [],
+      "ref_ok": false,
+      "modified": "2026-11-24T11:40:00+02:00",
+      "actions": [
+        "tick",
+        "note",
+        "edit"
+      ]
+    }
+  ],
+  "pieces_moved": [
+    {
+      "id": "PC-00188",
+      "title": "Pick one: Mango or Pistachio",
+      "format": "reel",
+      "stage": "In review"
+    }
+  ]
+}

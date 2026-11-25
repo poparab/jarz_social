@@ -147,3 +147,35 @@ def create_or_get(values: dict) -> tuple[str, bool]:
 	doc = frappe.get_doc({**values, "doctype": "Studio Decision", "dedupe_key": key})
 	doc.insert()
 	return doc.name, True
+
+
+def on_created(doc) -> list[str]:
+	"""Tell the Founder a decision is waiting (push event ``decision_waiting``, route ``/inbox/decisions/<id>``).
+
+	Called by the service group right after it creates a decision. Only an Open decision notifies. Never raises
+	(``notify`` logs its own failures); returns the Notification Log names written.
+	"""
+	import frappe
+
+	from jarz_social.services.studio import notify
+
+	get = doc.get if hasattr(doc, "get") else (lambda k, d=None: getattr(doc, k, d))
+	name = get("name")
+	if not name or (get("status") or "Open") != "Open":
+		return []
+	founders = [
+		r.get("user")
+		for r in frappe.get_all(
+			"Studio Person", filters={"studio_role": "Founder", "enabled": 1}, fields=["user"], limit_page_length=0
+		)
+		if r.get("user")
+	]
+	question = " ".join(str(get("question") or "").split())
+	return notify.notify(
+		"decision_waiting",
+		founders,
+		notify.CONTRACT_EVENTS["decision_waiting"][0],
+		question[:140],
+		doc=("Studio Decision", name),
+		route=f"/inbox/decisions/{name}",
+	)

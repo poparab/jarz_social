@@ -20,8 +20,21 @@ MUTABLE_FIELDS = ("stale",)
 _META = ("modified", "modified_by", "creation", "owner", "idx", "doctype", "docstatus", "name")
 
 
-def verdict_errors(doc: Mapping[str, Any], version_piece: str | None) -> list[str]:
-	"""Field rules on a new verdict. ``version_piece`` is the piece the linked version belongs to."""
+def _score(value: Any) -> float | None:
+	"""The score as a number, or None when it is not set. A Float field with no value reads 0, and 0 is not a
+	score (the scale is 1 to 5), so 0 means "not set" too."""
+	if blank(value):
+		return None
+	n = float(value)
+	return None if n == 0 else n
+
+
+def verdict_errors(doc: Mapping[str, Any], version_piece: str | None, importing: bool = False) -> list[str]:
+	"""Field rules on a new verdict. ``version_piece`` is the piece the linked version belongs to.
+
+	``sell`` and ``pct`` are optional (4.7: only the range is checked when one is given; a BLOCKED script
+	verdict has none). A FIX verdict says what to fix: at least one fix line or the "what stops it" text.
+	The importer is exempt from the FIX rule (a migrated item label has no lines)."""
 	out: list[str] = []
 	phase = doc.get("phase")
 	if phase not in PHASES:
@@ -38,10 +51,15 @@ def verdict_errors(doc: Mapping[str, Any], version_piece: str | None) -> list[st
 			out.append("A verdict is RUN, FIX, DROP or BLOCKED.")
 	elif label not in VERDICTS:
 		out.append(f"{label} is not a verdict. Use RUN, FIX, DROP or BLOCKED.")
-	if not blank(doc.get("sell")) and not 1 <= float(doc.get("sell")) <= 5:
+	sell = _score(doc.get("sell"))
+	if sell is not None and not 1 <= sell <= 5:
 		out.append("The sell score is from 1 to 5.")
 	if not blank(doc.get("pct")) and not 0 <= float(doc.get("pct")) <= 100:
 		out.append("The percent is from 0 to 100.")
+	if label == "FIX" and not importing:
+		has_line = any(not blank(f) for f in doc.get("fixes") or ())
+		if not has_line and blank(doc.get("stops")):
+			out.append("A FIX verdict says what to fix: add a fix line, or write what stops it.")
 	if (doc.get("conf") or "") not in CONFIDENCE:
 		out.append("Confidence is low, medium or high.")
 	return out

@@ -1,0 +1,294 @@
+"""Approve, Fix and Clear on a Studio Version, and the effects of the review outcome on its Social Posts
+(DATA_MODEL 12.1, 12.2, 12.3).
+
+The review fields are saved through the Studio Version controller, the only place the founder check lives.
+Then ``apply_effects`` runs: Approved stamps the version's posts and makes them eligible; an outcome that
+changes AWAY from Approved takes every not-yet-published post of the version back to Draft with its approval
+hash cleared, at once, so nothing posts on a withdrawn approval. Published posts are never touched.
+
+``publishable`` is the single check a publisher passes immediately before posting. It is not wired into the
+publisher yet.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Mapping
+
+import frappe
+
+from jarz_social.services.studio import actor as actors
+from jarz_social.services.studio import gate, lifecycle, lifecycle_facts, post_rules, versions
+from jarz_social.services.studio.common import blank
+from jarz_social.services.studio.errors import (
+	StudioAlreadyDoneError,
+	StudioGateError,
+	StudioNotPermittedError,
+	StudioValidationError,
+)
+
+VERSION = "Studio Version"
+POST = "Social Post"
+WITHDRAW_STATUSES = ("Checked", "Scheduled", "Failed")
+APPROVE_STATUSES = ("Draft", "Checked", "Scheduled")
+
+
+# ------------------------------------------------------------------ pure
+
+
+def approve_state_problems(piece: Mapping[str, Any], version: Mapping[str, Any], current: str | None = None) -> list[dict]:
+	"""The review-state part of ``approve_problems``: archived or parked, the piece is In review (or the founder
+	is changing his mind on a version he sent back), the version is the current one. No gate.
+
+	``current`` is the name of the piece's current version when the caller knows it; None trusts the version's own
+	``is_current``. The screens read this to decide whether a version shows an Approve button."""
+	if piece.get("archived"):
+		return [gate.problem("archived", "An archived piece cannot be approved.")]
+	if piece.get("parked"):
+		return [gate.problem("parked", "This piece is parked. Unpark it first.")]
+	out: list[dict] = []
+	changing_mind = version.get("review_outcome") == "Fix" and piece.get("stage") == "To edit"
+	if piece.get("stage") != "In review" and not changing_mind:
+		out.append(gate.problem("not_in_review", "Only a piece In review can be approved."))
+	named = version.get("name") if current is None else current
+	if named != version.get("name") or not version.get("is_current", True):
+		out.append(gate.problem("not_current", "Only the current version can be approved."))
+	return out
+
+
+def approve_problems(piece: Mapping[str, Any], version: Mapping[str, Any], facts: Mapping[str, Any]) -> list[dict]:
+	"""What stops the founder approving this version now: the piece is In review (or the founder is changing his
+	mind on a version he sent back), the version is the current one, and the machine gate passes now. A piece
+	carrying ``legacy_gate_waived`` skips only the attestation and reading checks (see ``gate.gate_problems``)."""
+	out = approve_state_problems(piece, version, (facts.get("version") or {}).get("name") or "")
+	if piece.get("archived") or piece.get("parked"):
+		return out
+	return out + gate.gate_check(facts.get("version"), facts)
+
+
+def fix_problems(piece: Mapping[str, Any], reason: str | None, published: bool) -> list[dict]:
+	out: list[dict] = []
+	if blank(reason):
+		out.append(gate.problem("reason_needed", "Say why the version is sent back."))
+	if piece.get("stage") not in lifecycle.REVIEW_STAGES:
+		out.append(gate.problem("not_in_review", "Only a piece In review, Approved or Scheduled can be sent back."))
+	if published:
+		out.append(gate.problem("locked", "This version is already published, so its review outcome is locked."))
+	return out
+
+
+def publishable(post: Mapping[str, Any], facts: Mapping[str, Any]) -> list[dict]:
+	"""Problems that stop a post going out right now; empty = the publisher may post it.
+
+	Checks: Studio is Live; the piece is not parked; the post's version is the current one and its review
+	outcome is Approved; the approval hash still matches the content; the machine gate still passes (a piece
+	still carrying ``legacy_gate_waived`` skips only the attestation and reading checks). A post with no Studio piece, version or channel is not a
+	Studio post and is never affected; a hand-posted story needs no review outcome.
+	"""
+	if not post_rules.is_studio_post(post.get("studio_piece"), post.get("studio_version"), post.get("studio_channel")):
+		return []
+	out: list[dict] = []
+	if not facts.get("studio_live"):
+		out.append(gate.problem("shadow_mode", "Jarz Studio is in Shadow mode: nothing is posted by the Studio yet."))
+	if post.get("status") not in ("Scheduled", "Publishing"):
+		out.append(gate.problem("not_scheduled", "The post is not scheduled."))
+	piece = facts.get("piece") or {}
+	if piece.get("parked") or piece.get("archived"):
+		out.append(gate.problem("parked", "The piece is parked or archived."))
+	if not post_rules.review_required(post.get("posting_mode"), post.get("studio_channel")):
+		return out
+	vname = post.get("studio_version")
+	pv = facts.get("post_version") or facts.get("version") or {}
+	if not vname or pv.get("name") != vname:
+		out.append(gate.problem("no_version", "The post has no version to send out."))
+		return out
+	if not pv.get("is_current"):
+		out.append(gate.problem("not_current", "A newer version of the piece exists: this one is no longer the current version."))
+	if pv.get("review_outcome") != "Approved":
+		out.append(gate.problem("not_approved", "This version is not approved (the approval was withdrawn or never given)."))
+	if not post.get("approval_hash") or post.get("approval_hash") != post.get("content_hash"):
+		out.append(gate.problem("changed_after_approval", "Not approved, or changed after approval."))
+	if pv.get("name") == (facts.get("version") or {}).get("name"):
+		out += gate.gate_check(facts.get("version"), facts)
+	return out
+
+
+# ------------------------------------------------------------------ glue: effects on the posts
+
+
+def stamp_posts(version_name: str, approver: str | None = None) -> dict:
+	"""The founder approved: make the version's posts eligible. A Checked post (pre-flight passed) is scheduled
+	through the Social Post controller, which stamps ``approved_by``, ``approved_at`` and ``approval_hash``; a
+	Scheduled post missing its stamp gets it; a Draft post waits for ``scheduling.advance`` (pre-flight)."""
+	out = {"scheduled": [], "stamped": [], "pending": [], "errors": []}
+	rows = frappe.get_all(
+		POST,
+		filters={"studio_version": version_name, "status": ["in", list(APPROVE_STATUSES)]},
+		fields=["name", "status", "preflight_ok", "approval_hash", "content_hash"],
+		limit_page_length=0,
+	)
+	for r in rows:
+		try:
+			if r["status"] == "Scheduled":
+				if not r.get("approval_hash") and r.get("content_hash"):
+					frappe.db.set_value(
+						POST,
+						r["name"],
+						{"approved_by": approver, "approved_at": frappe.utils.now_datetime(), "approval_hash": r["content_hash"]},
+						update_modified=False,
+					)
+					out["stamped"].append(r["name"])
+			elif r["status"] == "Checked" and r.get("preflight_ok"):
+				doc = frappe.get_doc(POST, r["name"])
+				doc.workflow_state = "Scheduled"
+				doc.flags.studio_approved_by = approver
+				doc.flags.ignore_workflow = True
+				doc.save(ignore_permissions=True)
+				out["scheduled"].append(r["name"])
+			else:
+				out["pending"].append(r["name"])
+		except Exception as exc:  # one bad post never stops the others, or the approval
+			out["errors"].append({"post": r["name"], "error": str(exc)})
+			lifecycle._safe(frappe.log_error, title="Studio approval: post not scheduled", message=frappe.get_traceback())
+	return out
+
+
+def withdraw_posts(version_name: str) -> dict:
+	"""The approval was withdrawn: every not-yet-published post of the version stops being publishable now.
+	Checked, Scheduled and Failed posts go back to Draft with the approval cleared; a Publishing post is already
+	in flight and is only reported. Published and Cancelled posts are never touched."""
+	out = {"withdrawn": [], "in_flight": []}
+	rows = frappe.get_all(
+		POST,
+		filters={"studio_version": version_name, "status": ["in", list(WITHDRAW_STATUSES) + ["Publishing", "Draft"]]},
+		fields=["name", "status", "approval_hash", "approved_by"],
+		limit_page_length=0,
+	)
+	for r in rows:
+		if r["status"] == "Publishing":
+			out["in_flight"].append(r["name"])
+			continue
+		if r["status"] == "Draft" and not r.get("approval_hash") and not r.get("approved_by"):
+			continue
+		frappe.db.set_value(
+			POST,
+			r["name"],
+			{
+				"status": "Draft",
+				"workflow_state": "Draft",
+				"approved_by": None,
+				"approved_at": None,
+				"approval_hash": None,
+				"preflight_ok": 0,
+			},
+		)
+		out["withdrawn"].append(r["name"])
+	return out
+
+
+def reset_review(version: Mapping[str, Any] | str | None) -> None:
+	"""Clear the review outcome of a version that has not been published (the lead moved the piece back to In
+	review). Written at the database level: the controller allows the founder only, and this is the system
+	taking the piece back. The posts are withdrawn when the outcome was Approved."""
+	name = version if isinstance(version, str) else (version or {}).get("name")
+	if not name or versions.is_published(name):
+		return
+	before = frappe.db.get_value(VERSION, name, "review_outcome")
+	if blank(before):
+		return
+	frappe.db.set_value(
+		VERSION,
+		name,
+		{"review_outcome": "", "review_reason": "", "reviewed_by": None, "reviewed_at": None},
+		update_modified=False,
+	)
+	if before == "Approved":
+		withdraw_posts(name)
+
+
+def apply_effects(version_name: str, before: str | None, approver: str | None = None) -> dict:
+	"""After a saved change of the review outcome: stamp or withdraw the posts, then re-stage the piece.
+	Idempotent. The Version controller calls it for a change made outside this module."""
+	after = frappe.db.get_value(VERSION, version_name, "review_outcome") or ""
+	before = before or ""
+	posts: dict = {}
+	if after == "Approved" and before != "Approved":
+		posts = stamp_posts(version_name, approver)
+	elif before == "Approved" and after != "Approved":
+		posts = withdraw_posts(version_name)
+	stage = lifecycle.on_review_changed(version_name)
+	return {"posts": posts, "stage": stage}
+
+
+# ------------------------------------------------------------------ glue: the three actions
+
+
+def _founder(actor) -> dict:
+	actor = actor if actor is not None else lifecycle.make_actor()
+	if not actors.is_founder(lifecycle._roles(actor)):
+		raise StudioNotPermittedError("Only the Founder can approve a version or send it back.")
+	return actor if isinstance(actor, Mapping) else {"roles": list(actor)}
+
+
+def _load(version) -> tuple[Any, dict]:
+	name = version if isinstance(version, str) else (version.get("name") if hasattr(version, "get") else version.name)
+	doc = frappe.get_doc(VERSION, name)
+	return doc, lifecycle_facts.piece_dict(doc.piece)
+
+
+def _save_review(doc, outcome: str, reason: str | None) -> None:
+	doc.review_outcome = outcome
+	doc.review_reason = reason or ""
+	doc.flags.studio_review_handled = True  # the effects run here, not again in the controller
+	doc.save()
+
+
+def approve(version, actor=None) -> dict:
+	"""The founder approves the current version of a piece that is In review. Raises ``StudioGateError`` with the
+	problems when the machine gate fails now."""
+	actor = _founder(actor)
+	doc, piece = _load(version)
+	if doc.review_outcome == "Approved":
+		raise StudioAlreadyDoneError(current={"review_outcome": "Approved"})
+	facts = lifecycle_facts.load_facts(doc.piece, piece)
+	problems = approve_problems(piece, doc.as_dict(), facts)
+	if problems:
+		raise StudioGateError(problems, message=problems[0]["message"])
+	before = doc.review_outcome or ""
+	_save_review(doc, "Approved", None)
+	return {"version": doc.name, **apply_effects(doc.name, before, actor.get("user") or frappe.session.user)}
+
+
+def fix(version, actor=None, reason: str | None = None) -> dict:
+	"""The founder sends the version back (a reason is required): the piece goes to To edit with the reason on
+	the version and on the piece note, and every unpublished post of the version stops being publishable."""
+	actor = _founder(actor)
+	doc, piece = _load(version)
+	problems = fix_problems(piece, reason, versions.is_published(doc.name))
+	if doc.review_outcome == "Fix" and (doc.review_reason or "") == (reason or "").strip():
+		raise StudioAlreadyDoneError(current={"review_outcome": "Fix"})
+	if problems:
+		if problems[0]["code"] == "reason_needed":
+			raise StudioValidationError(problems[0]["message"], field="reason")
+		raise StudioGateError(problems, message=problems[0]["message"])
+	before = doc.review_outcome or ""
+	_save_review(doc, "Fix", (reason or "").strip())
+	return {"version": doc.name, **apply_effects(doc.name, before)}
+
+
+def clear_review(version, actor=None) -> dict:
+	"""The founder takes back his decision: the version waits for review again and the piece is In review."""
+	actor = _founder(actor)
+	doc, piece = _load(version)
+	if blank(doc.review_outcome):
+		raise StudioAlreadyDoneError(current={"review_outcome": ""})
+	if versions.is_published(doc.name):
+		raise StudioValidationError("This version is already published, so its review outcome is locked.")
+	before = doc.review_outcome or ""
+	_save_review(doc, "", None)
+	res = apply_effects(doc.name, before)
+	if before == "Fix" and frappe.db.get_value("Studio Piece", doc.piece, "stage") == "To edit":
+		# undoing a send-back: the version is waiting again, so the piece is back in review
+		piece = lifecycle_facts.piece_dict(doc.piece)
+		lifecycle._apply_stage(piece, lifecycle_facts.load_facts(doc.piece, piece), "In review")
+		res["stage"] = "In review"
+	return {"version": doc.name, **res}

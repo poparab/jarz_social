@@ -1,0 +1,705 @@
+"""Logic behind the ``pieces`` endpoint group (API_CONTRACT 3.5): the board, lists, the piece page and the plain
+writes (create, update, assign, park, unpark). The piece page asks the lifecycle for ``next_moves`` and the
+machine gate for ``gate``; the stage rules themselves live in ``lifecycle.py`` and ``gate.py``.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date, timedelta
+
+import frappe
+
+from jarz_social.services.studio import (
+	actor,
+	content,
+	derived,
+	lifecycle,
+	lifecycle_facts,
+	notify,
+	paging,
+	tasks_api,
+)
+from jarz_social.services.studio import gate as gate_rules
+from jarz_social.services.studio.errors import (
+	StudioAlreadyDoneError,
+	StudioNotFoundError,
+	StudioNotPermittedError,
+	StudioStaleError,
+	StudioValidationError,
+)
+from jarz_social.services.studio.load import Loader, get_all, rule_or
+from jarz_social.services.studio.lookups import bulk, child_rows
+from jarz_social.services.studio.results_rules import READ_72H_DEFAULT_OFFSET_DAYS, read_opens_on
+from jarz_social.services.studio.rules import today_cairo
+from jarz_social.services.studio.timefmt import parse_dt
+from jarz_social.services.studio.wire import moments as moment_wire
+from jarz_social.services.studio.wire import moves as moves_wire
+from jarz_social.services.studio.wire import piece as piece_wire
+from jarz_social.services.studio.wire import post as post_wire
+from jarz_social.services.studio.wire import verdict as verdict_wire
+from jarz_social.services.studio.wire import version as version_wire
+
+PIECE = "Studio Piece"
+PERSONAS = ("Household", "Self-treater")
+SITUATIONS = (
+	"Jars for the house",
+	"One jar for me",
+	"Guests are coming",
+	"A gift to send",
+	"Office lunch",
+	"Other",
+)
+LAYERS = ("Hero", "Hub", "Hygiene")
+ROUTES = ("Real shoot", "Flow 3D static", "AI video")
+TEAMS = ("creators", "claude")
+TEAM_KEYS = ("claude", "creators")
+READ_CHANNELS = ("Feed reel", "Trial reel", "Trial reel → feed")
+HISTORY_SHOWN = 20
+DEFAULT_PER_STAGE, MAX_PER_STAGE = 20, 50
+
+# What ``pieces.update`` may write, and the columns a script or copy change makes the script verdict stale for.
+UPDATABLE = (
+	"title", "title_ar", "use", "series", "persona", "situation", "layer", "level", "flavour_ids", "no_flavour",
+	"launch_id", "route", "lane", "batch", "due_date", "own_text", "ad_copy", "note", "why", "script",
+)  # fmt: skip
+SCRIPT_KEYS = {
+	"length": "script_len", "opening": "script_opening", "screen_ar": "script_screen_ar",
+	"screen_en": "script_screen_en", "block": "script_block", "holds": "script_holds", "notes": "script_notes",
+}  # fmt: skip
+STALE_FIELDS = ("own_text", "ad_copy", "script_len", "script_opening", "script_screen_ar", "script_screen_en",
+	"script_block", "script_holds", "script_notes", "script_lines")  # fmt: skip
+
+
+# ---- helpers ---------------------------------------------------------------------------------
+
+
+def _one(name) -> dict:
+	rows = frappe.get_all(PIECE, filters={"name": name}, fields=piece_wire.PIECE_FIELDS, limit_page_length=1)
+	if not rows or rows[0].get("archived"):
+		raise StudioNotFoundError()
+	return rows[0]
+
+
+def _need(value, field):
+	if value is None or (isinstance(value, str) and not value.strip()):
+		raise StudioValidationError(f"{field} is needed.", field=field)
+	return value
+
+
+def _choice(value, allowed, field):
+	if value in (None, ""):
+		return None
+	if value not in allowed:
+		raise StudioValidationError(f"{field} must be one of: " + ", ".join(allowed) + ".", field=field)
+	return value
+
+
+def _check_stale(row, base_modified, loader):
+	if base_modified is None or row.get("modified") is None:
+		return
+	if parse_dt(row["modified"]).replace(microsecond=0) > parse_dt(base_modified).replace(microsecond=0):
+		raise StudioStaleError(piece_full(row["name"], loader))
+
+
+def next_moves(piece, who, facts) -> list[dict]:
+	"""``[Move]``: each manual stage move ``who`` may make, with what stops it now (``lifecycle.allowed_moves`` and
+	``lifecycle.move_problems``)."""
+	return [
+		moves_wire.move(piece["stage"], m, lifecycle.move_problems(piece, m["to"], who, facts))
+		for m in lifecycle.allowed_moves(piece, who, facts)
+		if m["action"] == "move"
+	]
+
+
+def gate_wire(result) -> dict | None:
+	"""``GateResult`` from what ``gate.check`` answers (``version`` or ``version_id``; ``fails`` as texts or dicts)."""
+	if not result:
+		return None
+	fails = []
+	for f in result.get("fails") or []:
+		fails.append(
+			f
+			if isinstance(f, str)
+			else (f.get("label") or "") + (f": {f['detail']}" if f.get("detail") else "")
+		)
+	return {
+		"ok": bool(result.get("ok")),
+		"version_id": result.get("version_id") or result.get("version") or None,
+		"caption_hash": result.get("caption_hash") or None,
+		"checks": [
+			{
+				"key": c.get("key"),
+				"label": c.get("label") or "",
+				"ok": bool(c.get("ok")),
+				"detail": c.get("detail") or None,
+			}
+			for c in result.get("checks") or []
+		],
+		"fails": fails,
+	}
+
+
+def _person_key(value, field):
+	"""A person key that must exist (or ``claude`` for the owner team's sake is not a person: refuse)."""
+	if not frappe.db.exists("Studio Person", value):
+		raise StudioValidationError(f"{value} is not a person in the Studio.", field=field)
+	return value
+
+
+def _flavour_names(ids, field="flavour_ids") -> list[str]:
+	if not isinstance(ids, list) or any(not isinstance(i, str) for i in ids):
+		raise StudioValidationError("flavour_ids must be a list of flavour ids.", field=field)
+	found = (
+		{
+			r["flavour_id"]: r["name"]
+			for r in get_all(
+				"Studio Flavour", filters={"flavour_id": ["in", ids]}, fields=["name", "flavour_id"]
+			)
+		}
+		if ids
+		else {}
+	)
+	missing = [i for i in ids if i not in found]
+	if missing:
+		raise StudioValidationError("Unknown flavour: " + ", ".join(missing) + ".", field=field)
+	return list(dict.fromkeys(found[i] for i in ids))
+
+
+def _date_or_none(value, field):
+	if value in (None, ""):
+		return None
+	if isinstance(value, date):
+		return value
+	try:
+		return date.fromisoformat(str(value)[:10])
+	except ValueError:
+		raise StudioValidationError(f"{field} must be a date like 2026-11-25.", field=field) from None
+
+
+# ---- reads -----------------------------------------------------------------------------------
+
+
+def piece_full(name, loader: Loader | None = None) -> dict:
+	"""The full ``Piece`` for one piece id."""
+	loader = loader or Loader()
+	row = _one(name)
+	base = loader.piece_summaries([row])[0]
+	facts = lifecycle_facts.load_facts(name)
+	lines = child_rows("Studio Script Line", PIECE, [name], piece_wire.SCRIPT_LINE_FIELDS).get(name, [])
+	launch = None
+	if row.get("launch"):
+		m = bulk("Studio Moment", [row["launch"]], ["title", "kind", "effective_date"]).get(row["launch"])
+		launch = moment_wire.moment_ref(m) if m else None
+	version_rows = get_all(
+		"Studio Version",
+		filters={"piece": name},
+		fields=version_wire.VERSION_FIELDS,
+		order_by="version_no desc",
+	)
+	versions = loader.versions(version_rows, piece_rows={name: row})
+	post_rows = get_all(
+		"Social Post", filters={"studio_piece": name}, fields=post_wire.POST_FIELDS, order_by="slot_time asc"
+	)
+	posts = loader.post_summaries(post_rows)
+	verdict_rows = sorted(
+		loader.verdict_rows(piece_names=[name]),
+		key=lambda v: (str(v.get("judged_on") or ""), str(v.get("creation") or "")),
+		reverse=True,
+	)
+	history = piece_wire.history_items(
+		get_all(
+			"Version",
+			filters={"ref_doctype": PIECE, "docname": name},
+			fields=["name", "owner", "creation", "data"],
+		),
+		loader.people,
+	)
+	return piece_wire.piece(
+		row,
+		base=base,
+		script_wire=piece_wire.script(row, lines),
+		launch=launch,
+		parked_by=loader.people.key(row.get("parked_by")),
+		versions=versions,
+		posts=posts,
+		reads=_reads(post_rows, loader),
+		ads=_ads(name, loader),
+		shots=_shots(name),
+		verdicts=loader.verdict_with_fixes(verdict_rows),
+		gate=gate_wire(gate_rules.gate_report(facts.get("version"), facts)) if facts.get("version") else None,
+		next_moves=next_moves(facts["piece"], loader.actor, facts),
+		history=history[:HISTORY_SHOWN],
+		history_total=len(history),
+	)
+
+
+def _reads(post_rows, loader) -> list[dict]:
+	"""The 72h read of each published reel post: filed, or due once its window opened."""
+	posts = [
+		p for p in post_rows if p.get("status") == "Published" and p.get("studio_channel") in READ_CHANNELS
+	]
+	if not posts:
+		return []
+	offset = int(rule_or("read_72h_offset", READ_72H_DEFAULT_OFFSET_DAYS))
+	filed = {
+		r["social_post"]: r
+		for r in get_all(
+			"Post Results",
+			filters={"social_post": ["in", [p["name"] for p in posts]], "age_bucket": "72h"},
+			fields=post_wire.READ_FIELDS,
+		)
+	}
+	today = today_cairo()
+	out = []
+	for p in posts:
+		slot = p.get("published_at") or p.get("slot_time")
+		opens = read_opens_on(parse_dt(slot).date(), offset)
+		out.append(post_wire.read(p, filed.get(p["name"]), opens.isoformat(), opens <= today))
+	return out
+
+
+def _ads(piece, loader) -> list[dict]:
+	rows = get_all(
+		"Studio Ad",
+		filters={"piece": piece, "archived": ["!=", 1]},
+		fields=["name", "ad_name", "round", "state", "version"],
+		order_by="creation desc",
+	)
+	if not rows:
+		return []
+	versions = bulk("Studio Version", [r.get("version") for r in rows], ["piece", "kind"])
+	thumbs = loader.thumbs(list(versions.values()))
+	return [piece_wire.ad_brief(r, thumbs.get(r.get("version"))) for r in rows]
+
+
+def _shots(piece) -> list[dict]:
+	links = get_all(
+		"Studio Shot Piece", filters={"piece": piece}, fields=["parent"], parent_doctype="Studio Shot"
+	)
+	shots = bulk("Studio Shot", [lk["parent"] for lk in links], ["shoot", "what", "done", "archived"])
+	live = [s for s in shots.values() if not s.get("archived")]
+	shoots = bulk("Studio Shoot", [s.get("shoot") for s in live], ["title", "shoot_date"])
+	live.sort(key=lambda s: (str(shoots.get(s.get("shoot"), {}).get("shoot_date") or "9999"), s["name"]))
+	return [piece_wire.shot_brief(s, shoots.get(s.get("shoot"))) for s in live]
+
+
+def get(piece_id) -> dict:
+	return piece_full(piece_id)
+
+
+# ---- lists -----------------------------------------------------------------------------------
+
+
+def _people_filter(assignee) -> dict:
+	if not assignee:
+		return {}
+	if assignee in TEAM_KEYS:
+		return {"assignee_team": assignee}
+	return {"assignee": assignee}
+
+
+def _filters(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None,
+             include_parked=True, parked_only=False, due_before=None, stage=None):  # fmt: skip
+	"""Plain ``Studio Piece`` filters as a dict (used for lists, counts and the board)."""
+	f: dict = {"archived": ["!=", 1]}
+	f.update(_people_filter(assignee))
+	for key, value, allowed in (
+		("format", format, content.FORMATS), ("persona", persona, PERSONAS),
+		("situation", situation, SITUATIONS), ("layer", layer, LAYERS),
+	):  # fmt: skip
+		if value:
+			f[key] = _choice(value, allowed, key)
+	if stage:
+		f["stage"] = _choice(stage, content.STAGES, "stage")
+	if parked_only:
+		f["parked"] = ["is", "set"]
+	elif not include_parked:
+		f["parked"] = ["is", "not set"]
+	if due_before:
+		f["due_date"] = ["<", due_before]
+	if flavour_id:
+		linked = get_all(
+			"Studio Piece Flavour", filters={"flavour": flavour_id}, fields=["parent"], parent_doctype=PIECE
+		)
+		f["name"] = ["in", sorted({r["parent"] for r in linked}) or ["-"]]
+	return f
+
+
+def _or_filters(q):
+	text = str(q or "").strip()
+	if not text:
+		return None
+	like = f"%{text}%"
+	return [["title", "like", like], ["title_ar", "like", like], ["legacy_id", "like", like]]
+
+
+def _count(filters, or_filters) -> int:
+	if not or_filters:
+		return frappe.db.count(PIECE, filters)
+	return len(
+		frappe.get_all(PIECE, filters=filters, or_filters=or_filters, fields=["name"], limit_page_length=0)
+	)
+
+
+def board(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None, q=None,
+          include_parked=False, limit_per_stage=None) -> dict:  # fmt: skip
+	n = DEFAULT_PER_STAGE if limit_per_stage in (None, "") else int(limit_per_stage)
+	if not 1 <= n <= MAX_PER_STAGE:
+		raise StudioValidationError(
+			f"limit_per_stage must be a number from 1 to {MAX_PER_STAGE}.", field="limit_per_stage"
+		)
+	loader = Loader()
+	base = dict(
+		assignee=assignee,
+		format=format,
+		persona=persona,
+		situation=situation,
+		layer=layer,
+		flavour_id=flavour_id,
+	)
+	ors = _or_filters(q)
+	columns, total = [], 0
+	for stage in content.STAGES:
+		filters = _filters(**base, include_parked=bool(include_parked), stage=stage)
+		count = _count(filters, ors)
+		page = paging.page(PIECE, filters=filters, fields=piece_wire.PIECE_FIELDS, limit=n, or_filters=ors)
+		total += count
+		columns.append(
+			{
+				"stage": stage,
+				"count": count,
+				"items": loader.piece_summaries(page["items"]),
+				"next": page["next"],
+			}
+		)
+	parked = _count(_filters(**base, parked_only=True), ors)
+	return {"columns": columns, "total": total, "parked_count": parked}
+
+
+def list_(
+	stage=None, assignee=None, format=None, q=None, parked=None, due_before=None, limit=None, after=None
+) -> dict:
+	filters = _filters(
+		assignee=assignee, format=format, stage=stage, parked_only=bool(parked), due_before=due_before
+	)
+	page = paging.page(
+		PIECE,
+		filters=filters,
+		fields=piece_wire.PIECE_FIELDS,
+		limit=limit,
+		after=after,
+		or_filters=_or_filters(q),
+	)
+	return {"items": Loader().piece_summaries(page["items"]), "next": page["next"]}
+
+
+def this_week(week_start=None) -> dict:
+	loader = Loader()
+	start = derived.week_start(week_start) if week_start else derived.week_start(today_cairo())
+	end = start + timedelta(days=6)
+	lo, hi = start.isoformat(), end.isoformat()
+	nxt = (end + timedelta(days=1)).isoformat()
+	piece_rows = get_all(
+		PIECE,
+		filters={"archived": ["!=", 1], "parked": ["is", "not set"], "due_date": ["between", [lo, hi]]},
+		fields=piece_wire.PIECE_FIELDS,
+		order_by="due_date asc",
+	)
+	post_rows = get_all(
+		"Social Post",
+		filters=[["studio_channel", "is", "set"], ["slot_time", ">=", lo], ["slot_time", "<", nxt]],
+		fields=post_wire.POST_FIELDS,
+		order_by="slot_time asc",
+	)
+	task_rows = get_all(
+		"Studio Task",
+		filters={"archived": ["!=", 1], "kind": "todo", "due": ["between", [lo, hi]]},
+		fields=tasks_api.TASK_FIELDS,
+		order_by="due asc",
+	)
+	shoot_rows = get_all(
+		"Studio Shoot",
+		filters={"archived": ["!=", 1], "shoot_date": ["between", [lo, hi]]},
+		fields=["name", "assignee", "assignee_team"],
+	)
+	shoots = {s["name"]: s for s in shoot_rows}
+	shot_rows = (
+		get_all(
+			"Studio Shot",
+			filters={"shoot": ["in", list(shoots)], "archived": ["!=", 1]},
+			fields=["name", "shoot", "what", "done"],
+			order_by="sort_order asc",
+		)
+		if shoots
+		else []
+	)
+	shoot_info = bulk("Studio Shoot", list(shoots), ["title", "shoot_date"])
+	groups: dict[tuple, dict] = {}
+
+	def group(person, team):
+		key = (person or None, None if person else (team or None))
+		return groups.setdefault(key, {"pieces": [], "posts": [], "tasks": [], "shots": []})
+
+	for p, w in zip(piece_rows, loader.piece_summaries(piece_rows), strict=False):
+		group(p.get("assignee"), p.get("assignee_team"))["pieces"].append(w)
+	for p, w in zip(post_rows, loader.post_summaries(post_rows), strict=False):
+		group(p.get("assignee"), p.get("assignee_team"))["posts"].append(w)
+	for t, w in zip(task_rows, tasks_api.task_list(task_rows, loader.roles, loader.me), strict=False):
+		group(t.get("assignee"), t.get("assignee_team"))["tasks"].append(w)
+	for s in shot_rows:
+		sh = shoots.get(s["shoot"], {})
+		group(sh.get("assignee"), sh.get("assignee_team"))["shots"].append(
+			piece_wire.shot_brief(s, shoot_info.get(s["shoot"]))
+		)
+
+	only_mine = actor.CREATOR in loader.roles and not actor.can_review(loader.roles)
+
+	def order(key):
+		person, team = key
+		if person:
+			return (0, loader.people.position(person), person)
+		return (1, 0, team) if team else (2, 0, "")
+
+	out = []
+	for key in sorted(groups, key=order):
+		person, team = key
+		if only_mine and not (person and person == loader.me) and team != "creators":
+			continue
+		out.append(
+			{
+				"person": loader.people.key(person) if person else None,
+				"team": team if not person else None,
+				**groups[key],
+			}
+		)
+	return {"week_start": lo, "week_end": hi, "groups": out}
+
+
+# ---- writes ----------------------------------------------------------------------------------
+
+
+def create(values: dict) -> dict:
+	"""``values``: wire parameters the client sent (``title``, ``format`` ...)."""
+	loader = Loader()
+	title = str(_need(values.get("title"), "title")).strip()
+	fmt = _choice(_need(values.get("format"), "format"), content.FORMATS, "format")
+	use = _choice(values.get("use"), content.USES, "use")
+	level = values.get("level")
+	for field, errs in (("use", content.conflicts_of(fmt, use)), ("level", content.level_errors(level))):
+		if errs:
+			raise StudioValidationError(errs[0], field=field)
+	data = {
+		"doctype": PIECE,
+		"title": title,
+		"title_ar": values.get("title_ar") or None,
+		"format": fmt,
+		"use": use,
+		"persona": _choice(values.get("persona"), PERSONAS, "persona"),
+		"situation": _choice(values.get("situation"), SITUATIONS, "situation"),
+		"layer": _choice(values.get("layer"), LAYERS, "layer"),
+		"level": int(level) if level else None,
+		"series": values.get("series") or None,
+		"no_flavour": 1 if values.get("no_flavour") else 0,
+		"route": _choice(values.get("route"), ROUTES, "route"),
+		"lane": values.get("lane") or None,
+		"note": values.get("note") or None,
+		"due_date": _date_or_none(values.get("due_date"), "due_date"),
+		"stage": "Idea",
+	}
+	if values.get("flavour_ids"):
+		data["flavours"] = [{"flavour": n} for n in _flavour_names(values["flavour_ids"])]
+	team = _choice(values.get("assignee_team"), TEAMS, "assignee_team")
+	if values.get("assignee"):
+		data["assignee"] = _person_key(values["assignee"], "assignee")
+	elif team:
+		data["assignee_team"] = team
+	elif actor.CREATOR in loader.roles and not actor.can_review(loader.roles) and loader.me:
+		data["assignee"] = loader.me  # a creator's own piece stays theirs to edit
+	doc = frappe.get_doc(data)
+	doc.insert(ignore_permissions=True)
+	return piece_full(doc.name, loader)
+
+
+def update(piece_id, fields, base_modified=None) -> dict:
+	if not isinstance(fields, dict) or not fields:
+		raise StudioValidationError("fields must say what to change.", field="fields")
+	unknown = sorted(set(fields) - set(UPDATABLE))
+	if unknown:
+		raise StudioValidationError(
+			"These cannot be changed here: " + ", ".join(unknown) + ".", field="fields"
+		)
+	loader = Loader()
+	row = _one(piece_id)
+	if actor.CREATOR in loader.roles and not actor.can_review(loader.roles) and not loader.is_mine(row):
+		raise StudioNotPermittedError("You can only edit your own pieces.")
+	_check_stale(row, base_modified, loader)
+	doc = frappe.get_doc(PIECE, piece_id)
+	changed = set()
+
+	def put(field, value):
+		if (doc.get(field) or None) != (value or None):
+			changed.add(field)
+		doc.set(field, value)
+
+	for f, v in fields.items():
+		if f in ("title", "title_ar", "series", "lane", "batch", "own_text", "ad_copy", "note", "why"):
+			if f == "title":
+				_need(v, "fields")
+			put(f, (str(v).strip() or None) if v is not None else None)
+		elif f == "use":
+			put(f, _choice(v, content.USES, "use"))
+		elif f == "persona":
+			put(f, _choice(v, PERSONAS, "persona"))
+		elif f == "situation":
+			put(f, _choice(v, SITUATIONS, "situation"))
+		elif f == "layer":
+			put(f, _choice(v, LAYERS, "layer"))
+		elif f == "route":
+			put(f, _choice(v, ROUTES, "route"))
+		elif f == "level":
+			errs = content.level_errors(v)
+			if errs:
+				raise StudioValidationError(errs[0], field="fields")
+			put(f, int(v) if v not in (None, "") else None)
+		elif f == "no_flavour":
+			doc.set(f, 1 if v else 0)
+		elif f == "flavour_ids":
+			doc.set("flavours", [{"flavour": n} for n in _flavour_names(v or [])])
+		elif f == "launch_id":
+			if v and not frappe.db.exists("Studio Moment", v):
+				raise StudioValidationError(f"{v} is not a moment.", field="fields")
+			put("launch", v or None)
+		elif f == "due_date":
+			doc.set("due_date", _date_or_none(v, "fields"))
+		elif f == "script":
+			_apply_script(doc, v, changed)
+	errors = content.conflicts_of(doc.get("format"), doc.get("use"))
+	if errors:
+		raise StudioValidationError(errors[0], field="fields")
+	doc.save(ignore_permissions=True)
+	if changed & set(STALE_FIELDS):
+		_mark_script_stale(piece_id)
+	return piece_full(piece_id, loader)
+
+
+def _apply_script(doc, script, changed):
+	if not isinstance(script, dict):
+		raise StudioValidationError("script must be an object.", field="fields")
+	unknown = sorted(set(script) - set(SCRIPT_KEYS) - {"lines"})
+	if unknown:
+		raise StudioValidationError("Unknown script keys: " + ", ".join(unknown) + ".", field="fields")
+	for key, field in SCRIPT_KEYS.items():
+		if key not in script:
+			continue
+		v = script[key]
+		if key == "holds":
+			if v is not None and (not isinstance(v, list) or any(not isinstance(h, str) for h in v)):
+				raise StudioValidationError("script.holds must be a list of text.", field="fields")
+			v = json.dumps([h.strip() for h in v if h.strip()], ensure_ascii=False) if v else None
+		else:
+			v = (str(v).strip() or None) if v is not None else None
+		if (doc.get(field) or None) != v:
+			changed.add(field)
+		doc.set(field, v)
+	if "lines" in script:
+		lines = script["lines"] or []
+		if not isinstance(lines, list):
+			raise StudioValidationError("script.lines must be a list.", field="fields")
+		rows = []
+		for ln in lines:
+			if (
+				not isinstance(ln, dict)
+				or ln.get("lang") not in ("ar", "en", "broll")
+				or not str(ln.get("line") or "").strip()
+			):
+				raise StudioValidationError(
+					"Each script line needs a lang (ar, en or broll) and a line.", field="fields"
+				)
+			rows.append({"lang": ln["lang"], "t": ln.get("t") or None, "line": str(ln["line"]).strip()})
+		before = [(r.get("lang"), r.get("t"), r.get("line")) for r in doc.get("script_lines") or []]
+		if before != [(r["lang"], r["t"], r["line"]) for r in rows]:
+			changed.add("script_lines")
+		doc.set("script_lines", rows)
+
+
+def _mark_script_stale(piece) -> None:
+	"""A script or copy change: the script-phase verdicts of the piece go stale (``stale`` only ever goes 0 to 1)."""
+	rows = get_all(
+		"Studio Verdict", filters={"piece": piece, "phase": "script", "stale": ["!=", 1]}, fields=["name"]
+	)
+	for r in rows:
+		frappe.db.set_value("Studio Verdict", r["name"], "stale", 1, update_modified=False)
+	newest = verdict_newest(piece)
+	if newest and newest.get("phase") == "script":
+		frappe.db.set_value(PIECE, piece, "verdict_stale", 1, update_modified=False)
+
+
+def verdict_newest(piece):
+	from jarz_social.services.studio import verdicts
+
+	return verdicts.latest(
+		get_all("Studio Verdict", filters={"piece": piece}, fields=verdict_wire.VERDICT_FIELDS)
+	)
+
+
+def assign(piece_id, sent: dict, base_modified=None) -> dict:
+	"""``sent``: only the parameters the client sent (``assignee``, ``assignee_team``, ``due_date``)."""
+	if not sent:
+		raise StudioValidationError("Say who it is for or give a due date.", field="assignee")
+	loader = Loader()
+	row = _one(piece_id)
+	_check_stale(row, base_modified, loader)
+	doc = frappe.get_doc(PIECE, piece_id)
+	who = None
+	if "assignee" in sent:
+		person = sent["assignee"]
+		if person:
+			_person_key(person, "assignee")
+		doc.set("assignee", person or None)
+		if person:
+			doc.set("assignee_team", None)
+			who = person
+	if "assignee_team" in sent:
+		team = _choice(sent["assignee_team"], TEAMS, "assignee_team")
+		doc.set("assignee_team", team)
+		if team:
+			doc.set("assignee", None)
+	if "due_date" in sent:
+		doc.set("due_date", _date_or_none(sent["due_date"], "due_date"))
+	doc.save(ignore_permissions=True)
+	if who and who != loader.me:
+		_notify_assigned(who, doc)
+	return piece_full(piece_id, loader)
+
+
+def _notify_assigned(person_key, doc) -> None:
+	user = frappe.db.get_value("Studio Person", person_key, "user")
+	if user:
+		notify.notify(
+			"assigned", [user], f"{doc.title} is yours", "A piece was assigned to you.",
+			doc=(PIECE, doc.name), route=f"/pieces/{doc.name}",
+		)  # fmt: skip
+
+
+def park(piece_id, reason) -> dict:
+	text = _need(reason, "reason").strip()
+	loader = Loader()
+	row = _one(piece_id)
+	if row.get("parked"):
+		raise StudioAlreadyDoneError(current=piece_full(piece_id, loader))
+	doc = frappe.get_doc(PIECE, piece_id)
+	doc.parked, doc.parked_by, doc.parked_at = text, loader.me or loader.user, frappe.utils.now_datetime()
+	doc.save(ignore_permissions=True)
+	return piece_full(piece_id, loader)
+
+
+def unpark(piece_id) -> dict:
+	loader = Loader()
+	row = _one(piece_id)
+	if not row.get("parked"):
+		raise StudioAlreadyDoneError(current=piece_full(piece_id, loader))
+	doc = frappe.get_doc(PIECE, piece_id)
+	doc.parked, doc.parked_by, doc.parked_at = None, None, None
+	doc.save(ignore_permissions=True)
+	return piece_full(piece_id, loader)

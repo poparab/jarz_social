@@ -1,0 +1,246 @@
+{
+  "items": [
+    {
+      "id": "PC-00163",
+      "legacy_id": "cx-163",
+      "title": "#3 Thank you, me",
+      "title_ar": null,
+      "format": "static",
+      "use": "Feed only",
+      "stage": "In review",
+      "parked": null,
+      "persona": "Self-treater",
+      "situation": "One jar for me",
+      "layer": "Hub",
+      "level": 1,
+      "series": null,
+      "flavours": [
+        {
+          "id": "red-velvet-cheesecake",
+          "name": "Red Velvet Cheesecake"
+        }
+      ],
+      "no_flavour": false,
+      "assignee": null,
+      "assignee_team": "creators",
+      "due_date": null,
+      "picture": {
+        "id": "MED-000000100",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      "verdict": {
+        "label": "RUN",
+        "phase": "final",
+        "stale": false,
+        "sell": 4.2,
+        "pct": 81.0
+      },
+      "current_version": {
+        "id": "PC-00163-v2",
+        "version_no": 2,
+        "kind": "static",
+        "review_outcome": null,
+        "awaiting_review": true,
+        "is_current": true,
+        "thumb": {
+          "id": "MED-000000100",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        }
+      },
+      "next_post": {
+        "id": "SP-2026-00218",
+        "channel": "Feed static",
+        "slot_time": "2026-12-01T13:00:00+02:00",
+        "status": "Draft",
+        "posting_mode": "By hand"
+      },
+      "paid_state": null,
+      "blocked": null,
+      "modified": "2026-11-23T16:12:00+02:00",
+      "actions": [
+        "edit",
+        "assign",
+        "move",
+        "park",
+        "add_version"
+      ]
+    },
+    {
+      "id": "PC-00188",
+      "legacy_id": "cx-188",
+      "title": "Pick one: Mango or Pistachio",
+      "title_ar": null,
+      "format": "reel",
+      "use": "Feed + paid",
+      "stage": "In review",
+      "parked": null,
+      "persona": "Household",
+      "situation": "Jars for the house",
+      "layer": "Hub",
+      "level": 2,
+      "series": "Pick one",
+      "flavours": [
+        {
+          "id": "mango-cheesecake",
+          "name": "Mango Cheesecake"
+        },
+        {
+          "id": "pistachio-cheesecake",
+          "name": "Pistachio Cheesecake"
+        }
+      ],
+      "no_flavour": false,
+      "assignee": null,
+      "assignee_team": "creators",
+      "due_date": null,
+      "picture": {
+        "id": "MED-000000107",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 24.0
+      },
+      "verdict": {
+        "label": "RUN",
+        "phase": "final",
+        "stale": false,
+        "sell": 4.1,
+        "pct": 79.0
+      },
+      "current_version": {
+        "id": "PC-00188-v1",
+        "version_no": 1,
+        "kind": "video",
+        "review_outcome": null,
+        "awaiting_review": true,
+        "is_current": true,
+        "thumb": {
+          "id": "MED-000000107",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        }
+      },
+      "next_post": {
+        "id": "SP-2026-00224",
+        "channel": "Feed reel",
+        "slot_time": "2026-11-27T20:00:00+02:00",
+        "status": "Draft",
+        "posting_mode": "By system"
+      },
+      "paid_state": null,
+      "blocked": null,
+      "modified": "2026-11-24T09:30:00+02:00",
+      "actions": [
+        "edit",
+        "assign",
+        "move",
+        "park",
+        "add_version"
+      ]
+    },
+    {
+      "id": "PC-00147",
+      "legacy_id": "cx-147",
+      "title": "Seat belt on",
+      "title_ar": null,
+      "format": "carousel",
+      "use": "Feed only",
+      "stage": "In review",
+      "parked": null,
+      "persona": "Household",
+      "situation": "Jars for the house",
+      "layer": "Hub",
+      "level": 1,
+      "series": null,
+      "flavours": [
+        {
+          "id": "blueberry-cheesecake",
+          "name": "Blueberry Cheesecake"
+        }
+      ],
+      "no_flavour": false,
+      "assignee": null,
+      "assignee_team": "creators",
+      "due_date": null,
+      "picture": {
+        "id": "MED-000000114",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000114/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000114/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000114/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      "verdict": {
+        "label": "RUN",
+        "phase": "final",
+        "stale": false,
+        "sell": 4.4,
+        "pct": 85.0
+      },
+      "current_version": {
+        "id": "PC-00147-v1",
+        "version_no": 1,
+        "kind": "carousel",
+        "review_outcome": null,
+        "awaiting_review": true,
+        "is_current": true,
+        "thumb": {
+          "id": "MED-000000114",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000114/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000114/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000114/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        }
+      },
+      "next_post": {
+        "id": "SP-2026-00226",
+        "channel": "Feed carousel",
+        "slot_time": "2026-11-28T13:00:00+02:00",
+        "status": "Draft",
+        "posting_mode": "By hand"
+      },
+      "paid_state": null,
+      "blocked": null,
+      "modified": "2026-11-18T16:12:00+02:00",
+      "actions": [
+        "edit",
+        "assign",
+        "move",
+        "park",
+        "add_version"
+      ]
+    }
+  ],
+  "next": "c:In review:3"
+}

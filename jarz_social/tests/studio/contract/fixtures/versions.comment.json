@@ -1,0 +1,15 @@
+{
+  "comment": {
+    "id": "CMT-00000412",
+    "target_type": "version",
+    "target_id": "PC-00163-v2",
+    "frame": null,
+    "body": "The Arabic line is stronger. Keep it first.",
+    "person": {
+      "key": "abdelrahman",
+      "full_name": "Abdelrahman"
+    },
+    "at": "2026-11-25T14:05:00+02:00"
+  },
+  "comments_count": 3
+}

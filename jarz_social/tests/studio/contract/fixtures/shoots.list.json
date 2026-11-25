@@ -1,0 +1,65 @@
+{
+  "items": [
+    {
+      "id": "SHOOT-0006",
+      "legacy_id": "sh-6",
+      "title": "Home lifestyle set: evenings and guests",
+      "shoot_date": "2026-11-26",
+      "shoot_time": "11:00",
+      "status": "Prep",
+      "place": "Abdelrahman's kitchen",
+      "assignee": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "assignee_team": null,
+      "n_shots": 3,
+      "n_done": 1,
+      "n_no_ref": 1,
+      "n_pieces": 2,
+      "needs": [
+        "A real reference on every shot card"
+      ],
+      "prep_total": 3,
+      "prep_done": 1,
+      "modified": "2026-11-24T11:40:00+02:00",
+      "actions": [
+        "edit",
+        "share",
+        "tick_shot",
+        "add_shot"
+      ]
+    },
+    {
+      "id": "SHOOT-0009",
+      "legacy_id": null,
+      "title": "December gifting scenes",
+      "shoot_date": "2026-12-02",
+      "shoot_time": null,
+      "status": "Idea",
+      "place": "Abdelrahman's kitchen",
+      "assignee": null,
+      "assignee_team": null,
+      "n_shots": 0,
+      "n_done": 0,
+      "n_no_ref": 0,
+      "n_pieces": 0,
+      "needs": [
+        "Shot cards",
+        "Pieces"
+      ],
+      "prep_total": 0,
+      "prep_done": 0,
+      "modified": "2026-11-24T11:40:00+02:00",
+      "actions": [
+        "edit",
+        "share",
+        "tick_shot",
+        "add_shot"
+      ]
+    }
+  ],
+  "next": null,
+  "deleted": [],
+  "server_time": "2026-11-25T14:05:00+02:00"
+}

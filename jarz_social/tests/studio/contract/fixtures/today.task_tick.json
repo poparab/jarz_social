@@ -1,0 +1,28 @@
+{
+  "id": "TASK-000201",
+  "kind": "todo",
+  "text": "Send Karim the jar counts for Thursday",
+  "assignee": {
+    "key": "ali",
+    "full_name": "Ali"
+  },
+  "assignee_team": null,
+  "due": "2026-11-25",
+  "due_time": "15:00",
+  "done": true,
+  "skipped": false,
+  "done_by": {
+    "key": "ali",
+    "full_name": "Ali"
+  },
+  "done_at": "2026-11-25T14:05:00+02:00",
+  "shoot_id": "SHOOT-0006",
+  "piece_id": null,
+  "post_id": null,
+  "note": null,
+  "sort_order": 201.0,
+  "modified": "2026-11-25T14:05:00+02:00",
+  "actions": [
+    "edit"
+  ]
+}

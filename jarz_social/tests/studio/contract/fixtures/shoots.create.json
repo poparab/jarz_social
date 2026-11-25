@@ -1,0 +1,39 @@
+{
+  "id": "SHOOT-0010",
+  "legacy_id": null,
+  "title": "Reels for the week of 7 Dec",
+  "shoot_date": "2026-12-05",
+  "shoot_time": "11:00",
+  "status": "Idea",
+  "place": "Abdelrahman's kitchen",
+  "assignee": {
+    "key": "abdelrahman",
+    "full_name": "Abdelrahman"
+  },
+  "assignee_team": null,
+  "n_shots": 0,
+  "n_done": 0,
+  "n_no_ref": 0,
+  "n_pieces": 0,
+  "needs": [
+    "Shot cards",
+    "Pieces"
+  ],
+  "prep_total": 0,
+  "prep_done": 0,
+  "modified": "2026-11-24T11:40:00+02:00",
+  "actions": [
+    "edit",
+    "share",
+    "tick_shot",
+    "add_shot"
+  ],
+  "people": "Abdelrahman films; Kareem and Asmaa assist",
+  "kit": "Phone, tripod, window light",
+  "notes": null,
+  "footage": null,
+  "share_enabled": true,
+  "shots": [],
+  "prep": [],
+  "pieces": []
+}

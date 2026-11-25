@@ -1,0 +1,258 @@
+{
+  "items": [
+    {
+      "target_type": "version",
+      "version": {
+        "id": "PC-00188-v1",
+        "piece": {
+          "id": "PC-00188",
+          "title": "Pick one: Mango or Pistachio",
+          "format": "reel",
+          "stage": "In review"
+        },
+        "version_no": 1,
+        "title": "Pick one: Mango or Pistachio",
+        "kind": "video",
+        "files": [
+          {
+            "position": 1,
+            "lang": null,
+            "media": {
+              "id": "MED-000000184",
+              "kind": "video",
+              "thumb_url": "https://cdn.example.test/review/MED-000000184/thumb.jpg",
+              "poster_url": "https://cdn.example.test/review/MED-000000184/poster.jpg",
+              "feed_url": "https://cdn.example.test/review/MED-000000184/feed.mp4",
+              "url": "https://cdn.example.test/review/MED-000000184/main.mp4",
+              "width": 1080,
+              "height": 1920,
+              "duration_s": 24.0
+            }
+          }
+        ],
+        "frames": [],
+        "is_current": true,
+        "awaiting_review": true,
+        "review_outcome": null,
+        "review_reason": null,
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "created_by": {
+          "key": "kareem",
+          "full_name": "Kareem"
+        },
+        "created": "2026-11-22T13:10:00+02:00",
+        "modified": "2026-11-24T09:30:00+02:00",
+        "locked": true,
+        "rating_open": true,
+        "hidden": false,
+        "ready_for_ads": false,
+        "ad_route": null,
+        "theme": null,
+        "tags": [],
+        "rate_prompt": null,
+        "team_note": null,
+        "rating": {
+          "n": 0,
+          "avg": 0.0,
+          "sd": 0.0,
+          "distribution": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "with_comment": 0,
+          "waiting": [
+            {
+              "key": "ali",
+              "full_name": "Ali"
+            }
+          ]
+        },
+        "my_rating": null,
+        "comments_count": 0,
+        "verdict": {
+          "id": "VRD-000564",
+          "piece_id": "PC-00188",
+          "version_id": "PC-00188-v1",
+          "phase": "final",
+          "verdict": "RUN",
+          "sell": 4.1,
+          "pct": 79.0,
+          "conf": "medium",
+          "judged_on": "2026-11-24",
+          "why": "Opens on the spoon and says the flavour once; the order is easy to picture.",
+          "stops": "The closing line repeats the title.",
+          "fixes": [
+            "12-15 s: Cut the closing line, end on the spoon"
+          ],
+          "stale": false,
+          "by": "claude",
+          "batch": "2026-11-24-final-b31"
+        },
+        "post": {
+          "id": "SP-2026-00224",
+          "channel": "Feed reel",
+          "slot_time": "2026-11-27T20:00:00+02:00",
+          "status": "Draft",
+          "posting_mode": "By system"
+        },
+        "caption": "مانجا ولا فستق؟ اختاري واحد، وإحنا نكمّل اللمّة.\n#JarzEgypt #Jarz",
+        "actions": [
+          "approve",
+          "fix",
+          "rate",
+          "comment",
+          "edit_meta"
+        ]
+      },
+      "asset": null,
+      "piece": {
+        "id": "PC-00188",
+        "legacy_id": "cx-188",
+        "title": "Pick one: Mango or Pistachio",
+        "title_ar": null,
+        "format": "reel",
+        "use": "Feed + paid",
+        "stage": "In review",
+        "parked": null,
+        "persona": "Household",
+        "situation": "Jars for the house",
+        "layer": "Hub",
+        "level": 2,
+        "series": "Pick one",
+        "flavours": [
+          {
+            "id": "mango-cheesecake",
+            "name": "Mango Cheesecake"
+          },
+          {
+            "id": "pistachio-cheesecake",
+            "name": "Pistachio Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "creators",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000107",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.1,
+          "pct": 79.0
+        },
+        "current_version": {
+          "id": "PC-00188-v1",
+          "version_no": 1,
+          "kind": "video",
+          "review_outcome": null,
+          "awaiting_review": true,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000107",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          }
+        },
+        "next_post": {
+          "id": "SP-2026-00224",
+          "channel": "Feed reel",
+          "slot_time": "2026-11-27T20:00:00+02:00",
+          "status": "Draft",
+          "posting_mode": "By system"
+        },
+        "paid_state": null,
+        "blocked": null,
+        "modified": "2026-11-24T09:30:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ]
+      }
+    },
+    {
+      "target_type": "asset",
+      "version": null,
+      "asset": {
+        "id": "AST-0000316",
+        "title": "Hands hold a jar, spoon of dark crumb cake",
+        "kind": "Story frame",
+        "media": {
+          "id": "MED-000000219",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000219/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000219/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000219/main.jpg",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": null
+        },
+        "flavour": null,
+        "category": "kitchen",
+        "tags": [],
+        "theme": null,
+        "status": "New",
+        "uploaded_by": {
+          "key": "reem",
+          "full_name": "Reem"
+        },
+        "used_count": 0,
+        "rating": {
+          "n": 0,
+          "avg": 0.0,
+          "sd": 0.0,
+          "distribution": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "with_comment": 0,
+          "waiting": []
+        },
+        "my_rating": null,
+        "comments_count": 0,
+        "rating_open": true,
+        "hidden": false,
+        "note": null,
+        "source_ref": null,
+        "consent": null,
+        "created": "2026-11-24T15:00:00+02:00",
+        "modified": "2026-11-24T15:00:00+02:00",
+        "actions": [
+          "rate",
+          "comment",
+          "edit",
+          "mark_used"
+        ]
+      },
+      "piece": null
+    }
+  ],
+  "next": null
+}

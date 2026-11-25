@@ -1,0 +1,125 @@
+"""Studio ``pieces`` endpoints (API_CONTRACT 3.5), the read side and the plain writes.
+
+``pieces.move`` and ``pieces.history`` belong to the lifecycle package.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from jarz_social.api.studio import roles
+from jarz_social.api.studio._endpoint import UNSET, Json, provided, studio_endpoint
+from jarz_social.services.studio import pieces_api as service
+
+
+@studio_endpoint(roles=roles.PEOPLE)
+def board(
+	assignee: str | None = None,
+	format: str | None = None,
+	persona: str | None = None,
+	situation: str | None = None,
+	layer: str | None = None,
+	flavour_id: str | None = None,
+	q: str | None = None,
+	include_parked: bool | None = None,
+	limit_per_stage: int | None = None,
+):
+	return service.board(
+		assignee, format, persona, situation, layer, flavour_id, q, include_parked, limit_per_stage
+	)
+
+
+@studio_endpoint(roles=roles.PEOPLE_AND_BOT)
+def list(
+	stage: str | None = None,
+	assignee: str | None = None,
+	format: str | None = None,
+	q: str | None = None,
+	parked: bool | None = None,
+	due_before: date | None = None,
+	limit: int | None = None,
+	after: str | None = None,
+):
+	return service.list_(stage, assignee, format, q, parked, due_before, limit, after)
+
+
+@studio_endpoint(roles=roles.PEOPLE)
+def this_week(week_start: date | None = None):
+	return service.this_week(week_start)
+
+
+@studio_endpoint(roles=roles.PEOPLE_AND_BOT)
+def get(piece_id: str | None = None):
+	return service.get(piece_id)
+
+
+@studio_endpoint(roles=(roles.F, roles.L, roles.C), write=True, idempotent=True)
+def create(
+	title: str | None = None,
+	format: str | None = None,
+	title_ar: str | None = None,
+	use: str | None = None,
+	persona: str | None = None,
+	situation: str | None = None,
+	layer: str | None = None,
+	level: int | None = None,
+	series: str | None = None,
+	flavour_ids: Json = None,
+	no_flavour: bool | None = None,
+	assignee: str | None = None,
+	assignee_team: str | None = None,
+	due_date: date | None = None,
+	route: str | None = None,
+	lane: str | None = None,
+	note: str | None = None,
+	request_id: str = "",
+):
+	return service.create(
+		{
+			"title": title,
+			"format": format,
+			"title_ar": title_ar,
+			"use": use,
+			"persona": persona,
+			"situation": situation,
+			"layer": layer,
+			"level": level,
+			"series": series,
+			"flavour_ids": flavour_ids,
+			"no_flavour": no_flavour,
+			"assignee": assignee,
+			"assignee_team": assignee_team,
+			"due_date": due_date,
+			"route": route,
+			"lane": lane,
+			"note": note,
+		}  # fmt: skip
+	)
+
+
+@studio_endpoint(roles=(roles.F, roles.L, roles.C), write=True)
+def update(piece_id: str | None = None, fields: Json = None, base_modified: datetime | None = None):
+	return service.update(piece_id, fields, base_modified)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True)
+def assign(
+	piece_id: str | None = None,
+	assignee: str | None = UNSET,
+	assignee_team: str | None = UNSET,
+	due_date: date | None = UNSET,
+	base_modified: datetime | None = None,
+):
+	return service.assign(
+		piece_id, provided(assignee=assignee, assignee_team=assignee_team, due_date=due_date), base_modified
+	)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
+def park(piece_id: str | None = None, reason: str | None = None, request_id: str = ""):
+	return service.park(piece_id, reason)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
+def unpark(piece_id: str | None = None, request_id: str = ""):
+	return service.unpark(piece_id)

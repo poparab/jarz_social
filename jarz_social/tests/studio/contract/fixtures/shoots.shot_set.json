@@ -1,0 +1,41 @@
+{
+  "id": "SHOT-00110",
+  "shoot_id": "SHOOT-0006",
+  "setup": "Window table",
+  "sort_order": 10.0,
+  "what": "The lid goes on, label facing camera",
+  "len_s": 15.0,
+  "note": null,
+  "ar": null,
+  "en": null,
+  "brief": {
+    "why": "Opening beat: a woman in motion before the guests arrive.",
+    "frame": "Vertical 9:16, door height, phone 1x",
+    "light": "Natural hallway light, white balance locked",
+    "action": "She glances at the clock, both hands carry the jars",
+    "sound": "Her own words, no script read; record the real doorbell",
+    "copy": null,
+    "avoid": "A bundle box; jars touching glass",
+    "check": "Hands or face in frame by second 2",
+    "takes": "2 takes of the door, 2 of the jars, 2 of the spoon"
+  },
+  "done": false,
+  "done_by": null,
+  "done_at": null,
+  "pieces": [
+    {
+      "id": "PC-00188",
+      "title": "Pick one: Mango or Pistachio",
+      "format": "reel",
+      "stage": "In review"
+    }
+  ],
+  "refs": [],
+  "ref_ok": false,
+  "modified": "2026-11-24T11:40:00+02:00",
+  "actions": [
+    "tick",
+    "note",
+    "edit"
+  ]
+}

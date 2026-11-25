@@ -1,0 +1,65 @@
+{
+  "idea": {
+    "id": "IDEA-00012",
+    "title": "A jar for the late shift",
+    "title_ar": "برطمان لسهرة الشغل",
+    "hook": "11 pm, the laptop is still open, one jar and a spoon",
+    "format": "reel",
+    "angle": "One jar for me, the evening craving at the desk",
+    "source": "claude",
+    "source_reference": null,
+    "flavours": [
+      {
+        "id": "tiramisu",
+        "name": "Tiramisu"
+      }
+    ],
+    "raised_by": null,
+    "status": "Kept",
+    "drop_reason": null,
+    "decided_at": "2026-11-25T14:05:00+02:00",
+    "kept_piece_id": "PC-00331",
+    "created": "2026-11-25T09:12:00+02:00",
+    "modified": "2026-11-25T14:05:00+02:00",
+    "actions": []
+  },
+  "piece": {
+    "id": "PC-00331",
+    "legacy_id": null,
+    "title": "A jar for the late shift",
+    "title_ar": null,
+    "format": "reel",
+    "use": "Feed only",
+    "stage": "Idea",
+    "parked": null,
+    "persona": "Self-treater",
+    "situation": "One jar for me",
+    "layer": null,
+    "level": null,
+    "series": null,
+    "flavours": [
+      {
+        "id": "tiramisu",
+        "name": "Tiramisu"
+      }
+    ],
+    "no_flavour": false,
+    "assignee": null,
+    "assignee_team": null,
+    "due_date": null,
+    "picture": null,
+    "verdict": null,
+    "current_version": null,
+    "next_post": null,
+    "paid_state": null,
+    "blocked": null,
+    "modified": "2026-11-25T09:12:00+02:00",
+    "actions": [
+      "edit",
+      "assign",
+      "move",
+      "park",
+      "add_version"
+    ]
+  }
+}

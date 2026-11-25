@@ -1,0 +1,15 @@
+{
+  "upload_id": "UPL-2b8e41f0aa",
+  "mode": "single",
+  "media_kind": "image",
+  "expires_at": "2026-11-25T16:05:00+02:00",
+  "part_size": null,
+  "put": {
+    "method": "PUT",
+    "url": "https://s3.example.test/jarz-media/review/up/2b8e41f0aa/photo.jpg?X-Amz-Signature=EXAMPLE",
+    "headers": {
+      "Content-Type": "image/jpeg"
+    }
+  },
+  "parts": []
+}

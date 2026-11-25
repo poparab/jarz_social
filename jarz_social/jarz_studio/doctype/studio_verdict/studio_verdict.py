@@ -18,7 +18,7 @@ class StudioVerdict(Document):
 			piece_of_version = (
 				frappe.db.get_value("Studio Version", self.version, "piece") if self.version else None
 			)
-			refuse(verdicts.verdict_errors(self._flat(self), piece_of_version))
+			refuse(verdicts.verdict_errors(self._flat(self), piece_of_version, importing))
 		elif not importing:
 			before = self.get_doc_before_save()
 			if before:

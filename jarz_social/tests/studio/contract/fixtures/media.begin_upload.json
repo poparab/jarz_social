@@ -1,0 +1,25 @@
+{
+  "upload_id": "UPL-7f3a9c21d4",
+  "mode": "multipart",
+  "media_kind": "video",
+  "expires_at": "2026-11-25T16:05:00+02:00",
+  "part_size": 8388608,
+  "put": null,
+  "parts": [
+    {
+      "part_no": 1,
+      "url": "https://s3.example.test/jarz-media/review/up/7f3a9c21d4/clip.mp4?partNumber=1&uploadId=EXAMPLE&X-Amz-Signature=EXAMPLE",
+      "size": 8388608
+    },
+    {
+      "part_no": 2,
+      "url": "https://s3.example.test/jarz-media/review/up/7f3a9c21d4/clip.mp4?partNumber=2&uploadId=EXAMPLE&X-Amz-Signature=EXAMPLE",
+      "size": 8388608
+    },
+    {
+      "part_no": 3,
+      "url": "https://s3.example.test/jarz-media/review/up/7f3a9c21d4/clip.mp4?partNumber=3&uploadId=EXAMPLE&X-Amz-Signature=EXAMPLE",
+      "size": 4194304
+    }
+  ]
+}

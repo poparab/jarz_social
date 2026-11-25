@@ -6,3 +6,6 @@
 # deploy_backend.ps1 keys its editable-reinstall step off a diff in these two files.
 #
 # frappe / erpnext are installed and managed by bench.
+#
+# Studio uploads (services/studio/s3.py):
+boto3>=1.34

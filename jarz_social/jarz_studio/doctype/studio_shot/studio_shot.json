@@ -25,6 +25,7 @@
   "done",
   "done_by",
   "done_at",
+  "ticked_at",
   "pieces",
   "archived",
   "legacy_id"
@@ -138,6 +139,15 @@
    "fieldname": "done_at",
    "fieldtype": "Datetime",
    "label": "Ticked at"
+  },
+  {
+   "description": "When the person ticked or un-ticked, last write wins (offline merge); never cleared.",
+   "fieldname": "ticked_at",
+   "fieldtype": "Datetime",
+   "hidden": 1,
+   "label": "Last tick at",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "pieces",

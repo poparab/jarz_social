@@ -1,0 +1,91 @@
+{
+  "id": "PC-00331",
+  "legacy_id": null,
+  "title": "A jar for the late shift",
+  "title_ar": null,
+  "format": "reel",
+  "use": "Feed only",
+  "stage": "Idea",
+  "parked": null,
+  "persona": "Self-treater",
+  "situation": "One jar for me",
+  "layer": null,
+  "level": null,
+  "series": null,
+  "flavours": [
+    {
+      "id": "tiramisu",
+      "name": "Tiramisu"
+    }
+  ],
+  "no_flavour": false,
+  "assignee": null,
+  "assignee_team": null,
+  "due_date": null,
+  "picture": null,
+  "verdict": null,
+  "current_version": null,
+  "next_post": null,
+  "paid_state": null,
+  "blocked": null,
+  "modified": "2026-11-25T09:12:00+02:00",
+  "actions": [
+    "edit",
+    "assign",
+    "move",
+    "park",
+    "add_version"
+  ],
+  "route": "Real shoot",
+  "lane": "Home",
+  "batch": null,
+  "skip_shoot_reason": null,
+  "script": {
+    "length": "15–18 s",
+    "opening": null,
+    "screen_ar": null,
+    "screen_en": null,
+    "block": null,
+    "holds": [],
+    "notes": null,
+    "lines": []
+  },
+  "own_text": null,
+  "ad_copy": null,
+  "note": null,
+  "why": null,
+  "score": null,
+  "source_key": null,
+  "launch": null,
+  "parked_by": null,
+  "parked_at": null,
+  "created": "2026-11-04T23:38:49+02:00",
+  "versions": [],
+  "posts": [],
+  "reads": [],
+  "ads": [],
+  "shots": [],
+  "verdicts": [],
+  "gate": null,
+  "next_moves": [
+    {
+      "to": "Script",
+      "kind": "forward",
+      "label": "Move to Script",
+      "enabled": false,
+      "problems": [
+        {
+          "code": "labels_missing",
+          "message": "Set the layer and the awareness level first."
+        },
+        {
+          "code": "no_script",
+          "message": "Write the script first."
+        }
+      ],
+      "needs": ""
+    }
+  ],
+  "history": [],
+  "history_total": 0
+}

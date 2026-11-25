@@ -1,0 +1,26 @@
+{
+  "id": "IDEA-00014",
+  "title": "Gathering Box at the iftar table style: four jars, four spoons",
+  "title_ar": null,
+  "hook": null,
+  "format": "reel",
+  "angle": "Guests are coming",
+  "source": "creator",
+  "source_reference": null,
+  "flavours": [],
+  "raised_by": {
+    "key": "asmaa",
+    "full_name": "Asmaa"
+  },
+  "status": "Open",
+  "drop_reason": null,
+  "decided_at": null,
+  "kept_piece_id": null,
+  "created": "2026-11-25T09:12:00+02:00",
+  "modified": "2026-11-25T09:12:00+02:00",
+  "actions": [
+    "keep",
+    "drop",
+    "edit"
+  ]
+}

@@ -1,0 +1,103 @@
+"""Studio references endpoints (API_CONTRACT 3.11): references, their notes and links, competitors."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from jarz_social.api.studio import roles
+from jarz_social.api.studio._endpoint import studio_endpoint
+from jarz_social.services.studio import references_api as service
+
+READERS = roles.PEOPLE_AND_BOT
+MOVERS = (roles.F, roles.L, roles.C)  # may change a status and add a note
+
+
+# The wire name is ``list``; the function shadows the builtin only inside this module.
+@studio_endpoint(roles=READERS)
+def list(
+	status: str | None = None,
+	competitor_key: str | None = None,
+	src_type: str | None = None,
+	media_type: str | None = None,
+	remake: str | None = None,
+	feasibility: str | None = None,
+	q: str | None = None,
+	sort: str | None = None,
+	limit: int | None = None,
+	after: str | None = None,
+):
+	return service.list_items(
+		status, competitor_key, src_type, media_type, remake, feasibility, q, sort, limit, after
+	)
+
+
+@studio_endpoint(roles=READERS)
+def get(reference_id: str | None = None):
+	return service.get(reference_id)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
+def create(
+	reference_id: str | None = None,
+	title: str | None = None,
+	brand: str | None = None,
+	url: str | None = None,
+	media_type: str | None = None,
+	src_type: str | None = None,
+	image_media_id: str | None = None,
+	text: str | None = None,
+	why: str | None = None,
+	take: str | None = None,
+	market: str | None = None,
+	competitor_key: str | None = None,
+	request_id: str = "",
+):
+	return service.create(
+		reference_id, title, brand, url, media_type, src_type, image_media_id, text, why, take, market, competitor_key
+	)
+
+
+@studio_endpoint(roles=MOVERS, write=True, idempotent=True)
+def update_status(
+	reference_id: str | None = None,
+	status: str | None = None,
+	note: str | None = None,
+	shot_id: str | None = None,
+	base_modified: datetime | None = None,
+	request_id: str = "",
+):
+	return service.update_status(reference_id, status, note, shot_id, base_modified)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
+def link(
+	reference_id: str | None = None,
+	shot_id: str | None = None,
+	piece_id: str | None = None,
+	unlink: bool = False,
+	grade: str | None = None,
+	request_id: str = "",
+):
+	return service.link(reference_id, shot_id, piece_id, bool(unlink), grade)
+
+
+@studio_endpoint(roles=MOVERS, write=True, idempotent=True)
+def note(reference_id: str | None = None, text: str | None = None, request_id: str = ""):
+	return service.note(reference_id, text)
+
+
+@studio_endpoint(roles=READERS)
+def competitors(
+	competitor_group: str | None = None,
+	market: str | None = None,
+	status: str | None = None,
+	q: str | None = None,
+	limit: int | None = None,
+	after: str | None = None,
+):
+	return service.competitors(competitor_group, market, status, q, limit, after)
+
+
+@studio_endpoint(roles=READERS)
+def competitor_get(key: str | None = None):
+	return service.competitor_get(key)

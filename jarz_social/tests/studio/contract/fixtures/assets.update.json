@@ -1,0 +1,58 @@
+{
+  "id": "AST-0000316",
+  "title": "Hands hold a jar and lift a spoon of dark crumb cake",
+  "kind": "Story photo",
+  "media": {
+    "id": "MED-000000219",
+    "kind": "image",
+    "thumb_url": "https://cdn.example.test/review/MED-000000219/thumb.jpg",
+    "poster_url": null,
+    "feed_url": "https://cdn.example.test/review/MED-000000219/feed.jpg",
+    "url": "https://cdn.example.test/review/MED-000000219/main.jpg",
+    "width": 1080,
+    "height": 1920,
+    "duration_s": null
+  },
+  "flavour": null,
+  "category": "kitchen",
+  "tags": [
+    "spoon",
+    "layers"
+  ],
+  "theme": null,
+  "status": "New",
+  "uploaded_by": {
+    "key": "reem",
+    "full_name": "Reem"
+  },
+  "used_count": 0,
+  "rating": {
+    "n": 0,
+    "avg": 0.0,
+    "sd": 0.0,
+    "distribution": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "with_comment": 0,
+    "waiting": []
+  },
+  "my_rating": null,
+  "comments_count": 0,
+  "rating_open": true,
+  "hidden": false,
+  "note": null,
+  "source_ref": null,
+  "consent": null,
+  "created": "2026-11-24T15:00:00+02:00",
+  "modified": "2026-11-25T14:05:00+02:00",
+  "actions": [
+    "rate",
+    "comment",
+    "edit",
+    "mark_used"
+  ]
+}

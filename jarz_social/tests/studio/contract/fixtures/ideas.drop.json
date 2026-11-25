@@ -1,0 +1,27 @@
+{
+  "id": "IDEA-00013",
+  "title": "Cold jar, hot day",
+  "title_ar": "برطمان ساقع في يوم حر",
+  "hook": "The jar straight from the fridge at 3 pm",
+  "format": "trial",
+  "angle": "One jar for me, summer-style craving",
+  "source": "creator",
+  "source_reference": null,
+  "flavours": [
+    {
+      "id": "mango-cheesecake",
+      "name": "Mango Cheesecake"
+    }
+  ],
+  "raised_by": {
+    "key": "kareem",
+    "full_name": "Kareem"
+  },
+  "status": "Dropped",
+  "drop_reason": "The summer line waits for the Summer collection",
+  "decided_at": "2026-11-25T14:05:00+02:00",
+  "kept_piece_id": null,
+  "created": "2026-11-25T09:12:00+02:00",
+  "modified": "2026-11-25T14:05:00+02:00",
+  "actions": []
+}

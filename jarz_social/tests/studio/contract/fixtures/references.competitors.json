@@ -1,0 +1,46 @@
+{
+  "items": [
+    {
+      "key": "1980-coffee",
+      "name": "1980 Coffee",
+      "competitor_group": "eg-cafe",
+      "market": "EG",
+      "tier": "A",
+      "ig_handle": "1980.coffee",
+      "tiktok_handle": null,
+      "site": "https://1980.example.test",
+      "adlib_url": "https://ads.example.test/library/?country=EG",
+      "summary": "26 Instagram reference posts; best at 75.7x its usual reach",
+      "followers": 243226,
+      "live_ads": 11,
+      "outliers": 21,
+      "survivors": null,
+      "image": {
+        "id": "MED-000000352",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000352/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000352/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000352/main.jpg",
+        "width": 864,
+        "height": 1080,
+        "duration_s": null
+      },
+      "status": "Active",
+      "removed_why": null,
+      "notes": [
+        {
+          "author": {
+            "key": "claude",
+            "full_name": "Claude"
+          },
+          "at": "2026-11-11T13:04:00+02:00",
+          "text": "Evaluation 11 Nov 2026: study first."
+        }
+      ],
+      "references_count": 26,
+      "modified": "2026-11-11T14:58:00+02:00"
+    }
+  ],
+  "next": null
+}

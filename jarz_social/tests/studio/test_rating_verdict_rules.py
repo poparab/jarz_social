@@ -78,9 +78,27 @@ class TestVerdicts(unittest.TestCase):
 
 	def test_values(self):
 		for label in ("RUN", "FIX", "DROP", "BLOCKED"):
-			self.assertEqual(verdicts.verdict_errors(self.ok(verdict=label), None), [])
+			self.assertEqual(verdicts.verdict_errors(self.ok(verdict=label, fixes=("0-3 s: cut",)), None), [])
 		self.assertTrue(verdicts.verdict_errors(self.ok(verdict="MAYBE"), None))
 		self.assertTrue(verdicts.verdict_errors(self.ok(verdict=""), None))
+
+	def test_fix_needs_a_fix_line_or_what_stops_it(self):
+		self.assertTrue(verdicts.verdict_errors(self.ok(verdict="FIX"), None))
+		self.assertTrue(verdicts.verdict_errors(self.ok(verdict="FIX", fixes=("", "  ")), None))
+		self.assertEqual(verdicts.verdict_errors(self.ok(verdict="FIX", fixes=("3 s: shorter",)), None), [])
+		self.assertEqual(verdicts.verdict_errors(self.ok(verdict="FIX", stops="No hook in the first second."), None), [])
+		# the importer carries old item labels with no lines
+		self.assertEqual(verdicts.verdict_errors(self.ok(verdict="FIX"), None, importing=True), [])
+		# other verdicts need no fix line
+		self.assertEqual(verdicts.verdict_errors(self.ok(verdict="DROP"), None), [])
+
+	def test_sell_is_optional(self):
+		"""4.7: sell is a Float 1 to 5, not required (a BLOCKED script verdict has none). A Float with no value
+		reads 0, which is "not set", not a score."""
+		for blank_sell in (None, "", 0, 0.0):
+			self.assertEqual(verdicts.verdict_errors(self.ok(sell=blank_sell, verdict="BLOCKED"), None), [])
+			self.assertEqual(verdicts.verdict_errors(self.ok(sell=blank_sell, phase="final", version="PC-1-v1"), "PC-1"), [])
+		self.assertTrue(verdicts.verdict_errors(self.ok(sell=6), None))
 
 	def test_legacy_label_allows_empty_verdict(self):
 		self.assertEqual(verdicts.verdict_errors(self.ok(verdict="", legacy_label="Hold"), None), [])

@@ -1,0 +1,454 @@
+"""Bulk loaders: Studio rows to the contract's wire objects for the content group.
+
+One ``Loader`` per request. It reads each table once for a whole list (no query per row), builds the lookups the
+pure serializers in ``wire/`` need (people, media, flavours, verdicts, posts, ratings, comments) and returns wire
+dicts. Business rules stay in ``derived.py``, ``versions.py`` and the other rule modules; nothing is written here.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+import frappe
+
+from jarz_social.services.studio import actor, approval, derived, lifecycle, lookups
+from jarz_social.services.studio import verdicts as verdict_rules
+from jarz_social.services.studio import versions as version_rules
+from jarz_social.services.studio.lookups import bulk, child_rows
+from jarz_social.services.studio.rules import get_rule
+from jarz_social.services.studio.timefmt import _tz
+from jarz_social.services.studio.wire import comment as comment_wire
+from jarz_social.services.studio.wire import media as media_wire
+from jarz_social.services.studio.wire import moments as moment_wire
+from jarz_social.services.studio.wire import piece as piece_wire
+from jarz_social.services.studio.wire import post as post_wire
+from jarz_social.services.studio.wire import rating as rating_wire
+from jarz_social.services.studio.wire import verdict as verdict_wire
+from jarz_social.services.studio.wire import version as version_wire
+from jarz_social.services.studio.wire._people import People
+from jarz_social.services.studio.wire.flavours import flavour_ref
+
+PERSON_FIELDS = [
+	"name",
+	"person_key",
+	"full_name",
+	"studio_role",
+	"user",
+	"must_rate",
+	"enabled",
+	"sort_order",
+]
+ASSET_FIELDS = ["name", "title", "kind", "media"]
+PLANNED_STATUSES = ("Draft", "Checked", "Scheduled", "Publishing", "Failed")
+
+
+def cairo_now() -> datetime:
+	"""Now in Cairo wall time, naive (what Frappe stores)."""
+	return datetime.now(_tz()).replace(tzinfo=None)
+
+
+def rule_or(key, default):
+	"""A Studio rule value, or ``default`` when the rule is not there (never raises)."""
+	try:
+		value = get_rule(key)
+	except Exception:
+		return default
+	return default if value in (None, "") else value
+
+
+def get_all(doctype, filters=None, fields=None, order_by=None, **kw):
+	"""``frappe.get_all`` with no row cap."""
+	return frappe.get_all(
+		doctype, filters=filters, fields=fields, order_by=order_by, limit_page_length=0, **kw
+	)
+
+
+class Loader:
+	"""The caller (roles, person), the people list and a media cache, plus the bulk builders."""
+
+	def __init__(self, roles=None, user=None):
+		self.user = user or frappe.session.user
+		self.roles = list(roles) if roles is not None else actor.user_roles(self.user)
+		self.people = People(get_all("Studio Person", fields=PERSON_FIELDS + ["person_key"]))
+		self.me = self.people.key_of_user(self.user)  # my person key, or None
+		self.actor = {"user": self.user, "roles": self.roles, "person": self.me}  # the lifecycle's view of the caller
+		self._media: dict[str, dict] = {}
+		self.now = cairo_now()
+
+	# ---- who -------------------------------------------------------------------------------
+	def is_mine(self, piece_row) -> bool:
+		"""A creator's own piece: assigned to them, assigned to the creators team, or made by their login."""
+		if piece_row.get("owner") == self.user:
+			return True
+		if self.me and piece_row.get("assignee") == self.me:
+			return True
+		return bool(not piece_row.get("assignee") and piece_row.get("assignee_team") == "creators")
+
+	# ---- media -----------------------------------------------------------------------------
+	def media(self, names) -> dict[str, dict]:
+		"""``Media`` objects of the given media names (cached for the request)."""
+		want = [n for n in dict.fromkeys(names) if n and n not in self._media]
+		for r in bulk("Studio Media", want, lookups.MEDIA_FIELDS).values():
+			self._media[r["name"]] = media_wire.media(r)
+		return {n: self._media[n] for n in names if n in self._media}
+
+	# ---- flavours ----------------------------------------------------------------------------
+	def flavour_refs(self, piece_names) -> dict[str, list]:
+		kids = child_rows("Studio Piece Flavour", "Studio Piece", piece_names, ["parent", "flavour", "idx"])
+		rows = bulk(
+			"Studio Flavour",
+			[r["flavour"] for rs in kids.values() for r in rs],
+			["flavour_id", "flavour_name"],
+		)
+		return {
+			p: [flavour_ref(rows[r["flavour"]]) for r in rs if r["flavour"] in rows] for p, rs in kids.items()
+		}
+
+	# ---- verdicts --------------------------------------------------------------------------
+	def verdict_rows(self, piece_names=None, version_names=None) -> list[dict]:
+		filters = {}
+		if piece_names is not None:
+			filters["piece"] = ["in", sorted({n for n in piece_names if n})]
+		if version_names is not None:
+			filters["version"] = ["in", sorted({n for n in version_names if n})]
+		if not any(isinstance(v, list) and v[1] for v in filters.values()):
+			return []
+		return get_all("Studio Verdict", filters=filters, fields=verdict_wire.VERDICT_FIELDS)
+
+	def newest_by(self, rows, key) -> dict:
+		"""Newest verdict row per ``key`` (``piece`` or ``version``)."""
+		groups: dict[str, list] = {}
+		for r in rows:
+			if r.get(key):
+				groups.setdefault(r[key], []).append(r)
+		return {k: verdict_rules.latest(v) for k, v in groups.items()}
+
+	def verdict_with_fixes(self, rows) -> list[dict]:
+		fixes = child_rows(
+			"Studio Verdict Fix", "Studio Verdict", [r["name"] for r in rows], ["parent", "fix", "idx"]
+		)
+		return [verdict_wire.verdict(r, [f["fix"] for f in fixes.get(r["name"], [])]) for r in rows]
+
+	# ---- versions: files, frames, thumbs -----------------------------------------------------
+	def version_media_rows(self, version_names) -> dict[str, list]:
+		return child_rows(
+			"Studio Version Media", "Studio Version", version_names, version_wire.MEDIA_ROW_FIELDS
+		)
+
+	def version_frame_rows(self, version_names) -> dict[str, list]:
+		return child_rows(
+			"Studio Version Frame", "Studio Version", version_names, version_wire.FRAME_ROW_FIELDS
+		)
+
+	def thumbs(self, version_rows) -> dict[str, dict | None]:
+		"""``Media`` of the first file (or the first frame) of each version."""
+		names = [v["name"] for v in version_rows]
+		files = self.version_media_rows(names)
+		frames = self.version_frame_rows([v["name"] for v in version_rows if v.get("kind") == "story"])
+		assets = bulk("Studio Asset", [r["asset"] for rs in frames.values() for r in rs[:1]], ["media"])
+		wanted = [rs[0]["media"] for rs in files.values() if rs] + [a.get("media") for a in assets.values()]
+		media = self.media(wanted)
+		out: dict[str, dict | None] = {}
+		for v in version_rows:
+			n = v["name"]
+			if files.get(n):
+				out[n] = media.get(files[n][0]["media"])
+			elif frames.get(n):
+				out[n] = media.get((assets.get(frames[n][0]["asset"]) or {}).get("media"))
+			else:
+				out[n] = None
+		return out
+
+	# ---- posts -----------------------------------------------------------------------------
+	def posts_of_versions(self, version_names) -> dict[str, dict]:
+		"""The post that carries each version: the earliest slot among its non-cancelled posts."""
+		names = sorted({n for n in version_names if n})
+		if not names:
+			return {}
+		rows = get_all(
+			"Social Post",
+			filters={"studio_version": ["in", names], "status": ["!=", "Cancelled"]},
+			fields=post_wire.POST_FIELDS,
+			order_by="slot_time asc",
+		)
+		out: dict[str, dict] = {}
+		for r in rows:
+			cur = out.get(r["studio_version"])
+			if cur is None or str(r.get("slot_time") or "9999") < str(cur.get("slot_time") or "9999"):
+				out[r["studio_version"]] = r
+		return out
+
+	def published_versions(self, version_names) -> set[str]:
+		names = sorted({n for n in version_names if n})
+		if not names:
+			return set()
+		rows = get_all(
+			"Social Post",
+			filters={"studio_version": ["in", names], "status": "Published"},
+			fields=["studio_version"],
+		)
+		return {r["studio_version"] for r in rows}
+
+	# ---- versions ----------------------------------------------------------------------------
+	def versions(self, rows, piece_rows=None) -> list[dict]:
+		"""``[Version]`` for Studio Version rows (as read with ``version_wire.VERSION_FIELDS``), in the order given."""
+		if not rows:
+			return []
+		names = [r["name"] for r in rows]
+		pieces = (
+			piece_rows
+			if piece_rows is not None
+			else bulk("Studio Piece", [r["piece"] for r in rows], piece_wire.PIECE_FIELDS)
+		)
+		files = self.version_media_rows(names)
+		frames = self.version_frame_rows([r["name"] for r in rows if r.get("kind") == "story"])
+		assets = bulk("Studio Asset", [f["asset"] for fs in frames.values() for f in fs], ASSET_FIELDS)
+		media = self.media(
+			[f["media"] for fs in files.values() for f in fs] + [a.get("media") for a in assets.values()]
+		)
+		ratings = get_all(
+			"Studio Rating", filters={"version": ["in", names]}, fields=rating_wire.RATING_FIELDS
+		)
+		by_version: dict[str, list] = {}
+		for r in ratings:
+			by_version.setdefault(r["version"], []).append(r)
+		comments = get_all(
+			"Comment",
+			filters={
+				"reference_doctype": "Studio Version",
+				"reference_name": ["in", names],
+				"comment_type": "Comment",
+			},
+			fields=["reference_name", "studio_frame"],
+		)
+		count: dict[str, int] = {}
+		frame_count: dict[str, int] = {}
+		for c in comments:
+			count[c["reference_name"]] = count.get(c["reference_name"], 0) + 1
+			if c.get("studio_frame"):
+				frame_count[c["studio_frame"]] = frame_count.get(c["studio_frame"], 0) + 1
+		finals = self.newest_by(
+			[v for v in self.verdict_rows(version_names=names) if v.get("phase") == "final"], "version"
+		)
+		final_wire = dict(zip(finals, self.verdict_with_fixes(list(finals.values())), strict=False))
+		posts = self.posts_of_versions(names)
+		published = self.published_versions(names)
+		out = []
+		for r in rows:
+			piece = pieces.get(r["piece"]) or {}
+			awaiting = version_rules.awaiting_review(
+				piece.get("stage"), r.get("is_current"), r.get("review_outcome")
+			)
+			mine = (
+				next((x for x in by_version.get(r["name"], []) if x.get("person") == self.me), None)
+				if self.me
+				else None
+			)
+			post = posts.get(r["name"])
+			out.append(
+				version_wire.version(
+					r,
+					piece=version_wire.piece_ref(piece)
+					if piece
+					else {"id": r["piece"], "title": r["piece"], "format": "reel", "stage": "Idea"},
+					files=version_wire.version_files(files.get(r["name"], []), media),
+					frames=version_wire.story_frames(
+						frames.get(r["name"], []), assets, media, frame_count, self.people
+					),
+					rating=rating_wire.stats(by_version.get(r["name"], []), self.people),
+					my_rating=rating_wire.rating(mine, self.people) if mine else None,
+					comments_count=count.get(r["name"], 0),
+					verdict=final_wire.get(r["name"]),
+					post=post_wire.post_brief(post) if post else None,
+					caption=(post or {}).get("caption"),
+					people=self.people,
+					awaiting_review=awaiting,
+					roles=self.roles,
+					action_state={
+						"_piece_stage": piece.get("stage"),
+						"_mine": self.is_mine(piece) if piece else False,
+						**self.review_state(piece, r, r["name"] in published),
+					},
+				)
+			)
+		return out
+
+	def review_state(self, piece, version, published) -> dict:
+		"""What the founder may do with a version now, from the approval rules (``approval.approve_state_problems``,
+		``approval.fix_problems``): ``_can_approve``, ``_can_fix``, ``_can_clear``. The machine gate is not asked
+		here: a failing gate shows on the piece (``gate``), not as a missing button."""
+		none = {"_can_approve": False, "_can_fix": False, "_can_clear": False}
+		if not piece or not actor.is_founder(self.roles) or published or not version.get("is_current"):
+			return none
+		outcome = version.get("review_outcome") or ""
+		return {
+			"_can_approve": outcome != "Approved" and not approval.approve_state_problems(piece, version),
+			"_can_fix": outcome != "Fix" and not approval.fix_problems(piece, "reason", published),
+			"_can_clear": bool(outcome),
+		}
+
+	def published_pieces(self, piece_names) -> set[str]:
+		"""Pieces with a Published post (a piece that went out cannot be sent back to review)."""
+		names = sorted({n for n in piece_names if n})
+		if not names:
+			return set()
+		rows = get_all(
+			"Social Post", filters={"studio_piece": ["in", names], "status": "Published"}, fields=["studio_piece"]
+		)
+		return {r["studio_piece"] for r in rows}
+
+	def piece_facts(self, row, published) -> dict:
+		"""The few facts ``lifecycle.allowed_moves`` reads about a piece."""
+		return {"posts": [{"status": "Published"}] if published else []}
+
+	def allowed_moves(self, row, published) -> list[dict]:
+		return lifecycle.allowed_moves(row, self.actor, self.piece_facts(row, published))
+
+	def version_briefs(self, version_rows, piece_stage_of) -> dict[str, dict]:
+		"""``VersionBrief`` per version name; ``piece_stage_of`` maps a piece name to its stage."""
+		thumbs = self.thumbs(version_rows)
+		return {
+			v["name"]: version_wire.version_brief(
+				v,
+				version_rules.awaiting_review(
+					piece_stage_of.get(v["piece"]), v.get("is_current"), v.get("review_outcome")
+				),
+				thumbs.get(v["name"]),
+			)
+			for v in version_rows
+		}
+
+	# ---- posts ---------------------------------------------------------------------------------
+	def post_summaries(self, rows) -> list[dict]:
+		"""``[PostSummary]`` for Social Post rows (``post_wire.POST_FIELDS``), in the order given."""
+		if not rows:
+			return []
+		piece_names = [r.get("studio_piece") for r in rows]
+		pieces = bulk("Studio Piece", piece_names, piece_wire.PIECE_FIELDS)
+		versions = bulk(
+			"Studio Version",
+			[
+				r.get("studio_version") or (pieces.get(r.get("studio_piece")) or {}).get("current_version")
+				for r in rows
+			],
+			version_wire.VERSION_FIELDS,
+		)
+		thumbs = self.thumbs(list(versions.values()))
+		files = self.version_media_rows(list(versions))
+		finals = self.newest_by(
+			[v for v in self.verdict_rows(version_names=list(versions)) if v.get("phase") == "final"],
+			"version",
+		)
+		moments = bulk("Studio Moment", [r.get("moment") for r in rows], ["title", "kind", "effective_date"])
+		lookahead = float(rule_or("slot_lookahead_h", derived.DEFAULT_LOOKAHEAD_H))
+		out = []
+		for r in rows:
+			piece = pieces.get(r.get("studio_piece"))
+			vname = r.get("studio_version") or (piece or {}).get("current_version")
+			version = versions.get(vname) or {}
+			final = finals.get(vname)
+			video_ok = bool(version.get("kind") == "video" and files.get(vname))
+			run_ok = bool(final and final.get("verdict") == "RUN" and not final.get("stale"))
+			blocker = derived.post_blocker(
+				{
+					"status": r.get("status"),
+					"slot_time": r.get("slot_time"),
+					"channel": r.get("studio_channel"),
+				},
+				piece,
+				self.now,
+				has_video_file=video_ok,
+				final_run_ok=run_ok,
+				lookahead_h=lookahead,
+			)
+			out.append(
+				post_wire.post_summary(
+					r,
+					piece=version_wire.piece_ref(piece) if piece else None,
+					thumb=thumbs.get(vname),
+					moment=moment_wire.moment_ref(moments[r["moment"]])
+					if r.get("moment") in moments
+					else None,
+					blocker=blocker,
+					people=self.people,
+				)
+			)
+		return out
+
+	def post_briefs_of_pieces(self, piece_rows) -> dict[str, dict | None]:
+		"""``PostBrief`` of each piece's ``next_post``."""
+		posts = bulk("Social Post", [p.get("next_post") for p in piece_rows], post_wire.POST_FIELDS)
+		return {
+			p["name"]: (post_wire.post_brief(posts[p["next_post"]]) if p.get("next_post") in posts else None)
+			for p in piece_rows
+		}
+
+	# ---- pieces --------------------------------------------------------------------------------
+	def piece_summaries(self, rows) -> list[dict]:
+		"""``[PieceSummary]`` for Studio Piece rows (``piece_wire.PIECE_FIELDS``), in the order given."""
+		if not rows:
+			return []
+		names = [r["name"] for r in rows]
+		flavours = self.flavour_refs(names)
+		cur = bulk("Studio Version", [r.get("current_version") for r in rows], version_wire.VERSION_FIELDS)
+		briefs = self.version_briefs(list(cur.values()), {r["name"]: r.get("stage") for r in rows})
+		newest = self.newest_by(self.verdict_rows(piece_names=names), "piece")
+		finals = self.newest_by(
+			[v for v in self.verdict_rows(version_names=list(cur)) if v.get("phase") == "final"], "version"
+		)
+		next_posts = bulk("Social Post", [r.get("next_post") for r in rows], post_wire.POST_FIELDS)
+		published = self.published_pieces(names)
+		cur_files = self.version_media_rows(list(cur))
+		lookahead = float(rule_or("slot_lookahead_h", derived.DEFAULT_LOOKAHEAD_H))
+		out = []
+		for r in rows:
+			brief = briefs.get(r.get("current_version"))
+			post = next_posts.get(r.get("next_post"))
+			final = finals.get(r.get("current_version"))
+			blocker = (
+				derived.post_blocker(
+					{
+						"status": post.get("status"),
+						"slot_time": post.get("slot_time"),
+						"channel": post.get("studio_channel"),
+					},
+					r,
+					self.now,
+					has_video_file=bool(
+						cur.get(r.get("current_version"), {}).get("kind") == "video"
+						and cur_files.get(r.get("current_version"))
+					),
+					final_run_ok=bool(final and final.get("verdict") == "RUN" and not final.get("stale")),
+					lookahead_h=lookahead,
+				)
+				if post
+				else None
+			)
+			out.append(
+				piece_wire.summary(
+					r,
+					flavours=flavours.get(r["name"], []),
+					assignee=self.people.key(r.get("assignee")),
+					picture=(brief or {}).get("thumb"),
+					verdict=verdict_wire.verdict_brief(newest.get(r["name"])),
+					current_version=brief,
+					next_post=post_wire.post_brief(post) if post else None,
+					blocked=derived.piece_blocked(blocker),
+					roles=self.roles,
+					action_state={
+						"_mine": self.is_mine(r),
+						"_allowed": self.allowed_moves(r, r["name"] in published),
+					},
+				)
+			)
+		return out
+
+	# ---- comments ------------------------------------------------------------------------------
+	def comments(self, rows, version_name=None) -> list[dict]:
+		frames = {}
+		if version_name:
+			frames = {
+				f["name"]: i
+				for i, f in enumerate(self.version_frame_rows([version_name]).get(version_name, []), 1)
+			}
+		return [comment_wire.comment(r, self.people, frames) for r in rows]

@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "id": "IDEA-00012",
+      "title": "A jar for the late shift",
+      "title_ar": "برطمان لسهرة الشغل",
+      "hook": "11 pm, the laptop is still open, one jar and a spoon",
+      "format": "reel",
+      "angle": "One jar for me, the evening craving at the desk",
+      "source": "claude",
+      "source_reference": null,
+      "flavours": [
+        {
+          "id": "tiramisu",
+          "name": "Tiramisu"
+        }
+      ],
+      "raised_by": null,
+      "status": "Open",
+      "drop_reason": null,
+      "decided_at": null,
+      "kept_piece_id": null,
+      "created": "2026-11-25T09:12:00+02:00",
+      "modified": "2026-11-25T09:12:00+02:00",
+      "actions": [
+        "keep",
+        "drop",
+        "edit"
+      ]
+    },
+    {
+      "id": "IDEA-00013",
+      "title": "Cold jar, hot day",
+      "title_ar": "برطمان ساقع في يوم حر",
+      "hook": "The jar straight from the fridge at 3 pm",
+      "format": "trial",
+      "angle": "One jar for me, summer-style craving",
+      "source": "creator",
+      "source_reference": null,
+      "flavours": [
+        {
+          "id": "mango-cheesecake",
+          "name": "Mango Cheesecake"
+        }
+      ],
+      "raised_by": {
+        "key": "kareem",
+        "full_name": "Kareem"
+      },
+      "status": "Open",
+      "drop_reason": null,
+      "decided_at": null,
+      "kept_piece_id": null,
+      "created": "2026-11-25T09:12:00+02:00",
+      "modified": "2026-11-25T09:12:00+02:00",
+      "actions": [
+        "keep",
+        "drop",
+        "edit"
+      ]
+    }
+  ],
+  "next": null
+}

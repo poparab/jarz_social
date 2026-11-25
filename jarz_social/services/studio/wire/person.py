@@ -8,9 +8,13 @@ from jarz_social.services.studio.wire.actions import actions_for
 CLAUDE_KEY = "claude"
 
 
-def person_ref(row) -> dict:
-	"""``{key, full_name}`` from a Studio Person row."""
-	return {"key": row.get("person_key"), "full_name": row.get("full_name") or row.get("person_key")}
+def person_ref(row, fallback_key=None) -> dict | None:
+	"""``{key, full_name}`` from a Studio Person row (the row name stands in for a missing key); a missing row is
+	``{key: fallback_key, full_name: fallback_key}`` when a key is given, else None."""
+	if row:
+		key = row.get("person_key") or row.get("name")
+		return {"key": key, "full_name": row.get("full_name") or key}
+	return {"key": fallback_key, "full_name": fallback_key} if fallback_key else None
 
 
 def claude_ref() -> dict:

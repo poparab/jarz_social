@@ -117,6 +117,20 @@ class StudioVersion(Document):
 	def on_update(self):
 		if not self.flags.in_insert:
 			versions.refresh_current(self.piece)
+		self._review_effects()
+
+	def _review_effects(self):
+		"""A review outcome changed outside ``approval.py`` (a form edit, the REST API): the same effects run, so
+		an outcome that moves away from Approved stops that version's unpublished posts at once."""
+		if flags.importing() or self.flags.get("studio_review_handled"):
+			return
+		before = self.get_doc_before_save()
+		was = (before.review_outcome if before else None) or ""
+		if was == (self.review_outcome or ""):
+			return
+		from jarz_social.services.studio import approval
+
+		approval.apply_effects(self.name, was, frappe.session.user)
 
 	def on_trash(self):
 		ratings = frappe.db.count("Studio Rating", {"version": self.name})

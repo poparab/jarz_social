@@ -1,0 +1,62 @@
+{
+  "items": [
+    {
+      "id": "DEC-00007",
+      "question": "Raise the WIN budget step from 3,000 to 3,750 a day?",
+      "context": "Two ads sit under 185 EGP per purchase after 7 days. Spend gates 1 (tagged orders) and 5 (WhatsApp first reply) have not held for two weeks.",
+      "status": "Open",
+      "options": [
+        {
+          "index": 1,
+          "label": "Hold WIN at 3,000 a day",
+          "pros": "Gates 1 and 5 do not hold yet; no new risk.",
+          "cons": "Winners stay capped while supply is ready.",
+          "main_risk": "We miss the December push window.",
+          "when_right": "When tagged orders are under 90%.",
+          "recommended": true,
+          "raised_by_view": "both"
+        },
+        {
+          "index": 2,
+          "label": "Step to 3,750 a day (+25%)",
+          "pros": "Uses the two winning ads while they are young.",
+          "cons": "Breaks the rule that all five gates hold two weeks first.",
+          "main_risk": "Cost per purchase passes 185.",
+          "when_right": "After two clean gate weeks.",
+          "recommended": false,
+          "raised_by_view": "claude"
+        },
+        {
+          "index": 3,
+          "label": "Step to 3,375 a day (+12.5%)",
+          "pros": "Half step, easy to undo.",
+          "cons": "Still before the gates hold.",
+          "main_risk": "Same as the full step, smaller.",
+          "when_right": "Only if you want to test the market now.",
+          "recommended": false,
+          "raised_by_view": "neon"
+        }
+      ],
+      "recommended_index": 1,
+      "raised_by": "claude",
+      "report": {
+        "id": "REP-00041",
+        "title": "Ads read, Wed 25 Nov",
+        "kind": "Ads read",
+        "report_date": "2026-11-25",
+        "url": "https://claude.example.test/artifact/REP-00041"
+      },
+      "picked_index": null,
+      "pick_note": null,
+      "answered_by": null,
+      "answered_at": null,
+      "changed": null,
+      "waiting_since": "2026-11-25T07:10:00+02:00",
+      "modified": "2026-11-25T07:10:00+02:00",
+      "actions": [
+        "answer"
+      ]
+    }
+  ],
+  "next": null
+}

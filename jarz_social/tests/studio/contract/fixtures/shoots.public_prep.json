@@ -1,0 +1,21 @@
+{
+  "title": "Home lifestyle set: evenings and guests",
+  "shoot_date": "2026-11-26",
+  "shoot_time": "11:00",
+  "place": "Abdelrahman's kitchen",
+  "kit": null,
+  "items": [
+    {
+      "text": "Blueberry Cheesecake, Large x2",
+      "done": true
+    },
+    {
+      "text": "Strawberry Cheesecake, Large x2",
+      "done": false
+    },
+    {
+      "text": "Clean spoons, 6",
+      "done": false
+    }
+  ]
+}

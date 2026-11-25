@@ -1,0 +1,28 @@
+{
+  "id": "TASK-000191",
+  "kind": "prep",
+  "text": "Strawberry Cheesecake, Large x2",
+  "assignee": {
+    "key": "kareem",
+    "full_name": "Kareem"
+  },
+  "assignee_team": null,
+  "due": null,
+  "due_time": null,
+  "done": true,
+  "skipped": false,
+  "done_by": {
+    "key": "kareem",
+    "full_name": "Kareem"
+  },
+  "done_at": "2026-11-25T14:05:00+02:00",
+  "shoot_id": "SHOOT-0006",
+  "piece_id": null,
+  "post_id": null,
+  "note": null,
+  "sort_order": 191.0,
+  "modified": "2026-11-25T14:05:00+02:00",
+  "actions": [
+    "skip"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "comment": {
+    "id": "CMT-00000413",
+    "target_type": "asset",
+    "target_id": "AST-0000316",
+    "frame": null,
+    "body": "Use it before the Monday repeat.",
+    "person": {
+      "key": "reem",
+      "full_name": "Reem"
+    },
+    "at": "2026-11-25T14:05:00+02:00"
+  },
+  "comments_count": 1
+}

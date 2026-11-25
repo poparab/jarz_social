@@ -49,3 +49,99 @@ def _person(roles, obj):
 @register("Moment")
 def _moment(roles, obj):
 	return ["edit", "move"] if actor.can_review(roles) else []
+
+
+# ---- content group: Piece, Version, Post ---------------------------------------------------------------------
+# ``obj`` is the stored row plus a few facts the builders cannot read themselves (set by the service that
+# serializes; every key starts with an underscore):
+#   Piece:   _mine (the caller owns the piece), _allowed (``lifecycle.allowed_moves`` for the caller)
+#   Version: _piece_stage, _can_approve / _can_fix / _can_clear (the review state, from ``approval``), _mine
+#   Post:    _piece_format, _piece_stage, _version_outcome (the version's review outcome)
+
+_ADD_VERSION_STAGES = ("To shoot", "To edit", "In review", "Approved", "Scheduled", "Posted", "Read")
+PLANNED = ("Draft", "Checked", "Scheduled", "Failed")
+
+
+def _has(roles, *names) -> bool:
+	return bool(set(roles) & set(names))
+
+
+def _lead_up(roles) -> bool:
+	return actor.can_review(roles)
+
+
+@register("Piece")
+def _piece(roles, obj):
+	"""``edit``, ``assign`` and ``add_version`` follow the role and the stage here; ``move``, ``park`` and
+	``unpark`` are what ``lifecycle.allowed_moves`` says for this caller (the service passes it as ``_allowed``)."""
+	stage = obj.get("stage")
+	fmt = obj.get("format")
+	mine = bool(obj.get("_mine"))
+	lead = _lead_up(roles)
+	creator = _has(roles, actor.CREATOR) and mine
+	allowed = {a.get("action") for a in obj.get("_allowed") or ()}
+	out = []
+	if lead or creator:
+		out.append("edit")
+	if lead:
+		out.append("assign")
+	if "move" in allowed:
+		out.append("move")
+	for action in ("unpark", "park"):
+		if action in allowed:
+			out.append(action)
+	adder = lead or creator or (_has(roles, actor.STORY_LEAD) and fmt == "story")
+	if adder and stage in _ADD_VERSION_STAGES:
+		out.append("add_version")
+	return out
+
+
+@register("Version")
+def _version(roles, obj):
+	"""``approve``, ``fix`` and ``clear_review`` are the review state the service worked out with the approval
+	functions (``_can_approve``, ``_can_fix``, ``_can_clear``); the rest follows the role."""
+	out = []
+	if obj.get("_can_approve"):
+		out.append("approve")
+	if obj.get("_can_fix"):
+		out.append("fix")
+	if obj.get("_can_clear"):
+		out.append("clear_review")
+	stage = obj.get("_piece_stage")
+	current = bool(obj.get("is_current"))
+	people = _has(roles, actor.FOUNDER, actor.LEAD, actor.CREATOR, actor.STORY_LEAD, actor.SYSTEM_MANAGER)
+	if people and current and obj.get("rating_open") and stage not in ("Idea", "Script"):
+		out.append("rate")
+	if people:
+		out.append("comment")
+	if _lead_up(roles):
+		out.append("edit_meta")
+	return out
+
+
+@register("Post")
+def _post(roles, obj):
+	status = obj.get("status")
+	channel = obj.get("studio_channel") or obj.get("channel")
+	story = channel == "Story"
+	lead = _lead_up(roles)
+	story_lead = _has(roles, actor.STORY_LEAD) and story
+	out = []
+	if lead:
+		out.append("edit")
+	if lead and status in PLANNED:
+		out.append("move")
+	if (lead or story_lead) and status in PLANNED:
+		out.append("wont_post")
+	by_hand = (obj.get("posting_mode") or "") == "By hand"
+	if (lead or story_lead) and by_hand and status in ("Checked", "Scheduled"):
+		out.append("mark_posted")
+	if lead and status == "Failed":
+		out.append("retry")
+	if actor.is_founder(roles) and status == "Cancelled":
+		out.append("reopen")
+	if lead and status != "Published":
+		out.append("set_caption")
+	if (lead or story_lead) and story and status != "Cancelled":
+		out.append("frame_set")
+	return out
