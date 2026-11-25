@@ -26,7 +26,7 @@ from typing import Any, Iterable, Mapping
 
 import frappe
 
-from jarz_social.services.studio import lifecycle, post_rules, versions
+from jarz_social.services.studio import lifecycle, post_rules, versions, words
 from jarz_social.services.studio.jobs import base
 
 SRC = "jobs-repair"
@@ -41,7 +41,7 @@ def _at_least(stage: str | None, floor: str) -> bool:
 	return stage in STAGE_ORDER and STAGE_ORDER.index(stage) >= STAGE_ORDER.index(floor)
 
 
-def _row(code: str, key: str, level: str, text: str, owner: str, ids: dict) -> dict:
+def _row(code: str, key: str, level: str, text, owner: str, ids: dict) -> dict:
 	return {"key": f"{code}:{key}", "level": level, "text": text, "owner": owner, "ids": {"code": code, **ids}}
 
 
@@ -62,7 +62,7 @@ def decide(pieces: Iterable[Mapping[str, Any]], media: Iterable[Mapping[str, Any
 			want = versions.compute_is_current(vers, piece_owned=True)
 			wrong = [v["name"] for v in vers if bool(v.get("is_current")) != (v["name"] == want)]
 			if wrong or (p.get("current_version") or None) != want:
-				out.append(_row("current", pname, "warn", f"{title}: the current-version flag is wrong (it should be {want or 'none'}).", "Claude", {"piece": pname, "versions": wrong, "expected": want}))
+				out.append(_row("current", pname, "warn", words.line("sig.repair_current", title=title, want=want or words.line("sig.none")), "Claude", {"piece": pname, "versions": wrong, "expected": want}))
 
 		by_version = {v["name"]: v for v in vers}
 		for post in posts:
@@ -70,22 +70,22 @@ def decide(pieces: Iterable[Mapping[str, Any]], media: Iterable[Mapping[str, Any
 			if post.get("status") in SCHEDULED_STATUSES and needs_review:
 				ver = by_version.get(post.get("studio_version"))
 				if ver is None or ver.get("review_outcome") != "Approved":
-					out.append(_row("unapproved", post["name"], "stop", f"{title}: a scheduled post's version is not approved.", "Abdelrahman", {"piece": pname, "post": post["name"]}))
+					out.append(_row("unapproved", post["name"], "stop", words.line("sig.repair_unapproved", title=title), "Abdelrahman", {"piece": pname, "post": post["name"]}))
 				elif not post.get("approval_hash") or post.get("approval_hash") != post.get("content_hash"):
-					out.append(_row("hash", post["name"], "stop", f"{title}: a scheduled post changed after it was approved.", "Abdelrahman", {"piece": pname, "post": post["name"]}))
+					out.append(_row("hash", post["name"], "stop", words.line("sig.repair_hash", title=title), "Abdelrahman", {"piece": pname, "post": post["name"]}))
 
 		if not p.get("parked"):
 			stage = p.get("stage")
 			if any(x.get("status") == "Published" for x in posts) and not _at_least(stage, "Posted"):
-				out.append(_row("stage", pname, "warn", f"{title}: a post went out but the piece is at {stage}.", "Claude", {"piece": pname, "stage": stage}))
+				out.append(_row("stage", pname, "warn", words.line("sig.repair_posted", title=title, stage=words.term("stage", stage)), "Claude", {"piece": pname, "stage": stage}))
 			elif any(x.get("status") in SCHEDULED_STATUSES for x in posts) and not _at_least(stage, "Scheduled"):
-				out.append(_row("stage", pname, "warn", f"{title}: a post is scheduled but the piece is at {stage}.", "Claude", {"piece": pname, "stage": stage}))
+				out.append(_row("stage", pname, "warn", words.line("sig.repair_scheduled", title=title, stage=words.term("stage", stage)), "Claude", {"piece": pname, "stage": stage}))
 			if stage in NEEDS_POST_STAGES and not any(x.get("status") in LIVE_POST_STATUSES and x.get("slot_time") for x in posts):
-				out.append(_row("no_post", pname, "warn", f"{title}: the piece is {stage} but has no dated post.", "Ali", {"piece": pname, "stage": stage}))
+				out.append(_row("no_post", pname, "warn", words.line("sig.repair_no_post", title=title, stage=words.term("stage", stage)), "Ali", {"piece": pname, "stage": stage}))
 
 	for m in media:
 		if not (m.get("s3_key") or "").strip() and not (m.get("cdn_url") or "").strip():
-			out.append(_row("media", m["name"], "warn", f"A media file has no stored copy ({m['name']}).", "Claude", {"media": m["name"]}))
+			out.append(_row("media", m["name"], "warn", words.line("sig.repair_media", name=m["name"]), "Claude", {"media": m["name"]}))
 	return out[:MAX_ROWS]
 
 

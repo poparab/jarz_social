@@ -25,7 +25,7 @@ from typing import Any, Callable, Iterable
 
 import frappe
 
-from jarz_social.services.studio import notify, rules, signals, words
+from jarz_social.services.studio import notify, rules, signals, stored_lines, words
 from jarz_social.services.studio import settings as studio_settings
 
 HEALTH_SRC = "jobs-health"
@@ -233,7 +233,14 @@ def put_signal(values: dict) -> None:
 		signals.upsert(values)
 
 
-def write_record(name: str, label: str, today: date, body: dict, ok: bool, text: str) -> None:
+def text_values(line) -> dict:
+	"""The text fields of a signal: the English text as it was always stored, and the key and parameters it was made from
+	(none for a plain string), so a reader gets it in their own language."""
+	text, key, params = stored_lines.pack(line)
+	return {"text": text[:400], "text_key": key, "text_params_json": params}
+
+
+def write_record(name: str, label: str, today: date, body: dict, ok: bool, text) -> None:
 	put_signal(
 		{
 			"signal_date": today,
@@ -241,7 +248,7 @@ def write_record(name: str, label: str, today: date, body: dict, ok: bool, text:
 			"src": HEALTH_SRC,
 			"signal_key": health_key(name),
 			"level": "ok" if ok else "bad",
-			"text": text[:400],
+			**text_values(text),
 			"owner_name": "Claude",
 			"ids_json": json.dumps(body, ensure_ascii=False),
 			"resolved": 1 if ok else 0,
@@ -262,8 +269,11 @@ def record(spec: JobSpec, started: datetime, ended: datetime, ok: bool, ctx: Ctx
 		"last_ok": _iso(ended) if ok else (prev or {}).get("last_ok"),
 		"alerted_for": (prev or {}).get("alerted_for"),
 	}
-	summary = ", ".join(f"{k} {v}" for k, v in sorted(ctx.counts.items())) or "nothing to do"
-	text = f"{spec.label}: ok ({summary})" if ok else f"{spec.label}: failed. {note or '; '.join(ctx.errors) or 'see Error Log'}"
+	summary = ", ".join(f"{k} {v}" for k, v in sorted(ctx.counts.items())) or words.line("sig.nothing_to_do")
+	if ok:
+		text = words.line("sig.job_ok", label=spec.label, summary=summary)
+	else:
+		text = words.line("sig.job_failed", label=spec.label, detail=note or "; ".join(ctx.errors) or words.line("sig.see_error_log"))
 	write_record(spec.name, spec.label, ctx.today, body, ok, text)
 	return body
 
@@ -347,7 +357,7 @@ def write_signals(src: str, rows: Iterable[dict], today: date, ctx: Ctx | None =
 			"src": src,
 			"signal_key": r["key"],
 			"level": r.get("level", "warn"),
-			"text": r["text"][:400],
+			**text_values(r["text"]),
 			"owner_name": r.get("owner", ""),
 			"ids_json": json.dumps(r.get("ids") or {}, ensure_ascii=False),
 			"resolved": 0,

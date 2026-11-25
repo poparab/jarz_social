@@ -20,6 +20,7 @@ from typing import Any, Iterable, Mapping
 
 import frappe
 
+from jarz_social.services.studio import words
 from jarz_social.services.studio.jobs import base
 
 SRC = "jobs-ads-match"
@@ -89,7 +90,7 @@ def signal_rows(ambiguous: Iterable[Mapping[str, Any]]) -> list[dict]:
 			"key": f"ambiguous:{a['ad']}",
 			"section": "paid",
 			"level": "warn",
-			"text": f"{a['ad_name'] or a['ad']} matches {a['n']} synced Meta ads with that name or shares it with another ad. Set its Meta ad id in the plan so its numbers show.",
+			"text": words.line("sig.ads_ambiguous", name=a["ad_name"] or a["ad"], count=a["n"]),
 			"owner": "Abdelrahman",
 			"ids": {"ad": a["ad"]},
 		}

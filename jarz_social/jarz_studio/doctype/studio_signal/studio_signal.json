@@ -12,6 +12,8 @@
   "signal_key",
   "level",
   "text",
+  "text_key",
+  "text_params_json",
   "owner_name",
   "ids_json",
   "resolved"
@@ -64,6 +66,18 @@
    "label": "Text",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "text_key",
+   "fieldtype": "Data",
+   "label": "Text key",
+   "description": "The words key the server wrote this text from (empty for text a person or Claude wrote)."
+  },
+  {
+   "fieldname": "text_params_json",
+   "fieldtype": "Code",
+   "label": "Text parameters",
+   "options": "JSON"
   },
   {
    "fieldname": "owner_name",

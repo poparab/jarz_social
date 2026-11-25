@@ -126,7 +126,7 @@ class TestPostSet(Base):
 	def test_a_post_owned_by_claude_is_never_by_hand(self):
 		e = self.refused("VALIDATION", calendar.post_set, piece_id="PC-00163", slot_time="2026-12-05T13:00:00+02:00", assignee_team="claude")
 		self.assertEqual(e["field"], "posting_mode")
-		self.assertEqual(e["message"], "This post is posted by hand, so it needs a person or team to post it. Choose who posts it.")
+		self.assertEqual(e["message"], "This post is posted by hand, and Claude does not post by hand. Choose the person who posts it.")
 		e = self.refused("VALIDATION", calendar.post_set, piece_id="PC-00163", slot_time="2026-12-05T13:00:00+02:00", posting_mode="Sometimes")
 		self.assertEqual(e["field"], "posting_mode")
 

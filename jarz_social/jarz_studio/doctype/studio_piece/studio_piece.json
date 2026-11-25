@@ -41,6 +41,7 @@
   "own_text",
   "ad_copy",
   "note",
+  "note_lines_json",
   "flag",
   "why",
   "score",
@@ -261,6 +262,13 @@
    "fieldname": "note",
    "fieldtype": "Text",
    "label": "Note"
+  },
+  {
+   "fieldname": "note_lines_json",
+   "fieldtype": "Code",
+   "label": "Note lines made by the server",
+   "options": "JSON",
+   "description": "Which lines of the note the server wrote, with their words key and parameters, so they read in the reader's language."
   },
   {
    "fieldname": "flag",

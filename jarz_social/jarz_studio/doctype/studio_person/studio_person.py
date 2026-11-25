@@ -7,6 +7,7 @@ from frappe.model.document import Document
 
 from jarz_social.services.studio import flags
 from jarz_social.services.studio.common import blank_to_none
+from jarz_social.services.studio.words import lang as words_lang
 from jarz_social.services.studio.settings_checks import (
 	check_person_json,
 	check_person_key,
@@ -53,6 +54,9 @@ class StudioPerson(Document):
 
 	def on_update(self):
 		before = self.get_doc_before_save()
+		for user in {self.user, before.user if before else None}:
+			if user:
+				words_lang.forget(user)  # the language is read again from this row, however it was edited
 		if before and before.user and before.user != self.user:
 			self._sync_roles(before.user, None)  # the old login loses every Studio role
 		if self.user:
@@ -80,4 +84,5 @@ class StudioPerson(Document):
 		if not founder_remains(self._other_enabled_founders(), False):
 			frappe.throw("At least one enabled Founder must remain.", frappe.ValidationError)
 		if self.user:
+			words_lang.forget(self.user)
 			self._sync_roles(self.user, None)

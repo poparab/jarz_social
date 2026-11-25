@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any, Iterable, Mapping
 
-from jarz_social.services.studio import jobs
+from jarz_social.services.studio import jobs, words
 from jarz_social.services.studio.jobs import base
 
 OVERDUE_X = 2  # a job is overdue after this many intervals without a run
@@ -48,7 +48,7 @@ def decide(specs: Iterable[base.JobSpec], records: Mapping[str, Mapping[str, Any
 
 def _flag(item: Mapping[str, Any], rec: Mapping[str, Any], ctx: base.Ctx) -> None:
 	body = {k: v for k, v in rec.items() if k not in ("signal_date", "signal_name")}
-	text = f"{item['label']}: has not run since {item['ended']:%d %b %H:%M} (more than twice its interval)."
+	text = words.line("sig.job_stale", label=item["label"], when=words.dm_at(item["ended"]))
 	if item["alert"]:
 		base.tell_failure(item["label"], item["name"], text)
 		body["alerted_for"] = body.get("ended")

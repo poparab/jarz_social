@@ -342,7 +342,7 @@ def load(loader: Loader, person: dict, now) -> dict:
 		get_all(
 			"Studio Signal",
 			filters={"signal_date": today, "resolved": ["!=", 1]},
-			fields=["name", "section", "level", "text", "owner_name", "ids_json", "resolved"],
+			fields=["name", "section", "level", "text", "text_key", "text_params_json", "owner_name", "ids_json", "resolved"],
 			order_by="creation asc",
 		)
 		if manager

@@ -20,7 +20,7 @@ from typing import Any, Iterable, Mapping
 
 import frappe
 
-from jarz_social.services.studio import post_rules
+from jarz_social.services.studio import post_rules, words
 from jarz_social.services.studio import calendar_drift
 from jarz_social.services.studio.jobs import base
 
@@ -55,7 +55,10 @@ def decide(posts: Iterable[Mapping[str, Any]], actuals: Iterable[Mapping[str, An
 			{
 				"key": f"missing:{p['name']}",
 				"level": "stop",
-				"text": f"Did not go out: {p.get('title') or p['name']} ({p.get('studio_channel') or 'post'}), planned {slot:%d %b %H:%M}, {hours} hours ago.",
+				"text": words.line(
+					"sig.missing", title=p.get("title") or p["name"], channel=p.get("studio_channel") or words.line("sig.post"),
+					when=words.dm_at(slot), hours=words.count_hours(hours),
+				),
 				"owner": p.get("assignee_name") or "Ali",
 				"ids": {"post": p["name"]},
 			}
@@ -66,7 +69,7 @@ def decide(posts: Iterable[Mapping[str, Any]], actuals: Iterable[Mapping[str, An
 			{
 				"key": f"unplanned:{a['name']}",
 				"level": "warn",
-				"text": f"Posted but not in the plan: {a.get('platform')} {a.get('kind')} at {at:%d %b %H:%M}. Match it to a post or ignore it.",
+				"text": words.line("sig.unplanned", platform=a.get("platform"), kind=a.get("kind"), when=words.dm_at(at)),
 				"owner": "Ali",
 				"ids": {"actual": a["name"]},
 			}
@@ -79,7 +82,9 @@ def decide(posts: Iterable[Mapping[str, Any]], actuals: Iterable[Mapping[str, An
 			{
 				"key": f"late:{a['post']}",
 				"level": "warn",
-				"text": f"{p.get('title') or a['post']} went out {abs(mins)} minutes {'late' if mins > 0 else 'early'}.",
+				"text": words.line(
+					"sig.late" if mins > 0 else "sig.early", title=p.get("title") or a["post"], mins=words.count_minutes(abs(mins))
+				),
 				"owner": p.get("assignee_name") or "Ali",
 				"ids": {"post": a["post"], "actual": a["name"]},
 			}

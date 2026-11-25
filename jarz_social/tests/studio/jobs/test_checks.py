@@ -6,6 +6,7 @@ import unittest
 from datetime import date, datetime, timedelta
 from unittest import mock
 
+from jarz_social.services.studio import stored_lines
 from jarz_social.services.studio.jobs import base, caption_check, reconcile, used_check
 from jarz_social.tests.studio.jobs._world import NOW, World
 
@@ -173,7 +174,7 @@ class TestCaptionDecide(unittest.TestCase):
 
 	def test_banned_words_and_offers(self):
 		rows = check([cpost(GOOD + "\ncheap and a جرة, buy 3 get 1")])
-		self.assertIn("Banned words: cheap, جرة, buy 3 get 1.", rows[0]["text"])
+		self.assertIn("Banned words: cheap, جرة, buy 3 get 1.", stored_lines.plain_text(rows[0]["text"]))  # as stored: no direction marks
 		self.assertEqual(check([cpost(GOOD + " cheaper is not the word")]), [])  # whole words only for Latin
 
 	def test_a_blocked_name_such_as_a_paused_flavour(self):

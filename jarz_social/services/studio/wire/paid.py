@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 
+from jarz_social.services.studio import stored_lines
 from jarz_social.services.studio.timefmt import iso_date, iso_dt
 from jarz_social.services.studio.wire._fmt import text_or_none
 from jarz_social.services.studio.wire.actions import actions_for
@@ -30,7 +31,7 @@ AD_FIELDS = [
 	"owner", "creation", "modified",
 ]  # fmt: skip
 SIGNAL_FIELDS = [
-	"name", "signal_date", "section", "src", "signal_key", "level", "text", "owner_name", "ids_json", "resolved",
+	"name", "signal_date", "section", "src", "signal_key", "level", "text", "text_key", "text_params_json", "owner_name", "ids_json", "resolved",
 ]  # fmt: skip
 NOT_SET = "Not set"
 
@@ -170,7 +171,7 @@ def signal(row, roles=()) -> dict:
 		"src": row.get("src"),
 		"key": row.get("signal_key"),
 		"level": row.get("level"),
-		"text": row.get("text"),
+		"text": stored_lines.unpack(row.get("text_key"), row.get("text_params_json"), row.get("text")),
 		"owner_name": text_or_none(row.get("owner_name")),
 		"ids": _ids(row.get("ids_json")),
 		"resolved": bool(row.get("resolved")),

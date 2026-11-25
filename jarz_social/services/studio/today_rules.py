@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta
 
-from jarz_social.services.studio import derived, post_rules, signals, words
+from jarz_social.services.studio import derived, post_rules, signals, stored_lines, words
 from jarz_social.services.studio.timefmt import hhmm, parse_dt
 from jarz_social.services.studio.wire import today as wire
 
@@ -619,7 +619,7 @@ def _signals(c: _Ctx):
 		level = SIGNAL_LEVEL.get(s.get("level"), "info")
 		is_warning = s.get("section") != "ai" and signals.is_stop_sign(s.get("level"))
 		yield wire.line(
-			"warnings" if is_warning else "advice", s["name"], "signal", s.get("text") or s["name"], _signal_route(s),
+			"warnings" if is_warning else "advice", s["name"], "signal", stored_lines.unpack(s.get("text_key"), s.get("text_params_json"), s.get("text")) or s["name"], _signal_route(s),
 			subtitle=owner or None, level=level, ref=wire.ref("Studio Signal", s["name"]), actions=("open", "resolve"),
 		)  # fmt: skip
 

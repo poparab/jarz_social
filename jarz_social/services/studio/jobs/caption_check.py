@@ -21,7 +21,7 @@ from typing import Any, Iterable, Mapping
 
 import frappe
 
-from jarz_social.services.studio import derived, gate, lifecycle_facts
+from jarz_social.services.studio import derived, gate, lifecycle_facts, words
 from jarz_social.services.studio.jobs import base
 
 SRC = "jobs-captions"
@@ -62,16 +62,16 @@ def decide(
 		problems = [x["message"] for x in derived.caption_problems(caption)]
 		hits = base.unique(gate.banned_hits(caption, banned_rows))
 		if hits:
-			problems.append("Banned words: " + ", ".join(hits) + ".")
+			problems.append(words.line("sig.banned", list=", ".join(hits)))
 		for b in blocked:
 			if gate.kw_hit(caption, b.get("keywords")):
-				problems.append(f"Names {b['label']}, which is not allowed right now.")
+				problems.append(words.line("sig.blocked_name", label=b["label"]))
 		if problems:
 			out.append(
 				{
 					"key": f"caption:{p['name']}",
 					"level": "warn",
-					"text": f"{p.get('title') or p['name']} ({slot:%d %b}): " + " ".join(problems),
+					"text": words.line("sig.caption", title=p.get("title") or p["name"], day=words.dm(slot), problems=words.joined(problems, sep=" ")),
 					"owner": p.get("assignee_name") or "Ali",
 					"ids": {"post": p["name"]},
 				}

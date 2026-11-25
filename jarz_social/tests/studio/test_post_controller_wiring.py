@@ -83,7 +83,7 @@ class SocialPostStudioErrorsTests(unittest.TestCase):
 			new = sp_mod.SocialPost._studio_errors(post, "Draft", "Draft", None)  # a new post
 			same = sp_mod.SocialPost._studio_errors(post, "Draft", "Draft", _Post(posting_mode="By hand", assignee_team="claude"))
 			changed = sp_mod.SocialPost._studio_errors(post, "Draft", "Draft", _Post(posting_mode="By system", assignee_team="claude"))
-		self.assertEqual(new, ["This post is posted by hand, so it needs a person or team to post it. Choose who posts it."])
+		self.assertEqual(new, ["This post is posted by hand, and Claude does not post by hand. Choose the person who posts it."])
 		self.assertEqual(same, [])
 		self.assertEqual(changed, new)
 

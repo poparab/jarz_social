@@ -21,7 +21,7 @@ from typing import Any, Iterable, Mapping
 
 import frappe
 
-from jarz_social.services.studio import calendar_checks
+from jarz_social.services.studio import calendar_checks, words
 from jarz_social.services.studio.jobs import base
 
 SRC = "jobs-used"
@@ -43,13 +43,13 @@ def decide_assets(assets: Iterable[Mapping[str, Any]], min_days: int) -> list[di
 		if close:
 			first, second = close[0]
 			rows.append({"key": f"soon:{a['name']}", "level": "warn", "owner": "Ali", "ids": {"asset": a["name"]},
-				"text": f"{title} was used on {first.isoformat()} and again on {second.isoformat()}: less than {min_days} days apart."})  # fmt: skip
+				"text": words.line("sig.used_soon", title=title, first=first.isoformat(), second=second.isoformat(), days=words.count_days(min_days))})  # fmt: skip
 		if int(a.get("used_count") or 0) != len(uses):
 			rows.append({"key": f"count:{a['name']}", "level": "info", "owner": "Claude", "ids": {"asset": a["name"]},
-				"text": f"{title}: used_count is {int(a.get('used_count') or 0)} but {len(uses)} uses were found."})  # fmt: skip
+				"text": words.line("sig.used_count", title=title, stored=int(a.get("used_count") or 0), found=len(uses))})  # fmt: skip
 		if uses and a.get("status") == "New":
 			rows.append({"key": f"mark:{a['name']}", "level": "warn", "owner": "Ali", "ids": {"asset": a["name"]},
-				"text": f"{title} has been used but is still marked New."})  # fmt: skip
+				"text": words.line("sig.used_mark", title=title)})  # fmt: skip
 	return rows
 
 
@@ -69,7 +69,7 @@ def decide_pieces(posts: Iterable[Mapping[str, Any]], min_days: int) -> list[dic
 		seen.add((a["piece"], family))
 		title = a.get("title") or a["piece"]
 		rows.append({"key": f"piece:{a['piece']}:{family}", "level": "warn", "owner": "Ali", "ids": {"piece": a["piece"]},
-			"text": f"{title} goes to {family} on {a['date']} and again on {b['date']}: less than {min_days} days apart."})  # fmt: skip
+			"text": words.line("sig.used_piece", title=title, family=family, first=a["date"], second=b["date"], days=words.count_days(min_days))})  # fmt: skip
 	return rows
 
 

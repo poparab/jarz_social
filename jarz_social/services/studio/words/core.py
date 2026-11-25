@@ -191,6 +191,14 @@ def count_hours(n) -> Line:
 	return count("hour", n)
 
 
+def count_minutes(n) -> Line:
+	return count("minute", n)
+
+
+def count_tries(n) -> Line:
+	return count("try", n)
+
+
 def count_pieces(n) -> Line:
 	return count("piece", n)
 
@@ -241,6 +249,18 @@ def when(dt: datetime, now: datetime) -> Line:
 	if dt.date() == now.date():
 		return Line("date.at", {"t": clock(dt)})
 	return Line("date.day_at", {"d": dow(dt.date()), "t": clock(dt)})
+
+
+def dm(day) -> Line:
+	"""``05 Nov`` / ``05 نوفمبر``: the day (two digits, as ``%d`` writes it) and the month name."""
+	if isinstance(day, datetime):
+		day = day.date()
+	return Line("date.dm", {"day": f"{day:%d}", "mon": Line(f"mon.{day.month}")})
+
+
+def dm_at(dt: datetime) -> Line:
+	"""``05 Nov 14:05`` / ``05 نوفمبر، 14:05``."""
+	return Line("date.dm_at", {"d": dm(dt), "t": clock(dt)})
 
 
 def egp(value) -> str:

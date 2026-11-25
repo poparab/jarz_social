@@ -263,6 +263,7 @@ def signals_write(src, signal_date, section, lines) -> dict:
 			"signal_date": signal_date, "section": section, "src": src, "signal_key": text(line.get("key")),
 			"level": text(line.get("level")), "text": text(line.get("text")),
 			"owner_name": text(line.get("owner_name")),
+			"text_key": None, "text_params_json": None,  # Claude's own words: no server key, whatever the row held before
 		}  # fmt: skip
 		ids = as_list(line.get("ids"), "lines")
 		values["ids_json"] = json.dumps([str(x) for x in ids], ensure_ascii=False) if ids else None

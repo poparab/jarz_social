@@ -22,7 +22,7 @@ import frappe
 from frappe.utils import now_datetime
 
 from jarz_social.services.studio import actor as actors
-from jarz_social.services.studio import flags, gate, lifecycle_facts, notify, words
+from jarz_social.services.studio import flags, gate, lifecycle_facts, notify, stored_lines, words
 from jarz_social.services.studio.stage_rules import _idx, _step, derive_stage  # noqa: F401  (the pure rule lives there)
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import StudioGateError, StudioNotPermittedError, StudioValidationError
@@ -232,10 +232,12 @@ def _apply_stage(piece: dict, facts: dict, new: str, extra: Mapping[str, Any] | 
 	values: dict = {"stage": new}
 	ver = facts.get("version") or {}
 	if new == "To edit" and old in REVIEW_STAGES and ver.get("review_outcome") == "Fix":
-		line = "Sent back: " + (ver.get("review_reason") or "")
+		made = words.line("piece.sent_back_line", reason=ver.get("review_reason") or "")
+		line = stored_lines.plain_text(made)  # the English line as it was always stored; its key goes beside the note
 		note = piece.get("note") or ""
 		if line not in note.splitlines():
 			values["note"] = (note + "\n" if note else "") + line
+			values["note_lines_json"] = stored_lines.add_to_map(piece.get("note_lines_json"), made, values["note"])
 		values["legacy_gate_waived"] = 0  # the founder's send-back is a move
 	values.update(extra or {})
 	_write_piece(piece["name"], values)

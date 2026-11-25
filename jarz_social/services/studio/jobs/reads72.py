@@ -23,7 +23,7 @@ from typing import Any, Iterable, Mapping
 import frappe
 
 from jarz_social.services.studio import actor as actors
-from jarz_social.services.studio import lifecycle, readings, lifecycle_facts, notify, results_rules
+from jarz_social.services.studio import lifecycle, readings, lifecycle_facts, notify, results_rules, words
 from jarz_social.services.studio.common import to_date
 from jarz_social.services.studio.jobs import base
 
@@ -48,6 +48,15 @@ class HoldNotAvailable(Exception):
 def hold3_from_row(row) -> float | None:
 	"""The hold of a pulled row: from its skip rate through the one function (``readings``)."""
 	return readings.hold3_from_skip_rate(row.get("skip_rate"))
+
+
+def _hand_line(h: Mapping[str, Any], title: str):
+	"""The signal for a read that has to be filed by hand (its English is the sentence this job always wrote)."""
+	if h.get("not_available"):
+		return words.line("sig.read72_hand", title=title, na=words.line("sig.not_available"))
+	if h.get("no_media_id"):
+		return words.line("sig.read72_noid", title=title)
+	return words.line("sig.read72_tries", title=title, tries=words.count_tries(h["tries"]))
 
 
 def decide(posts: Iterable[Mapping[str, Any]], done: Iterable[str], tries: Mapping[str, int], today: date, offset: int, max_tries: int) -> list[dict]:
@@ -219,16 +228,7 @@ def _run(ctx: base.Ctx) -> None:
 		{
 			"key": f"read72:{h['post']}",
 			"level": "warn",
-			"text": (
-				(
-					f"The numbers of the 72-hour read of {by_name[h['post']].get('title') or h['post']} are pulled; "
-					f"the 3-second hold is {NOT_AVAILABLE}: enter it by hand."
-					if h.get("not_available")
-					else f"The 72-hour read of {by_name[h['post']].get('title') or h['post']} could not be fetched"
-					+ (" (it has no Instagram id)" if h.get("no_media_id") else f" after {h['tries']} tries")
-					+ ": file it by hand."
-				)
-			),
+			"text": _hand_line(h, by_name[h["post"]].get("title") or h["post"]),
 			"owner": "Abdelrahman",
 			"ids": {"post": h["post"]},
 		}
@@ -244,8 +244,8 @@ def _run(ctx: base.Ctx) -> None:
 			notify.notify,
 			"read_due",
 			founders,
-			f"A 72-hour read needs you: {title}",
-			(f"The 3-second hold is {NOT_AVAILABLE}. Enter it on the post." if h.get("not_available") else "The system could not fetch it. Enter the numbers on the post."),
+			words.line("note.read_due", title=title),
+			(words.line("note.read_due_na", na=words.line("sig.not_available")) if h.get("not_available") else words.line("note.read_due_fetch")),
 			("Social Post", h["post"]),
 			f"/calendar/post/{h['post']}",
 		)

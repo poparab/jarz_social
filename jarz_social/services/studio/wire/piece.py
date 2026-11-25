@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from jarz_social.services.studio import words
+from jarz_social.services.studio import stored_lines, words
 from jarz_social.services.studio.wire._fmt import iso_dt, text_or_none
 from jarz_social.services.studio.wire.actions import actions_for
 
@@ -17,7 +17,7 @@ PIECE_FIELDS = [
 	"name", "legacy_id", "title", "title_ar", "format", "use", "series", "persona", "situation", "layer", "level",
 	"no_flavour", "launch", "stage", "parked", "parked_by", "parked_at", "assignee", "assignee_team", "due_date",
 	"route", "lane", "batch", "skip_shoot_reason", "script_len", "script_opening", "script_screen_ar",
-	"script_screen_en", "script_block", "script_holds", "script_notes", "own_text", "ad_copy", "note", "why", "score",
+	"script_screen_en", "script_block", "script_holds", "script_notes", "own_text", "ad_copy", "note", "note_lines_json", "why", "score",
 	"source_key", "current_version", "verdict_label", "verdict_phase", "verdict_stale", "next_post", "paid_state",
 	"archived", "owner", "creation", "modified",
 ]  # fmt: skip
@@ -183,7 +183,7 @@ def piece(
 			"script": script_wire,
 			"own_text": text_or_none(row.get("own_text")),
 			"ad_copy": text_or_none(row.get("ad_copy")),
-			"note": text_or_none(row.get("note")),
+			"note": stored_lines.render_text(text_or_none(row.get("note")), row.get("note_lines_json")),
 			"why": text_or_none(row.get("why")),
 			"score": text_or_none(row.get("score")),
 			"source_key": text_or_none(row.get("source_key")),

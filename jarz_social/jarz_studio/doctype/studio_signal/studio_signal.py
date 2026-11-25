@@ -20,8 +20,9 @@ class StudioSignal(Document):
 
 	def validate(self):
 		errors = signals.evaluate(self.as_dict())
-		err = reports.check_json(self.ids_json, "Related ids")
-		if err:
-			errors.append(err)
+		for value, label in ((self.ids_json, "Related ids"), (self.text_params_json, "Text parameters")):
+			err = reports.check_json(value, label)
+			if err:
+				errors.append(err)
 		if errors:
 			frappe.throw("<br>".join(errors), frappe.ValidationError)
