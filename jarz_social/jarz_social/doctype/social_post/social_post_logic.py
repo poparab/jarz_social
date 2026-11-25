@@ -113,6 +113,19 @@ def checked_edit_reverts(
 	return bool(old_hash) and old_hash != new_hash
 
 
+def over_cap_kept(media_count: int, old_media_count: int | None) -> bool:
+	"""The one rule for an old post already over the 20-file cap (the import brought it in): it may be saved, moved or
+	closed while the save gives it no more media. A new post, or a save that adds media past the cap, is still refused."""
+	return old_media_count is not None and old_media_count > MAX_ASSETS and media_count <= old_media_count
+
+
+def cap_error(media_count: int, old_media_count: int | None, importing: bool = False) -> str | None:
+	"""The 20-file cap, with the import and the over-cap allowance: every cap check calls this."""
+	if importing or media_count <= MAX_ASSETS or over_cap_kept(media_count, old_media_count):
+		return None
+	return f"A post can have at most {MAX_ASSETS} media files (this one has {media_count})."
+
+
 def asset_count_error(post_type: str | None, media_types, cap: bool = True) -> str | None:
 	"""Basic media rules. Full probing (size, codec, ratio) is pre-flight's job. ``cap=False``: the 20-file cap is not
 	applied (an old post already over it, saved with no more media)."""
@@ -159,9 +172,10 @@ def transition_errors(
 
 	# Basic media sanity applies in every state once media exists. A post that was already over the cap (an old post
 	# the import brought in) can still be moved, edited or closed, as long as the save gives it no more media.
-	grandfathered = old_media_count is not None and old_media_count > MAX_ASSETS and len(media_types) <= old_media_count
-	if len(media_types) > MAX_ASSETS and not importing and not grandfathered:
-		errors.append(asset_count_error(post_type, media_types))
+	grandfathered = over_cap_kept(len(media_types), old_media_count)
+	too_many = cap_error(len(media_types), old_media_count, importing)
+	if too_many:
+		errors.append(too_many)
 		return errors
 
 	# The Studio service sets studio_approved_by from the version's review outcome (12.3): the

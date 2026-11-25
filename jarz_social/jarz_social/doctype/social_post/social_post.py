@@ -225,9 +225,13 @@ class SocialPost(Document):
 			self.trial_reel = 0
 		if self.post_type == "Story":
 			self.post_to_facebook = 0  # Facebook stories are not published by this app.
-		# History is imported as it happened (one old story set has more than 20 frames); the cap is for new posts.
-		if not flags.importing() and len(self.get("assets") or []) > logic.MAX_ASSETS:
-			frappe.throw(_("A post can have at most {0} media files.").format(logic.MAX_ASSETS))
+		# History is imported as it happened (one old story set has more than 20 frames); the cap is for new posts, and an
+		# old post over it may be saved while it gets no more media (logic.cap_error, the one rule for every cap check).
+		before = self.get_doc_before_save()
+		old_count = len(before.get("assets") or []) if before else None
+		too_many = logic.cap_error(len(self.get("assets") or []), old_count, flags.importing())
+		if too_many:
+			frappe.throw(_(too_many))
 
 	def _set_tracking(self):
 		"""Tracking fields are not in HASH_FIELDS, so editing them never un-approves a post."""
