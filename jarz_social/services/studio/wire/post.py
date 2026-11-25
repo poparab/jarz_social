@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from jarz_social.services.studio.wire._fmt import iso_dt, text_or_none
-from jarz_social.services.studio import actor
+from jarz_social.services.studio import actor, stored_lines
 from jarz_social.services.studio.wire.actions import actions_for, register
 
 POST_FIELDS = [
@@ -84,7 +84,7 @@ def post(
 			else int(row.get("moment_offset_days")),
 			"posted_by": text_or_none(row.get("posted_by")),
 			"posted_how": text_or_none(row.get("posted_how")),
-			"last_error": text_or_none(row.get("last_error")),
+			"last_error": stored_lines.recognise(text_or_none(row.get("last_error"))),
 			"files": files,
 			"frames": frames,
 			"version": version_brief,

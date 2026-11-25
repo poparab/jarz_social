@@ -23,6 +23,15 @@ SETTINGS = "Social Account Settings"
 
 
 class SocialPost(Document):
+	def validate_workflow(self):
+		"""Frappe checks a status change against the workflow's transitions for the user's roles (the Desk guard).
+		A Studio service that sets ``status`` and ``workflow_state`` together has already checked who may do it
+		(``studio_endpoint`` roles, ``post_rules``) and sets ``flags.ignore_workflow``: a story lead or creator has
+		no Social Approver / Social Editor role, so the Desk transitions would refuse what the Studio allows."""
+		if self.flags.ignore_workflow:
+			return
+		super().validate_workflow()
+
 	# ------------------------------------------------------------------ validate
 	def validate(self):
 		before = self.get_doc_before_save()
@@ -253,6 +262,7 @@ class SocialPost(Document):
 	def _send_back_to_draft(self, comment: str, notify: bool = True):
 		self.workflow_state = "Draft"
 		self.status = "Draft"
+		self.flags.ignore_workflow = True  # the system's own move (an edit withdrew the approval), not a person's transition
 		self.preflight_ok = 0
 		self._clear_approval()
 		if not self.is_new():

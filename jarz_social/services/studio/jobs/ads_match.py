@@ -12,10 +12,15 @@ Several synced ads with the same name (a creative copied into more ad sets) are 
 unlinked, a warning goes to Today (``jobs-ads-match``) and the founder sets the Meta ad id in the plan. One Social Ad
 belongs to one Studio Ad. A link that is already set is never changed; an archived Studio Ad is left alone. Writes only
 the two fields ``social_ad`` and ``meta_ad_id`` (no controller, no notification), so it does not run in Shadow.
+
+It also lists the Meta ads that run but are in no plan (``unplanned:{ad_id}``, see ``unplanned``): active, created within
+the rule ``drift_days`` and with no Studio Ad by link, Meta id or name. The line goes to the founder and the lead and is
+resolved on the next run once the ad is planned, linked, paused or older than the window.
 """
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any, Iterable, Mapping
 
 import frappe
@@ -71,9 +76,52 @@ def decide(studio_ads: Iterable[Mapping[str, Any]], social_ads: Iterable[Mapping
 	return {"link": out_link, "ambiguous": sorted(ambiguous, key=lambda r: r["ad"])}
 
 
+def unplanned(studio_ads: Iterable[Mapping[str, Any]], social_ads: Iterable[Mapping[str, Any]], today: date, window_days: int) -> list[dict]:
+	"""The Meta ads that run but are in no plan (the old drift list's "unplanned" ad): ``Social Ad`` rows that are active,
+	were created within ``window_days`` (the rule ``drift_days``, the window the old drift used) and have no Studio Ad, by
+	``social_ad``, by ``meta_ad_id`` or by the ad's name (the name the matcher links by). An archived plan still counts as a
+	plan. ``studio_ads``: ``name, ad_name, meta_ad_id, social_ad``; ``social_ads``: ``name, ad_id, ad_name,
+	effective_status, created_time``. Returns ``[{ad, ad_id, ad_name, created}]``."""
+	studio_ads = [dict(a) for a in studio_ads]
+	linked = {str(a["social_ad"]) for a in studio_ads if a.get("social_ad")}
+	meta_ids = {str(a["meta_ad_id"]).strip() for a in studio_ads if str(a.get("meta_ad_id") or "").strip()}
+	names = {norm(a["ad_name"]) for a in studio_ads if norm(a.get("ad_name"))}
+	since = today - timedelta(days=int(window_days))
+	out = []
+	for s in social_ads:
+		if str(s.get("effective_status") or "").upper() != "ACTIVE":
+			continue
+		created = base.wall(s.get("created_time"))
+		if created is None or created.date() < since:
+			continue
+		ad_id = str(s.get("ad_id") or s["name"])
+		if s["name"] in linked or ad_id in meta_ids or s["name"] in meta_ids or (norm(s.get("ad_name")) and norm(s.get("ad_name")) in names):
+			continue
+		out.append({"ad": s["name"], "ad_id": ad_id, "ad_name": s.get("ad_name") or ad_id, "created": created.date()})
+	return sorted(out, key=lambda r: (r["created"], r["ad"]))
+
+
+def unplanned_rows(found: Iterable[Mapping[str, Any]]) -> list[dict]:
+	"""A signal for each unplanned ad: the founder and the lead both see it (``today_rules.BOTH_MANAGERS_SRC``)."""
+	return [
+		{
+			"key": f"unplanned:{u['ad_id']}",
+			"section": "paid",
+			"level": "warn",
+			"text": words.line("sig.ads_unplanned", name=u["ad_name"], day=words.dm(u["created"])),
+			"owner": "Abdelrahman",
+			"ids": {"ad": u["ad"], "route": "/paid"},
+		}
+		for u in found
+	]
+
+
 def load() -> tuple[list[dict], list[dict]]:
 	studio = [dict(r) for r in frappe.get_all("Studio Ad", fields=["name", "ad_name", "meta_ad_id", "social_ad", "archived"], limit_page_length=0)]
-	social = [dict(r) for r in frappe.get_all("Social Ad", fields=["name", "ad_id", "ad_name"], limit_page_length=0)]
+	social = [
+		dict(r)
+		for r in frappe.get_all("Social Ad", fields=["name", "ad_id", "ad_name", "effective_status", "created_time"], limit_page_length=0)
+	]
 	return studio, social
 
 
@@ -106,7 +154,12 @@ def _run(ctx: base.Ctx) -> None:
 		ctx.count("linked")
 		ctx.count(f"by_{link['how']}")
 	ctx.count("ambiguous", len(found["ambiguous"]))
-	base.write_signals(SRC, signal_rows(found["ambiguous"]), ctx.today, ctx)
+	# the plan as it stands after the links above: a freshly linked ad is planned
+	linked_now = {link["social_ad"] for link in found["link"]}
+	loose = unplanned(studio, [s for s in social if s["name"] not in linked_now], ctx.today, base.rule("drift_days", ctx.today))
+	ctx.count("unplanned", len(loose))
+	base.write_signals(SRC, signal_rows(found["ambiguous"]) + unplanned_rows(loose), ctx.today, ctx)
+	base.resolve_earlier((SRC,), ctx.today)
 
 
 SPEC = base.JobSpec("ads_match", "Studio ads linked to Meta ads", 1440, False, _run, "30 6 * * *")

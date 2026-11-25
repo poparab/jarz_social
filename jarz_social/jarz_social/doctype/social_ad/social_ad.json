@@ -50,6 +50,17 @@
   "cost_per_purchase",
   "messaging_conversations",
   "cost_per_message",
+  "sec_meta_structure",
+  "campaign_status",
+  "campaign_budget",
+  "campaign_created_time",
+  "col_meta_structure",
+  "adset_status",
+  "adset_budget",
+  "adset_min_spend",
+  "adset_learning",
+  "adset_start_time",
+  "adset_created_time",
   "sec_fatigue",
   "fatigue_flag",
   "fatigue_reason",
@@ -295,6 +306,71 @@
    "label": "Cost Per Message"
   },
   {
+   "fieldname": "sec_meta_structure",
+   "fieldtype": "Section Break",
+   "label": "Account structure (Meta, for the paid rulebook)"
+  },
+  {
+   "fieldname": "campaign_status",
+   "fieldtype": "Data",
+   "label": "Campaign Status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "campaign_budget",
+   "fieldtype": "Currency",
+   "label": "Campaign Daily Budget",
+   "read_only": 1,
+   "description": "EGP a day; 0 when the budget is on the ad sets."
+  },
+  {
+   "fieldname": "campaign_created_time",
+   "fieldtype": "Datetime",
+   "label": "Campaign Created",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_meta_structure",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "adset_status",
+   "fieldtype": "Data",
+   "label": "Ad Set Status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "adset_budget",
+   "fieldtype": "Currency",
+   "label": "Ad Set Daily Budget",
+   "read_only": 1,
+   "description": "EGP a day; 0 when the budget is on the campaign."
+  },
+  {
+   "fieldname": "adset_min_spend",
+   "fieldtype": "Currency",
+   "label": "Ad Set Minimum Spend",
+   "read_only": 1
+  },
+  {
+   "fieldname": "adset_learning",
+   "fieldtype": "Data",
+   "label": "Ad Set Learning Status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "adset_start_time",
+   "fieldtype": "Datetime",
+   "label": "Ad Set Start",
+   "read_only": 1
+  },
+  {
+   "fieldname": "adset_created_time",
+   "fieldtype": "Datetime",
+   "label": "Ad Set Created",
+   "read_only": 1
+  },
+  {
    "fieldname": "sec_fatigue",
    "fieldtype": "Section Break",
    "label": "Ad fatigue and ERP attribution"
@@ -347,7 +423,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-10-21 12:00:00.000000",
+ "modified": "2026-11-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Social Ad",

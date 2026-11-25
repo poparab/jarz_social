@@ -49,11 +49,18 @@ MESSAGING_KEYS = ("onsite_conversion.messaging_conversation_started_7d",)
 #: In `actions`, `video_view` is a 3-second video play (Meta's definition).
 VIDEO_3S_KEYS = ("video_view",)
 
-AD_FIELDS = (
-	"id,name,status,effective_status,created_time,"
-	"campaign{id,name,objective},adset{id,name},"
+_CREATIVE_FIELDS = (
 	"creative{id,object_type,video_id,thumbnail_url,effective_instagram_media_id,"
 	"effective_object_story_id,instagram_permalink_url}"
+)
+# The fields the sync always read. If Meta refuses the account-structure fields below, the sync falls back to these,
+# so the ads numbers keep coming in (the paid rulebook then says the structure is not available).
+BASE_AD_FIELDS = "id,name,status,effective_status,created_time,campaign{id,name,objective},adset{id,name}," + _CREATIVE_FIELDS
+AD_FIELDS = (
+	"id,name,status,effective_status,created_time,"
+	"campaign{id,name,objective,effective_status,daily_budget,created_time},"
+	"adset{id,name,effective_status,daily_budget,daily_min_spend_target,learning_stage_info,start_time,created_time},"
+	+ _CREATIVE_FIELDS
 )
 
 INSIGHT_FIELDS = (
@@ -241,6 +248,12 @@ def creative_type(creative: dict | None) -> str:
 	return obj.lower()
 
 
+def _naive(value) -> str | None:
+	"""A Meta timestamp ("2026-10-01T09:00:00+0300") as a naive local string, or None."""
+	text = str(value or "")
+	return text[:19].replace("T", " ") if text else None
+
+
 def map_ad(ad: dict) -> dict:
 	"""Meta ad node -> Social Ad fields (no totals)."""
 	creative = ad.get("creative") or {}
@@ -264,6 +277,16 @@ def map_ad(ad: dict) -> dict:
 		"fb_post_id": creative.get("effective_object_story_id") or "",
 		# "2026-10-01T09:00:00+0300" -> naive local string
 		"created_time": created[:19].replace("T", " ") if created else None,
+		# the account structure the paid rulebook reads (jobs/paid_rules.py); budgets arrive in minor units (piastres)
+		"campaign_status": campaign.get("effective_status") or "",
+		"campaign_budget": flt(campaign.get("daily_budget")) / 100,
+		"campaign_created_time": _naive(campaign.get("created_time")),
+		"adset_status": adset.get("effective_status") or "",
+		"adset_budget": flt(adset.get("daily_budget")) / 100,
+		"adset_min_spend": flt(adset.get("daily_min_spend_target")) / 100,
+		"adset_learning": ((adset.get("learning_stage_info") or {}).get("status") or ""),
+		"adset_start_time": _naive(adset.get("start_time")),
+		"adset_created_time": _naive(adset.get("created_time")),
 	}
 
 
@@ -398,8 +421,38 @@ def fetch_insights(account: str, since: str, until: str, token: str) -> list[dic
 		raise
 
 
+STRUCTURE_CONFIG_KEY = "jarz_ads_structure_fields"
+
+
+def structure_fields_on() -> bool:
+	"""The structure fields are asked for only where the site config says so (``bench set-config
+	jarz_ads_structure_fields 1``): staging proves them first; a site without the key reads exactly what it always read."""
+	try:
+		return bool(int(frappe.conf.get(STRUCTURE_CONFIG_KEY) or 0))
+	except (TypeError, ValueError, AttributeError):
+		return False
+
+
 def fetch_ads(account: str, token: str) -> list[dict]:
-	return list(_paged(f"{account}/ads", {"fields": AD_FIELDS, "limit": ADS_PAGE_LIMIT}, token, min_limit=5))
+	"""Every ad; with the structure fields switched on, also its campaign and ad-set structure. If Meta refuses those
+	fields (an error that is not a rate limit), the ads are read again with the fields the sync always used, and the
+	refusal is logged."""
+	if not structure_fields_on():
+		return list(_paged(f"{account}/ads", {"fields": BASE_AD_FIELDS, "limit": ADS_PAGE_LIMIT}, token, min_limit=5))
+	try:
+		return list(_paged(f"{account}/ads", {"fields": AD_FIELDS, "limit": ADS_PAGE_LIMIT}, token, min_limit=5))
+	except Exception as exc:
+		if not _is_meta_error(exc) or _is_rate_limit(exc) or _is_too_much_data(exc):
+			raise
+		_log_structure_refused(exc)
+	return list(_paged(f"{account}/ads", {"fields": BASE_AD_FIELDS, "limit": ADS_PAGE_LIMIT}, token, min_limit=5))
+
+
+def _log_structure_refused(exc: Exception) -> None:
+	try:
+		frappe.log_error(title="Ads sync: structure fields refused, read without them", message=str(exc)[:2000])
+	except Exception:
+		pass
 
 
 def date_chunks(since: str, until: str, days: int = CHUNK_DAYS) -> list[tuple[str, str]]:

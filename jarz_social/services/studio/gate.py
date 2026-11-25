@@ -237,7 +237,7 @@ def _banned_problem(texts, rows) -> tuple[bool, str]:
 	for where, t in texts:
 		hits += [f"{h} ({where})" for h in banned_hits(t, rows)]
 	if hits:
-		return False, "Found: " + ", ".join(sorted(set(hits))[:12])
+		return False, words.line("gate.d_found", hits=", ".join(sorted(set(hits))[:12]))
 	return True, ""
 
 
@@ -252,7 +252,7 @@ def _claims_problem(texts, reading, claims) -> tuple[bool, str]:
 		if any(kw_hit(b, c.get("keywords") or ()) for b in blobs):
 			held.append('"%s" (%s)' % (c.get("text_en") or c.get("claim_id") or "claim", "retired" if c.get("status") == "RETIRED" else "HOLD"))
 	if held:
-		return False, "Says: " + "; ".join(held)
+		return False, words.line("gate.d_says", claims="; ".join(held))
 	return True, ""
 
 
@@ -289,10 +289,10 @@ def _verdict_text(verdict) -> str:
 def attest_state(att: Mapping[str, Any] | None, version_name: str | None, cap_hash: str) -> tuple[bool, str]:
 	"""(ok, detail) of the newest attestation of one key for this file and caption."""
 	if not att:
-		return False, "Not checked yet."
+		return False, words.line("gate.d_not_checked")
 	their_hash = att.get("caption_hash") or caption_hash("")
 	if (att.get("version") or None) != (version_name or None) or their_hash != cap_hash:
-		return False, "Checked on an older file or caption; check again."
+		return False, words.line("gate.d_older")
 	return bool(att.get("ok")), att.get("detail") or ""
 
 
@@ -317,13 +317,13 @@ def gate_report(version, facts: Mapping[str, Any] | None = None) -> dict:
 		checks.append({"key": key, "label": label, "ok": bool(ok), "detail": detail})
 
 	skip_rows = waived(piece)  # imported piece: no readings or attestation rows exist for it yet
-	add("file", "The finished file is on the piece", bool(vname), "" if vname else "No version on the piece yet.")
+	add("file", "The finished file is on the piece", bool(vname), "" if vname else words.line("gate.d_no_version"))
 	if not skip_rows:
 		add(
 			"read",
 			"The creative reader read the file",
 			bool(reading),
-			"" if reading or not vname else "The creative reader has not read %s." % vname,
+			"" if reading or not vname else words.line("gate.d_not_read", version=vname),
 		)
 	ok, detail = _banned_problem(texts, facts.get("banned_words"))
 	add("banned", "No banned words or offers", ok, detail)
@@ -335,33 +335,33 @@ def gate_report(version, facts: Mapping[str, Any] | None = None) -> dict:
 			"ad_copy",
 			"Ad copy written (paid only, no organic post)",
 			bool(cap.strip()),
-			"" if cap.strip() else "Write the primary text and headlines into the piece's ad copy.",
+			"" if cap.strip() else words.line("gate.d_ad_copy"),
 		)
 	else:
 		add(
 			"caption",
 			"Caption written",
 			bool(cap.strip()),
-			"" if cap.strip() else ("No caption on the post %s." % post.get("name") if post else "No dated post to carry a caption."),
+			"" if cap.strip() else (words.line("gate.d_no_caption", post=post.get("name")) if post else words.line("gate.d_no_post")),
 		)
 		if cap.strip():
 			a_first = arabic_first(cap)
-			add("arabic_first", "Caption is Arabic-first", a_first, "" if a_first else "The caption must open in Arabic.")
+			add("arabic_first", "Caption is Arabic-first", a_first, "" if a_first else words.line("gate.d_arabic_first"))
 			has_tag = bool(re.search(r"#JarzEgypt\b", cap, re.I))
-			add("jarzegypt", "Caption carries #JarzEgypt", has_tag, "" if has_tag else "Add #JarzEgypt.")
+			add("jarzegypt", "Caption carries #JarzEgypt", has_tag, "" if has_tag else words.line("gate.d_jarzegypt"))
 			n_tags, n_emoji = len(re.findall(r"#\w+", cap)), len(_EMOJI_RE.findall(cap))
 			add(
 				"format",
 				"At most 5 hashtags and 2 emojis",
 				n_tags <= 5 and n_emoji <= 2,
-				"" if n_tags <= 5 and n_emoji <= 2 else "%d hashtags, %d emojis." % (n_tags, n_emoji),
+				"" if n_tags <= 5 and n_emoji <= 2 else words.line("gate.d_format", tags=n_tags, emoji=n_emoji),
 			)
 	verdict = facts.get("verdict")
 	add(
 		"sell",
 		"Final sell-judge RUN",
 		sell_ok(verdict, piece.get("use"), vname),
-		"" if sell_ok(verdict, piece.get("use"), vname) else "Latest verdict: " + _verdict_text(verdict),
+		"" if sell_ok(verdict, piece.get("use"), vname) else words.line("gate.d_verdict", verdict=_verdict_text(verdict)),
 	)
 	atts = facts.get("attestations") or {}
 	for key, label in ATTESTATIONS:
@@ -369,7 +369,7 @@ def gate_report(version, facts: Mapping[str, Any] | None = None) -> dict:
 			continue
 		ok, detail = attest_state(atts.get(key), vname, ch)
 		add(key, label, ok, detail)
-	fails = ["%s: %s" % (c["label"], c["detail"]) if c["detail"] else c["label"] for c in checks if not c["ok"]]
+	fails = [words.line("gate.fail", label=c["label"], detail=c["detail"]) if c["detail"] else c["label"] for c in checks if not c["ok"]]
 	return {
 		"ok": not fails,
 		"version": vname,

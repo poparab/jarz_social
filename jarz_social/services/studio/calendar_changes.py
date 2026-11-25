@@ -14,7 +14,7 @@ line worded in the reader's language. Queries: the Version rows, the posts creat
 from __future__ import annotations
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from jarz_social.services.studio import words
 from jarz_social.services.studio.errors import StudioValidationError
@@ -23,6 +23,44 @@ from jarz_social.services.studio.timefmt import iso_dt, now_iso, parse_dt
 from jarz_social.services.studio.wire import post as post_wire
 
 DEFAULT_DAYS, MAX_DAYS, LIMIT = 7, 30, 200
+
+# A Version row keeps a changed datetime as the site formats it ("29-11-2026 13:00:00" on a dd-mm-yyyy site), not ISO.
+_SITE_FORMATS = {
+	"dd-mm-yyyy": "%d-%m-%Y",
+	"mm-dd-yyyy": "%m-%d-%Y",
+	"yyyy-mm-dd": "%Y-%m-%d",
+	"dd/mm/yyyy": "%d/%m/%Y",
+	"mm/dd/yyyy": "%m/%d/%Y",
+	"dd.mm.yyyy": "%d.%m.%Y",
+}
+
+
+def _site_date_format() -> str:
+	try:
+		import frappe
+
+		return frappe.db.get_single_value("System Settings", "date_format") or "dd-mm-yyyy"
+	except Exception:
+		return "dd-mm-yyyy"
+
+
+def version_dt(value, date_format: str | None = None):
+	"""A datetime kept in a Version row: ISO, or the site's own date format with a time. ``None`` when it cannot be
+	read (one unreadable row never fails the whole list)."""
+	if value in (None, ""):
+		return None
+	try:
+		return parse_dt(value)
+	except (ValueError, TypeError):
+		pass
+	text = str(value).strip()
+	fmt = _SITE_FORMATS.get(date_format or _site_date_format(), "%d-%m-%Y")
+	for tail in (" %H:%M:%S.%f", " %H:%M:%S", " %H:%M", ""):
+		try:
+			return datetime.strptime(text, fmt + tail)
+		except ValueError:
+			continue
+	return None
 
 
 def _days(value) -> int:
@@ -37,11 +75,11 @@ def _days(value) -> int:
 	return n
 
 
-def _events(version) -> list[dict]:
+def _events(version, date_format: str | None = None) -> list[dict]:
 	"""What one saved version of a post says happened to it."""
 	try:
 		changed = {c[0]: (c[1], c[2]) for c in json.loads(version.get("data") or "{}").get("changed") or [] if len(c) >= 3}
-	except ValueError:
+	except (ValueError, TypeError, AttributeError):
 		return []
 	out = []
 	if "status" in changed:
@@ -51,7 +89,7 @@ def _events(version) -> list[dict]:
 		elif old == "Cancelled" and new != "Cancelled":
 			out.append({"kind": "put_back"})
 	if "slot_time" in changed:
-		old, new = parse_dt(changed["slot_time"][0]), parse_dt(changed["slot_time"][1])
+		old, new = version_dt(changed["slot_time"][0], date_format), version_dt(changed["slot_time"][1], date_format)
 		if old and new and old != new:
 			out.append({"kind": "moved", "old_slot": old, "new_slot": new})
 	return out
@@ -68,10 +106,12 @@ def changes(days=None) -> dict:
 		fields=["docname", "creation", "owner", "data"],
 		order_by="creation desc",
 	)
-	events = [(v, e) for v in versions for e in _events(v)]
+	date_format = _site_date_format() if versions else None
+	events = [(v, e) for v in versions for e in _events(v, date_format)]
 	created = get_all(
 		"Social Post",
-		filters=[["studio_channel", "is", "set"], ["creation", ">=", since]],
+		# a post the import brought from the old Studio is not "added" by anyone; it would fill the list
+		filters=[["studio_channel", "is", "set"], ["creation", ">=", since], ["legacy_id", "is", "not set"]],
 		fields=[*post_wire.POST_FIELDS, "creation", "owner", "skip_reason"],
 	)
 	names = sorted({v["docname"] for v, _ in events} | {p["name"] for p in created})

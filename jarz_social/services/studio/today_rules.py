@@ -59,6 +59,9 @@ SIGNAL_LEVEL = {
 }
 FORMATS = ("reel", "trial", "static", "carousel", "story")  # the words for them: ``fmt.<format>`` in words/
 STAGE_WORK = ("Script", "To shoot", "To edit")  # the words for the work at each: ``work.<stage>``
+# Signals of the paid jobs are for the founder AND the lead whatever owner they name (the founder runs the buying, the lead
+# assigns the week): the paid rulebook and the ad-match job (the ad in no plan).
+BOTH_MANAGERS_SRC = ("jobs-paid", "jobs-paid-budget", "jobs-ads-match")
 SECTION_ROUTE = {"paid": "/paid", "budget": "/paid", "signals": "/calendar", "ai": "/today"}
 
 
@@ -614,7 +617,7 @@ def _signals(c: _Ctx):
 		if s.get("resolved"):
 			continue
 		owner = (s.get("owner_name") or "").strip()
-		if c.role != FOUNDER and owner and owner.lower() not in me:
+		if c.role != FOUNDER and owner and owner.lower() not in me and s.get("src") not in BOTH_MANAGERS_SRC:
 			continue
 		level = SIGNAL_LEVEL.get(s.get("level"), "info")
 		is_warning = s.get("section") != "ai" and signals.is_stop_sign(s.get("level"))

@@ -104,6 +104,7 @@ scheduler_events = {
 		"20 * * * *": ["jarz_social.services.studio.jobs.reads72.run"],
 		"50 * * * *": ["jarz_social.services.studio.jobs.reconcile.run"],
 		"30 6 * * *": ["jarz_social.services.studio.jobs.ads_match.run"],
+		"0 8,20 * * *": ["jarz_social.services.studio.jobs.paid_rules.run"],  # after the 06:15 ads sync; the old 08:00 and 20:00 runs
 		"30 3 * * *": ["jarz_social.services.studio.jobs.repair.run"],
 		"15 5 * * *": ["jarz_social.services.studio.jobs.used_check.run"],
 		"40 6 * * *": ["jarz_social.services.studio.jobs.scorecard_fill.run"],

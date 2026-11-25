@@ -12,6 +12,7 @@ MODULES = (
 	"repair",
 	"actuals_pull",
 	"ads_match",
+	"paid_rules",
 	"reconcile",
 	"used_check",
 	"caption_check",

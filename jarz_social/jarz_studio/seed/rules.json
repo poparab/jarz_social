@@ -558,5 +558,103 @@
   "unit": "days",
   "meaning": "Planned captions are checked for this many days ahead",
   "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "base_daily_spend",
+  "default_value": 1976,
+  "unit": "EGP/day",
+  "meaning": "Baseline for the cost per extra order: the account's daily spend 14 Oct-6 Nov 2026",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "base_daily_orders",
+  "default_value": 20.6,
+  "unit": "orders/day",
+  "meaning": "Baseline for the cost per extra order: website orders a day 14 Oct-6 Nov 2026",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "hook_min_rate_pct",
+  "default_value": 20,
+  "unit": "%",
+  "meaning": "A test video under this 3-second hold rate is noted as a diagnostic only (never pauses it) ...",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "hook_min_impressions",
+  "default_value": 1500,
+  "unit": "impressions",
+  "meaning": "... once it has this many impressions",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "ctr_min_pct",
+  "default_value": 0.8,
+  "unit": "%",
+  "meaning": "A test still under this link CTR with no add to cart or chat is noted as a diagnostic only ...",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "ctr_min_impressions",
+  "default_value": 2000,
+  "unit": "impressions",
+  "meaning": "... once it has this many impressions",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "decay_fall_parts",
+  "default_value": 3,
+  "unit": "parts",
+  "meaning": "A hook or CTR fall of one part in this many (3 = a third) against the ad's own first week",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "decay_min_impressions",
+  "default_value": 1000,
+  "unit": "impressions",
+  "meaning": "Both weeks need at least this many impressions before a fall counts",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "decay_min_age_days",
+  "default_value": 13,
+  "unit": "days",
+  "meaning": "An ad is compared with its own first week only from this many days after its first spend",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "step_back_extra_pct",
+  "default_value": 20,
+  "unit": "%",
+  "meaning": "Extra cost per extra order above hold_extra_cost_max: step the CBO back by this much",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "budget_round_step",
+  "default_value": 10,
+  "unit": "EGP",
+  "meaning": "The CBO budget is set in whole steps of this size; a change under it reads as no change",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "retire_window_days",
+  "default_value": 14,
+  "unit": "days",
+  "meaning": "The retire rule reads this many days of spend (retire_min_spend, retire_cpp)",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "decay_window_days",
+  "default_value": 7,
+  "unit": "days",
+  "meaning": "A hook/CTR fall and its cost per purchase are read over this many days",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "paid_lookback_days",
+  "default_value": 30,
+  "unit": "days",
+  "meaning": "How far back the paid rulebook reads daily ad rows",
+  "source": "daily_run.py, moved to the server job (the number was in the script)"
  }
 ]

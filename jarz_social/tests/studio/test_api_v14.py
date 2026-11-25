@@ -14,7 +14,7 @@ from jarz_social.api.studio import calendar as calendar_api
 from jarz_social.api.studio import pieces, results, settings
 from jarz_social.api.studio import references as refs
 from jarz_social.api.studio import today as today_api
-from jarz_social.services.studio import words
+from jarz_social.services.studio import calendar_changes, words
 from jarz_social.tests.studio._content_world import ROLES, USERS, World
 from jarz_social.tests.studio._inbox_common import BOT_USER, CREATOR_USER, FOUNDER_USER, LEAD_USER, STORY_USER
 from jarz_social.tests.studio._seed_shoots import CREATOR, FOUNDER, LEAD, STORY
@@ -573,6 +573,28 @@ class TestCalendarChanges(WorldCase):
 		self.assertEqual(back["text"], "Put back on the calendar")
 		self.assertEqual((added["post"]["id"], added["by"]["key"], added["new_slot"]), ("SP-2026-00300", "reem", "2026-12-02T20:00:00+02:00"))
 		self.assertTrue(added["text"].startswith("Added to the calendar for"))
+
+	def test_a_slot_kept_in_the_site_date_format_is_read_and_an_unreadable_one_is_skipped(self):
+		s = self.site
+		s.add("Version", name="V6", ref_doctype="Social Post", docname="SP-2026-00224", creation=datetime(2026, 11, 25, 12), owner=USERS["ali"], data=json.dumps({"changed": [["slot_time", "29-11-2026 13:00:00", "30-11-2026 13:00:00"]]}))  # fmt: skip
+		s.add("Version", name="V7", ref_doctype="Social Post", docname="SP-2026-00224", creation=datetime(2026, 11, 25, 12, 5), owner=USERS["ali"], data=json.dumps({"changed": [["slot_time", "not a date", "30-11-2026 13:00:00"]]}))  # fmt: skip
+		with mock.patch.object(calendar_changes, "_site_date_format", return_value="dd-mm-yyyy"):
+			out = self.call(calendar_api.changes)
+		first = out["items"][0]
+		self.assertEqual((first["kind"], first["old_slot"], first["new_slot"]), ("moved", "2026-11-29T13:00:00+02:00", "2026-11-30T13:00:00+02:00"))
+		self.assertEqual(len([i for i in out["items"] if i["kind"] == "moved"]), 2)  # V7 is skipped, never a 500
+
+	def test_a_post_the_import_brought_is_not_added(self):
+		self.site.row("Social Post", "SP-2026-00300")["legacy_id"] = "ev-1"
+		out = self.call(calendar_api.changes)
+		self.assertNotIn("added", [i["kind"] for i in out["items"]])
+
+	def test_version_dt_reads_each_site_format(self):
+		self.assertEqual(calendar_changes.version_dt("29-11-2026 13:00:00", "dd-mm-yyyy"), datetime(2026, 11, 29, 13))
+		self.assertEqual(calendar_changes.version_dt("11-29-2026 13:00", "mm-dd-yyyy"), datetime(2026, 11, 29, 13))
+		self.assertEqual(calendar_changes.version_dt("2026-11-29 13:00:00"), datetime(2026, 11, 29, 13))
+		self.assertIsNone(calendar_changes.version_dt("soon", "dd-mm-yyyy"))
+		self.assertIsNone(calendar_changes.version_dt(None))
 
 	def test_days_window_and_validation(self):
 		week = self.call(calendar_api.changes, days=30)

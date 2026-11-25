@@ -124,6 +124,36 @@ class ParseTests(unittest.TestCase):
 		self.assertEqual(a["created_time"], "2026-10-01 09:00:00")
 
 
+class StructureTests(unittest.TestCase):
+	"""The account structure the paid rulebook reads comes in the same ads call (nested campaign and ad set fields)."""
+
+	NODE = {
+		**AD_NODE,
+		"campaign": {"id": "c1", "name": "WIN - scale", "objective": "OUTCOME_SALES", "effective_status": "ACTIVE", "daily_budget": "250000", "created_time": "2026-11-14T09:00:00+0200"},
+		"adset": {
+			"id": "s1", "name": "WIN_R1", "effective_status": "ACTIVE", "daily_budget": "50000", "daily_min_spend_target": "15000",
+			"learning_stage_info": {"status": "LEARNING", "attribution_windows": ["7d_click"]}, "start_time": "2026-11-21T00:00:00+0200", "created_time": "2026-11-20T18:30:00+0200",
+		},
+	}
+
+	def test_the_ads_call_asks_for_the_structure_fields(self):
+		for field in ("effective_status", "daily_budget", "daily_min_spend_target", "learning_stage_info", "start_time"):
+			self.assertIn(field, ai.AD_FIELDS)
+		self.assertEqual(ai.AD_FIELDS.count("created_time"), 3)  # the ad, its campaign and its ad set
+
+	def test_budgets_come_in_minor_units_and_times_as_local_strings(self):
+		a = ai.map_ad(self.NODE)
+		self.assertEqual((a["campaign_budget"], a["adset_budget"], a["adset_min_spend"]), (2500.0, 500.0, 150.0))
+		self.assertEqual((a["campaign_status"], a["adset_status"], a["adset_learning"]), ("ACTIVE", "ACTIVE", "LEARNING"))
+		self.assertEqual(a["campaign_created_time"], "2026-11-14 09:00:00")
+		self.assertEqual((a["adset_start_time"], a["adset_created_time"]), ("2026-11-21 00:00:00", "2026-11-20 18:30:00"))
+
+	def test_a_node_without_the_structure_maps_to_blanks_not_errors(self):
+		a = ai.map_ad(AD_NODE)
+		self.assertEqual((a["campaign_budget"], a["adset_budget"], a["adset_learning"], a["adset_start_time"], a["campaign_created_time"]), (0.0, 0.0, "", None, None))
+		self.assertEqual(a["created_time"], "2026-10-01 09:00:00")  # the old fields are unchanged
+
+
 class RollupTests(unittest.TestCase):
 	def test_ratios_from_sums_not_average_of_ratios(self):
 		rows = [
@@ -224,6 +254,54 @@ class PagingAndRateLimitTests(unittest.TestCase):
 			with self.assertRaises(MetaAPIError):
 				ai.fetch_ads("act_1", "tok")
 		self.assertEqual(mc.graph_get.call_args.args[1]["limit"], 5)
+
+	def test_fetch_ads_reads_again_without_the_structure_fields_when_meta_refuses_them(self):
+		calls = []
+
+		def fake_get(path, params, token=None):
+			calls.append(params["fields"])
+			if params["fields"] == ai.AD_FIELDS:
+				raise MetaAPIError("(#100) Tried accessing nonexisting field (learning_stage_info)", code=100, http_status=400)
+			return {"data": [{"id": 7}]}
+
+		mc = mock.Mock(graph_get=fake_get)
+		with mock.patch.object(ai, "_mc", return_value=mc), mock.patch.object(ai, "_log_structure_refused") as logged, mock.patch.object(ai, "structure_fields_on", return_value=True):
+			out = ai.fetch_ads("act_1", "tok")
+		self.assertEqual([r["id"] for r in out], [7])
+		self.assertEqual(calls, [ai.AD_FIELDS, ai.BASE_AD_FIELDS])
+		logged.assert_called_once()
+
+	def test_fetch_ads_never_falls_back_on_a_rate_limit(self):
+		mc = mock.Mock(graph_get=mock.Mock(side_effect=MetaAPIError("Application request limit reached", code=4, http_status=400)))
+		with mock.patch.object(ai, "_mc", return_value=mc), mock.patch.object(ai, "_log_structure_refused") as logged, mock.patch.object(ai, "structure_fields_on", return_value=True):
+			with self.assertRaises(Exception):
+				ai.fetch_ads("act_1", "tok")
+		logged.assert_not_called()
+		self.assertTrue(all(c.args[1]["fields"] == ai.AD_FIELDS for c in mc.graph_get.call_args_list))
+
+	def test_without_the_site_switch_the_sync_asks_meta_for_exactly_what_it_always_did(self):
+		calls = []
+
+		def fake_get(path, params, token=None):
+			calls.append(params["fields"])
+			return {"data": [{"id": 1}]}
+
+		with mock.patch.object(ai, "_mc", return_value=mock.Mock(graph_get=fake_get)), mock.patch.object(ai, "structure_fields_on", return_value=False):
+			ai.fetch_ads("act_1", "tok")
+		self.assertEqual(calls, [ai.BASE_AD_FIELDS])
+
+	def test_the_switch_reads_the_site_config(self):
+		for value, want in ((None, False), (0, False), ("0", False), (1, True), ("1", True), ("yes", False)):
+			with mock.patch.object(ai.frappe, "conf", {ai.STRUCTURE_CONFIG_KEY: value} if value is not None else {}, create=True):
+				self.assertEqual(ai.structure_fields_on(), want, value)
+
+	def test_the_base_fields_are_what_the_sync_read_before(self):
+		self.assertEqual(
+			ai.BASE_AD_FIELDS,
+			"id,name,status,effective_status,created_time,campaign{id,name,objective},adset{id,name},"
+			"creative{id,object_type,video_id,thumbnail_url,effective_instagram_media_id,"
+			"effective_object_story_id,instagram_permalink_url}",
+		)
 
 	def test_rate_limit_stops_cleanly_with_resume_point(self):
 		mc = mock.Mock(graph_get=mock.Mock(side_effect=MetaAPIError("Application request limit reached", code=4, http_status=400)))

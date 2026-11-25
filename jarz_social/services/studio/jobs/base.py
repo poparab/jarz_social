@@ -377,5 +377,20 @@ def write_signals(src: str, rows: Iterable[dict], today: date, ctx: Ctx | None =
 	return written
 
 
+def resolve_earlier(srcs: Iterable[str], today: date) -> int:
+	"""Close the open rows of earlier days of these sources. ``write_signals`` replaces the rows of one day only, while the
+	paid overview lists every open stop sign whatever its date, so a line from yesterday whose cause is gone would stay."""
+	n = 0
+	for old in frappe.get_all(
+		"Studio Signal",
+		filters={"src": ["in", list(srcs)], "signal_date": ["<", today.isoformat()], "resolved": 0},
+		fields=["name"],
+		limit_page_length=0,
+	):
+		frappe.db.set_value("Studio Signal", old["name"], "resolved", 1, update_modified=False)
+		n += 1
+	return n
+
+
 def unique(items: Iterable[Any]) -> list:
 	return list(dict.fromkeys(i for i in items if i))

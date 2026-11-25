@@ -11,6 +11,7 @@ Pure: no ``frappe`` import. ``services`` never imports from ``api``.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from jarz_social.services.studio import words
@@ -71,6 +72,29 @@ def unpack(key, params_json, text=None):
 	except (ValueError, KeyError, IndexError, TypeError, AttributeError):
 		return text
 	return made
+
+
+# ---- a stored English line that carries no key (recognised by its shape) ------------------------------
+
+
+# ``(pattern, key)``: the key's parameters are the pattern's named groups. A line is added here only when it is stored as
+# plain English by a writer that cannot keep a key (a single text field, rows already written).
+KNOWN = (
+	(re.compile(r"^Missed: the slot was more than (?P<h>[\d.]+) h ago, so it was not posted\. Move its slot to send it\.$"), "post.missed_error"),
+)
+
+
+def recognise(text):
+	"""The line to give the reader for a stored English text: a ``Line`` when it is one of the ``KNOWN`` shapes (its parameters
+	read back from the text), else the text as it is. The stored text never changes."""
+	if not text:
+		return text
+	raw = plain_text(text).strip()
+	for pattern, key in KNOWN:
+		m = pattern.match(raw)
+		if m:
+			return Line(key, m.groupdict())
+	return text
 
 
 # ---- lines inside a longer text (the piece note) ----------------------------------------------------

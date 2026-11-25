@@ -14,7 +14,8 @@ Nothing here posts anything publicly. `actuals_pull` is the one job that opens a
 | Job | Cron | Runs in Shadow | Writes | Tells |
 |---|---|---|---|---|
 | `actuals_pull` | `*/15 * * * *` | yes: writes actuals, notifies nobody | Studio Actual (new posts, changed captions, links to posts already out) | nobody |
-| `ads_match` | `30 6 * * *` | no | `Studio Ad.social_ad` and `meta_ad_id`; signals `jobs-ads-match` | nobody (signals) |
+| `ads_match` | `30 6 * * *` | no | `Studio Ad.social_ad` and `meta_ad_id`; signals `jobs-ads-match` (an ad in two names, and `unplanned:{ad_id}`: a Meta ad that runs in no plan) | nobody (signals; Today shows them to the founder and the lead) |
+| `paid_rules` | `0 8,20 * * *` | yes: it only writes signals | signals `jobs-paid` (sections paid, signals), `jobs-paid-budget` (08:00 only), a hidden state row `jobs-paid-state` | nobody (Today and the paid overview) |
 | `reminders` | `5 * * * *` | no | Notification Log | crew, founder, owners, assignees, lead |
 | `delivery` | `*/10 * * * *` | no | Notification Log (digest), push through `transport` | the people on digest; held pushes go after quiet hours |
 | `reads72` | `20 * * * *` | no | Post Results (72h), the Post Results controller calls `lifecycle.on_read_filed`; signals `jobs-reads72` | founder (`read_due`) when a read must be filed by hand |
@@ -58,6 +59,8 @@ the app: the missing-post minutes are `drift_missing_min` (also Today), the late
 | `check_repeat_days` | 14 | days | the same asset or piece used again sooner than this is flagged |
 | `caption_days` | 7 | days | how far ahead the caption check looks |
 
+`ads_match` reads `drift_days` as the window of the unplanned-ad line (created within that many days). `paid_rules` reads the test-round, retire, step and extra-cost rules of `jarz_studio/seed/rules.json` (`paid_rulebook.RULE_KEYS`); the numbers the old script had written into its code are rules now (`base_daily_spend`, `base_daily_orders`, `hook_min_rate_pct`, `hook_min_impressions`, `ctr_min_pct`, `ctr_min_impressions`, `decay_fall_parts`, `decay_min_impressions`, `decay_min_age_days`, `step_back_extra_pct`, `budget_round_step`, `retire_window_days`, `decay_window_days`, `paid_lookback_days`).
+
 ## Old scripts
 
 - `reconcile.py`: ported as the drift read above. The Graph pulls moved to `actuals_pull` (this job reads what it writes); picture hashing is dropped, matching is by id and caption.
@@ -65,10 +68,17 @@ the app: the missing-post minutes are `drift_missing_min` (also Today), the late
 - `caption_check.py`: the mechanical part ported; the voice gates and the sell judge stay with Claude.
 - `cx_metrics.py`: dropped. Ad numbers are computed from Social Ad Daily when read (DATA_MODEL 10, "never stored on
   Studio Ad"), and the Meta sync is the one pull.
-- `daily_run`, the posting jobs, Today advice: not in this package.
+- `daily_run.py` (the media buyer's twice-a-day rulebook): ported as `paid_rules` (the pure rules are in `services/studio/paid_rulebook.py`). Its `ai` advice line stays with Claude's routine (`service.signals_write`). Parity with the old script: `scripts/studio-rebuild/parity_paid_rules.py` in the marketing repo.
+- the posting jobs: not in this package.
+
+## The paid rulebook (`paid_rules`)
+
+Reads `Social Ad` / `Social Ad Daily` (the 06:15 sync), the account structure on `Social Ad` (campaign and ad-set budget, status, learning, start; filled by the same ads call), the website orders of ERPNext (`Sales Invoice` with a `woo_order_id`) and the Studio rules. Writes lines with stable keys (`pause:{ad}`, `retire:{ad}`, `day7:{adset}`, `sat:round`, `min:{adset}`, `learn:{adset}`, `hook:` / `ctr:` / `decay:` / `freq:{ad}`, `sig:extra-cost`, `sig:mango`, `sig:no-round`, `sig:stale`, `budget:cbo` ...). A rerun updates the day's rows; a line whose cause is gone is resolved; the open rows of earlier days are closed (`base.resolve_earlier`) because the paid overview lists every open stop sign. The 20:00 run keeps only the test pauses and the day-7 reads in `paid` and leaves the morning's budget line. Levels: `stop` for what must be done now (pause, retire, Mango out with live ads, extra cost over the limit, a budget step back; these show as the paid overview's stop signs), `warn` for the other former "action" lines, `info` and `ok`. Owner `Abdelrahman` (the old script's); Today shows these sources to the lead as well (`today_rules.BOTH_MANAGERS_SRC`).
+
+What the server does not hold is one honest line each, never a guess: the 7-day frequency (`sig:freq-na`), Mango stock in WooCommerce (`sig:mango`), and the structure fields until the first ads sync after they were added (`sig:structure-na`). The job never changes a budget, pauses an ad or calls Meta; the step age it needs comes from its own memory of the CBO budget (`jobs-paid-state`: a changed budget is a step made that day).
 
 ## Not covered by the stub tests (prove on staging)
 
 Two workers racing for the lock on real Redis; real `Notification Log` and `Studio Scorecard` controllers; the real
 `insights.pull_post` against Meta and the `reels_skip_rate` unit (the job assumes percent, hold = 100 - skip rate);
-scheduler firing at the Cairo times above; quiet hours across the real clock change; `restage` over the real data.
+scheduler firing at the Cairo times above; `paid_rules` against a real ads sync with the new structure fields (the nested campaign and ad-set fields of the ads call, minor-unit budgets, the first run after the migrate), its 08:00 and 20:00 firing and the Today and paid-overview placement of its lines; quiet hours across the real clock change; `restage` over the real data.
