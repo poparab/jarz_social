@@ -80,5 +80,6 @@
   ],
   "seen_help": [
     "walkthrough"
-  ]
+  ],
+  "csrf_token": "fixture-csrf"
 }

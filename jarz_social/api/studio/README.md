@@ -18,6 +18,9 @@ def rule_set(rule_key: str | None = None, value: float | None = None, request_id
 - Contract v1.1: the script user (role V) may call every read except the personal ones. A call that is not `write=True` and not `personal=True` gets V added to its `roles` by the decorator, so a read never lists V; mark "mine" calls (my Today, Inbox, notifications, settings, hand-post list) `personal=True`. A write never gets V this way. `tests/studio/test_service_user_reads.py` walks every endpoint.
 - `roles=`: Frappe role names; System Manager always passes; empty = any signed-in user. Guest -> UNAUTHENTICATED.
 - `write=True`: refuses in Shadow mode (`SHADOW_MODE`, 423). Every POST that changes anything sets it.
+- `shadow_ok=True` (with `write=True`): the call still runs in Shadow mode. Only for a write that changes the caller's own
+  preferences or read marks and no Studio content (`session.help_seen`, `settings.set_my_notifications`,
+  `notifications.mark_read`). It is still role-checked. `tests/studio/test_shadow_ok.py` pins the list.
 - `idempotent=True`: the function must declare `request_id`. The first result is kept 24 h per (user, function,
   request_id) and replayed; same id with other values -> VALIDATION on `request_id`.
 - Arguments arrive as strings from the app. Hints drive coercion: `int`, `float`, `bool`, `date`, `datetime`

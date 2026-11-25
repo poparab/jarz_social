@@ -71,6 +71,26 @@ def seen_help(user) -> list[str]:
 	return [str(k) for k in data] if isinstance(data, list) else []
 
 
+def csrf_token() -> str | None:
+	"""The CSRF token the app sends as ``X-Frappe-CSRF-Token`` on every POST (contract v1.5).
+
+	Only a cookie session has one. A request signed with an API key or token (``Authorization`` header) needs none, and
+	Guest has no session: both get ``None``."""
+	if frappe.session.user == "Guest":
+		return None
+	try:
+		if frappe.get_request_header("Authorization"):
+			return None
+	except Exception:  # no request (a job, a console): nothing to protect
+		pass
+	try:
+		from frappe.sessions import get_csrf_token
+
+		return get_csrf_token() or None
+	except Exception:
+		return None
+
+
 def me() -> dict:
 	user = frappe.session.user
 	have = actor.user_roles(user)
@@ -92,6 +112,7 @@ def me() -> dict:
 		"home_route": "/today",
 		"nav": nav_for(roles),
 		"seen_help": seen_help(user),
+		"csrf_token": csrf_token(),
 	}
 
 

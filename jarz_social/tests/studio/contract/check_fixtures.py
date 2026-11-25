@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.4, frozen). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.5, frozen). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.4"
+CONTRACT_VERSION = "1.5"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -172,6 +172,7 @@ studio_role: StudioRole?
 home_route: str     # where the app opens: always /today
 nav: [NavItem]      # what this role may open, in order
 seen_help: [str]    # help sheets and walkthroughs already seen
+csrf_token: str?    # send as header X-Frappe-CSRF-Token on every POST; null for API-key requests and Guest
 """)
 S("HelpSeen", """
 seen_help: [str]

@@ -3,6 +3,7 @@ fixes are the child rows of ``fixes``) and the stored ``verdict_*`` copy on Stud
 
 from __future__ import annotations
 
+from jarz_social.services.studio.fixlines import fix_line
 from jarz_social.services.studio.wire._fmt import iso_date, text_or_none
 
 VERDICT_FIELDS = [
@@ -36,7 +37,7 @@ def verdict(row, fixes=()) -> dict:
 		"judged_on": iso_date(row.get("judged_on")),
 		"why": text_or_none(row.get("why")),
 		"stops": text_or_none(row.get("stops")),
-		"fixes": [str(f) for f in fixes if f],
+		"fixes": [line for line in (fix_line(f) for f in fixes) if line],
 		"stale": bool(row.get("stale")),
 		"by": row.get("judged_by") or "claude",
 		"batch": text_or_none(row.get("batch")),

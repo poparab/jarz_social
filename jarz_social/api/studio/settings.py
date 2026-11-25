@@ -123,7 +123,7 @@ def my_notifications():
 	return service.my_notifications()
 
 
-@studio_endpoint(roles=roles.PEOPLE, write=True)
+@studio_endpoint(roles=roles.PEOPLE, write=True, shadow_ok=True)
 def set_my_notifications(
 	quiet_from: time | None = UNSET,
 	quiet_to: time | None = UNSET,

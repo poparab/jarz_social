@@ -187,14 +187,19 @@ def post_checks(post_id, row=None) -> list[dict]:
 	version, the machine gate failing; each a stop sign). The R checks look at the window of the calendar checks
 	(a few days back, ``CHECK_DAYS`` ahead); a post outside it has only the second kind."""
 	post, facts = lifecycle_facts.load_post_facts(post_id)
+	history = post.get("status") in approval.HISTORY_STATUSES  # posted or won't post: pre-publish problems are over
+	problems = [] if history else approval.publishable(post, facts)
+	codes = {p["code"] for p in problems}
 	out = [
 		{"code": p["code"], "severity": "block", "message": p["message"]}
-		for p in approval.publishable(post, facts)
+		for p in problems
 		if p["code"] not in QUIET_CODES
+		# a version that is not approved already says so; "changed after approval" would repeat it
+		and not (p["code"] == "changed_after_approval" and "not_approved" in codes)
 	]
 	if (row or post).get("studio_channel"):
 		out = [post_wire.check_item(r) for r in calendar_facts.rows_for_post(post_id, CHECK_DAYS)] + out
-	return _preflight_items(post_id) + out
+	return ([] if history else _preflight_items(post_id)) + out
 
 
 def _preflight_items(post_id) -> list[dict]:

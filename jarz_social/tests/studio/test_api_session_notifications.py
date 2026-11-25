@@ -77,6 +77,30 @@ class TestSession(unittest.TestCase):
 		self.assertIsNone(session_api.me())
 		self.assertEqual(self.site.response["http_status_code"], 401)
 
+	def test_me_has_the_csrf_token_of_a_cookie_session(self):
+		self.site.login("ali@x.test", [LEAD])
+		fake = mock.MagicMock()
+		fake.get_csrf_token.return_value = "tok-123"
+		with mock.patch.dict("sys.modules", {"frappe.sessions": fake}), mock.patch.object(frappe, "get_request_header", lambda key, default=None: None, create=True):
+			out = session_api.me()
+		self.assertEqual(out["csrf_token"], "tok-123")
+		assert_matches_shape(out, "session.me")
+
+	def test_csrf_token_is_null_for_an_api_key_request_and_for_guest(self):
+		fake = mock.MagicMock()
+		fake.get_csrf_token.return_value = "tok-123"
+		self.site.login("ali@x.test", [LEAD])
+		with mock.patch.dict("sys.modules", {"frappe.sessions": fake}), mock.patch.object(frappe, "get_request_header", lambda key, default=None: "token k:s", create=True):
+			out = session_api.me()
+			self.assertIsNone(out["csrf_token"])
+			assert_matches_shape(out, "session.me")
+			fake.get_csrf_token.assert_not_called()
+			self.site.login("Guest", ["Guest"])
+			from jarz_social.services.studio import session as svc
+
+			self.assertIsNone(svc.csrf_token())
+			fake.get_csrf_token.assert_not_called()
+
 	def test_help_seen_remembers_and_dedupes(self):
 		self.site.login("a@x.test", [FOUNDER])
 		assert_matches_shape(session_api.help_seen(key="help_today"), "session.help_seen")
@@ -99,9 +123,8 @@ class TestSession(unittest.TestCase):
 		self.assertIsNone(session_api.help_seen(key="help_today"))
 		assert_error_envelope(self.site.error, "NOT_PERMITTED")
 		self.site.response.clear()
-		self.site.login("a@x.test", [FOUNDER], mode="Shadow")
-		self.assertIsNone(session_api.help_seen(key="help_today"))
-		assert_error_envelope(self.site.error, "SHADOW_MODE")
+		self.site.login("a@x.test", [FOUNDER], mode="Shadow")  # personal: allowed in Shadow (contract v1.5)
+		self.assertEqual(session_api.help_seen(key="help_today"), {"seen_help": ["help_today"]})
 
 
 class TestNotificationsApi(unittest.TestCase):
@@ -158,9 +181,8 @@ class TestNotificationsApi(unittest.TestCase):
 		self.assertEqual(self.site.error["error"]["field"], "ids")
 		self.site.response.clear()
 		self.site.login("a@x.test", [FOUNDER], mode="Shadow")
-		self.assertIsNone(notif_api.mark_read(ids=["nl1"]))
-		assert_error_envelope(self.site.error, "SHADOW_MODE")
-		self.assertEqual(notif_api.unread_count(), {"unread": 4})  # reads still work in Shadow
+		self.assertEqual(notif_api.mark_read(ids=["nl1"]), {"unread": 3})  # personal: allowed in Shadow (contract v1.5)
+		self.assertEqual(notif_api.unread_count(), {"unread": 3})
 
 	def test_roles(self):
 		self.site.login("bot@x.test", [SERVICE])
@@ -256,7 +278,7 @@ class TestNotify(unittest.TestCase):
 
 class TestContractHelper(unittest.TestCase):
 	def test_version_stamp(self):
-		self.assertEqual(contract.CONTRACT_VERSION, "1.4")
+		self.assertEqual(contract.CONTRACT_VERSION, "1.5")
 
 	def test_every_vendored_fixture_matches_its_shape(self):
 		names = sorted(p.stem for p in contract.FIXTURES.glob("*.json"))

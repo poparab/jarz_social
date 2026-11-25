@@ -12,6 +12,6 @@ def me():
 	return session_service.me()
 
 
-@studio_endpoint(roles=roles.PEOPLE, write=True)
+@studio_endpoint(roles=roles.PEOPLE, write=True, shadow_ok=True)
 def help_seen(key: str = ""):
 	return session_service.help_seen(key)

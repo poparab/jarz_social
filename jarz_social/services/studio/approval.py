@@ -28,6 +28,8 @@ from jarz_social.services.studio.errors import (
 
 VERSION = "Studio Version"
 POST = "Social Post"
+# A post in one of these is history (it went out, or it will not): nothing is checked before publishing any more.
+HISTORY_STATUSES = ("Published", "Cancelled")
 WITHDRAW_STATUSES = ("Checked", "Scheduled", "Failed")
 APPROVE_STATUSES = ("Draft", "Checked", "Scheduled")
 
@@ -91,6 +93,8 @@ def publishable(post: Mapping[str, Any], facts: Mapping[str, Any]) -> list[dict]
 		out.append(gate.problem("shadow_mode", words.line("pub.shadow_mode")))
 	if post.get("status") not in ("Scheduled", "Publishing"):
 		out.append(gate.problem("not_scheduled", words.line("pub.not_scheduled")))
+		if post.get("status") in HISTORY_STATUSES:
+			return out
 	piece = facts.get("piece") or {}
 	if piece.get("parked") or piece.get("archived"):
 		out.append(gate.problem("parked", words.line("pub.parked")))
@@ -103,10 +107,11 @@ def publishable(post: Mapping[str, Any], facts: Mapping[str, Any]) -> list[dict]
 		return out
 	if not pv.get("is_current"):
 		out.append(gate.problem("not_current", words.line("pub.not_current")))
-	if pv.get("review_outcome") != "Approved":
+	approved = pv.get("review_outcome") == "Approved"  # the one source of "approved": what the version's label shows
+	if not approved:
 		out.append(gate.problem("not_approved", words.line("pub.not_approved")))
 	if not post.get("approval_hash") or post.get("approval_hash") != post.get("content_hash"):
-		out.append(gate.problem("changed_after_approval", words.line("pub.changed")))
+		out.append(gate.problem("changed_after_approval", words.line("pub.changed" if approved else "pub.not_approved")))
 	if pv.get("name") == (facts.get("version") or {}).get("name"):
 		out += gate.gate_check(facts.get("version"), facts)
 	return out

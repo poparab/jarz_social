@@ -218,7 +218,7 @@ class TestRatingsVerdicts(Base):
 
 	def test_verdicts(self):
 		s, f = self.one("Studio Verdict", "1"), self.one("Studio Verdict", "2")
-		self.assertEqual((s["phase"], s["version"], [x["fix"] for x in s["fixes"]]), ("script", None, ["one", "two"]))
+		self.assertEqual((s["phase"], s["version"], [x["fix"] for x in s["fixes"]]), ("script", None, ["one", "two", "0.3-5.6 s: cut the closing line"]))
 		self.assertEqual(f["version"], Ref("Studio Version", "i2"))  # newest version created before the verdict
 		self.assertEqual(f["judged_on"], "2026-11-06")
 

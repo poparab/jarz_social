@@ -104,8 +104,43 @@ class TestPostChecksMatchPublishable(Case):
 		post_id = "SP-2026-00218"
 		out = self.call(calendar.post_get, post_id=post_id)
 		post, facts = lifecycle_facts.load_post_facts(post_id)
-		expected = [p["code"] for p in approval.publishable(post, facts) if p["code"] not in ("shadow_mode", "not_scheduled")]
+		expected = [
+			p["code"]
+			for p in approval.publishable(post, facts)
+			if p["code"] not in ("shadow_mode", "not_scheduled", "changed_after_approval")  # said once, by not_approved
+		]
 		self.assertEqual([c["code"] for c in out["checks"]], expected)
+
+	def test_a_post_that_is_history_reports_no_pre_publish_problems(self):
+		self.login("ali")
+		post_id = "SP-2026-00218"
+		self.assertTrue(any(c["code"].startswith("gate_") for c in self.call(calendar.post_get, post_id=post_id)["checks"]))
+		pre = ("not_approved", "changed_after_approval", "no_version")
+		for status in ("Published", "Cancelled"):
+			self.site.row("Social Post", post_id)["status"] = status
+			out = self.call(calendar.post_get, post_id=post_id)
+			left = [c["code"] for c in out["checks"] if c["code"] in pre or c["code"].startswith("gate_")]
+			self.assertEqual(left, [], status)
+			post, facts = lifecycle_facts.load_post_facts(post_id)
+			# the publisher still refuses it, but only for the status
+			self.assertEqual([p["code"] for p in approval.publishable(post, facts)], ["not_scheduled"], status)
+
+	def test_the_approval_check_and_the_version_label_cannot_disagree(self):
+		self.login("ali")
+		post_id = "SP-2026-00218"
+		vrow = self.site.row("Studio Version", "PC-00163-v2")
+		prow = self.site.row("Social Post", post_id)
+		prow["status"], prow["approval_hash"], prow["content_hash"] = "Scheduled", "a", "b"
+		for outcome in ("Approved", "Fix", None):
+			vrow["review_outcome"] = outcome
+			out = self.call(calendar.post_get, post_id=post_id)
+			codes = [c["code"] for c in out["checks"]]
+			label_approved = out["version"]["review_outcome"] == "Approved"
+			self.assertEqual(label_approved, outcome == "Approved")
+			self.assertEqual("not_approved" in codes, not label_approved, outcome)
+			self.assertEqual("changed_after_approval" in codes, label_approved, outcome)
+			if label_approved:
+				self.assertNotIn("Not approved", " ".join(c["message"] for c in out["checks"]))
 
 
 if __name__ == "__main__":

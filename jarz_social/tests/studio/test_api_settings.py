@@ -410,9 +410,8 @@ class TestMyNotifications(Base):
 		self.assertIsNone(api.my_notifications())
 		self.assertFails("NOT_PERMITTED", 403)
 		self.site.response.clear()
-		self.site.login("ali@example.test", [LEAD], mode="Shadow")
-		self.assertIsNone(api.set_my_notifications(digest_enabled=True))
-		self.assertFails("SHADOW_MODE", 423)
+		self.site.login("ali@example.test", [LEAD], mode="Shadow")  # personal: allowed in Shadow (contract v1.5)
+		self.assertTrue(api.set_my_notifications(digest_enabled=True)["digest_enabled"])
 
 
 if __name__ == "__main__":

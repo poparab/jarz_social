@@ -102,5 +102,6 @@
   "seen_help": [
     "walkthrough_founder",
     "help_today"
-  ]
+  ],
+  "csrf_token": "fixture-csrf"
 }

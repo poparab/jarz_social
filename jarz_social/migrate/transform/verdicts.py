@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from jarz_social.migrate.common import Problems, Ref, blank, cairo_dt, cint, date_of, dedupe, jdump, jload, nn, num, ref, text
+from jarz_social.services.studio.fixlines import fix_line
 
 LABELS = {"Run": "RUN", "Drop": "DROP", "Edit": "FIX", "Redo": "FIX", "Hold": None}
 CHECK_KEYS = ("voice_en", "voice_ar", "facts", "type", "all")
@@ -41,7 +42,7 @@ def build_verdicts(src, ctx) -> tuple[list[dict], list[dict]]:
 			"batch": nn(text(r.get("batch"))),
 			"why": nn(text(r.get("why"))),
 			"stops": nn(text(r.get("stops"))),
-			"fixes": [{"fix": text(x)} for x in (fixes if isinstance(fixes, list) else []) if text(x)],
+			"fixes": [{"fix": line} for line in (fix_line(x) for x in (fixes if isinstance(fixes, list) else [])) if line],
 			"stale": 1 if cint(r.get("stale")) else 0,
 			"judged_by": nn(text(r.get("by"))) or "claude",
 		}

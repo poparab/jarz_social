@@ -16,6 +16,7 @@ from jarz_social.services.studio import ideas as idea_service
 from jarz_social.services.studio import pieces_api, readings, verdicts, versions_api
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import StudioNotFoundError, StudioValidationError
+from jarz_social.services.studio.fixlines import fix_line
 from jarz_social.services.studio.load import Loader
 from jarz_social.services.studio.rules import today_cairo
 from jarz_social.services.studio.service_common import as_list, as_object, bot_only, need, text
@@ -90,7 +91,7 @@ def _same_verdict(row: dict, spec: dict, fixes: list[str], existing_fixes: list[
 
 def verdict_values(spec: dict) -> tuple[dict, list[str]]:
 	"""The verdict's own fields and its fix lines, read from what was sent (nothing is written)."""
-	fixes = [str(f).strip() for f in as_list(spec.get("fixes"), "fixes") if str(f or "").strip()]
+	fixes = [line for line in (fix_line(f) for f in as_list(spec.get("fixes"), "fixes")) if line]  # a dict becomes a sentence
 	values = {
 		"phase": need(spec.get("phase"), "phase"),
 		"verdict": need(spec.get("verdict"), "verdict"),

@@ -13,7 +13,7 @@ def list(unread_only: bool = False, limit: int | None = None, after: str | None 
 	return service.list_items(bool(unread_only), limit, after)
 
 
-@studio_endpoint(roles=roles.PEOPLE, write=True)
+@studio_endpoint(roles=roles.PEOPLE, write=True, shadow_ok=True)
 def mark_read(ids: Json = None, all: bool = False):
 	return service.mark_read(ids, bool(all))
 

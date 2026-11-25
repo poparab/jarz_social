@@ -191,12 +191,17 @@ def _has_var_kw(sig: inspect.Signature) -> bool:
 # ---- the decorator ---------------------------------------------------------------------------
 
 
-def studio_endpoint(roles=(), write=False, idempotent=False, allow_guest=False, aliases=None, personal=False):
+def studio_endpoint(
+	roles=(), write=False, idempotent=False, allow_guest=False, aliases=None, personal=False, shadow_ok=False
+):
 	"""See the module docstring. ``aliases`` maps a wire name that is not a Python name (``from``) to a parameter.
 
 	``personal=True`` marks a call that answers "mine" (my Today, my Inbox, my notifications, my settings, my help
 	flags). Contract v1.1: the script user (role V) may call every READ endpoint except the personal ones, so a read
-	that is not ``write`` and not ``personal`` gets V added to its roles here. A write never gets V this way."""
+	that is not ``write`` and not ``personal`` gets V added to its roles here. A write never gets V this way.
+
+	``shadow_ok=True`` (with ``write=True``) lets a write that only changes the caller's own preferences or read marks
+	run while the Studio is in Shadow mode; it is still role-checked. Never for a write that changes Studio content."""
 	roles = tuple(roles or ())
 	if roles and not write and not personal and actor.SERVICE not in roles:
 		roles += (actor.SERVICE,)
@@ -220,7 +225,7 @@ def studio_endpoint(roles=(), write=False, idempotent=False, allow_guest=False, 
 					have = set(actor.user_roles())
 					if actor.SYSTEM_MANAGER not in have and not have.intersection(roles):
 						raise StudioNotPermittedError()
-				if write:
+				if write and not shadow_ok:
 					settings.assert_live()
 				lang = words.caller_lang()  # the language the lines of this answer come out in
 				for wire, target in aliases.items():
@@ -274,6 +279,7 @@ def studio_endpoint(roles=(), write=False, idempotent=False, allow_guest=False, 
 		wrapper.studio_roles = roles
 		wrapper.studio_write = write
 		wrapper.studio_personal = personal
+		wrapper.studio_shadow_ok = shadow_ok
 		return frappe.whitelist(allow_guest=allow_guest)(wrapper)
 
 	return decorate

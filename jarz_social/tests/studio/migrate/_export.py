@@ -89,7 +89,7 @@ def base_rows() -> dict[str, list[dict]]:
 			{"id": 2, "piece_id": "cx-2", "mode": 1, "tier": "hard", "why": "[]", "sent_at": "2026-11-03 10:00", "veto_until": "", "outcome": "withdrawn", "outcome_by": "", "outcome_at": "", "note": "", "gate": '{"media_id": "i1"}'},
 		],
 		"st_verdict": [
-			{"id": 1, "piece_id": "cx-2", "verdict": "FIX", "phase": "script", "sell": 3.0, "pct": 60.0, "conf": "", "at": "2026-11-02", "batch": "b", "why": "w", "stops": "s", "fixes": '["one", "two"]', "stale": 0, "by": "claude", "created": "2026-11-02T09:00:00+00:00"},
+			{"id": 1, "piece_id": "cx-2", "verdict": "FIX", "phase": "script", "sell": 3.0, "pct": 60.0, "conf": "", "at": "2026-11-02", "batch": "b", "why": "w", "stops": "s", "fixes": '["one", "two", {"at": "0.3-5.6 s", "problem": "cut the closing line"}]', "stale": 0, "by": "claude", "created": "2026-11-02T09:00:00+00:00"},
 			{"id": 2, "piece_id": "cx-2", "verdict": "RUN", "phase": "final", "sell": 4.0, "pct": 80.0, "conf": "high", "at": "2026-11-06", "batch": "b2", "why": "w", "stops": "", "fixes": "[]", "stale": 0, "by": "claude", "created": "2026-11-06T09:00:00+00:00"},
 		],
 		"st_gate": [
