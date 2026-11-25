@@ -123,6 +123,16 @@ class TestPostSet(Base):
 		self.assertEqual(e["field"], "channel")
 		self.assertIn("does not fit", e["message"])
 
+	def test_an_old_post_whose_channel_no_longer_fits_its_piece_still_moves_and_takes_a_caption(self):
+		post = self.row("SP-2026-00218")
+		piece = self.site.row("Studio Piece", post["studio_piece"])
+		piece["use"] = "Trial + paid"  # the piece's use changed after the post was planned as a feed reel
+		post["studio_channel"] = "Feed reel"
+		out = self.call(calendar.post_set, post_id="SP-2026-00218", caption="new words #JarzEgypt")
+		self.assertEqual(out["post"]["id"], "SP-2026-00218")
+		e = self.refused("VALIDATION", calendar.post_set, post_id="SP-2026-00218", channel="TikTok")
+		self.assertEqual(e["field"], "channel")  # changing the channel is checked
+
 	def test_a_post_owned_by_claude_is_never_by_hand(self):
 		e = self.refused("VALIDATION", calendar.post_set, piece_id="PC-00163", slot_time="2026-12-05T13:00:00+02:00", assignee_team="claude")
 		self.assertEqual(e["field"], "posting_mode")

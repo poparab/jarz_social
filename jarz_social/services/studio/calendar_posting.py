@@ -285,7 +285,10 @@ def _plan(post_id, given: dict, base_modified, *, move: bool, bot: bool = False)
 		if row:
 			_story_only(roles, row.get("studio_channel"))
 		_story_only(roles, channel)
-	if piece:
+	# Whether the channel fits the piece is checked when this call sets them (a new post, or a changed channel or
+	# piece); moving or re-captioning an old post that no longer fits is allowed (the calendar checks show the misfit,
+	# and Approve asks again in the post's own rules).
+	if piece and (not row or channel != row.get("studio_channel") or piece_name != row.get("studio_piece")):
 		err = post_rules.channel_format_error(channel, piece.get("format"), piece.get("use"))
 		if err:
 			raise StudioValidationError(err, field="channel")
