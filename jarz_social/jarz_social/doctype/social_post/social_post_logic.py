@@ -183,11 +183,16 @@ def transition_errors(
 	if is_approval_entry(old_state, new_state) and not is_approver(roles, user) and not studio_approved_by:
 		errors.append("Only a Social Approver can approve or schedule a post.")
 
-	if (new_state in CHECKED_PLUS and old_state != new_state) or new_state in APPROVED_STATES:
+	entering = new_state in CHECKED_PLUS and old_state != new_state
+	# Persona and situation are asked for when a post ENTERS Checked or Scheduled. A post already there is not stopped
+	# by them on every later save (old posts the import brought in have none; a move or edit sends them back to Draft,
+	# and the next Approve asks again).
+	if entering:
 		if not (persona or "").strip():
 			errors.append("Persona is required before a post can be Checked.")
 		if not (situation or "").strip():
 			errors.append("Situation is required before a post can be Checked.")
+	if entering or new_state in APPROVED_STATES:
 		media_error = None if importing else asset_count_error(post_type, media_types, cap=not grandfathered)
 		if media_error:
 			errors.append(media_error)

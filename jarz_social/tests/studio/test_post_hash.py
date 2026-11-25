@@ -106,6 +106,15 @@ class StoryCountTests(unittest.TestCase):
 		self.assertTrue(logic.transition_errors(old_state="Scheduled", new_state="Scheduled", media_types=["IMAGE"] * 54, old_media_count=53, **kw))
 		self.assertIn("A Reel needs exactly 1 video.", logic.transition_errors(old_state="Scheduled", new_state="Scheduled", media_types=["IMAGE"] * 23, old_media_count=23, **{**kw, "post_type": "Reel"}))
 
+	def test_persona_and_situation_are_asked_for_on_entry_not_on_every_later_save(self):
+		kw = dict(roles=["Social Approver"], user="x", post_type="Story", media_types=["IMAGE"], preflight_ok=True, studio_approved_by="founder")
+		self.assertEqual(logic.transition_errors(old_state="Scheduled", new_state="Scheduled", persona=None, situation=None, **kw), [])
+		self.assertEqual(logic.transition_errors(old_state="Scheduled", new_state="Draft", persona=None, situation=None, **kw), [])
+		got = logic.transition_errors(old_state="Draft", new_state="Checked", persona=None, situation=None, **kw)
+		self.assertIn("Persona is required before a post can be Checked.", got)
+		self.assertIn("Situation is required before a post can be Checked.", got)
+		self.assertTrue(logic.transition_errors(old_state="Checked", new_state="Scheduled", persona=" ", situation="s", **kw))
+
 	def test_other_types_unchanged(self):
 		self.assertTrue(logic.asset_count_error("Reel", ["VIDEO", "VIDEO"]))
 		self.assertTrue(logic.asset_count_error("Image", ["IMAGE", "IMAGE"]))
