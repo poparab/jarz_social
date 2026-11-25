@@ -24,7 +24,15 @@ def _rows(doctype: str, fields: list[str], filters=None) -> list:
 	return frappe.get_all(doctype, filters=filters, fields=fields, limit_page_length=ALL)
 
 
+# Publish Log also holds the running site's own Meta call logs (ads sync, health checks), which exist on production
+# before the import: only its imported rows (legacy_id set) are the import's documents. A Social Post made in the app
+# is still a surplus.
+LIVE_WRITTEN = ("Publish Log",)
+
+
 def _count(doctype: str) -> int:
+	if doctype in LIVE_WRITTEN:
+		return int(frappe.db.count(doctype, {"legacy_id": ["is", "set"]}))
 	return int(frappe.db.count(doctype))
 
 

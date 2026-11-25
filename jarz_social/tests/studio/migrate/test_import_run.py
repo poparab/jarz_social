@@ -245,6 +245,13 @@ class TestVerify(Base):
 		self.assertEqual(r["rating_checksum"]["site"]["count"], 3)
 		self.assertIn("ALL CHECKS PASS", r["text"])
 
+	def test_live_call_logs_are_not_import_documents(self):
+		self.seed_app_rules()
+		self.run_import()
+		self.site.tables.setdefault("Publish Log", []).append({"name": "PL-live-1", "step": "ads_sync", "ok": 1})
+		r = verify.report(self.ex.dir, PREFIX)
+		self.assertTrue(r["checks"]["documents match the plan"], r["text"])
+
 	def test_a_lost_rating_fails_the_checksum(self):
 		self.run_import()
 		self.site.tables["Studio Rating"].pop()
