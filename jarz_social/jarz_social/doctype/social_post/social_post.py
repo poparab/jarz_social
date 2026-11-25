@@ -51,6 +51,7 @@ class SocialPost(Document):
 			media_types=[a.media_type for a in self.get("assets") or []],
 			preflight_ok=bool(self.preflight_ok),
 			studio_approved_by=self.flags.get("studio_approved_by"),
+			importing=flags.importing(),
 		)
 		errors += self._studio_errors(old_state, new_state)
 		if errors:
@@ -211,7 +212,8 @@ class SocialPost(Document):
 			self.trial_reel = 0
 		if self.post_type == "Story":
 			self.post_to_facebook = 0  # Facebook stories are not published by this app.
-		if len(self.get("assets") or []) > logic.MAX_ASSETS:
+		# History is imported as it happened (one old story set has more than 20 frames); the cap is for new posts.
+		if not flags.importing() and len(self.get("assets") or []) > logic.MAX_ASSETS:
 			frappe.throw(_("A post can have at most {0} media files.").format(logic.MAX_ASSETS))
 
 	def _set_tracking(self):

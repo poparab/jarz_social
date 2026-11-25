@@ -143,13 +143,17 @@ def transition_errors(
 	media_types,
 	preflight_ok,
 	studio_approved_by: str | None = None,
+	importing: bool = False,
 ) -> list[str]:
-	"""Everything that must hold for this save to be allowed. Empty list = fine."""
+	"""Everything that must hold for this save to be allowed. Empty list = fine.
+
+	``importing``: history is imported as it happened, so the media cap (a rule for new posts) is not applied.
+	"""
 	errors: list[str] = []
 	media_types = list(media_types or [])
 
 	# Basic media sanity applies in every state once media exists.
-	if len(media_types) > MAX_ASSETS:
+	if len(media_types) > MAX_ASSETS and not importing:
 		errors.append(asset_count_error(post_type, media_types))
 		return errors
 

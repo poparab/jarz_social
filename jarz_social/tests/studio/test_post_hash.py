@@ -67,6 +67,15 @@ class StoryCountTests(unittest.TestCase):
 		self.assertTrue(logic.asset_count_error("Story", []))
 		self.assertTrue(logic.asset_count_error("Story", ["IMAGE"] * 21))
 
+	def test_import_keeps_an_old_set_with_more_than_twenty(self):
+		"""History is imported as it happened: the media cap is a rule for new posts only."""
+		kw = dict(
+			old_state=None, new_state="Draft", roles=[], user="x", persona=None, situation=None,
+			post_type="Story", media_types=["IMAGE"] * 23, preflight_ok=False,
+		)
+		self.assertTrue(logic.transition_errors(**kw))
+		self.assertEqual(logic.transition_errors(importing=True, **kw), [])
+
 	def test_other_types_unchanged(self):
 		self.assertTrue(logic.asset_count_error("Reel", ["VIDEO", "VIDEO"]))
 		self.assertTrue(logic.asset_count_error("Image", ["IMAGE", "IMAGE"]))

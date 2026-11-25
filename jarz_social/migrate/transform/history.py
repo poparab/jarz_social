@@ -202,6 +202,19 @@ def apply(src, ctx, by_group: dict) -> tuple[list[dict], list[dict]]:
 			continue
 		if "paid" in wheres:
 			ok = tgt[0] == "version" and tgt[1].key in ad_versions
+			if not ok and tgt[0] == "asset" and asset_docs.get(tgt[1].key):
+				# a library file that ran as a paid ad: no ad record is invented; the Asset is marked Used, the place
+				# ("Paid", in legacy_where) and the date (status_at) are the old data's
+				when = _when(next((l.get("at") for l in links if l.get("w") == "paid"), None) or u.get("at") or "")
+				for a in asset_docs[tgt[1].key]:
+					a["status"] = "Used"
+					a["used_count"] = max(cint(a.get("used_count")), 1, used.get(tgt[1].key, 0))
+					a["legacy_where"] = (text(a.get("legacy_where")) + chr(10) if a.get("legacy_where") else "") + f"Used in: Paid ({(when or '')[:10]})"
+					if when and not a.get("status_at"):
+						a["status_at"] = when
+				used.setdefault(tgt[1].key, 0)
+				extras += 1
+				ok = True
 			if not ok:
 				P.add("items", iid, "used_paid_no_ad", "used for paid in the old system, but no Studio Ad of this file is imported; the paid use is not carried (info)")
 		if not real:

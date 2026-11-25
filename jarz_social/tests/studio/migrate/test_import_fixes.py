@@ -284,6 +284,24 @@ class TestPostedHistory(BuiltBase):
 			self.assertEqual(d["ig_permalink"], "https://www.instagram.com/p/AbC123/")
 			self.assertEqual(next(l for l in built.docs() if l["doctype"] == "Publish Log" and l["legacy_id"] == "hist:hist:used:i2:feed")["ext_id"], "AbC123")
 
+	def test_paid_use_of_a_library_file_marks_the_asset_without_an_ad(self):
+		import json
+
+		ex = Synth(self)
+		for r in ex.rows["items"]:
+			if r["id"] == "i3":
+				b = json.loads(r["body"])
+				b["used"] = {"at": "2026-11-06", "where": ["paid"], "links": [{"w": "paid", "at": "2026-11-06"}]}
+				r["body"] = json.dumps(b)
+		ex.write()
+		built = transform.build_all(Export(ex.dir), PREFIX)
+		a = next((d for d in built.docs() if d["doctype"] == "Studio Asset" and d["legacy_id"] == "i3"), None)
+		if a is not None:
+			self.assertEqual(a["status"], "Used")
+			self.assertIn("Used in: Paid (2026-11-06)", a["legacy_where"])
+			self.assertEqual([d for d in built.docs() if d["doctype"] == "Studio Ad" and d.get("legacy_id") == "i3"], [])
+			self.assertFalse([p for p in built.problems if p["code"] == "used_paid_no_ad" and p["legacy_id"] == "i3"])
+
 	def test_an_item_that_does_not_exist_is_listed_not_carried(self):
 		self.assertEqual(history._code("https://www.instagram.com/reel/Df7TYfIgIg5/"), "Df7TYfIgIg5")
 		self.assertIsNone(history._code("https://example.com/x"))

@@ -254,6 +254,8 @@ def render(p: dict) -> str:
 	L.append(f"Links to something that will not exist: {sum(x['count'] for x in p['unresolved_links'])}")
 	for x in p["unresolved_links"]:
 		L.append(f"  {x['count']:>5} {x['kind']} e.g. {x['example']}")
+	unpaid = p["problems"].get("used_paid_no_ad", {}).get("count", 0)
+	L.append("item `used` fully carried" if not unpaid else f"item `used` NOT fully carried: {unpaid} paid uses with no home")
 	h = p["posted_history"]
 	L += ["", f"posted history: {h['carried']} of {h['total']} carried (against {h['against']}; "
 	      + ", ".join(f"{k} {v}" for k, v in h["by"].items()) + ")"]
