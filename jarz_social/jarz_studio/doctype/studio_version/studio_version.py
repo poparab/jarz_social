@@ -13,7 +13,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from jarz_social.services.studio import flags
+from jarz_social.services.studio import flags, lifecycle
 from jarz_social.services.studio import assets, versions
 from jarz_social.services.studio.common import blank, null_if_blank, refuse
 
@@ -113,6 +113,7 @@ class StudioVersion(Document):
 	# ------------------------------------------------------------------ after save
 	def after_insert(self):
 		versions.refresh_current(self.piece)
+		lifecycle.fire(lifecycle.on_version_added, self)
 
 	def on_update(self):
 		if not self.flags.in_insert:

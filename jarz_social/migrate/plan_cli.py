@@ -1,0 +1,176 @@
+"""Runs WITHOUT Frappe: ``python -m jarz_social.migrate.plan_cli <export_dir> [--golden DIR] [--legacy-media-prefix P]``.
+
+Applies every transform to the real export and prints the plan: documents per DocType, problems by code (count and
+three example legacy ids), the rating checksum of the source, the media copy manifest size, and the stage of every
+piece against the recorded old answers (``golden/<date>/pieces/*.json``).
+"""
+
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import os
+import sys
+from collections import Counter, defaultdict
+
+from jarz_social.migrate import checks, media_keys, transform
+from jarz_social.migrate.source import Export, source_counts
+
+DUMMY_PREFIX = "review/legacy-0000000000000000"
+# Problems that are facts about the source, not defects: they explain themselves in their message.
+INFO_CODES = {"media_shared", "asset_extra_media", "item_label_on_asset", "item_no_media"}
+
+
+def golden_dir_for(export_dir: str) -> str:
+	d = os.path.abspath(export_dir)
+	return os.path.join(os.path.dirname(os.path.dirname(d)), "golden", os.path.basename(d))
+
+
+def compare_golden(built, golden: str) -> dict:
+	"""Stage (and a few counts) of each imported piece against the recorded old answer."""
+	pieces = {d["legacy_id"]: d for d in built.by_group.get("pieces", [])}
+	versions = Counter(v["piece"].key for v in built.by_group.get("versions", []) if getattr(v.get("piece"), "key", None))
+	out = {
+		"golden_pieces": 0,
+		"stage_agree": 0,
+		"stage_differ": [],
+		"missing_in_plan": [],
+		"extra_checks": Counter(),
+		"extra_differ": defaultdict(list),
+	}
+	for path in sorted(glob.glob(os.path.join(golden, "pieces", "*.json"))):
+		try:
+			with open(path, encoding="utf-8") as fh:
+				g = json.load(fh).get("piece") or {}
+		except (OSError, ValueError):
+			continue
+		pid = g.get("id")
+		if not pid:
+			continue
+		out["golden_pieces"] += 1
+		p = pieces.get(pid)
+		if p is None:
+			out["missing_in_plan"].append(pid)
+			continue
+		if p["stage"] == g.get("stage"):
+			out["stage_agree"] += 1
+		else:
+			out["stage_differ"].append((pid, g.get("stage"), p["stage"]))
+		pairs = {
+			"script_lines": (len(g.get("script_lines") or []), len(p.get("script_lines") or [])),
+			"flavours": (len(g.get("flavours") or []), len(p.get("flavours") or [])),
+			"versions": (len(g.get("versions") or []), versions.get(pid, 0)),
+		}
+		for k, (a, b) in pairs.items():
+			out["extra_checks"][k] += 1
+			if a != b:
+				out["extra_differ"][k].append((pid, a, b))
+	out["extra_checks"] = dict(out["extra_checks"])
+	out["extra_differ"] = dict(out["extra_differ"])
+	return out
+
+
+def plan(export_dir: str, golden: str | None = None, prefix: str = DUMMY_PREFIX) -> dict:
+	src = Export(export_dir)
+	built = transform.build_all(src, prefix)
+	by_dt = built.by_doctype()
+	probs = defaultdict(list)
+	for p in built.problems:
+		probs[p["code"]].append(p)
+	ratings = by_dt.get("Studio Rating", [])
+	media = by_dt.get("Studio Media", [])
+	pieces = by_dt.get("Studio Piece", [])
+	return {
+		"source_rows": source_counts(src),
+		"documents": {dt: len(ds) for dt, ds in by_dt.items()},
+		"children": {
+			"Studio Script Line": sum(len(p.get("script_lines", [])) for p in pieces),
+			"Studio Piece Flavour": sum(len(p.get("flavours", [])) for p in pieces),
+			"Studio Version Media": sum(len(v.get("media", [])) for v in by_dt.get("Studio Version", [])),
+			"Studio Version Frame": sum(len(v.get("frames", [])) for v in by_dt.get("Studio Version", [])),
+			"Studio Rule Value": sum(len(r.get("dated_values", [])) for r in by_dt.get("Studio Rule", [])),
+		},
+		"problems": {
+			code: {
+				"count": len(v),
+				"info": code in INFO_CODES,
+				"examples": [f"{x['table']}:{x['legacy_id']}" for x in v[:3]],
+				"message": v[0]["message"],
+			}
+			for code, v in sorted(probs.items(), key=lambda kv: -len(kv[1]))
+		},
+		"rating_checksum_source": checks.source_ratings(src),
+		"rating_checksum_plan": checks.rating_checksum((d["person"].key, d["score"]) for d in ratings),
+		"pieces_by_stage": dict(Counter(p["stage"] for p in pieces if not p.get("archived"))),
+		"media": {
+			"documents": len(media),
+			"on_s3": sum(1 for m in media if m["storage"] == "s3"),
+			"review_server": sum(1 for m in media if m["storage"] == "review_server"),
+			"copy_manifest": len(transform.media.copy_manifest(media)),
+		},
+		"golden": compare_golden(built, golden or golden_dir_for(export_dir)),
+		"not_imported": {t: why for t, why in transform.NOT_IMPORTED.items() if t in src.table_names()},
+		"export_read_errors": src.errors,
+	}
+
+
+def render(p: dict) -> str:
+	L = ["JARZ STUDIO IMPORT PLAN (no site touched)", "", "Documents per DocType"]
+	for dt, n in p["documents"].items():
+		L.append(f"  {dt:28s} {n:>6}")
+	L.append("Child rows")
+	for dt, n in p["children"].items():
+		L.append(f"  {dt:28s} {n:>6}")
+	L += ["", "Problems by code (info = a fact about the source, not a defect)"]
+	for code, v in p["problems"].items():
+		L.append(f"  {code:32s} {v['count']:>5} {'info' if v['info'] else '    '}  e.g. {', '.join(v['examples'])}")
+		L.append(f"      {v['message'][:140]}")
+	rs, rp = p["rating_checksum_source"], p["rating_checksum_plan"]
+	L += ["", f"Rating checksum  source: count {rs['count']} sum {rs['sum']}   plan: count {rp['count']} sum {rp['sum']}"]
+	L.append("  per rater (source) " + ", ".join(f"{k} {v}" for k, v in rs["per_rater"].items()))
+	L.append("  per rater (plan)   " + ", ".join(f"{k} {v}" for k, v in rp["per_rater"].items()))
+	L += ["", "Pieces by stage (not archived): " + ", ".join(f"{k} {v}" for k, v in p["pieces_by_stage"].items())]
+	m = p["media"]
+	L.append(
+		f"Media: {m['documents']} documents, {m['on_s3']} on S3, {m['review_server']} on the review server "
+		f"(copy manifest {m['copy_manifest']})"
+	)
+	g = p["golden"]
+	L += ["", f"Stage agreement with the recorded old answers: {g['stage_agree']} of {g['golden_pieces']}"]
+	for x in g["stage_differ"][:10]:
+		L.append(f"  DIFFERS {x}")
+	for x in g["missing_in_plan"][:10]:
+		L.append(f"  MISSING {x}")
+	for k, v in g["extra_differ"].items():
+		L.append(f"  {k}: {len(v)} of {g['extra_checks'].get(k)} differ, e.g. {v[:3]}")
+	L += ["", "Tables not imported"]
+	for t, why in p["not_imported"].items():
+		L.append(f"  {t:18s} {why}")
+	if p["export_read_errors"]:
+		L += ["", "Read errors: " + "; ".join(p["export_read_errors"][:5])]
+	return "\n".join(L)
+
+
+def main(argv=None) -> int:
+	ap = argparse.ArgumentParser(description="Plan the Jarz Studio import from a SQLite export (no Frappe, no site).")
+	ap.add_argument("export_dir")
+	ap.add_argument("--golden", help="golden/<date> folder (default: next to the export's parent)")
+	ap.add_argument("--legacy-media-prefix", default=DUMMY_PREFIX, help="review/legacy-<16 hex>; a dummy is fine for planning")
+	ap.add_argument("--json", action="store_true", help="print the plan as JSON")
+	a = ap.parse_args(argv)
+	try:
+		media_keys.check_prefix(a.legacy_media_prefix)
+	except ValueError as e:
+		print(str(e), file=sys.stderr)
+		return 2
+	p = plan(a.export_dir, a.golden, a.legacy_media_prefix)
+	out = json.dumps(p, ensure_ascii=False, indent=1, default=str) if a.json else render(p)
+	if hasattr(sys.stdout, "reconfigure"):
+		sys.stdout.reconfigure(encoding="utf-8")
+	print(out)
+	return 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())

@@ -121,6 +121,21 @@ def allowed_moves(piece: Mapping[str, Any], actor, facts: Mapping[str, Any] | No
 	return out
 
 
+def move_kind(frm: str, to: str) -> str:
+	"""``back`` when ``to`` lies before ``frm`` on the path, else ``forward``."""
+	return "back" if STAGES.index(to) < STAGES.index(frm) else "forward"
+
+
+def move_needs(frm: str, to: str, reason_required: bool = False) -> str:
+	"""``MoveNeeds`` of a manual move: ``skip_shoot_reason`` (Script to To edit), ``reason`` (a move back, or any
+	move ``allowed_moves`` marks ``reason_required``), else an empty string. The one place this rule lives."""
+	if (frm, to) == ("Script", "To edit"):
+		return "skip_shoot_reason"
+	if reason_required or move_kind(frm, to) == "back":
+		return "reason"
+	return ""
+
+
 def move_problems(piece: Mapping[str, Any], to_stage: str, actor, facts: Mapping[str, Any] | None = None) -> list[dict]:
 	"""Everything that stops this caller moving the piece to ``to_stage`` by hand; empty = allowed."""
 	facts = facts or {}
@@ -132,7 +147,9 @@ def move_problems(piece: Mapping[str, Any], to_stage: str, actor, facts: Mapping
 	entry = next((m for m in MOVES if m[0] == stage and m[1] == to_stage), None)
 	if entry is None:
 		if to_stage in AUTO_STAGES:
-			return [gate.problem("auto_stage", gate.AUTO_TEXT[to_stage])]
+			return [gate.problem("comes_by_itself", gate.AUTO_TEXT[to_stage])]
+		if to_stage == "Approved":
+			return [gate.problem("comes_by_itself", "Approved comes by itself when the Founder approves the version.")]
 		return [gate.problem("no_such_move", f"A piece at {stage} cannot be moved to {to_stage} by hand.")]
 	if not _can(entry[2], piece, actor):
 		return [gate.problem("not_permitted", "You are not allowed to make this move.")]
@@ -323,6 +340,35 @@ def on_shot_ticked(shot) -> list[str]:
 	return [p for p in _shot_pieces(shot) if restage(p)]
 
 
+def verify_stage(piece_name: str) -> dict | None:
+	"""Verify-only: ``{"piece", "stage", "derived"}`` when the facts call for another stage than the stored one, else
+	None. Writes nothing and notifies nobody (the importer reports disagreements instead of changing them). A parked
+	or archived piece never disagrees."""
+	piece = lifecycle_facts.piece_dict(piece_name)
+	if piece.get("archived") or piece.get("parked"):
+		return None
+	facts = lifecycle_facts.load_facts(piece_name, piece)
+	new = derive_stage(piece, facts)
+	return None if new == piece.get("stage") else {"piece": piece_name, "stage": piece.get("stage"), "derived": new}
+
+
+def _restage_of(piece_name) -> str | None:
+	return restage(piece_name) if piece_name else None  # a post with no Studio piece is none of the Studio's business
+
+
+def fire(hook, doc) -> None:
+	"""The ONE caller of the ``on_*`` hooks: the DocType controllers (``after_insert`` / ``on_update``) call this and
+	nothing else does. Skipped under the importer flag (an import never restages through the hooks; the importer
+	verifies stages in a pass of its own). A hook failure is logged and never breaks the save."""
+	if flags.importing():
+		return None
+	try:
+		return hook(doc)
+	except Exception:
+		frappe.log_error(title=f"Studio lifecycle hook {getattr(hook, '__name__', 'hook')} failed", message=frappe.get_traceback())
+		return None
+
+
 def on_version_added(version) -> str | None:
 	"""A version (and its verdict, attestations and slot, whichever arrives last) can put the piece In review;
 	the founder is told when it does. A new version ends an imported piece's gate waiver: from now on the full
@@ -330,29 +376,41 @@ def on_version_added(version) -> str | None:
 	piece_name = _field(version, "piece", "Studio Version")
 	if piece_name and not flags.importing() and frappe.db.get_value(PIECE, piece_name, "legacy_gate_waived"):
 		_write_piece(piece_name, {"legacy_gate_waived": 0})
-	return restage(piece_name)
+	return _restage_of(piece_name)
 
 
 def on_verdict_added(verdict) -> str | None:
 	"""A verdict arriving after the version can be the last condition."""
-	return restage(_field(verdict, "piece", "Studio Verdict"))
+	return _restage_of(_field(verdict, "piece", "Studio Verdict"))
 
 
 def on_gate_check_added(check) -> str | None:
 	"""An attestation arriving last can be the last condition."""
-	return restage(_field(check, "piece", "Studio Gate Check"))
+	return _restage_of(_field(check, "piece", "Studio Gate Check"))
 
 
 def on_review_changed(version) -> str | None:
 	"""The founder approved, sent back or cleared the review of a version: Approved (or Scheduled when it
 	already has a dated post), Fix back to To edit with the reason, cleared back to In review."""
-	return restage(_field(version, "piece", "Studio Version"))
+	piece_name = _field(version, "piece", "Studio Version")
+	moved = restage(piece_name) if piece_name else None
+	if _name(version):
+		from jarz_social.services.studio import scheduling
+
+		_safe(scheduling.request_for_version, _name(version))  # Draft posts of an approved version move on by themselves
+	return moved
 
 
 def on_post_changed(post) -> str | None:
 	"""A post was given, changed or lost its slot: an approved piece becomes Scheduled, and goes back to
-	Approved when its last slot is removed."""
-	return restage(_field(post, "studio_piece", "Social Post"))
+	Approved when its last slot is removed. A dated Draft post is also handed to ``scheduling`` (a background job)."""
+	piece_name = _field(post, "studio_piece", "Social Post")
+	moved = restage(piece_name) if piece_name else None
+	if _name(post):
+		from jarz_social.services.studio import scheduling
+
+		_safe(scheduling.request, _name(post))
+	return moved
 
 
 def on_post_published(post) -> str | None:
@@ -379,7 +437,7 @@ def _tell_post_published(post_name: str, piece_name: str | None) -> None:
 
 def on_read_filed(post) -> str | None:
 	"""The 72-hour read of a post was filed: the piece is Read."""
-	return restage(_field(post, "studio_piece", "Social Post"))
+	return _restage_of(_field(post, "studio_piece", "Social Post"))
 
 
 # ------------------------------------------------------------------ glue: the manual moves
@@ -398,12 +456,20 @@ def move(piece_name: str, to_stage: str, actor=None, reason: str | None = None) 
 	problems = move_problems(piece, to_stage, actor, facts)
 	if any(p["code"] == "not_permitted" for p in problems):
 		raise StudioNotPermittedError(problems[0]["message"])
+	old = piece["stage"]
+	needs = move_needs(old, to_stage) if old in STAGES and to_stage in STAGES else ""
+	if needs == "reason" and not problems and blank(reason):
+		raise StudioValidationError("Give a reason so the creator knows why it moved back.", field="reason")
 	if problems:
 		raise StudioGateError(problems, message=problems[0]["message"])
-	old = piece["stage"]
 	extra: dict = {}
 	if (old, to_stage) == ("Script", "To edit"):
 		extra["skip_shoot_reason"] = reason
+	if needs == "reason":
+		line = f"Moved back to {to_stage}: {reason.strip()}"
+		note = piece.get("note") or ""
+		if line not in note.splitlines():
+			extra["note"] = (note + "\n" if note else "") + line
 	if piece.get("legacy_gate_waived") and STAGES.index(to_stage) < STAGES.index("In review"):
 		extra["legacy_gate_waived"] = 0
 	if to_stage == "In review" and old in ("Approved", "Scheduled"):

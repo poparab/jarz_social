@@ -1,0 +1,228 @@
+{
+  "items": [
+    {
+      "ad_id": "AD-00032",
+      "version": {
+        "id": "PC-00188-v1",
+        "version_no": 1,
+        "kind": "video",
+        "review_outcome": null,
+        "awaiting_review": true,
+        "is_current": true,
+        "thumb": {
+          "id": "MED-000000107",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        }
+      },
+      "piece": {
+        "id": "PC-00188",
+        "legacy_id": "cx-188",
+        "title": "Pick one: Mango or Pistachio",
+        "title_ar": null,
+        "format": "reel",
+        "use": "Feed + paid",
+        "stage": "In review",
+        "parked": null,
+        "persona": "Household",
+        "situation": "Jars for the house",
+        "layer": "Hub",
+        "level": 2,
+        "series": "Pick one",
+        "flavours": [
+          {
+            "id": "mango-cheesecake",
+            "name": "Mango Cheesecake"
+          },
+          {
+            "id": "pistachio-cheesecake",
+            "name": "Pistachio Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "creators",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000107",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.1,
+          "pct": 79.0
+        },
+        "current_version": {
+          "id": "PC-00188-v1",
+          "version_no": 1,
+          "kind": "video",
+          "review_outcome": null,
+          "awaiting_review": true,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000107",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          }
+        },
+        "next_post": {
+          "id": "SP-2026-00224",
+          "channel": "Feed reel",
+          "slot_time": "2026-11-27T20:00:00+02:00",
+          "status": "Draft",
+          "posting_mode": "By system"
+        },
+        "paid_state": null,
+        "blocked": null,
+        "modified": "2026-11-24T09:30:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ]
+      },
+      "queue_rank": 1,
+      "queue_note": null,
+      "ready_for_ads": false,
+      "queued_by": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "queued_at": "2026-11-25T14:05:00+02:00",
+      "actions": [
+        "remove",
+        "move"
+      ]
+    },
+    {
+      "ad_id": "AD-00031",
+      "version": {
+        "id": "PC-00030-v1",
+        "version_no": 1,
+        "kind": "video",
+        "review_outcome": "Approved",
+        "awaiting_review": false,
+        "is_current": true,
+        "thumb": {
+          "id": "MED-000000226",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000226/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000226/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000226/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000226/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        }
+      },
+      "piece": {
+        "id": "PC-00030",
+        "legacy_id": "cx-30",
+        "title": "Mango is back",
+        "title_ar": null,
+        "format": "trial",
+        "use": "Trial + paid",
+        "stage": "Read",
+        "parked": null,
+        "persona": "Household",
+        "situation": "Jars for the house",
+        "layer": "Hero",
+        "level": 3,
+        "series": null,
+        "flavours": [
+          {
+            "id": "mango-cheesecake",
+            "name": "Mango Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "claude",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000226",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000226/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000226/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000226/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000226/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.2,
+          "pct": 82.0
+        },
+        "current_version": {
+          "id": "PC-00030-v1",
+          "version_no": 1,
+          "kind": "video",
+          "review_outcome": "Approved",
+          "awaiting_review": false,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000226",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000226/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000226/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000226/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000226/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          }
+        },
+        "next_post": null,
+        "paid_state": "Not set",
+        "blocked": null,
+        "modified": "2026-11-12T09:00:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ]
+      },
+      "queue_rank": 2,
+      "queue_note": "Hero window ends Friday",
+      "ready_for_ads": true,
+      "queued_by": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "queued_at": "2026-11-24T08:00:00+02:00",
+      "actions": [
+        "remove",
+        "move"
+      ]
+    }
+  ]
+}

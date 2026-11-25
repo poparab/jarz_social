@@ -7,7 +7,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate, nowdate
 
-from jarz_social.services.studio import flags
+from jarz_social.services.studio import flags, lifecycle
 from jarz_social.services.studio import results_rules
 
 
@@ -16,6 +16,10 @@ class PostResults(Document):
 		if not self.get("legacy_id"):
 			self.legacy_id = None  # a unique index ignores NULL, never ""
 		self._validate_72h()
+
+	def after_insert(self):
+		if self.get("age_bucket") == "72h":
+			lifecycle.fire(lifecycle.on_read_filed, self.social_post)
 
 	def _validate_72h(self):
 		"""DATA_MODEL 5.3. Only a 72h read is checked; the 24h / 3d / 7d / manual rows the insights

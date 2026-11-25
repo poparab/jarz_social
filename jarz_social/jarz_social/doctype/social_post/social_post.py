@@ -16,7 +16,7 @@ from frappe.model.document import Document
 from frappe.utils import get_datetime, now_datetime
 
 from jarz_social.jarz_social.doctype.social_post import social_post_logic as logic
-from jarz_social.services.studio import post_rules
+from jarz_social.services.studio import lifecycle, post_rules
 
 DOCTYPE = "Social Post"
 SETTINGS = "Social Account Settings"
@@ -56,7 +56,9 @@ class SocialPost(Document):
 		if errors:
 			frappe.throw("<br>".join(_(e) for e in errors), title=_("Cannot continue"))
 
-		if logic.should_run_preflight(old_state, new_state):
+		if logic.should_run_preflight(old_state, new_state) and not (
+			self.flags.get("studio_preflight_done") and self.preflight_ok
+		):  # scheduling.advance already probed the media in its own job
 			self._run_preflight()
 			if not self.preflight_ok:
 				frappe.throw(
@@ -66,7 +68,7 @@ class SocialPost(Document):
 					title=_("Pre-flight failed"),
 				)
 			self.content_hash = self._compute_hash()  # pre-flight may have swapped urls
-			self.flags.just_checked = True
+			self.flags.just_checked = not self.flags.get("studio_preflight_done")  # no "please approve" mail for an approved post
 
 		if logic.is_approval_entry(old_state, new_state):
 			self.approved_by = self.flags.get("studio_approved_by") or frappe.session.user
@@ -84,8 +86,15 @@ class SocialPost(Document):
 			self._clear_approval()
 
 		self.status = self.workflow_state
+		if self.status != "Failed":
+			self.studio_fail_kind = None  # only a Failed post has a reason
 
 	def on_update(self):
+		before = self.get_doc_before_save()
+		old_piece = before.get("studio_piece") if before else None
+		lifecycle.fire(lifecycle.on_post_changed, self)
+		if old_piece and old_piece != self.get("studio_piece"):
+			lifecycle.fire(lifecycle.on_post_changed, {"name": None, "studio_piece": old_piece})  # the piece it left
 		if self.flags.get("just_checked"):
 			self.flags.just_checked = False
 			self._notify_approvers(

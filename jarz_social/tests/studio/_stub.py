@@ -135,7 +135,25 @@ class FakeDoc:
 		stored = self._site.row(self._row["doctype"], self._row.get("name"))
 		if stored is not None and stored is not self._row:
 			stored.update(self._row)
+		self._controller_hooks(False)
 		return self
+
+	def _controller_hooks(self, inserted: bool):
+		"""What the real controllers add after a save: they tell the lifecycle (``lifecycle.fire``). Mirrored here
+		because the stub runs no controllers; ``test_lifecycle_hooks`` proves each real controller makes this call."""
+		from jarz_social.services.studio import lifecycle
+
+		kind = self._row["doctype"]
+		if kind == "Studio Verdict" and inserted:
+			lifecycle.fire(lifecycle.on_verdict_added, self)
+		elif kind == "Studio Gate Check" and inserted:
+			lifecycle.fire(lifecycle.on_gate_check_added, self)
+		elif kind == "Studio Version" and inserted:
+			lifecycle.fire(lifecycle.on_version_added, self)
+		elif kind == "Post Results" and inserted and self._row.get("age_bucket") == "72h":
+			lifecycle.fire(lifecycle.on_read_filed, self._row.get("social_post"))
+		elif kind == "Social Post":
+			lifecycle.fire(lifecycle.on_post_changed, self)
 
 	def insert(self, **kw):
 		self._validate()
@@ -145,6 +163,7 @@ class FakeDoc:
 		self._site.tables.setdefault(self._row["doctype"], []).append(self._row)
 		self._site.flush_children(self._row)
 		object.__setattr__(self, "_new", False)
+		self._controller_hooks(True)
 		return self
 
 	def as_dict(self):
@@ -185,12 +204,26 @@ class FakeSite:
 			"Studio Moment": {"approved_lines": "Studio Approved Line"},
 		}
 		self.user = "test@example.com"
+		self._seed_rules()
 		self.roles: list = []
 		self.mode = "Live"
 		self._stack = ExitStack()
 		self.start()
 		if test is not None:
 			test.addCleanup(self.stop)
+
+	def _seed_rules(self):
+		"""The Studio rule table as a migrate leaves it (every rule lives there; code has no fallback). A test that
+		wants another value sets it with ``site.add("Studio Rule", ...)`` / ``set_value`` on the same name."""
+		import json
+		from pathlib import Path
+
+		seed = Path(__file__).resolve().parents[2] / "jarz_studio" / "seed" / "rules.json"
+		for r in json.loads(seed.read_text(encoding="utf8")):
+			self.tables.setdefault("Studio Rule", []).append(
+				{"doctype": "Studio Rule", "name": r["rule_key"], "rule_key": r["rule_key"], "unit": r["unit"],
+				 "default_value": r["default_value"], "meaning": r["meaning"]}
+			)
 
 	# ---- data -----------------------------------------------------------------------------
 	def tick(self):
@@ -207,6 +240,8 @@ class FakeSite:
 		row.setdefault("name", row.get("name") or self.next_name(doctype))
 		row.setdefault("modified", self.tick())
 		row.setdefault("creation", row["modified"])
+		if doctype == "Studio Rule":  # a test's own rule replaces the seeded one of the same key
+			self.tables["Studio Rule"] = [r for r in self.rows(doctype) if r.get("name") != row["name"]]
 		self.tables.setdefault(doctype, []).append(row)
 		return row
 

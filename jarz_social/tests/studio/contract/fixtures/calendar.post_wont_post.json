@@ -1,0 +1,82 @@
+{
+  "id": "SP-2026-00175",
+  "title": "Build a jar in 10",
+  "piece": {
+    "id": "PC-00129",
+    "title": "Build a jar in 10",
+    "format": "reel",
+    "stage": "Scheduled"
+  },
+  "version_id": "PC-00129-v1",
+  "channel": "Feed reel",
+  "slot_time": "2026-11-24T20:00:00+02:00",
+  "status": "Cancelled",
+  "posting_mode": "By system",
+  "assignee": null,
+  "assignee_team": "claude",
+  "thumb": {
+    "id": "MED-000000142",
+    "kind": "video",
+    "thumb_url": "https://cdn.example.test/review/MED-000000142/thumb.jpg",
+    "poster_url": "https://cdn.example.test/review/MED-000000142/poster.jpg",
+    "feed_url": "https://cdn.example.test/review/MED-000000142/feed.mp4",
+    "url": "https://cdn.example.test/review/MED-000000142/main.mp4",
+    "width": 1080,
+    "height": 1920,
+    "duration_s": 24.0
+  },
+  "caption_ready": true,
+  "moment": null,
+  "posted_at": null,
+  "permalink": null,
+  "waits_on": "claude",
+  "level": "stop",
+  "modified": "2026-11-25T14:05:00+02:00",
+  "caption": "٣ دقايق وبرطمانك جاهز. Build a jar in 10.\n#JarzEgypt #Jarz",
+  "post_how": null,
+  "skip_reason": "Tuesday's slot was taken by the Pick one reel",
+  "note": null,
+  "moment_offset_days": null,
+  "posted_by": null,
+  "posted_how": null,
+  "last_error": null,
+  "files": [
+    {
+      "id": "MED-000000282",
+      "kind": "video",
+      "thumb_url": "https://cdn.example.test/review/MED-000000282/thumb.jpg",
+      "poster_url": "https://cdn.example.test/review/MED-000000282/poster.jpg",
+      "feed_url": "https://cdn.example.test/review/MED-000000282/feed.mp4",
+      "url": "https://cdn.example.test/review/MED-000000282/main.mp4",
+      "width": 1080,
+      "height": 1920,
+      "duration_s": 24.0
+    }
+  ],
+  "frames": [],
+  "version": {
+    "id": "PC-00129-v1",
+    "version_no": 1,
+    "kind": "video",
+    "review_outcome": "Approved",
+    "awaiting_review": false,
+    "is_current": true,
+    "thumb": {
+      "id": "MED-000000142",
+      "kind": "video",
+      "thumb_url": "https://cdn.example.test/review/MED-000000142/thumb.jpg",
+      "poster_url": "https://cdn.example.test/review/MED-000000142/poster.jpg",
+      "feed_url": "https://cdn.example.test/review/MED-000000142/feed.mp4",
+      "url": "https://cdn.example.test/review/MED-000000142/main.mp4",
+      "width": 1080,
+      "height": 1920,
+      "duration_s": 24.0
+    }
+  },
+  "checks": [],
+  "caption_problems": [],
+  "reads": [],
+  "actions": [
+    "reopen"
+  ]
+}

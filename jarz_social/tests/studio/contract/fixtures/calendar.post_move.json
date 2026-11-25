@@ -1,0 +1,124 @@
+{
+  "post": {
+    "id": "SP-2026-00226",
+    "title": "Seat belt on",
+    "piece": {
+      "id": "PC-00147",
+      "title": "Seat belt on",
+      "format": "carousel",
+      "stage": "In review"
+    },
+    "version_id": "PC-00147-v1",
+    "channel": "Feed carousel",
+    "slot_time": "2026-11-29T13:00:00+02:00",
+    "status": "Draft",
+    "posting_mode": "By hand",
+    "assignee": {
+      "key": "abdelrahman",
+      "full_name": "Abdelrahman"
+    },
+    "assignee_team": null,
+    "thumb": {
+      "id": "MED-000000114",
+      "kind": "image",
+      "thumb_url": "https://cdn.example.test/review/MED-000000114/thumb.jpg",
+      "poster_url": null,
+      "feed_url": "https://cdn.example.test/review/MED-000000114/feed.jpg",
+      "url": "https://cdn.example.test/review/MED-000000114/main.jpg",
+      "width": 1080,
+      "height": 1350,
+      "duration_s": null
+    },
+    "caption_ready": true,
+    "moment": null,
+    "posted_at": null,
+    "permalink": null,
+    "waits_on": null,
+    "level": null,
+    "modified": "2026-11-25T14:05:00+02:00",
+    "caption": "الطريق للبيت أحلى مع برطمان Blueberry Cheesecake على الكنبة اللي جنبك.\n#JarzEgypt #Jarz #JarzMoment",
+    "post_how": "Save the files, paste the caption, post to the feed.",
+    "skip_reason": null,
+    "note": null,
+    "moment_offset_days": null,
+    "posted_by": null,
+    "posted_how": null,
+    "last_error": null,
+    "files": [
+      {
+        "id": "MED-000000191",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000191/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000191/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000191/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      {
+        "id": "MED-000000198",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000198/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000198/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000198/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      {
+        "id": "MED-000000205",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000205/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000205/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000205/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      {
+        "id": "MED-000000212",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000212/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000212/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000212/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      }
+    ],
+    "frames": [],
+    "version": {
+      "id": "PC-00147-v1",
+      "version_no": 1,
+      "kind": "carousel",
+      "review_outcome": null,
+      "awaiting_review": true,
+      "is_current": true,
+      "thumb": {
+        "id": "MED-000000114",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000114/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000114/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000114/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      }
+    },
+    "checks": [],
+    "caption_problems": [],
+    "reads": [],
+    "actions": [
+      "edit",
+      "move",
+      "wont_post",
+      "mark_posted"
+    ]
+  },
+  "warnings": []
+}

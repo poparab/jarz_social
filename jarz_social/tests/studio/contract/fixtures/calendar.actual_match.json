@@ -1,0 +1,12 @@
+{
+  "id": "instagram:18012345678901234",
+  "platform": "instagram",
+  "kind": "reel",
+  "ext_id": "18012345678901234",
+  "permalink": "https://social.example.test/reel/EXAMPLE1/",
+  "posted_at": "2026-11-23T19:42:00+02:00",
+  "caption": "جرّبي الـ Mango Cheesecake النهارده",
+  "thumb_url": "https://cdn.example.test/actuals/18012345678901234/thumb.jpg",
+  "post_id": "SP-2026-00224",
+  "match": "hand"
+}

@@ -1,8 +1,7 @@
-"""Logic behind the ``versions`` endpoint group (API_CONTRACT 3.6): get, add, rate, comment, comments.
-
-Approve, fix, clear_review, ratings and set_meta belong to the next package. The rules (numbering,
-immutability, the review fields) stay in the Studio Version controller and ``versions.py``; this module loads,
-checks who may do what, calls them and shapes the answer.
+"""Logic behind the ``versions`` endpoint group (API_CONTRACT 3.6): get, add, rate, comment, comments, approve, fix,
+clear_review, ratings and set_meta. The rules (numbering, immutability, the review fields) stay in the Studio
+Version controller and ``versions.py``; the review outcome and its effects on the posts (and the notices) stay
+in ``approval.py``; this module loads, checks who may do what, calls them and shapes the answer.
 """
 
 from __future__ import annotations
@@ -11,17 +10,22 @@ import html
 
 import frappe
 
-from jarz_social.services.studio import actor, lifecycle, notify, paging, ratings
+from jarz_social.services.studio import actor, approval, gate, lifecycle, notify, paging, ratings
 from jarz_social.services.studio import assets as asset_rules
 from jarz_social.services.studio import versions as version_rules
 from jarz_social.services.studio.errors import (
+	StudioAlreadyDoneError,
+	StudioGateError,
 	StudioNotFoundError,
 	StudioNotPermittedError,
+	StudioStaleError,
 	StudioValidationError,
 )
 from jarz_social.services.studio.load import Loader, get_all
 from jarz_social.services.studio.lookups import bulk, child_rows
+from jarz_social.services.studio.timefmt import parse_dt
 from jarz_social.services.studio.wire import comment as comment_wire
+from jarz_social.services.studio.wire import rating as rating_wire
 from jarz_social.services.studio.wire import version as version_wire
 
 VERSION = "Studio Version"
@@ -169,13 +173,7 @@ def add(
 	}
 	doc = frappe.get_doc(row)
 	doc.insert(ignore_permissions=True)
-	_after_added(doc)
 	return version_wire_of(doc.name, loader)
-
-
-def _after_added(doc) -> None:
-	"""Tell the lifecycle a cut arrived (it may move the piece to review and clears an imported piece's gate waiver)."""
-	lifecycle.on_version_added(doc)
 
 
 # ---- rate ------------------------------------------------------------------------------------
@@ -276,3 +274,138 @@ def comments(version_id, frame=None, limit=None, after=None) -> dict:
 		order=("creation", "asc"),
 	)
 	return {"items": loader.comments(page["items"], version_id), "next": page["next"]}
+
+
+# ---- review: approve, fix, clear_review ----------------------------------------------------------
+
+
+def _check_stale(row, base_modified, loader) -> None:
+	"""The caller's ``modified`` is older than the stored one: answer STALE with the fresh Version."""
+	if base_modified is None or row.get("modified") is None:
+		return
+	if parse_dt(row["modified"]).replace(microsecond=0) > parse_dt(base_modified).replace(microsecond=0):
+		raise StudioStaleError(version_wire_of(row["name"], loader))
+
+
+def _review_guard(version_id, base_modified, loader, *, current_only=False) -> dict:
+	"""What every review call checks first: the version exists, the copy is not stale, and no post of it has
+	gone out (then the outcome is locked for everyone: ALREADY_DONE with the fresh Version)."""
+	row = _version_row(version_id)
+	_check_stale(row, base_modified, loader)
+	if version_rules.is_published(version_id):
+		raise StudioAlreadyDoneError(current=version_wire_of(version_id, loader))
+	if current_only and not row.get("is_current"):
+		raise StudioGateError(
+			[gate.problem("not_current", "Only the current version of a piece can be reviewed.")],
+			message="Only the current version of a piece can be reviewed.",
+		)
+	return row
+
+
+def _done(version_id, loader, call):
+	"""Run an ``approval`` call; its ALREADY_DONE carries the fresh Version, not the bare outcome."""
+	try:
+		call()
+	except StudioAlreadyDoneError:
+		raise StudioAlreadyDoneError(current=version_wire_of(version_id, loader)) from None
+	return version_wire_of(version_id, loader)
+
+
+def approve(version_id, base_modified=None) -> dict:
+	loader = Loader()
+	row = _review_guard(version_id, base_modified, loader)
+	if row.get("review_outcome") == "Approved":
+		raise StudioAlreadyDoneError(current=version_wire_of(version_id, loader))
+	return _done(version_id, loader, lambda: approval.approve(version_id, loader.actor))
+
+
+def fix(version_id, reason=None, base_modified=None) -> dict:
+	loader = Loader()
+	row = _version_row(version_id)
+	if not (reason or "").strip():
+		raise StudioValidationError("Say why the version is sent back so the creator knows what to fix.", field="reason")
+	_review_guard(version_id, base_modified, loader, current_only=True)
+	if row.get("review_outcome") == "Fix" and (row.get("review_reason") or "").strip() == reason.strip():
+		raise StudioAlreadyDoneError(current=version_wire_of(version_id, loader))
+	return _done(version_id, loader, lambda: approval.fix(version_id, loader.actor, reason))
+
+
+def clear_review(version_id, base_modified=None) -> dict:
+	loader = Loader()
+	row = _review_guard(version_id, base_modified, loader, current_only=True)
+	if not (row.get("review_outcome") or "").strip():
+		raise StudioAlreadyDoneError(current=version_wire_of(version_id, loader))
+	return _done(version_id, loader, lambda: approval.clear_review(version_id, loader.actor))
+
+
+# ---- ratings ---------------------------------------------------------------------------------
+
+
+def ratings_of(version_id) -> dict:
+	"""``RatingsResult``: the stats (with who is still to rate) and every rating of the version, newest first."""
+	loader = Loader()
+	_version_row(version_id)
+	rows = get_all("Studio Rating", filters={"version": version_id}, fields=rating_wire.RATING_FIELDS)
+	return rating_wire.result(rows, loader.people)
+
+
+# ---- set_meta ----------------------------------------------------------------------------------
+
+AD_ROUTES = ("ads + feed", "ad only", "feed only", "hold", "off")
+META_FIELDS = version_rules.LOCK_FREE_FIELDS  # rating_open hidden ad_route theme tags team_note rate_prompt
+META_FLAGS = ("rating_open", "hidden")
+META_LIMIT = 2000
+
+
+def _meta_values(fields) -> dict:
+	if not isinstance(fields, dict) or not fields:
+		raise StudioValidationError("Say which fields to change.", field="fields")
+	unknown = [k for k in fields if k not in META_FIELDS]
+	if unknown:
+		raise StudioValidationError(
+			"These fields cannot be changed here: " + ", ".join(sorted(unknown)) + ".", field="fields"
+		)
+	out: dict = {}
+	for key, value in fields.items():
+		if key in META_FLAGS:
+			if isinstance(value, bool) or value in (0, 1):
+				out[key] = int(bool(value))
+			else:
+				raise StudioValidationError(f"{key} must be true or false.", field="fields")
+		elif key == "ad_route":
+			if value in (None, ""):
+				out[key] = None
+			elif value in AD_ROUTES:
+				out[key] = value
+			else:
+				raise StudioValidationError("ad_route must be one of: " + ", ".join(AD_ROUTES) + ".", field="fields")
+		elif key == "tags":
+			if value is None:
+				out[key] = None
+			elif isinstance(value, list) and all(isinstance(t, str) for t in value):
+				out[key] = "\n".join(t.strip() for t in value if t.strip()) or None
+			else:
+				raise StudioValidationError("tags must be a list of text.", field="fields")
+		else:
+			if value is not None and not isinstance(value, str):
+				raise StudioValidationError(f"{key} must be text.", field="fields")
+			text = (value or "").strip()
+			if len(text) > META_LIMIT:
+				raise StudioValidationError(f"{key} is at most {META_LIMIT} characters.", field="fields")
+			out[key] = text or None
+	return out
+
+
+def set_meta(version_id, fields, base_modified=None) -> dict:
+	"""The only fields that may change after a version is locked (``versions.LOCK_FREE_FIELDS``)."""
+	loader = Loader()
+	row = _version_row(version_id)
+	values = _meta_values(fields)
+	_check_stale(row, base_modified, loader)
+	doc = frappe.get_doc(VERSION, version_id)
+	for key, value in values.items():
+		doc.set(key, value)
+	doc.save(ignore_permissions=True)
+	if {"hidden", "tags"} & set(values):
+		version_rules.refresh_current(row["piece"])  # a hidden or Withdrawn version stops being the current one
+	return version_wire_of(version_id, loader)

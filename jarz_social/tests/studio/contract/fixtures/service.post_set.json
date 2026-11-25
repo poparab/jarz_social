@@ -1,0 +1,88 @@
+{
+  "post": {
+    "id": "SP-2026-00230",
+    "title": "Pick one: Mango or Pistachio",
+    "piece": {
+      "id": "PC-00188",
+      "title": "Pick one: Mango or Pistachio",
+      "format": "reel",
+      "stage": "In review"
+    },
+    "version_id": "PC-00188-v1",
+    "channel": "TikTok",
+    "slot_time": "2026-11-27T20:30:00+02:00",
+    "status": "Draft",
+    "posting_mode": "By system",
+    "assignee": null,
+    "assignee_team": "claude",
+    "thumb": {
+      "id": "MED-000000107",
+      "kind": "video",
+      "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+      "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+      "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+      "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+      "width": 1080,
+      "height": 1920,
+      "duration_s": 24.0
+    },
+    "caption_ready": true,
+    "moment": null,
+    "posted_at": null,
+    "permalink": null,
+    "waits_on": null,
+    "level": null,
+    "modified": "2026-11-25T14:05:00+02:00",
+    "caption": "مانجا ولا فستق؟ اختاري واحد.\n#JarzEgypt #Jarz",
+    "post_how": null,
+    "skip_reason": null,
+    "note": null,
+    "moment_offset_days": null,
+    "posted_by": null,
+    "posted_how": null,
+    "last_error": null,
+    "files": [
+      {
+        "id": "MED-000000184",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000184/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000184/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000184/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000184/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 24.0
+      }
+    ],
+    "frames": [],
+    "version": {
+      "id": "PC-00188-v1",
+      "version_no": 1,
+      "kind": "video",
+      "review_outcome": null,
+      "awaiting_review": true,
+      "is_current": true,
+      "thumb": {
+        "id": "MED-000000107",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 24.0
+      }
+    },
+    "checks": [],
+    "caption_problems": [],
+    "reads": [],
+    "actions": [
+      "edit",
+      "move",
+      "wont_post",
+      "mark_posted"
+    ]
+  },
+  "warnings": []
+}

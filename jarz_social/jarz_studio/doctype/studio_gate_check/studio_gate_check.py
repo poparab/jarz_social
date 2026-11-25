@@ -9,7 +9,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from jarz_social.services.studio import flags
+from jarz_social.services.studio import flags, lifecycle
 from jarz_social.services.studio import gate_checks
 from jarz_social.services.studio.common import blank, null_if_blank, refuse
 
@@ -25,6 +25,9 @@ class StudioGateCheck(Document):
 		if blank(self.checked_by):
 			self.checked_by = frappe.session.user
 		refuse(gate_checks.gate_check_errors(self.as_dict()))
+
+	def after_insert(self):
+		lifecycle.fire(lifecycle.on_gate_check_added, self)
 
 	def on_trash(self):
 		if not flags.uninstalling():

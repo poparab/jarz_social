@@ -115,6 +115,16 @@ def publishable(post: Mapping[str, Any], facts: Mapping[str, Any]) -> list[dict]
 # ------------------------------------------------------------------ glue: effects on the posts
 
 
+def schedule_post(post_name: str, approver: str | None = None) -> None:
+	"""A Checked post becomes Scheduled through the Social Post controller, which stamps ``approved_by``,
+	``approved_at`` and ``approval_hash`` (the one place that does)."""
+	doc = frappe.get_doc(POST, post_name)
+	doc.workflow_state = "Scheduled"
+	doc.flags.studio_approved_by = approver
+	doc.flags.ignore_workflow = True
+	doc.save(ignore_permissions=True)
+
+
 def stamp_posts(version_name: str, approver: str | None = None) -> dict:
 	"""The founder approved: make the version's posts eligible. A Checked post (pre-flight passed) is scheduled
 	through the Social Post controller, which stamps ``approved_by``, ``approved_at`` and ``approval_hash``; a
@@ -138,11 +148,7 @@ def stamp_posts(version_name: str, approver: str | None = None) -> dict:
 					)
 					out["stamped"].append(r["name"])
 			elif r["status"] == "Checked" and r.get("preflight_ok"):
-				doc = frappe.get_doc(POST, r["name"])
-				doc.workflow_state = "Scheduled"
-				doc.flags.studio_approved_by = approver
-				doc.flags.ignore_workflow = True
-				doc.save(ignore_permissions=True)
+				schedule_post(r["name"], approver)
 				out["scheduled"].append(r["name"])
 			else:
 				out["pending"].append(r["name"])
@@ -179,6 +185,7 @@ def withdraw_posts(version_name: str) -> dict:
 				"approved_at": None,
 				"approval_hash": None,
 				"preflight_ok": 0,
+				"studio_fail_kind": "",
 			},
 		)
 		out["withdrawn"].append(r["name"])
@@ -286,8 +293,9 @@ def clear_review(version, actor=None) -> dict:
 	before = doc.review_outcome or ""
 	_save_review(doc, "", None)
 	res = apply_effects(doc.name, before)
-	if before == "Fix" and frappe.db.get_value("Studio Piece", doc.piece, "stage") == "To edit":
-		# undoing a send-back: the version is waiting again, so the piece is back in review
+	if frappe.db.get_value("Studio Piece", doc.piece, "stage") in ("To edit", "Approved", "Scheduled"):
+		# undoing a decision: the version is waiting again, so the piece is back in review (an imported piece
+		# that carries ``legacy_gate_waived`` would otherwise stay Approved with no outcome)
 		piece = lifecycle_facts.piece_dict(doc.piece)
 		lifecycle._apply_stage(piece, lifecycle_facts.load_facts(doc.piece, piece), "In review")
 		res["stage"] = "In review"

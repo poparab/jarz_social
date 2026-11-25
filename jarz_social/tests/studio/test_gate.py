@@ -231,9 +231,9 @@ class TestStageConditions(unittest.TestCase):
 
 	def test_automatic_stages_are_never_typed_in(self):
 		for to in ("Scheduled", "Posted", "Read"):
-			self.assertEqual(codes(self.problems(to, F.piece(stage="Approved"))), ["auto_stage"])
-		self.assertEqual(codes(self.problems("To edit", F.piece(stage="To shoot"))), ["auto_stage"])
-		self.assertEqual(codes(self.problems("To edit", F.piece(stage="In review"))), ["auto_stage"])
+			self.assertEqual(codes(self.problems(to, F.piece(stage="Approved"))), ["comes_by_itself"])
+		self.assertEqual(codes(self.problems("To edit", F.piece(stage="To shoot"))), ["comes_by_itself"])
+		self.assertEqual(codes(self.problems("To edit", F.piece(stage="In review"))), ["comes_by_itself"])
 
 	def test_in_review_passes_when_everything_holds(self):
 		self.assertEqual(self.problems("In review"), [])
@@ -265,7 +265,7 @@ class TestStageConditions(unittest.TestCase):
 	def test_a_waived_piece_skips_only_the_checks_that_need_rows_the_old_system_never_stored(self):
 		w = F.piece(stage="Approved", legacy_gate_waived=1)
 		self.assertEqual(self.problems("In review", w, attestations={}, reading=None), [])
-		self.assertEqual(codes(self.problems("Posted", w)), ["auto_stage"])
+		self.assertEqual(codes(self.problems("Posted", w)), ["comes_by_itself"])
 		# everything else still applies
 		self.assertIn("sell_needed", codes(self.problems("In review", w, verdict=None, attestations={})))
 		bad = F.piece(stage="Approved", legacy_gate_waived=1, own_text="cheap")

@@ -28,13 +28,14 @@ from jarz_social.services.studio.errors import (
 	StudioStaleError,
 	StudioValidationError,
 )
-from jarz_social.services.studio.load import Loader, get_all, rule_or
+from jarz_social.services.studio.load import Loader, get_all
 from jarz_social.services.studio.lookups import bulk, child_rows
-from jarz_social.services.studio.results_rules import READ_72H_DEFAULT_OFFSET_DAYS, read_opens_on
-from jarz_social.services.studio.rules import today_cairo
+from jarz_social.services.studio.results_rules import read_opens_on
+from jarz_social.services.studio.rules import get_rule, today_cairo
 from jarz_social.services.studio.timefmt import parse_dt
 from jarz_social.services.studio.wire import moments as moment_wire
 from jarz_social.services.studio.wire import moves as moves_wire
+from jarz_social.services.studio.wire.actions import MOVE_CALLERS
 from jarz_social.services.studio.wire import piece as piece_wire
 from jarz_social.services.studio.wire import post as post_wire
 from jarz_social.services.studio.wire import verdict as verdict_wire
@@ -104,12 +105,31 @@ def _check_stale(row, base_modified, loader):
 
 def next_moves(piece, who, facts) -> list[dict]:
 	"""``[Move]``: each manual stage move ``who`` may make, with what stops it now (``lifecycle.allowed_moves`` and
-	``lifecycle.move_problems``)."""
+	``lifecycle.move_problems``). Empty for a caller who cannot call ``pieces.move`` (F, L and C only)."""
+	if not lifecycle._roles(who) & set(MOVE_CALLERS):
+		return []
 	return [
 		moves_wire.move(piece["stage"], m, lifecycle.move_problems(piece, m["to"], who, facts))
 		for m in lifecycle.allowed_moves(piece, who, facts)
 		if m["action"] == "move"
 	]
+
+
+def move(piece_id, to, reason=None, skip_shoot_reason=None, base_modified=None) -> dict:
+	"""A manual stage move (``lifecycle.move`` enforces the role, the gate and the reason a move back needs)."""
+	loader = Loader()
+	row = _one(piece_id)
+	_check_stale(row, base_modified, loader)
+	target = _need(to, "to")
+	if target not in content.STAGES:
+		raise StudioValidationError("to must be one of: " + ", ".join(content.STAGES) + ".", field="to")
+	if row.get("stage") == target:
+		raise StudioAlreadyDoneError(current=piece_full(piece_id, loader))
+	needs = lifecycle.move_needs(row.get("stage"), target) if row.get("stage") in content.STAGES else ""
+	lifecycle.move(
+		piece_id, target, loader.actor, (skip_shoot_reason or reason) if needs == "skip_shoot_reason" else reason
+	)
+	return piece_full(piece_id, loader)
 
 
 def gate_wire(result) -> dict | None:
@@ -180,6 +200,60 @@ def _date_or_none(value, field):
 # ---- reads -----------------------------------------------------------------------------------
 
 
+def history_of(name, loader: Loader) -> list[dict]:
+	"""``[HistoryItem]`` newest first: the tracked changes of the piece (stage, owner, due date, parking ...) and the
+	founder's review of each of its versions (approved, sent back with the reason)."""
+	items = piece_wire.history_items(
+		get_all(
+			"Version",
+			filters={"ref_doctype": PIECE, "docname": name},
+			fields=["name", "owner", "creation", "data"],
+		),
+		loader.people,
+	)
+	reviewed = get_all(
+		"Studio Version",
+		filters={"piece": name, "review_outcome": ["in", ["Approved", "Fix"]]},
+		fields=["name", "version_no", "review_outcome", "review_reason", "reviewed_by", "reviewed_at", "modified"],
+	)
+	for v in reviewed:
+		by = loader.people.user(v.get("reviewed_by")) if v.get("reviewed_by") else None
+		if by is None:
+			continue
+		label = f"v{int(v.get('version_no') or 0)}"
+		text = (
+			f"{by['full_name']} approved {label}"
+			if v["review_outcome"] == "Approved"
+			else f"{by['full_name']} sent {label} back: {v.get('review_reason') or ''}".rstrip(": ")
+		)
+		items.append(piece_wire.history_item(v.get("reviewed_at") or v.get("modified"), by, "version", None, v["name"], text))
+	return sorted(items, key=_history_key, reverse=True)
+
+
+def _history_key(item) -> tuple:
+	return (item["at"] or "", item["field"] or "", item["new"] or "")
+
+
+def history(piece_id, limit=None, after=None) -> dict:
+	"""``Page<HistoryItem>``, newest first. The cursor is the last item's time plus its field and new value, so a
+	change recorded between two pages cannot repeat or skip an item behind the cursor."""
+	n = paging.clamp_limit(limit)
+	loader = Loader()
+	_one(piece_id)
+	items = history_of(piece_id, loader)
+	if after:
+		at, tail = paging.decode_cursor(after)
+		field, _, new = tail.partition("|")
+		items = [i for i in items if _history_key(i) < (at, field, new)]
+	page = items[:n]
+	nxt = (
+		paging.encode_cursor(page[-1]["at"], f"{page[-1]['field']}|{page[-1]['new'] or ''}")
+		if len(items) > n and page
+		else None
+	)
+	return {"items": page, "next": nxt}
+
+
 def piece_full(name, loader: Loader | None = None) -> dict:
 	"""The full ``Piece`` for one piece id."""
 	loader = loader or Loader()
@@ -207,14 +281,7 @@ def piece_full(name, loader: Loader | None = None) -> dict:
 		key=lambda v: (str(v.get("judged_on") or ""), str(v.get("creation") or "")),
 		reverse=True,
 	)
-	history = piece_wire.history_items(
-		get_all(
-			"Version",
-			filters={"ref_doctype": PIECE, "docname": name},
-			fields=["name", "owner", "creation", "data"],
-		),
-		loader.people,
-	)
+	history = history_of(name, loader)
 	return piece_wire.piece(
 		row,
 		base=base,
@@ -241,7 +308,7 @@ def _reads(post_rows, loader) -> list[dict]:
 	]
 	if not posts:
 		return []
-	offset = int(rule_or("read_72h_offset", READ_72H_DEFAULT_OFFSET_DAYS))
+	offset = int(get_rule("read_72h_offset"))
 	filed = {
 		r["social_post"]: r
 		for r in get_all(

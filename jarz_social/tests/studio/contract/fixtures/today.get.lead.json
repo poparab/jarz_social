@@ -1,0 +1,180 @@
+{
+  "date": "2026-11-25",
+  "role": "Marketing Lead",
+  "generated_at": "2026-11-25T14:05:00+02:00",
+  "counts": {
+    "to_approve": 0,
+    "decisions": 0,
+    "ideas": 0,
+    "to_rate": 2,
+    "unread_notifications": 4,
+    "total": 0
+  },
+  "blocks": [
+    {
+      "key": "blocked",
+      "title": "Blocked: who is waiting on whom",
+      "count": 2,
+      "level": "warn",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "PC-00101",
+          "kind": "piece",
+          "title": "Ten minutes before the doorbell",
+          "subtitle": "Waits on Abdelrahman: shoot is tomorrow",
+          "level": "warn",
+          "due": null,
+          "route": "/pieces/PC-00101",
+          "thumb": {
+            "id": "MED-000000149",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000149/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000149/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000149/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000149/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          },
+          "ref": {
+            "doctype": "Studio Piece",
+            "name": "PC-00101"
+          },
+          "badge": null,
+          "actions": [
+            "open"
+          ]
+        },
+        {
+          "id": "SP-2026-00230",
+          "kind": "post",
+          "title": "TikTok: Pick one: Mango or Pistachio",
+          "subtitle": "Thu 27 Nov, 20:30 · no caption yet · waits on Claude",
+          "level": "warn",
+          "due": null,
+          "route": "/calendar/post/SP-2026-00230",
+          "thumb": null,
+          "ref": {
+            "doctype": "Social Post",
+            "name": "SP-2026-00230"
+          },
+          "badge": null,
+          "actions": [
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "didnt_go_out",
+      "title": "Didn't go out",
+      "count": 1,
+      "level": "stop",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SP-2026-00175",
+          "kind": "post",
+          "title": "Build a jar in 10",
+          "subtitle": "Feed reel · was due Tue 24 Nov, 20:00",
+          "level": "stop",
+          "due": null,
+          "route": "/calendar/post/SP-2026-00175",
+          "thumb": null,
+          "ref": {
+            "doctype": "Social Post",
+            "name": "SP-2026-00175"
+          },
+          "badge": null,
+          "actions": [
+            "wont_post",
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "due_today",
+      "title": "Due today",
+      "count": 1,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "TASK-000201",
+          "kind": "task",
+          "title": "Send Karim the jar counts for Thursday",
+          "subtitle": "Due 15:00",
+          "level": "info",
+          "due": "2026-11-25T15:00:00+02:00",
+          "route": "/today?task=TASK-000201",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Task",
+            "name": "TASK-000201"
+          },
+          "badge": null,
+          "actions": [
+            "tick",
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "shoot_tomorrow",
+      "title": "Shoot tomorrow",
+      "count": 1,
+      "level": "warn",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SHOOT-0006",
+          "kind": "shoot",
+          "title": "Home lifestyle set: evenings and guests",
+          "subtitle": "Thu 26 Nov, 11:00 · prep 1 of 3",
+          "level": "warn",
+          "due": null,
+          "route": "/shoots/SHOOT-0006",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Shoot",
+            "name": "SHOOT-0006"
+          },
+          "badge": null,
+          "actions": [
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "advice",
+      "title": "Claude's advice",
+      "count": 1,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "2026-11-25:ai:daily-run:ai2",
+          "kind": "signal",
+          "title": "Saturday's round R4 needs 3 more approved reels to reach 9.",
+          "subtitle": "Ali",
+          "level": "info",
+          "due": null,
+          "route": "/calendar",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Signal",
+            "name": "2026-11-25:ai:daily-run:ai2"
+          },
+          "badge": null,
+          "actions": [
+            "open"
+          ]
+        }
+      ]
+    }
+  ]
+}

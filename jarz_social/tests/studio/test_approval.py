@@ -416,7 +416,7 @@ class TestMoveBackToReview(ApprovalSite):
 		checked = self.add_post("Checked", approval_hash="h1")
 		published = self.add_post("Published", approval_hash="h1")
 		with mock.patch.object(versions, "is_published", lambda name: False):
-			lifecycle.move("PC-00001", "In review", {"roles": ["Studio Marketing Lead"], "person": "ali"})
+			lifecycle.move("PC-00001", "In review", {"roles": ["Studio Marketing Lead"], "person": "ali"}, "Caption changed")
 		self.assertEqual(self.outcome(), "")
 		for name in (sched, checked):
 			row = self.post(name)
@@ -440,7 +440,7 @@ class TestEffectsOutsideThisModule(ApprovalSite):
 		self.site.set_value("Studio Version", V1, "review_outcome", "Approved")
 		out = approval.apply_effects(V1, "", "abdo@example.test")
 		self.assertEqual(out["posts"]["scheduled"], [pid])
-		self.assertEqual(out["stage"], "Scheduled")
+		self.assertEqual(self.site.row("Studio Piece", "PC-00001")["stage"], "Scheduled")  # the post controller moved it when it was scheduled
 
 	def test_an_outcome_taken_away_elsewhere_withdraws_the_posts(self):
 		pid = self.add_post("Scheduled", approval_hash="h1")

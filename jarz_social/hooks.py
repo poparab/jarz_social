@@ -37,7 +37,7 @@ fixtures = [
 	},
 	{
 		"dt": "Custom Field",
-		"filters": [["name", "in", ["Notification Log-studio_event", "Comment-studio_frame"]]],
+		"filters": [["name", "in", ["Notification Log-studio_event", "Notification Log-studio_delivered_at", "Comment-studio_frame"]]],
 	},
 	{"dt": "Workflow", "filters": [["name", "=", "Social Post Approval"]]},
 	{
@@ -74,11 +74,15 @@ after_migrate = ["jarz_social.setup.install.after_migrate"]
 # Times are the site timezone (Africa/Cairo).
 scheduler_events = {
 	"cron": {
-		"*/30 * * * *": ["jarz_social.services.insights.pull_due"],
+		"*/30 * * * *": [
+			"jarz_social.services.insights.pull_due",
+			"jarz_social.services.studio.jobs.health.run",
+		],
 		"0 6 * * *": ["jarz_social.services.health.daily_check"],
 		"*/10 * * * *": [
 			"jarz_social.services.health.precheck_upcoming",
 			"jarz_social.services.health.stuck_publishing_alert",
+			"jarz_social.services.studio.jobs.delivery.run",
 		],
 		"15 6 * * *": ["jarz_social.services.ads_insights.daily_sync"],
 		"0 7 * * *": ["jarz_social.services.attribution.run_daily"],
@@ -91,5 +95,14 @@ scheduler_events = {
 			"jarz_social.services.publisher.run_due",
 			"jarz_social.services.tiktok.poll_status",
 		],
+		# Jarz Studio jobs (services/studio/jobs, README there). Each takes its own lock and records its health;
+		# none runs more often than every 5 minutes. Cairo time.
+		"5 * * * *": ["jarz_social.services.studio.jobs.reminders.run"],
+		"20 * * * *": ["jarz_social.services.studio.jobs.reads72.run"],
+		"50 * * * *": ["jarz_social.services.studio.jobs.reconcile.run"],
+		"30 3 * * *": ["jarz_social.services.studio.jobs.repair.run"],
+		"15 5 * * *": ["jarz_social.services.studio.jobs.used_check.run"],
+		"40 6 * * *": ["jarz_social.services.studio.jobs.scorecard_fill.run"],
+		"45 7 * * *": ["jarz_social.services.studio.jobs.caption_check.run"],
 	}
 }

@@ -1,6 +1,6 @@
 """Studio ``pieces`` endpoints (API_CONTRACT 3.5), the read side and the plain writes.
 
-``pieces.move`` and ``pieces.history`` belong to the lifecycle package.
+``pieces.move`` calls the lifecycle; ``pieces.history`` pages the piece's change log.
 """
 
 from __future__ import annotations
@@ -123,3 +123,20 @@ def park(piece_id: str | None = None, reason: str | None = None, request_id: str
 @studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
 def unpark(piece_id: str | None = None, request_id: str = ""):
 	return service.unpark(piece_id)
+
+
+@studio_endpoint(roles=(roles.F, roles.L, roles.C), write=True, idempotent=True)
+def move(
+	piece_id: str | None = None,
+	to: str | None = None,
+	reason: str | None = None,
+	skip_shoot_reason: str | None = None,
+	base_modified: datetime | None = None,
+	request_id: str = "",
+):
+	return service.move(piece_id, to, reason, skip_shoot_reason, base_modified)
+
+
+@studio_endpoint(roles=roles.PEOPLE_AND_BOT)
+def history(piece_id: str | None = None, limit: int | None = None, after: str | None = None):
+	return service.history(piece_id, limit, after)

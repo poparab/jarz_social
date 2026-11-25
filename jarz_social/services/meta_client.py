@@ -89,10 +89,18 @@ def encode_form(data: dict | None) -> dict:
 	return out
 
 
+def _graph_override() -> str | None:
+	"""Site config ``studio_publish_graph_base``: staging points the publisher at a stub instead of Meta."""
+	try:
+		return (getattr(frappe, "conf", None) or {}).get("studio_publish_graph_base") or None
+	except Exception:
+		return None
+
+
 def build_url(path: str, version: str | None = None, base: str | None = None) -> str:
 	if path.startswith("http"):
 		return path
-	root = base or f"{GRAPH_HOST}/{version or DEFAULT_VERSION}"
+	root = base or _graph_override() or f"{GRAPH_HOST}/{version or DEFAULT_VERSION}"
 	return f"{root.rstrip('/')}/{path.lstrip('/')}"
 
 

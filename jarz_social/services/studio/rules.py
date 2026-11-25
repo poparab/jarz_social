@@ -115,6 +115,34 @@ def get_rule(key: str, on_date=None):
 	return out
 
 
+def get_many(keys, on_date=None) -> dict:
+	"""``{key: value}`` for several rules in TWO queries (heads, then dated values), filling the same per-request
+	cache ``get_rule`` uses. A key that is not a rule raises like ``get_rule``."""
+	on = to_date(on_date) or today_cairo()
+	cache = _cache()
+	need = [k for k in dict.fromkeys(keys) if (k, on.isoformat()) not in cache]
+	if need:
+		heads = {
+			r["name"]: r
+			for r in frappe.get_all("Studio Rule", filters={"name": ["in", need]}, fields=["name", "default_value", "unit"], limit_page_length=0)
+		}
+		missing = [k for k in need if k not in heads]
+		if missing:
+			frappe.throw(f"Unknown rule {', '.join(missing)}: add it to the Studio rules first.", frappe.ValidationError)
+		values = frappe.get_all(
+			"Studio Rule Value",
+			filters={"parent": ["in", need], "parenttype": "Studio Rule", "archived": 0},
+			fields=["parent", "valid_from", "value", "archived"],
+			parent_doctype="Studio Rule",
+			order_by="valid_from desc",
+			limit_page_length=0,
+		)
+		for k in need:
+			mine = [v for v in values if v["parent"] == k]
+			cache[(k, on.isoformat())] = typed(resolve_value(heads[k].get("default_value"), mine, on), heads[k].get("unit"))
+	return {k: cache[(k, on.isoformat())] for k in keys}
+
+
 def set_rule(key: str, value, valid_from, note: str = ""):
 	"""Append a dated value to rule ``key``. Founder, or the Studio Service for a current-or-later date.
 

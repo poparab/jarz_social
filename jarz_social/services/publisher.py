@@ -8,6 +8,9 @@ Safety rules (do not weaken):
 * A post is never published twice: container id, media id and Facebook id are saved and committed
   the moment Meta returns them; a retry resumes from the saved step.
 * Only a post whose content still matches the approved hash is published.
+* Before any network call the checks of ``services/studio/publish`` run (kill switch, host guard, Studio
+  mode, version, approval, gate); the order and every refusal code are in that folder's README.md.
+* The scheduler tick enqueues one job per post and approval; the system never posts hand-posted kinds.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 from jarz_social.services import meta_client
 from jarz_social.services.alerts import send_alert
 from jarz_social.services.meta_client import MetaAPIError
+from jarz_social.services.studio.publish import checks, config as publish_config, resume, schedule, tell
 
 SETTINGS = "Social Account Settings"
 STUCK_MINUTES = 15
@@ -44,9 +48,10 @@ class PublishError(Exception):
 # --------------------------------------------------------------------------- pure decision logic
 
 
-def next_backoff(attempts: int) -> int:
-	"""Minutes to wait after the ``attempts``-th failed attempt: 2, 4, 8, 16, then 32 (cap 60)."""
-	return min(2 ** max(int(attempts or 1), 1), 60)
+def next_backoff(attempts: int, base=2, cap=60) -> int:
+	"""Minutes to wait after the ``attempts``-th failed attempt: 2, 4, 8, 16, then 32 (cap 60).
+	``base`` (first wait, doubling) and ``cap`` come from the rules ``post_retry_base_min`` / ``post_retry_cap_min``."""
+	return int(min(base * 2 ** (max(int(attempts or 1), 1) - 1), cap))
 
 
 def _code_int(value):
@@ -221,6 +226,9 @@ def _set(name, **fields):
 
 
 def _set_status(name, status, **fields):
+	if status != "Publishing":
+		fields.setdefault("publish_lock", "")  # the claim ends with the attempt
+	fields.setdefault("studio_fail_kind", "Error" if status == "Failed" else "")  # why it failed (Error / Missed / Refused)
 	_set(name, status=status, workflow_state=status, **fields)
 
 
@@ -239,35 +247,62 @@ def _step_logged_ok(name, step) -> bool:
 # --------------------------------------------------------------------------- scheduler entry
 
 
+DUE_FIELDS = [
+	"name", "next_attempt_at", "slot_time", "approval_hash", "studio_channel", "studio_piece", "studio_version",
+	"posting_mode", "posted_by", "posted_how",
+]  # fmt: skip
+
+
 def run_due():
-	"""Cron every minute. Picks due Scheduled posts and stuck Publishing posts."""
+	"""Cron every 5 minutes (never faster). Enqueues one job per due post the SYSTEM posts, marks the slots that
+	are past the grace window as Missed, and runs hand-post detection. It posts nothing itself."""
 	if not _publishing_enabled():
+		return
+	if _site_problems():  # not the posting site: no job, no attempt
 		return
 	now = now_datetime()
 	rows = frappe.get_all(
 		"Social Post",
 		filters={"status": "Scheduled", "slot_time": ("<=", now)},
-		fields=["name", "next_attempt_at"],
+		fields=DUE_FIELDS,
 		order_by="slot_time asc",
 		limit_page_length=50,
 	)
-	names = [r.name for r in rows if is_due(r.next_attempt_at, now)]
 	stuck = frappe.get_all(
 		"Social Post",
 		filters={"status": "Publishing", "modified": ("<=", add_to_date(now, minutes=-STUCK_MINUTES))},
 		pluck="name",
 		limit_page_length=20,
 	)
-	for name in names + stuck:
-		enqueue_publish(name)
+	plan = schedule.plan_due(rows, stuck, now)
+	for name, approval_hash in plan["post"]:
+		enqueue_publish(name, approval_hash)
+	schedule.run_side_jobs(plan, now)
 
 
-def enqueue_publish(name):
+def _site_problems() -> list:
+	"""Host guard: posting is allowed only on the site named in site config ``studio_publish_host``."""
+	return checks.environment_problems(True, publish_config.conf_value(publish_config.HOST_KEY), publish_config.site_name())
+
+
+def _gate(doc) -> list:
+	"""The pre-post checks (kill switch, host, Studio publishable); empty means the post may go out."""
+	return checks.check_post(doc)
+
+
+def job_id(name, approval_hash=None) -> str:
+	"""One job per post and approval: a re-approved post is a new job, a double enqueue is the same job."""
+	return f"social-publish-{name}-{str(approval_hash)[:12]}" if approval_hash and isinstance(approval_hash, str) else f"social-publish-{name}"
+
+
+def enqueue_publish(name, approval_hash=None):
+	if not approval_hash:
+		approval_hash = frappe.db.get_value("Social Post", name, "approval_hash")
 	frappe.enqueue(
 		"jarz_social.services.publisher.publish_post",
 		queue="long",
 		timeout=1800,
-		job_id=f"social-publish-{name}",
+		job_id=job_id(name, approval_hash),
 		deduplicate=True,
 		name=name,
 	)
@@ -290,21 +325,41 @@ def stop_all(reason=None):
 
 
 def publish_post(name):
-	"""Publish (or resume) one post. Safe to call twice."""
+	"""Publish (or resume) one post. Safe to call twice.
+
+	Order: kill switch, host guard, row lock and status, the pre-post gate, the resume decision, the claim
+	(Publishing, committed), the gate again, then the network. See services/studio/publish/README.md.
+	"""
 	if not _publishing_enabled():
+		return
+	site = _site_problems()
+	if site:
+		_log_refusal(name, site)
 		return
 	row = frappe.db.get_value("Social Post", name, ["status", "modified"], as_dict=True, for_update=True)
 	if not row or not should_run(row.status, row.modified, now_datetime()):
 		frappe.db.rollback()
 		return
 	doc = frappe.get_doc("Social Post", name)
+	problems = _gate(doc)
+	if problems:
+		_refuse(name, problems, claimed=False)
+		return
 	if not approval_ok(doc):
-		_set_status(name, "Failed", last_error="Not approved, or changed after approval. Approve it again.")
+		_set_status(name, "Failed", last_error="Not approved, or changed after approval. Approve it again.", studio_fail_kind="Refused")
 		send_alert("Post blocked", "Post is not approved or changed after approval; nothing was published.", name)
+		tell.failed(name, "Not approved, or changed after approval.")
+		return
+	if row.status == "Publishing" and not _resumable(name, doc):
 		return
 
 	attempt = cint(doc.attempts) + 1
-	_set_status(name, "Publishing", attempts=attempt, next_attempt_at=None, last_error=None)  # committed before Meta
+	token = f"{str(doc.approval_hash or '')[:12]}:{now_datetime():%Y%m%d%H%M%S}:{attempt}"
+	_set_status(name, "Publishing", attempts=attempt, next_attempt_at=None, last_error=None, publish_lock=token)  # the claim, committed before Meta
+	problems = _gate(doc)  # fresh, immediately before the network: an approval withdrawn since the first check stops here
+	if problems:
+		_refuse(name, problems, claimed=True, attempt=attempt)
+		return
 	settings = _settings_dict()
 	try:
 		if cint(doc.post_to_instagram):
@@ -312,7 +367,8 @@ def publish_post(name):
 		if cint(doc.post_to_facebook) and doc.post_type != "Story":
 			_publish_facebook(doc, settings, attempt)
 		_publish_tiktok(doc)
-		_set_status(name, "Published", published_at=now_datetime(), last_error=None)
+		_set_status(name, "Published", published_at=now_datetime(), last_error=None, posted_by="claude", posted_how="system")
+		tell.posted(name)
 	except KillSwitchOff:
 		frappe.db.rollback()
 		_set_status(name, "Scheduled", attempts=max(attempt - 1, 0))
@@ -321,12 +377,60 @@ def publish_post(name):
 		_handle_failure(name, err, attempt, settings)
 
 
+def _resumable(name, doc) -> bool:
+	"""A Publishing post that was claimed earlier and stalled: decide from the ids and the Publish Log whether a
+	second attempt may go on. False (and the post is failed for a person to check) when it may already be live."""
+	decision = resume.decide(doc.ig_media_id, doc.ig_container_id, resume.load_rows(name))
+	if decision["action"] == resume.NEEDS_PERSON:
+		text = f"{decision['reason']} Check the account before retrying."
+		resume.write_log(name, "Alert", "resume_refused", False, response=text, error_code="needs_person")
+		_set_status(name, "Failed", last_error=text[:900])
+		send_alert("Post may already be live", f"Post {name}: {text}", name)
+		tell.failed(name, text)
+		return False
+	if decision["action"] == resume.RECOVER:
+		_set(name, ig_media_id=decision["media_id"])
+		doc.ig_media_id = decision["media_id"]
+	return True
+
+
+def _refuse(name, problems, claimed, attempt=0):
+	"""Record a refusal in Publish Log and leave the post as the state machine says: a problem of the site (Shadow
+	mode, wrong host, kill switch) leaves it Scheduled for later; a problem of the post (approval withdrawn, not the
+	current version, changed, gate) fails it so a person looks at it."""
+	_log_refusal(name, problems, attempt)
+	if checks.is_environment_only(problems):
+		if claimed:
+			_set_status(name, "Scheduled", attempts=max(attempt - 1, 0))
+		else:
+			frappe.db.rollback()
+		return
+	text = checks.summary(problems)
+	_set_status(name, "Failed", last_error=text, studio_fail_kind="Refused")
+	send_alert("Post blocked", f"Nothing was published: {text}", name)
+	tell.failed(name, text)
+
+
+def _log_refusal(name, problems, attempt=0):
+	resume.write_log(
+		name,
+		"Alert",
+		"refused",
+		False,
+		attempt=attempt or None,
+		response=schedule.refusal_payload(problems),
+		error_code=(checks.codes(problems) or [None])[0],
+	)
+
+
 def _settings_dict() -> dict:
 	s = frappe.get_single(SETTINGS)
 	return {
 		"ig_user_id": s.ig_user_id,
 		"fb_page_id": s.fb_page_id,
-		"max_attempts": cint(s.max_attempts) or 5,
+		"max_attempts": int(publish_config.rule_number("post_max_attempts")),
+		"retry_base_min": publish_config.rule_number("post_retry_base_min"),
+		"retry_cap_min": publish_config.rule_number("post_retry_cap_min"),
 		"graduation_strategy": "MANUAL",
 	}
 
@@ -335,10 +439,11 @@ def _handle_failure(name, err, attempt, settings):
 	kind = classify_error(err)
 	text = str(err)[:900]
 	if kind == "transient" and attempt < settings["max_attempts"]:
-		wait = next_backoff(attempt)
+		wait = next_backoff(attempt, settings.get("retry_base_min", 2), settings.get("retry_cap_min", 60))
 		_set_status(name, "Scheduled", last_error=text, next_attempt_at=add_to_date(now_datetime(), minutes=wait))
 		return
 	_set_status(name, "Failed", last_error=text)
+	tell.failed(name, text)
 	send_alert(
 		"Post failed",
 		f"Post {name} failed after {attempt} attempt(s): {text}. Instagram may already be live; check the post before retrying.",
@@ -363,6 +468,7 @@ def _publish_instagram(doc, settings, attempt):
 		container = doc.ig_container_id or _create_container(doc, settings, attempt)
 		_poll_container(name, container, attempt)
 		_guard()
+		resume.mark_started(name, "Instagram", "publish", attempt)  # the one call that makes it public
 		res = _call(
 			meta_client.graph_post, f"{ig}/media_publish", {"creation_id": container},
 			name=name, attempt=attempt, step="publish",
@@ -469,6 +575,8 @@ def _publish_facebook(doc, settings, attempt):
 
 	def fb(path, data, step):
 		_guard()
+		if step in ("fb_publish", "fb_reel_finish"):
+			resume.mark_started(name, "Facebook", step, attempt)
 		return _call(
 			meta_client.graph_post, path, data,
 			name=name, attempt=attempt, step=step, channel="Facebook", token=token,

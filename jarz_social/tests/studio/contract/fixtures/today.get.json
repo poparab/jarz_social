@@ -1,0 +1,462 @@
+{
+  "date": "2026-11-25",
+  "role": "Founder",
+  "generated_at": "2026-11-25T14:05:00+02:00",
+  "counts": {
+    "to_approve": 3,
+    "decisions": 1,
+    "ideas": 7,
+    "to_rate": 2,
+    "unread_notifications": 4,
+    "total": 11
+  },
+  "blocks": [
+    {
+      "key": "to_approve",
+      "title": "To approve",
+      "count": 3,
+      "level": "warn",
+      "more_route": "/inbox/approve",
+      "lines": [
+        {
+          "id": "PC-00163-v2",
+          "kind": "version",
+          "title": "#3 Thank you, me",
+          "subtitle": "Static · Red Velvet Cheesecake · waiting 2 days",
+          "level": "info",
+          "due": null,
+          "route": "/inbox/approve/PC-00163-v2",
+          "thumb": {
+            "id": "MED-000000100",
+            "kind": "image",
+            "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+            "poster_url": null,
+            "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+            "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+            "width": 1080,
+            "height": 1350,
+            "duration_s": null
+          },
+          "ref": {
+            "doctype": "Studio Version",
+            "name": "PC-00163-v2"
+          },
+          "badge": "RUN 4.2",
+          "actions": [
+            "approve",
+            "fix",
+            "open"
+          ]
+        },
+        {
+          "id": "PC-00188-v1",
+          "kind": "version",
+          "title": "Pick one: Mango or Pistachio",
+          "subtitle": "Reel · Mango and Pistachio · waiting 1 day",
+          "level": "info",
+          "due": null,
+          "route": "/inbox/approve/PC-00188-v1",
+          "thumb": {
+            "id": "MED-000000107",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          },
+          "ref": {
+            "doctype": "Studio Version",
+            "name": "PC-00188-v1"
+          },
+          "badge": "RUN 4.1",
+          "actions": [
+            "approve",
+            "fix",
+            "open"
+          ]
+        },
+        {
+          "id": "PC-00147-v1",
+          "kind": "version",
+          "title": "Seat belt on",
+          "subtitle": "Carousel · Blueberry Cheesecake · waiting 7 days",
+          "level": "info",
+          "due": null,
+          "route": "/inbox/approve/PC-00147-v1",
+          "thumb": {
+            "id": "MED-000000114",
+            "kind": "image",
+            "thumb_url": "https://cdn.example.test/review/MED-000000114/thumb.jpg",
+            "poster_url": null,
+            "feed_url": "https://cdn.example.test/review/MED-000000114/feed.jpg",
+            "url": "https://cdn.example.test/review/MED-000000114/main.jpg",
+            "width": 1080,
+            "height": 1350,
+            "duration_s": null
+          },
+          "ref": {
+            "doctype": "Studio Version",
+            "name": "PC-00147-v1"
+          },
+          "badge": "RUN 4.4",
+          "actions": [
+            "approve",
+            "fix",
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "decisions",
+      "title": "Decisions",
+      "count": 1,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "DEC-00007",
+          "kind": "decision",
+          "title": "Raise the WIN budget step from 3,000 to 3,750 a day?",
+          "subtitle": "3 options · recommended: hold",
+          "level": "info",
+          "due": null,
+          "route": "/inbox/decisions/DEC-00007",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Decision",
+            "name": "DEC-00007"
+          },
+          "badge": null,
+          "actions": [
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ready_to_post",
+      "title": "Ready to post",
+      "count": 1,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SP-2026-00221",
+          "kind": "post",
+          "title": "Gathering Box, opened",
+          "subtitle": "Feed carousel · 16:00 · save the files, copy the caption",
+          "level": "info",
+          "due": "2026-11-25T16:00:00+02:00",
+          "route": "/calendar/post/SP-2026-00221",
+          "thumb": {
+            "id": "MED-000000121",
+            "kind": "image",
+            "thumb_url": "https://cdn.example.test/review/MED-000000121/thumb.jpg",
+            "poster_url": null,
+            "feed_url": "https://cdn.example.test/review/MED-000000121/feed.jpg",
+            "url": "https://cdn.example.test/review/MED-000000121/main.jpg",
+            "width": 1080,
+            "height": 1350,
+            "duration_s": null
+          },
+          "ref": {
+            "doctype": "Social Post",
+            "name": "SP-2026-00221"
+          },
+          "badge": null,
+          "actions": [
+            "mark_posted",
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ads_due",
+      "title": "Paid reads due",
+      "count": 2,
+      "level": "warn",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "AD-00013:d7",
+          "kind": "ad",
+          "title": "reel-p18-v7: day 7 read",
+          "subtitle": "Testing · 6 purchases · 168 EGP each",
+          "level": "warn",
+          "due": "2026-11-25T00:00:00+02:00",
+          "route": "/paid?round=R2b",
+          "thumb": {
+            "id": "MED-000000128",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000128/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000128/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000128/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000128/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          },
+          "ref": {
+            "doctype": "Studio Ad",
+            "name": "AD-00013"
+          },
+          "badge": "d7",
+          "actions": [
+            "open"
+          ]
+        },
+        {
+          "id": "AD-00015:d4",
+          "kind": "ad",
+          "title": "static-flavors-reviews: day 4 read",
+          "subtitle": "Testing · 2 purchases · 231 EGP each",
+          "level": "warn",
+          "due": "2026-11-24T00:00:00+02:00",
+          "route": "/paid?round=R3",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Ad",
+            "name": "AD-00015"
+          },
+          "badge": "d4",
+          "actions": [
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "reads_missing",
+      "title": "72-hour reads missing",
+      "count": 1,
+      "level": "warn",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SP-2026-00190:72h",
+          "kind": "read",
+          "title": "Third jar she tried",
+          "subtitle": "Trial reel · posted Sat 21 Nov · 3-second hold missing",
+          "level": "warn",
+          "due": null,
+          "route": "/calendar/post/SP-2026-00190",
+          "thumb": {
+            "id": "MED-000000135",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000135/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000135/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000135/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000135/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          },
+          "ref": {
+            "doctype": "Social Post",
+            "name": "SP-2026-00190"
+          },
+          "badge": "72h",
+          "actions": [
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "didnt_go_out",
+      "title": "Didn't go out",
+      "count": 1,
+      "level": "stop",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SP-2026-00175",
+          "kind": "post",
+          "title": "Build a jar in 10",
+          "subtitle": "Feed reel · was due Tue 24 Nov, 20:00 · still Scheduled",
+          "level": "stop",
+          "due": "2026-11-24T20:00:00+02:00",
+          "route": "/calendar/post/SP-2026-00175",
+          "thumb": {
+            "id": "MED-000000142",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000142/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000142/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000142/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000142/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          },
+          "ref": {
+            "doctype": "Social Post",
+            "name": "SP-2026-00175"
+          },
+          "badge": null,
+          "actions": [
+            "wont_post",
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "unplanned",
+      "title": "On the account, not planned",
+      "count": 2,
+      "level": "warn",
+      "more_route": "/calendar",
+      "lines": [
+        {
+          "id": "instagram:18012345678901234",
+          "kind": "actual",
+          "title": "Feed reel posted Mon 23 Nov, 19:42",
+          "subtitle": "Match it to a planned post or ignore it",
+          "level": "warn",
+          "due": null,
+          "route": "/calendar?actual=instagram:18012345678901234",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Actual",
+            "name": "instagram:18012345678901234"
+          },
+          "badge": null,
+          "actions": [
+            "match",
+            "ignore"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "shoot_tomorrow",
+      "title": "Shoot tomorrow",
+      "count": 1,
+      "level": "warn",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SHOOT-0006",
+          "kind": "shoot",
+          "title": "Home lifestyle set: evenings and guests",
+          "subtitle": "Thu 26 Nov, 11:00 · 3 shots · prep 1 of 3 · 1 shot has no real reference",
+          "level": "warn",
+          "due": "2026-11-26T11:00:00+02:00",
+          "route": "/shoots/SHOOT-0006",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Shoot",
+            "name": "SHOOT-0006"
+          },
+          "badge": null,
+          "actions": [
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ideas",
+      "title": "Ideas to keep or drop",
+      "count": 7,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "ideas",
+          "kind": "summary",
+          "title": "7 ideas are waiting",
+          "subtitle": "Newest: A jar for the late shift",
+          "level": "info",
+          "due": null,
+          "route": "/inbox/ideas",
+          "thumb": null,
+          "ref": null,
+          "badge": null,
+          "actions": [
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "advice",
+      "title": "Claude's advice",
+      "count": 2,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "2026-11-25:ai:daily-run:ai1",
+          "kind": "signal",
+          "title": "Two ads are under 185 EGP per purchase after 7 days. Both need a state today.",
+          "subtitle": "Abdelrahman",
+          "level": "info",
+          "due": null,
+          "route": "/paid",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Signal",
+            "name": "2026-11-25:ai:daily-run:ai1"
+          },
+          "badge": null,
+          "actions": [
+            "open",
+            "resolve"
+          ]
+        },
+        {
+          "id": "2026-11-25:ai:daily-run:ai2",
+          "kind": "signal",
+          "title": "Saturday's round R4 needs 3 more approved reels to reach 9.",
+          "subtitle": "Ali",
+          "level": "info",
+          "due": null,
+          "route": "/calendar",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Signal",
+            "name": "2026-11-25:ai:daily-run:ai2"
+          },
+          "badge": null,
+          "actions": [
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "warnings",
+      "title": "System warnings",
+      "count": 1,
+      "level": "stop",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "2026-11-25:paid:jobs-checks:gate1",
+          "kind": "signal",
+          "title": "Gate 1: only 71% of orders are tagged by source (needs 90%). Spend stays at 3,000 a day.",
+          "subtitle": "Abdelrahman",
+          "level": "stop",
+          "due": null,
+          "route": "/results",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Signal",
+            "name": "2026-11-25:paid:jobs-checks:gate1"
+          },
+          "badge": null,
+          "actions": [
+            "open",
+            "resolve"
+          ]
+        }
+      ]
+    }
+  ]
+}

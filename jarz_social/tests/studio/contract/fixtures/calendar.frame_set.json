@@ -1,0 +1,153 @@
+{
+  "id": "SP-2026-00310",
+  "title": "Kitchen morning, raw",
+  "piece": {
+    "id": "PC-00301",
+    "title": "Kitchen morning, raw",
+    "format": "story",
+    "stage": "Scheduled"
+  },
+  "version_id": "PC-00301-v1",
+  "channel": "Story",
+  "slot_time": "2026-11-25T11:00:00+02:00",
+  "status": "Scheduled",
+  "posting_mode": "By hand",
+  "assignee": {
+    "key": "reem",
+    "full_name": "Reem"
+  },
+  "assignee_team": null,
+  "thumb": {
+    "id": "MED-000000163",
+    "kind": "image",
+    "thumb_url": "https://cdn.example.test/review/MED-000000163/thumb.jpg",
+    "poster_url": null,
+    "feed_url": "https://cdn.example.test/review/MED-000000163/feed.jpg",
+    "url": "https://cdn.example.test/review/MED-000000163/main.jpg",
+    "width": 1080,
+    "height": 1350,
+    "duration_s": null
+  },
+  "caption_ready": false,
+  "moment": null,
+  "posted_at": null,
+  "permalink": null,
+  "waits_on": null,
+  "level": null,
+  "modified": "2026-11-24T18:30:00+02:00",
+  "caption": null,
+  "post_how": "Save the files, paste the caption, post to the feed.",
+  "skip_reason": null,
+  "note": null,
+  "moment_offset_days": null,
+  "posted_by": null,
+  "posted_how": null,
+  "last_error": null,
+  "files": [],
+  "frames": [
+    {
+      "position": 1,
+      "asset": {
+        "id": "AST-0000313",
+        "title": "Hands hold a jar and lift a spoon of dark crumb cake",
+        "kind": "Story photo",
+        "media": {
+          "id": "MED-000000289",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000289/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000289/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000289/main.jpg",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": null
+        }
+      },
+      "status": "posted",
+      "reason": null,
+      "set_by": {
+        "key": "reem",
+        "full_name": "Reem"
+      },
+      "set_at": "2026-11-25T11:20:00+02:00",
+      "comments_count": 0
+    },
+    {
+      "position": 2,
+      "asset": {
+        "id": "AST-0000314",
+        "title": "Kitchen counter, jars lined up before delivery",
+        "kind": "Story photo",
+        "media": {
+          "id": "MED-000000296",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000296/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000296/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000296/main.jpg",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": null
+        }
+      },
+      "status": "posted",
+      "reason": null,
+      "set_by": {
+        "key": "reem",
+        "full_name": "Reem"
+      },
+      "set_at": "2026-11-25T14:05:00+02:00",
+      "comments_count": 0
+    },
+    {
+      "position": 3,
+      "asset": {
+        "id": "AST-0000315",
+        "title": "The lid goes on, label facing the camera",
+        "kind": "Story photo",
+        "media": {
+          "id": "MED-000000303",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000303/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000303/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000303/main.jpg",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": null
+        }
+      },
+      "status": null,
+      "reason": null,
+      "set_by": null,
+      "set_at": null,
+      "comments_count": 0
+    }
+  ],
+  "version": {
+    "id": "PC-00301-v1",
+    "version_no": 1,
+    "kind": "story",
+    "review_outcome": "Approved",
+    "awaiting_review": false,
+    "is_current": true,
+    "thumb": {
+      "id": "MED-000000163",
+      "kind": "image",
+      "thumb_url": "https://cdn.example.test/review/MED-000000163/thumb.jpg",
+      "poster_url": null,
+      "feed_url": "https://cdn.example.test/review/MED-000000163/feed.jpg",
+      "url": "https://cdn.example.test/review/MED-000000163/main.jpg",
+      "width": 1080,
+      "height": 1350,
+      "duration_s": null
+    }
+  },
+  "checks": [],
+  "caption_problems": [],
+  "reads": [],
+  "actions": [
+    "wont_post",
+    "frame_set"
+  ]
+}

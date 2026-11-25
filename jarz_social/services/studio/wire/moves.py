@@ -6,6 +6,7 @@ stops it now) and hands both here; the app never works out a stage rule.
 
 from __future__ import annotations
 
+from jarz_social.services.studio import lifecycle
 from jarz_social.services.studio.content import STAGES
 
 SEND_TO_REVIEW = ("To edit", "In review")
@@ -23,12 +24,8 @@ def label_of(frm: str, to: str) -> str:
 
 def needs_of(frm: str, to: str, reason_required: bool) -> str:
 	"""``MoveNeeds``: the Script to To edit move takes the reason the piece needs no shoot; a move back takes a
-	reason."""
-	if (frm, to) == ("Script", "To edit"):
-		return "skip_shoot_reason"
-	if reason_required or kind_of(frm, to) == "back":
-		return "reason"
-	return ""
+	reason. The rule lives in ``lifecycle.move_needs``, which ``lifecycle.move`` enforces."""
+	return lifecycle.move_needs(frm, to, reason_required)
 
 
 def move(frm: str, allowed: dict, problems) -> dict:

@@ -7,6 +7,9 @@ code that catches the Frappe type still works. ``@studio_endpoint`` turns any of
 
 from __future__ import annotations
 
+import html
+import re
+
 import frappe
 
 
@@ -98,3 +101,38 @@ class StudioNotFoundError(StudioError, frappe.DoesNotExistError):
 		self._init_studio(message)
 		frappe.DoesNotExistError.__init__(self, self.message)
 
+
+# ---- any exception -> the error envelope (used by the endpoint decorator and by bulk services) ----------------------
+
+SERVER_MESSAGE = "Something went wrong on our side. Try again in a moment."
+
+
+def _plain(message) -> str:
+	text = re.sub(r"<br\s*/?>", " ", str(message or ""), flags=re.I)
+	return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+
+
+def error_for(exc: BaseException) -> tuple[int, dict, bool]:
+	"""``(http_status, envelope, unexpected)`` for any exception."""
+	if isinstance(exc, StudioError):
+		return exc.status, exc.envelope(), False
+
+	def env(code, message, status, unexpected=False):
+		body = {"code": code, "message": message, "field": None, "problems": None, "current": None}
+		return status, {"error": body}, unexpected
+
+	msg = _plain(exc)
+	if isinstance(exc, frappe.AuthenticationError):
+		return env("UNAUTHENTICATED", msg or "Sign in to continue.", 401)
+	if isinstance(exc, frappe.PermissionError):
+		return env("NOT_PERMITTED", msg or StudioNotPermittedError.default_message, 403)
+	# order matters: these are all ValidationError subclasses in Frappe
+	if isinstance(exc, frappe.DoesNotExistError):
+		return env("NOT_FOUND", "This is no longer there.", 404)
+	if isinstance(exc, frappe.TimestampMismatchError):
+		return env("STALE", "This was changed by someone else. Reload and try again.", 409)
+	if isinstance(exc, frappe.RateLimitExceededError):
+		return env("RATE_LIMITED", "Too many requests. Wait a moment and try again.", 429)
+	if isinstance(exc, frappe.ValidationError):
+		return env("VALIDATION", msg or "Check the value and try again.", 422)
+	return env("SERVER_ERROR", SERVER_MESSAGE, 500, unexpected=True)

@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-25",
+  "role": "Story Lead",
+  "generated_at": "2026-11-25T14:05:00+02:00",
+  "counts": {
+    "to_approve": 0,
+    "decisions": 0,
+    "ideas": 0,
+    "to_rate": 4,
+    "unread_notifications": 0,
+    "total": 0
+  },
+  "blocks": [
+    {
+      "key": "stories",
+      "title": "Stories today",
+      "count": 1,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "SP-2026-00310",
+          "kind": "post",
+          "title": "Kitchen morning, raw",
+          "subtitle": "3 frames · 1 posted · 2 to go",
+          "level": "info",
+          "due": "2026-11-25T11:00:00+02:00",
+          "route": "/calendar/post/SP-2026-00310",
+          "thumb": {
+            "id": "MED-000000163",
+            "kind": "image",
+            "thumb_url": "https://cdn.example.test/review/MED-000000163/thumb.jpg",
+            "poster_url": null,
+            "feed_url": "https://cdn.example.test/review/MED-000000163/feed.jpg",
+            "url": "https://cdn.example.test/review/MED-000000163/main.jpg",
+            "width": 1080,
+            "height": 1350,
+            "duration_s": null
+          },
+          "ref": {
+            "doctype": "Social Post",
+            "name": "SP-2026-00310"
+          },
+          "badge": "1/3",
+          "actions": [
+            "frame_set",
+            "open"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "due_today",
+      "title": "Due today",
+      "count": 1,
+      "level": "info",
+      "more_route": null,
+      "lines": [
+        {
+          "id": "TASK-000203",
+          "kind": "task",
+          "title": "Upload today's kitchen photos (category kitchen)",
+          "subtitle": "Due 18:00",
+          "level": "info",
+          "due": "2026-11-25T18:00:00+02:00",
+          "route": "/assets",
+          "thumb": null,
+          "ref": {
+            "doctype": "Studio Task",
+            "name": "TASK-000203"
+          },
+          "badge": null,
+          "actions": [
+            "tick",
+            "open"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "id": "AD-00013",
+  "name": "reel-p18-v7",
+  "piece": {
+    "id": "PC-00078",
+    "title": "Aya: come hear my experience",
+    "format": "reel",
+    "stage": "Read"
+  },
+  "version": {
+    "id": "PC-00078-v1",
+    "version_no": 1,
+    "kind": "video",
+    "review_outcome": "Approved",
+    "awaiting_review": false,
+    "is_current": true,
+    "thumb": {
+      "id": "MED-000000128",
+      "kind": "video",
+      "thumb_url": "https://cdn.example.test/review/MED-000000128/thumb.jpg",
+      "poster_url": "https://cdn.example.test/review/MED-000000128/poster.jpg",
+      "feed_url": "https://cdn.example.test/review/MED-000000128/feed.mp4",
+      "url": "https://cdn.example.test/review/MED-000000128/main.mp4",
+      "width": 1080,
+      "height": 1920,
+      "duration_s": 24.0
+    }
+  },
+  "round_code": "R2b",
+  "adset": "TEST_R2b-reels",
+  "social_ad_id": "120253468870040013",
+  "meta_ad_id": "120253468870040013",
+  "state": "Winner",
+  "state_label": "Winner",
+  "queue_rank": null,
+  "queue_note": null,
+  "cbo_on": "2026-11-25",
+  "state_set_at": "2026-11-25T14:05:00+02:00",
+  "headline_ar": null,
+  "headline_en": null,
+  "primary_text": null,
+  "thumb": {
+    "id": "MED-000000128",
+    "kind": "video",
+    "thumb_url": "https://cdn.example.test/review/MED-000000128/thumb.jpg",
+    "poster_url": "https://cdn.example.test/review/MED-000000128/poster.jpg",
+    "feed_url": "https://cdn.example.test/review/MED-000000128/feed.mp4",
+    "url": "https://cdn.example.test/review/MED-000000128/main.mp4",
+    "width": 1080,
+    "height": 1920,
+    "duration_s": 24.0
+  },
+  "numbers": {
+    "window_start": "2026-11-18",
+    "window_end": "2026-11-25",
+    "spend": 1010,
+    "impressions": 41200,
+    "reach": 28800,
+    "purchases": 6,
+    "purchase_value": 1830,
+    "cpa": 168,
+    "ctr": 2.1,
+    "frequency": 1.4,
+    "hold3": 19.5
+  },
+  "windows": {
+    "d4": "2026-11-22",
+    "d7": "2026-11-25"
+  },
+  "read_due": null,
+  "hint": null,
+  "note": null,
+  "modified": "2026-11-25T14:05:00+02:00",
+  "actions": [
+    "set_state"
+  ]
+}

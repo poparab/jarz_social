@@ -1,7 +1,4 @@
-"""Studio ``today`` endpoints (API_CONTRACT 3.2): the one-off Task endpoints.
-
-``today.get`` (what waits on me) is built by another package and added to this module.
-"""
+"""Studio ``today`` endpoints (API_CONTRACT 3.2): ``get`` (what waits on me) and the one-off Task endpoints."""
 
 from __future__ import annotations
 
@@ -10,6 +7,12 @@ from datetime import date, datetime, time
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import Json, studio_endpoint
 from jarz_social.services.studio import tasks_api as service
+from jarz_social.services.studio import today_api
+
+
+@studio_endpoint(roles=roles.PEOPLE)
+def get(date: date | None = None):
+	return today_api.get(date)
 
 
 @studio_endpoint(roles=roles.PEOPLE)

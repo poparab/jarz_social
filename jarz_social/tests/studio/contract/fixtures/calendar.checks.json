@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-24T23:00:00+02:00",
+  "block": 0,
+  "warn": 1,
+  "items": [
+    {
+      "code": "R6",
+      "severity": "warn",
+      "message": "Pick one: Mango or Pistachio goes out twice in the feed family less than 14 days apart.",
+      "post_id": "SP-2026-00224",
+      "piece_id": "PC-00188",
+      "date": "2026-11-27",
+      "time": "20:00",
+      "channel": "Feed reel",
+      "title": "Pick one: Mango or Pistachio"
+    }
+  ]
+}

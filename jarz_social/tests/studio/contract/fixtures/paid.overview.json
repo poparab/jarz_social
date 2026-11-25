@@ -1,0 +1,178 @@
+{
+  "as_of": "2026-11-25T06:00:00+02:00",
+  "rounds": [
+    {
+      "code": "R2b",
+      "title": "Test round R2b",
+      "launch_date": "2026-11-18",
+      "d4_date": "2026-11-21",
+      "d7_date": "2026-11-25",
+      "n_ads": 4
+    },
+    {
+      "code": "R3",
+      "title": "Test round R3",
+      "launch_date": "2026-11-21",
+      "d4_date": "2026-11-24",
+      "d7_date": "2026-11-28",
+      "n_ads": 6
+    },
+    {
+      "code": "R4",
+      "title": "Test round R4",
+      "launch_date": "2026-11-28",
+      "d4_date": "2026-12-01",
+      "d7_date": "2026-12-05",
+      "n_ads": 0
+    }
+  ],
+  "due": [
+    {
+      "kind": "read_d7",
+      "title": "reel-p18-v7: day 7 read",
+      "why": "Round R2b launched Wed 18 Nov; day 7 is today",
+      "due_date": "2026-11-25",
+      "level": "warn",
+      "route": "/paid?round=R2b",
+      "ad_id": "AD-00013",
+      "round_code": "R2b"
+    },
+    {
+      "kind": "round_launch",
+      "title": "Round R4 launches Saturday",
+      "why": "Saturday round: needs 9 approved ads, 6 are ready",
+      "due_date": "2026-11-28",
+      "level": "info",
+      "route": "/paid?round=R4",
+      "ad_id": null,
+      "round_code": "R4"
+    }
+  ],
+  "queue": [
+    {
+      "ad_id": "AD-00031",
+      "version": {
+        "id": "PC-00030-v1",
+        "version_no": 1,
+        "kind": "video",
+        "review_outcome": "Approved",
+        "awaiting_review": false,
+        "is_current": true,
+        "thumb": {
+          "id": "MED-000000226",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000226/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000226/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000226/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000226/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        }
+      },
+      "piece": {
+        "id": "PC-00030",
+        "legacy_id": "cx-30",
+        "title": "Mango is back",
+        "title_ar": null,
+        "format": "trial",
+        "use": "Trial + paid",
+        "stage": "Read",
+        "parked": null,
+        "persona": "Household",
+        "situation": "Jars for the house",
+        "layer": "Hero",
+        "level": 3,
+        "series": null,
+        "flavours": [
+          {
+            "id": "mango-cheesecake",
+            "name": "Mango Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "claude",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000226",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000226/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000226/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000226/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000226/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.2,
+          "pct": 82.0
+        },
+        "current_version": {
+          "id": "PC-00030-v1",
+          "version_no": 1,
+          "kind": "video",
+          "review_outcome": "Approved",
+          "awaiting_review": false,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000226",
+            "kind": "video",
+            "thumb_url": "https://cdn.example.test/review/MED-000000226/thumb.jpg",
+            "poster_url": "https://cdn.example.test/review/MED-000000226/poster.jpg",
+            "feed_url": "https://cdn.example.test/review/MED-000000226/feed.mp4",
+            "url": "https://cdn.example.test/review/MED-000000226/main.mp4",
+            "width": 1080,
+            "height": 1920,
+            "duration_s": 24.0
+          }
+        },
+        "next_post": null,
+        "paid_state": "Not set",
+        "blocked": null,
+        "modified": "2026-11-12T09:00:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ]
+      },
+      "queue_rank": 1,
+      "queue_note": "Hero window ends Friday",
+      "ready_for_ads": true,
+      "queued_by": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "queued_at": "2026-11-24T08:00:00+02:00",
+      "actions": [
+        "remove",
+        "move"
+      ]
+    }
+  ],
+  "stop_signs": [
+    {
+      "id": "2026-11-25:paid:jobs-checks:gate1",
+      "signal_date": "2026-11-25",
+      "section": "paid",
+      "src": "jobs-checks",
+      "key": "gate1",
+      "level": "stop",
+      "text": "Gate 1: only 71% of orders are tagged by source (needs 90%). Spend stays at 3,000 a day.",
+      "owner_name": "Abdelrahman",
+      "ids": [],
+      "resolved": false,
+      "route": "/results",
+      "actions": [
+        "resolve"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "items": [
+    {
+      "at": "2026-11-23T16:12:00+02:00",
+      "by": {
+        "key": "claude",
+        "full_name": "Claude"
+      },
+      "field": "stage",
+      "old": "To edit",
+      "new": "In review",
+      "summary": "Sent to review with the cut v2"
+    },
+    {
+      "at": "2026-11-22T13:10:00+02:00",
+      "by": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "field": "version",
+      "old": null,
+      "new": "PC-00163-v1",
+      "summary": "Abdelrahman sent v1 back: Move the English headline above the jar"
+    },
+    {
+      "at": "2026-11-15T01:46:00+02:00",
+      "by": {
+        "key": "claude",
+        "full_name": "Claude"
+      },
+      "field": "stage",
+      "old": "Script",
+      "new": "To edit",
+      "summary": "Moved to To edit (no shoot needed)"
+    }
+  ],
+  "next": null
+}

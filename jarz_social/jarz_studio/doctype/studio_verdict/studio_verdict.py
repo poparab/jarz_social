@@ -5,7 +5,7 @@ from __future__ import annotations
 import frappe
 from frappe.model.document import Document
 
-from jarz_social.services.studio import flags
+from jarz_social.services.studio import flags, lifecycle
 from jarz_social.services.studio import verdicts
 from jarz_social.services.studio.common import null_if_blank, refuse
 
@@ -32,6 +32,9 @@ class StudioVerdict(Document):
 
 	def on_update(self):
 		self._refresh_piece()
+
+	def after_insert(self):
+		lifecycle.fire(lifecycle.on_verdict_added, self)
 
 	def _refresh_piece(self):
 		"""Studio Piece.verdict_* = the newest verdict (judged_on desc, then creation).

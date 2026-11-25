@@ -1,0 +1,156 @@
+{
+  "code": "R2b",
+  "title": "Test round R2b",
+  "launch_date": "2026-11-18",
+  "d4_date": "2026-11-21",
+  "d7_date": "2026-11-25",
+  "assignee": {
+    "key": "abdelrahman",
+    "full_name": "Abdelrahman"
+  },
+  "note": null,
+  "ads": [
+    {
+      "id": "AD-00013",
+      "name": "reel-p18-v7",
+      "piece": {
+        "id": "PC-00078",
+        "title": "Aya: come hear my experience",
+        "format": "reel",
+        "stage": "Read"
+      },
+      "version": {
+        "id": "PC-00078-v1",
+        "version_no": 1,
+        "kind": "video",
+        "review_outcome": "Approved",
+        "awaiting_review": false,
+        "is_current": true,
+        "thumb": {
+          "id": "MED-000000128",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000128/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000128/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000128/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000128/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        }
+      },
+      "round_code": "R2b",
+      "adset": "TEST_R2b-reels",
+      "social_ad_id": "120253468870040013",
+      "meta_ad_id": "120253468870040013",
+      "state": "Testing",
+      "state_label": "Testing",
+      "queue_rank": null,
+      "queue_note": null,
+      "cbo_on": null,
+      "state_set_at": null,
+      "headline_ar": null,
+      "headline_en": null,
+      "primary_text": null,
+      "thumb": {
+        "id": "MED-000000128",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000128/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000128/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000128/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000128/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 24.0
+      },
+      "numbers": {
+        "window_start": "2026-11-18",
+        "window_end": "2026-11-25",
+        "spend": 1010,
+        "impressions": 41200,
+        "reach": 28800,
+        "purchases": 6,
+        "purchase_value": 1830,
+        "cpa": 168,
+        "ctr": 2.1,
+        "frequency": 1.4,
+        "hold3": 19.5
+      },
+      "windows": {
+        "d4": "2026-11-22",
+        "d7": "2026-11-25"
+      },
+      "read_due": "d7",
+      "hint": {
+        "text": "6 purchases at 168 EGP: under the 185 line. Rule says set Winner when 7 purchases are reached.",
+        "level": "info"
+      },
+      "note": null,
+      "modified": "2026-11-25T06:00:00+02:00",
+      "actions": [
+        "set_state"
+      ]
+    },
+    {
+      "id": "AD-00011",
+      "name": "reel-e01-v3",
+      "piece": null,
+      "version": null,
+      "round_code": "R1",
+      "adset": "TEST_R2b-reels",
+      "social_ad_id": "120253468870040011",
+      "meta_ad_id": "120253468870040011",
+      "state": "In scale",
+      "state_label": "In scale",
+      "queue_rank": null,
+      "queue_note": null,
+      "cbo_on": "2026-11-12",
+      "state_set_at": "2026-11-12T10:00:00+02:00",
+      "headline_ar": null,
+      "headline_en": null,
+      "primary_text": null,
+      "thumb": {
+        "id": "MED-000000359",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000359/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000359/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000359/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000359/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 24.0
+      },
+      "numbers": {
+        "window_start": "2026-11-17",
+        "window_end": "2026-11-23",
+        "spend": 4101,
+        "impressions": 54074,
+        "reach": 35803,
+        "purchases": 21,
+        "purchase_value": 6810,
+        "cpa": 195,
+        "ctr": 2.31,
+        "frequency": 1.51,
+        "hold3": 23.3
+      },
+      "windows": {
+        "d4": "2026-11-24",
+        "d7": "2026-11-28"
+      },
+      "read_due": null,
+      "hint": null,
+      "note": null,
+      "modified": "2026-11-25T06:00:00+02:00",
+      "actions": [
+        "set_state"
+      ]
+    }
+  ],
+  "state_counts": {
+    "Testing": 1,
+    "In scale": 1
+  },
+  "modified": "2026-11-18T09:00:00+02:00",
+  "actions": [
+    "edit"
+  ]
+}

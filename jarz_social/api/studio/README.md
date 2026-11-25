@@ -29,6 +29,23 @@ def rule_set(rule_key: str | None = None, value: float | None = None, request_id
   `TimestampMismatchError` map too. Anything else is logged and answered as SERVER_ERROR; nothing leaks. A failure
   rolls the transaction back and the function returns `None` (the body then holds `error`, no `message`).
 
+## Endpoint functions are never called from other server code
+A refused call does a full `frappe.db.rollback()` (`_endpoint._fail`), which is right for a real request and wrong
+inside someone else's transaction. So an endpoint function is only ever the entry point of a request. Jobs, hooks,
+controllers and other services call the **services** (`services/studio/<group>.py`), which raise the
+`Studio*Error` family and leave the transaction to their caller. `tests/studio/test_final_merge.py::TestLayering`
+fails the build when a module under `services/` imports from `jarz_social.api`. (`error_for`, the exception to
+envelope mapping that bulk services need, lives in `services/studio/errors.py`.)
+
+## Lifecycle hooks, scheduling and rules
+- Lifecycle hooks (`on_verdict_added`, `on_gate_check_added`, `on_version_added`, `on_read_filed`, `on_post_changed`)
+  are called by the DocType controllers only, through `lifecycle.fire`. An API or service function never calls one:
+  it saves the document and the controller does the rest (`tests/studio/test_lifecycle_hooks.py` checks it).
+- After an approve or a slot is set, a dated Draft post moves Draft, Checked, Scheduled by itself:
+  `scheduling.request` enqueues `scheduling.advance` as a background job (the pre-flight probes media over the network).
+- Every number is a Studio Rule in `jarz_studio/seed/rules.json`; there is no in-code fallback, and
+  `rules.seed_rules()` adds a missing key on migrate without touching an existing value.
+
 ## Where things go
 - Logic: `services/studio/<group>.py`. Lists: `services/studio/paging.py` (`page(...)` -> `{items, next}`,
   `changed_since(...)` -> `{items, deleted}` for `modified_since`).

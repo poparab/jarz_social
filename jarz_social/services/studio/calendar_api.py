@@ -9,9 +9,10 @@ from datetime import date, datetime, timedelta
 
 import frappe
 
-from jarz_social.services.studio import approval, derived, lifecycle_facts, paging, settings_api, tasks_api
+from jarz_social.services.studio import approval, calendar_facts, derived, lifecycle_facts, paging, settings_api, tasks_api
 from jarz_social.services.studio.errors import StudioNotFoundError, StudioValidationError
-from jarz_social.services.studio.load import Loader, get_all, rule_or
+from jarz_social.services.studio.load import Loader, get_all
+from jarz_social.services.studio.rules import get_rule
 from jarz_social.services.studio.lookups import bulk, child_rows
 from jarz_social.services.studio.timefmt import hhmm, iso_date, now_iso
 from jarz_social.services.studio.wire import post as post_wire
@@ -77,7 +78,7 @@ def range_(from_date, to_date, channel=None, status=None, assignee=None, modifie
 	deleted.update(gone)
 	shoot_rows.sort(key=lambda r: (str(r.get("shoot_date") or ""), r["name"]))
 
-	offsets = (int(rule_or("read_d4_offset", 3)), int(rule_or("read_d7_offset", 7)))
+	offsets = (int(get_rule("read_d4_offset")), int(get_rule("read_d7_offset")))
 	round_rows, gone = _changed(
 		"Studio Round", modified_since,
 		[["launch_date", "between", [(start - timedelta(days=max(offsets))).isoformat(), end.isoformat()]]],
@@ -164,17 +165,51 @@ def _round_briefs(rows, start: date, end: date, offsets) -> list[dict]:
 
 # What a post's own state says about sending it, minus what is true of every post until it is scheduled.
 QUIET_CODES = ("shadow_mode", "not_scheduled")
+CHECK_DAYS = 60
 
 
-def post_checks(post_id) -> list[dict]:
-	"""``[CheckItem]`` for one post: what stops it going out, as ``approval.publishable`` says (approval withdrawn,
-	changed after approval, a newer version, the machine gate failing). Every one is a stop sign (``block``)."""
+def post_checks(post_id, row=None) -> list[dict]:
+	"""``[CheckItem]`` for one post, the union the contract describes (2.5, ``CheckItem``): the consistency checks
+	R1 to R9 that are about this post (``calendar_checks``; a block is a stop sign, a warning a warning) and what
+	stops it going out, as ``approval.publishable`` says (approval withdrawn, changed after approval, a newer
+	version, the machine gate failing; each a stop sign). The R checks look at the window of the calendar checks
+	(a few days back, ``CHECK_DAYS`` ahead); a post outside it has only the second kind."""
 	post, facts = lifecycle_facts.load_post_facts(post_id)
-	return [
+	out = [
 		{"code": p["code"], "severity": "block", "message": p["message"]}
 		for p in approval.publishable(post, facts)
 		if p["code"] not in QUIET_CODES
 	]
+	if (row or post).get("studio_channel"):
+		out = [post_wire.check_item(r) for r in calendar_facts.rows_for_post(post_id, CHECK_DAYS)] + out
+	return _preflight_items(post_id) + out
+
+
+def _preflight_items(post_id) -> list[dict]:
+	"""What ``scheduling.advance`` found when the pre-flight stopped a dated Draft: one stop sign per problem."""
+	from jarz_social.services.studio import scheduling
+
+	row = frappe.db.get_value("Social Post", post_id, ["status", "preflight_ok", "preflight_report"], as_dict=True) or {}
+	if row.get("status") not in scheduling.ADVANCEABLE or row.get("preflight_ok") or not row.get("preflight_report"):
+		return []
+	return [
+		{"code": "preflight", "severity": "block", "message": text}
+		for text in scheduling.problems_from_report(row["preflight_report"])
+	]
+
+
+def files_and_frames(row, version, loader) -> tuple[list, list]:
+	"""The files (or the story frames) of a post: its own Post Asset rows, else those of the version."""
+	if not version:
+		return [], []
+	if version.get("kind") == "story":
+		return [], _frames(version, loader)
+	own = child_rows("Post Asset", "Social Post", [row["name"]], ["parent", "studio_media", "idx"]).get(row["name"], [])
+	names = [r["studio_media"] for r in own if r.get("studio_media")]
+	if not names:
+		names = [r["media"] for r in loader.version_media_rows([version["name"]]).get(version["name"], [])]
+	media = loader.media(names)
+	return [media[n] for n in names if n in media], []
 
 
 def post_get(post_id) -> dict:
@@ -193,24 +228,12 @@ def post_get(post_id) -> dict:
 	).get(row.get("studio_piece"))
 	vname = row.get("studio_version") or (piece or {}).get("current_version")
 	version = bulk("Studio Version", [vname], version_wire.VERSION_FIELDS).get(vname) if vname else None
-	files, frames, brief = [], [], None
+	brief = None
 	if version:
 		briefs = loader.version_briefs([version], {version["piece"]: (piece or {}).get("stage")})
 		brief = briefs[version["name"]]
-		if version.get("kind") == "story":
-			frames = _frames(version, loader)
-		else:
-			own = child_rows("Post Asset", "Social Post", [post_id], ["parent", "studio_media", "idx"]).get(
-				post_id, []
-			)
-			names = [r["studio_media"] for r in own if r.get("studio_media")]
-			if not names:
-				names = [
-					r["media"] for r in loader.version_media_rows([version["name"]]).get(version["name"], [])
-				]
-			media = loader.media(names)
-			files = [media[n] for n in names if n in media]
-	checks = post_checks(post_id)
+	files, frames = files_and_frames(row, version, loader)
+	checks = post_checks(post_id, row)
 	return post_wire.post(
 		row,
 		summary=summary,

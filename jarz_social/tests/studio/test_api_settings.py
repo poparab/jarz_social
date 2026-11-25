@@ -32,6 +32,7 @@ class Base(unittest.TestCase):
 
 	def seed(self):
 		s = self.site
+		s.tables["Studio Rule"] = []  # these tests list the rules, so they start from an empty table
 		s.add("Studio Rule", name="again_max_cpp", rule_key="again_max_cpp", unit="EGP", meaning="Highest cost per purchase.", default_value=185, source="Abdelrahman, 13 Nov 2026")
 		s.add("Studio Rule", name="cbo_start", rule_key="cbo_start", unit="EGP", meaning="Daily budget the winners campaign starts at.", default_value=3000, source=None)
 		s.add("Studio Rule Value", parent="again_max_cpp", parenttype="Studio Rule", idx=1, valid_from=date(2026, 11, 13), value=190, note=None, archived=0)

@@ -1,0 +1,88 @@
+{
+  "ok": false,
+  "version_id": "PC-00112-v2",
+  "caption_hash": "da39a3ee5e6b",
+  "checks": [
+    {
+      "key": "file",
+      "label": "The finished file is on the piece",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "read",
+      "label": "The creative reader read the file",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "banned",
+      "label": "No banned words or offer patterns",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "claims",
+      "label": "No claim that is on hold or retired",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "caption",
+      "label": "The post has a caption",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "arabic_first",
+      "label": "The caption starts in Arabic",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "jarzegypt",
+      "label": "The caption has #JarzEgypt",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "format",
+      "label": "At most 5 hashtags and 2 emoji",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "sell",
+      "label": "The sell judge says RUN on this file",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "voice_en",
+      "label": "Human voice gate (English)",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "voice_ar",
+      "label": "Arabic naturalness gate",
+      "ok": false,
+      "detail": "Not checked yet."
+    },
+    {
+      "key": "facts",
+      "label": "Facts gate",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "key": "type",
+      "label": "Type pass",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "fails": [
+    "Arabic naturalness gate: Not checked yet."
+  ]
+}

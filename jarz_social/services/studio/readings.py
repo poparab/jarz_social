@@ -62,3 +62,16 @@ def save_reading(field: str, target: str, values: dict[str, Any]) -> str:
 		doc = frappe.get_doc({"doctype": READING, field: target, **values})
 		doc.insert()
 	return doc.name
+
+
+def hold3_from_skip_rate(skip_rate) -> float | None:
+	"""The 3-second hold (a percentage, 1 decimal) = ``100 - reels_skip_rate``; None when the API gave no skip rate.
+
+	Source: the live system, ``scripts/ig-publish/ig_trial.py`` (``METRICS`` asks for ``reels_skip_rate``; the 72-hour
+	read is filed with ``hold3 = round(100 - reels_skip_rate, 1)``). This is the only place the definition lives."""
+	if skip_rate in (None, ""):
+		return None
+	try:
+		return round(100 - float(skip_rate), 1)
+	except (TypeError, ValueError):
+		return None

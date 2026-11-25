@@ -156,3 +156,11 @@ def after_migrate() -> None:
 		import frappe
 
 		frappe.log_error(title="jarz_social: fill_new_defaults failed")
+	try:
+		from jarz_social.services.studio.rules import seed_rules
+
+		seed_rules()  # adds the rule keys a release brought; an existing rule and its values are never touched
+	except Exception:
+		import frappe
+
+		frappe.log_error(title="jarz_social: seed_rules failed")

@@ -390,7 +390,8 @@ class TestActionRules(unittest.TestCase):
 						moves = lifecycle.allowed_moves(piece, actor, facts)
 						acts = wa.actions_for("Piece", roles, {**piece, "_mine": True, "_allowed": moves})
 						names = {m["action"] for m in moves}
-						self.assertEqual("move" in acts, "move" in names, (roles, stage, parked, facts))
+						callers = bool(set(roles) & set(wa.MOVE_CALLERS))  # pieces.move is F, L and C only
+						self.assertEqual("move" in acts, "move" in names and callers, (roles, stage, parked, facts))
 						self.assertEqual("park" in acts, "park" in names, (roles, stage, parked, facts))
 						self.assertEqual("unpark" in acts, "unpark" in names, (roles, stage, parked, facts))
 

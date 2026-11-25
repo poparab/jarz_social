@@ -1,0 +1,100 @@
+{
+  "items": [
+    {
+      "post": {
+        "id": "SP-2026-00221",
+        "title": "Gathering Box, opened",
+        "piece": {
+          "id": "PC-00139",
+          "title": "Gathering Box, opened",
+          "format": "carousel",
+          "stage": "Scheduled"
+        },
+        "version_id": "PC-00139-v1",
+        "channel": "Feed carousel",
+        "slot_time": "2026-11-25T16:00:00+02:00",
+        "status": "Scheduled",
+        "posting_mode": "By hand",
+        "assignee": {
+          "key": "abdelrahman",
+          "full_name": "Abdelrahman"
+        },
+        "assignee_team": null,
+        "thumb": {
+          "id": "MED-000000121",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000121/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000121/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000121/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        },
+        "caption_ready": true,
+        "moment": null,
+        "posted_at": null,
+        "permalink": null,
+        "waits_on": null,
+        "level": null,
+        "modified": "2026-11-24T18:30:00+02:00"
+      },
+      "files": [
+        {
+          "id": "MED-000000254",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000254/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000254/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000254/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        },
+        {
+          "id": "MED-000000261",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000261/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000261/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000261/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        },
+        {
+          "id": "MED-000000268",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000268/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000268/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000268/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        },
+        {
+          "id": "MED-000000275",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000275/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000275/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000275/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        }
+      ],
+      "frames": [],
+      "caption": "Jarz Gathering Box: 4 Medium، اختاري الـ flavors اللي تعجب ضيوفك.\n#JarzEgypt #Jarz",
+      "post_how": "Save the 4 images in order, paste the caption, post to the feed.",
+      "due_in_min": 115,
+      "route": "/calendar/post/SP-2026-00221",
+      "actions": [
+        "mark_posted",
+        "wont_post"
+      ]
+    }
+  ],
+  "next": null
+}

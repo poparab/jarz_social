@@ -111,12 +111,12 @@ class TestMoveProblems(unittest.TestCase):
 
 	def test_automatic_stages_come_by_themselves(self):
 		for stage, to in (("To shoot", "To edit"), ("Approved", "Scheduled"), ("Scheduled", "Posted"), ("Posted", "Read")):
-			self.assertEqual(codes(self.problems(stage, to, FOUNDER)), ["auto_stage"])
+			self.assertEqual(codes(self.problems(stage, to, FOUNDER)), ["comes_by_itself"])
 
 	def test_a_move_that_is_not_in_the_table(self):
 		self.assertEqual(codes(self.problems("Idea", "To shoot", FOUNDER)), ["no_such_move"])
 		self.assertEqual(codes(self.problems("Idea", "Idea", FOUNDER)), ["no_such_move"])
-		self.assertEqual(codes(self.problems("Script", "Read", FOUNDER)), ["auto_stage"])
+		self.assertEqual(codes(self.problems("Script", "Read", FOUNDER)), ["comes_by_itself"])
 
 	def test_parked_and_archived_pieces_do_not_move(self):
 		f = F.facts()
@@ -437,7 +437,7 @@ class TestMove(LifecycleSite):
 		name = self.piece("Approved")
 		with self.assertRaises(StudioGateError) as cm:
 			lifecycle.move(name, "Scheduled", FOUNDER)
-		self.assertEqual(codes(cm.exception.problems), ["auto_stage"])
+		self.assertEqual(codes(cm.exception.problems), ["comes_by_itself"])
 
 	def test_script_to_edit_stores_the_reason(self):
 		name = self.piece("Script", route="Flow 3D static")
@@ -451,13 +451,13 @@ class TestMove(LifecycleSite):
 		name = self.piece("Approved", legacy_gate_waived=1)
 		self.facts = F.facts(attestations={}, reading=None, version={**F.facts()["version"], "review_outcome": "Approved"})
 		with mock.patch("jarz_social.services.studio.approval.reset_review"):
-			lifecycle.move(name, "In review", LEAD)
+			lifecycle.move(name, "In review", LEAD, "Check again")
 		self.assertEqual(self.site.row("Studio Piece", name)["legacy_gate_waived"], 1)
 
 	def test_a_move_below_in_review_drops_the_waiver_which_cannot_stand_there(self):
 		name = self.piece("In review", legacy_gate_waived=1)
 		self.facts = F.facts(version=None, verdict=None, attestations={}, posts=[])
-		self.assertEqual(lifecycle.move(name, "Script", LEAD), "Script")
+		self.assertEqual(lifecycle.move(name, "Script", LEAD, "Needs a rewrite"), "Script")
 		self.assertEqual(self.site.row("Studio Piece", name)["legacy_gate_waived"], 0)
 		# from here the full gate applies
 		with self.assertRaises(StudioGateError):
@@ -489,7 +489,7 @@ class TestMove(LifecycleSite):
 			self.facts = F.facts(version={**F.facts()["version"], "review_outcome": ""})
 
 		with mock.patch("jarz_social.services.studio.approval.reset_review", side_effect=cleared) as reset:
-			self.assertEqual(lifecycle.move(name, "In review", LEAD), "In review")
+			self.assertEqual(lifecycle.move(name, "In review", LEAD, "Check again"), "In review")
 		reset.assert_called_once()
 		self.assertEqual(self.events(), ["version_waiting"])
 

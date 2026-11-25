@@ -1,0 +1,103 @@
+"""The checks that stand in front of every post (pure decisions, then one glue function).
+
+Order, see README.md: kill switch, host guard, then ``approval.publishable`` (Studio mode, parked, version,
+approval, hash, gate). A refusal is a list of ``{code, message}`` problems.
+"""
+
+from __future__ import annotations
+
+import frappe
+
+from jarz_social.services.studio import gate
+from jarz_social.services.studio.publish import config
+
+SETTINGS = "Social Account Settings"
+
+KILL_SWITCH_OFF = "kill_switch_off"
+HOST_NOT_CONFIGURED = "host_not_configured"
+WRONG_HOST = "wrong_host"
+SHADOW_MODE = "shadow_mode"
+CHECK_FAILED = "check_failed"
+
+# Refusals that say nothing about the post: it stays as it is and goes out when the site is ready.
+ENVIRONMENT_CODES = frozenset({KILL_SWITCH_OFF, HOST_NOT_CONFIGURED, WRONG_HOST, SHADOW_MODE, CHECK_FAILED})
+
+
+def environment_problems(kill_switch_on, configured_host, site) -> list[dict]:
+	"""Kill switch and host guard. Fails closed: no configured host means no posting anywhere."""
+	out: list[dict] = []
+	if not kill_switch_on:
+		out.append(gate.problem(KILL_SWITCH_OFF, "The kill switch is off: nothing is posted."))
+	want = config.normalize_host(configured_host)
+	if not want:
+		out.append(gate.problem(HOST_NOT_CONFIGURED, "This site is not named as the posting site (studio_publish_host)."))
+	elif config.normalize_host(site) != want:
+		out.append(gate.problem(WRONG_HOST, "This site is not the posting site: nothing is posted from here."))
+	return out
+
+
+def is_environment_only(problems) -> bool:
+	"""True when every problem is about the site, not the post."""
+	return bool(problems) and all(p.get("code") in ENVIRONMENT_CODES for p in problems)
+
+
+def codes(problems) -> list[str]:
+	return [p.get("code") for p in problems or ()]
+
+
+def summary(problems) -> str:
+	return " ".join(str(p.get("message") or p.get("code")) for p in problems or ())[:900]
+
+
+def recompute_hash(doc) -> str:
+	"""The content hash of the post as it is now (the stored one may be stale), as the controller computes it."""
+	from frappe.utils import get_datetime
+
+	from jarz_social.jarz_social.doctype.social_post import social_post_logic as logic
+
+	get = (lambda k: doc.get(k)) if hasattr(doc, "get") else (lambda k: getattr(doc, k, None))
+	values = {name: get(name) for name in logic.HASH_FIELDS}
+	if values.get("slot_time"):
+		values["slot_time"] = get_datetime(values["slot_time"])
+	assets = sorted(list(get("assets") or []), key=lambda a: int(getattr(a, "idx", 0) or 0))
+	return logic.compute_content_hash(values, [getattr(a, "url", None) for a in assets])
+
+
+def post_problems(post, facts, kill_switch_on, configured_host, site) -> list[dict]:
+	"""Everything that stops this post now: the environment first, then the Studio check."""
+	from jarz_social.services.studio import approval
+
+	out = environment_problems(kill_switch_on, configured_host, site)
+	# a Studio post: publishable repeats shadow_mode etc.; a non-Studio post is never affected by it
+	out += approval.publishable(post, facts)
+	seen, unique = set(), []
+	for p in out:
+		if p["code"] not in seen:
+			seen.add(p["code"])
+			unique.append(p)
+	return unique
+
+
+def kill_switch_on() -> bool:
+	return bool(frappe.utils.cint(frappe.db.get_single_value(SETTINGS, "publishing_enabled")))
+
+
+def check_post(doc) -> list[dict]:
+	"""Glue: read the site and run ``post_problems`` for ``doc``. Any error reading it refuses (fails closed)."""
+	try:
+		from jarz_social.services.studio import lifecycle_facts
+
+		post, facts = lifecycle_facts.load_post_facts(doc.name)
+		post["content_hash"] = recompute_hash(doc)
+		return post_problems(post, facts, kill_switch_on(), config.conf_value(config.HOST_KEY), config.site_name())
+	except Exception:
+		try:
+			frappe.log_error(title="Studio publisher: pre-post check failed", message=frappe.get_traceback())
+		except Exception:
+			pass
+		return [gate.problem(CHECK_FAILED, "The pre-post check could not run, so the post was not sent.")]
+
+
+def tick_problems() -> list[dict]:
+	"""Site-wide refusals the scheduler tick looks at before picking anything."""
+	return environment_problems(kill_switch_on(), config.conf_value(config.HOST_KEY), config.site_name())

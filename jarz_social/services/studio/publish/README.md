@@ -1,0 +1,82 @@
+# Publishing: the one safe place that posts
+
+`services/publisher.py` talks to Meta. This package decides whether, when and who. Nothing else in the app posts.
+
+## Who posts what (SYSTEM_DESIGN C3)
+
+| Kind | Posted by | Detail |
+|---|---|---|
+| Feed reel, Trial reel, Trial reel to feed, TikTok | the system | `posting_mode = By system` |
+| Story with one video frame | the system | only when `By system` and the first frame is a video |
+| Feed static, Feed carousel | the founder, by hand | never auto-posted, whatever `posting_mode` says |
+| Story photos | the story lead, by hand | never auto-posted |
+| A post with no Studio channel (before the Studio) | the system | unless `By hand` |
+
+A post whose `posted_by` is a person or the account, or whose `posted_how` is `hand` or `matched`, is never auto-posted.
+
+## The order of checks
+
+The scheduler tick (`publisher.run_due`, every 5 minutes, never faster) and the job (`publisher.publish_post`) run these in order. The first four are repeated by the job, so a job that was started by hand or by an old tick is checked too.
+
+1. **Kill switch** (`Social Account Settings.publishing_enabled`). Off: the tick and the job do nothing.
+2. **Host guard.** The site's own host name must equal site config `studio_publish_host`. Tick: no job, no log row. Job: refused and logged, the post is left as it is.
+3. **Selection (tick only).** Due `Scheduled` posts that the system posts; hand kinds go to hand-post detection. A Studio post is left alone while Studio is in Shadow mode.
+4. **Late slot (tick only).** From the slot to `trial_grace_h` hours after it (inclusive) the post is enqueued. Later it is marked Missed.
+5. **Row lock and status.** Only `Scheduled`, or `Publishing` stuck longer than 15 minutes, goes on.
+6. **Pre-post gate** (`checks.check_post`): `approval.publishable(post, facts)` on facts read fresh from the site, with the content hash recomputed from the post (the stored hash is not trusted).
+7. **Resume decision** for a stalled `Publishing` post (`resume.decide`): never posts again when it may already be live.
+8. **The claim:** status `Publishing`, `publish_lock` set, `attempts` raised, committed.
+9. **The gate again**, immediately before the network, after the claim.
+10. **Network.** The call that makes a post public is preceded by a committed `<step>_started` row in Publish Log.
+
+One job per post and approval: job id `social-publish-<post>-<first 12 of approval_hash>`, `deduplicate=True`. A re-approved post is a new job; a double enqueue is the same job.
+
+## Refusal reason codes
+
+Every refusal writes a Publish Log row (channel `Alert`, step `refused`, `ok = 0`, `error_code` = first code, `response` = all codes and messages).
+
+| Code | Meaning | The post is |
+|---|---|---|
+| `kill_switch_off` | publishing is stopped | left as it is |
+| `host_not_configured` | `studio_publish_host` is not set | left as it is |
+| `wrong_host` | this site is not the posting site (staging, a restored copy, a dev bench) | left as it is |
+| `shadow_mode` | Studio is in Shadow mode | left as it is |
+| `check_failed` | the pre-post check could not read the site | left as it is |
+| `not_scheduled` | the post is not Scheduled or Publishing | Failed |
+| `parked` | the piece is parked or archived | Failed |
+| `no_version` | the post has no version to send | Failed |
+| `not_current` | a newer version of the piece exists | Failed |
+| `not_approved` | the version's review outcome is not Approved (approval withdrawn or never given) | Failed |
+| `changed_after_approval` | no approval hash, or the content no longer matches it | Failed |
+| `gate_*` | the machine gate (`gate.gate_check`) fails now | Failed |
+
+Failed posts carry the messages in `last_error`, an alert goes out, and the founder and lead are notified (`post_failed`). Other Publish Log steps this package writes: `publish_started` (before the public call), `missed`, `resume_refused`, `matched`.
+
+## Exactly once
+
+* The row is locked, then claimed (status `Publishing`, committed) before any network call. A second worker finds it claimed and stops.
+* Ids are stored the moment Meta returns them (container, media, Facebook id). A retry resumes from the saved step.
+* A stalled `Publishing` post is decided by `resume.decide` from the stored ids and Publish Log: `fresh` (nothing was sent), `resume`, `recover` (the id is taken from the logged answer), or `needs_person` (the public call was started and its answer never logged: Failed, alert, a person checks the account).
+
+## Failure and retry
+
+A transient error returns the post to `Scheduled` with `next_attempt_at` set by backoff; a permanent error or the attempt cap fails it. Policy comes from the rules table: `post_max_attempts`, `post_retry_base_min` (first wait, doubling), `post_retry_cap_min`. A retry whose backoff ends after the grace window becomes a Missed slot.
+
+## Missed
+
+Past the grace window a `Scheduled` post is not posted. It is set to `Failed` with `last_error` starting `Missed:`, a Publish Log row `missed`, and the founder and lead are notified. The post state machine has no separate Missed state. A person moves the slot (which sends the post back to Draft and through approval again); pressing Retry with the same slot is missed again.
+
+## Hand-posted kinds (`hand.py`)
+
+At slot time the poster gets `ready_to_post` (the assignee, else the founder for statics and carousels, the story lead for story photos). Two hours later the founder and lead get `waited_too_long`; reminders stop 24 hours after the slot. `hand.match_hand_posts(posts, account_media, now)` pairs each planned static or carousel slot with an account image or carousel posted from 2 hours before the slot with the same caption (hashtags dropped, first 120 characters, lower case), each media once; the slot becomes `Published`, `posted_by = instagram`, `posted_how = matched`. It takes the fetched media as an argument; only `hand_check` fetches (the tick passes nothing).
+
+## Site config keys
+
+| Key | Use |
+|---|---|
+| `studio_publish_host` | the one host allowed to post. Unset means no site posts. |
+| `studio_publish_graph_base` | optional Graph API root (for example a stub URL on staging). Unset means Meta. |
+
+## Rule keys (Studio rules, `get_rule`; a missing rule uses the old value)
+
+`trial_grace_h` (3, in the seed), `post_max_attempts` (5), `post_retry_base_min` (2), `post_retry_cap_min` (60), `hand_match_before_h` (2), `hand_late_remind_h` (2), `hand_remind_until_h` (24).

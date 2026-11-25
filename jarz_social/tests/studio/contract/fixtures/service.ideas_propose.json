@@ -1,0 +1,66 @@
+{
+  "created": [
+    {
+      "id": "IDEA-00015",
+      "title": "Two jars, one spoon",
+      "title_ar": "برطمان لسهرة الشغل",
+      "hook": "11 pm, the laptop is still open, one jar and a spoon",
+      "format": "reel",
+      "angle": "One jar for me, the evening craving at the desk",
+      "source": "claude",
+      "source_reference": null,
+      "flavours": [
+        {
+          "id": "tiramisu",
+          "name": "Tiramisu"
+        }
+      ],
+      "raised_by": null,
+      "status": "Open",
+      "drop_reason": null,
+      "decided_at": null,
+      "kept_piece_id": null,
+      "created": "2026-11-25T09:12:00+02:00",
+      "modified": "2026-11-25T09:12:00+02:00",
+      "actions": [
+        "keep",
+        "drop",
+        "edit"
+      ]
+    },
+    {
+      "id": "IDEA-00016",
+      "title": "The lid goes on",
+      "title_ar": "برطمان لسهرة الشغل",
+      "hook": "11 pm, the laptop is still open, one jar and a spoon",
+      "format": "reel",
+      "angle": "One jar for me, the evening craving at the desk",
+      "source": "claude",
+      "source_reference": null,
+      "flavours": [
+        {
+          "id": "tiramisu",
+          "name": "Tiramisu"
+        }
+      ],
+      "raised_by": null,
+      "status": "Open",
+      "drop_reason": null,
+      "decided_at": null,
+      "kept_piece_id": null,
+      "created": "2026-11-25T09:12:00+02:00",
+      "modified": "2026-11-25T09:12:00+02:00",
+      "actions": [
+        "keep",
+        "drop",
+        "edit"
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "index": 2,
+      "reason": "Same title as IDEA-00012"
+    }
+  ]
+}

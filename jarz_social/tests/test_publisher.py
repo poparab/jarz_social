@@ -155,6 +155,9 @@ class PublishPostBase(unittest.TestCase):
 			p = patch.object(pub, name, **({"return_value": rv} if name != "send_alert" else {}))
 			setattr(self, name, p.start())
 			self.addCleanup(p.stop)
+		# the pre-post gate and host guard have their own tests (studio/test_publish_*.py); here they pass
+		patch.object(pub, "_gate", return_value=[]).start()
+		patch.object(pub, "_site_problems", return_value=[]).start()
 		self.ig = patch.object(pub, "_publish_instagram").start()
 		self.fb = patch.object(pub, "_publish_facebook").start()
 		self.addCleanup(patch.stopall)
@@ -432,6 +435,7 @@ class RunDue(unittest.TestCase):
 		patch.object(pub, "frappe", self.frappe).start()
 		patch.object(pub, "now_datetime", return_value=NOW).start()
 		self.enq = patch.object(pub, "enqueue_publish").start()
+		patch.object(pub, "_site_problems", return_value=[]).start()
 		self.addCleanup(patch.stopall)
 
 	def test_kill_switch_off(self):

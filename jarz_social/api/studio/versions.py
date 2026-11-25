@@ -1,9 +1,9 @@
-"""Studio ``versions`` endpoints (API_CONTRACT 3.6): get, add, rate, comment, comments.
-
-approve, fix, clear_review, ratings and set_meta belong to the approval package.
-"""
+"""Studio ``versions`` endpoints (API_CONTRACT 3.6): get, add, rate, comment, comments, approve, fix,
+clear_review, ratings and set_meta."""
 
 from __future__ import annotations
+
+from datetime import datetime
 
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import Json, studio_endpoint
@@ -54,3 +54,33 @@ def comments(
 	after: str | None = None,
 ):
 	return service.comments(version_id, frame, limit, after)
+
+
+@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+def approve(version_id: str | None = None, base_modified: datetime | None = None, request_id: str = ""):
+	return service.approve(version_id, base_modified)
+
+
+@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+def fix(
+	version_id: str | None = None,
+	reason: str | None = None,
+	base_modified: datetime | None = None,
+	request_id: str = "",
+):
+	return service.fix(version_id, reason, base_modified)
+
+
+@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+def clear_review(version_id: str | None = None, base_modified: datetime | None = None, request_id: str = ""):
+	return service.clear_review(version_id, base_modified)
+
+
+@studio_endpoint(roles=WRITERS)
+def ratings(version_id: str | None = None):
+	return service.ratings_of(version_id)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True)
+def set_meta(version_id: str | None = None, fields: Json = None, base_modified: datetime | None = None):
+	return service.set_meta(version_id, fields, base_modified)

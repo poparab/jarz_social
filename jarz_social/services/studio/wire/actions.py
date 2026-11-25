@@ -59,6 +59,7 @@ def _moment(roles, obj):
 #   Post:    _piece_format, _piece_stage, _version_outcome (the version's review outcome)
 
 _ADD_VERSION_STAGES = ("To shoot", "To edit", "In review", "Approved", "Scheduled", "Posted", "Read")
+MOVE_CALLERS = (actor.FOUNDER, actor.LEAD, actor.CREATOR, actor.SYSTEM_MANAGER)  # who may call ``pieces.move``
 PLANNED = ("Draft", "Checked", "Scheduled", "Failed")
 
 
@@ -80,6 +81,8 @@ def _piece(roles, obj):
 	lead = _lead_up(roles)
 	creator = _has(roles, actor.CREATOR) and mine
 	allowed = {a.get("action") for a in obj.get("_allowed") or ()}
+	if not _has(roles, *MOVE_CALLERS):
+		allowed.discard("move")  # ``pieces.move`` is F, L and C only: the Story Lead and the bot cannot call it
 	out = []
 	if lead or creator:
 		out.append("edit")
@@ -145,3 +148,28 @@ def _post(roles, obj):
 	if (lead or story_lead) and story and status != "Cancelled":
 		out.append("frame_set")
 	return out
+
+
+# ---- paid group: Round, Ad, QueueItem, Signal (the Founder runs paid; the Lead only reads) ---------------------
+
+
+@register("Round")
+def _round(roles, obj):
+	return ["edit"] if actor.is_founder(roles) else []
+
+
+@register("Ad")
+def _ad(roles, obj):
+	if not actor.is_founder(roles):
+		return []
+	return ["set_state", "queue_remove"] if obj.get("state") == "Queued" else ["set_state"]
+
+
+@register("QueueItem")
+def _queue_item(roles, obj):
+	return ["remove", "move"] if actor.is_founder(roles) else []
+
+
+@register("Signal")
+def _signal(roles, obj):
+	return ["resolve"] if actor.is_founder(roles) and not obj.get("resolved") else []

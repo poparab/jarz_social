@@ -1,0 +1,126 @@
+{
+  "id": "PC-00163-v2",
+  "piece": {
+    "id": "PC-00163",
+    "title": "#3 Thank you, me",
+    "format": "static",
+    "stage": "In review"
+  },
+  "version_no": 2,
+  "title": "#3 Thank you, me (cut 2)",
+  "kind": "static",
+  "files": [
+    {
+      "position": 1,
+      "lang": "ar",
+      "media": {
+        "id": "MED-000000170",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000170/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000170/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000170/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      }
+    },
+    {
+      "position": 2,
+      "lang": "en",
+      "media": {
+        "id": "MED-000000177",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000177/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000177/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000177/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      }
+    }
+  ],
+  "frames": [],
+  "is_current": true,
+  "awaiting_review": false,
+  "review_outcome": "Approved",
+  "review_reason": null,
+  "reviewed_by": {
+    "key": "abdelrahman",
+    "full_name": "Abdelrahman"
+  },
+  "reviewed_at": "2026-11-23T18:40:00+02:00",
+  "created_by": {
+    "key": "kareem",
+    "full_name": "Kareem"
+  },
+  "created": "2026-11-22T13:10:00+02:00",
+  "modified": "2026-11-24T09:30:00+02:00",
+  "locked": true,
+  "rating_open": true,
+  "hidden": false,
+  "ready_for_ads": false,
+  "ad_route": null,
+  "theme": null,
+  "tags": [],
+  "rate_prompt": null,
+  "team_note": null,
+  "rating": {
+    "n": 2,
+    "avg": 4.5,
+    "sd": 0.5,
+    "distribution": [
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    "with_comment": 1,
+    "waiting": [
+      {
+        "key": "ali",
+        "full_name": "Ali"
+      },
+      {
+        "key": "kareem",
+        "full_name": "Kareem"
+      }
+    ]
+  },
+  "my_rating": null,
+  "comments_count": 2,
+  "verdict": {
+    "id": "VRD-000489",
+    "piece_id": "PC-00163",
+    "version_id": "PC-00163-v2",
+    "phase": "final",
+    "verdict": "RUN",
+    "sell": 4.2,
+    "pct": 81.0,
+    "conf": "medium",
+    "judged_on": "2026-11-24",
+    "why": "Opens on the spoon and says the flavour once; the order is easy to picture.",
+    "stops": "The closing line repeats the title.",
+    "fixes": [
+      "12-15 s: Cut the closing line, end on the spoon"
+    ],
+    "stale": false,
+    "by": "claude",
+    "batch": "2026-11-24-final-b31"
+  },
+  "post": {
+    "id": "SP-2026-00218",
+    "channel": "Feed static",
+    "slot_time": "2026-12-01T13:00:00+02:00",
+    "status": "Scheduled",
+    "posting_mode": "By hand"
+  },
+  "caption": "اتعاملي مع نفسك بلطف. برطمان Red Velvet Cheesecake، 7 layers، وإنتي بس.\n#JarzEgypt #Jarz #JarzMoment",
+  "actions": [
+    "rate",
+    "comment",
+    "edit_meta"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "code": "R4",
+  "title": "Test round R4",
+  "launch_date": "2026-11-28",
+  "d4_date": "2026-12-01",
+  "d7_date": "2026-12-05",
+  "assignee": {
+    "key": "abdelrahman",
+    "full_name": "Abdelrahman"
+  },
+  "note": null,
+  "ads": [],
+  "state_counts": {},
+  "modified": "2026-11-25T14:05:00+02:00",
+  "actions": [
+    "edit"
+  ]
+}

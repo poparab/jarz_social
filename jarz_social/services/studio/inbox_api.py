@@ -1,20 +1,26 @@
-"""Logic behind the ``inbox`` endpoint group, the read side the app needs first (API_CONTRACT 3.3): ``counts`` and
-``to_rate``. ``to_approve`` is built with the approval package.
+"""Logic behind the ``inbox`` endpoint group (API_CONTRACT 3.3): ``counts``, ``to_approve`` and ``to_rate``.
+
+``counts.to_approve`` and the ``to_approve`` list read the same query (``awaiting_versions``), so the badge and
+the swipe feed can never disagree.
 """
 
 from __future__ import annotations
 
 import frappe
 
-from jarz_social.services.studio import actor, assets_api, derived, paging
+from jarz_social.services.studio import actor, assets_api, derived, lifecycle_facts, paging, pieces_api
+from jarz_social.services.studio import gate as gate_rules
 from jarz_social.services.studio.wire import assets as asset_wire
 from jarz_social.services.studio.errors import StudioValidationError
 from jarz_social.services.studio.load import Loader, get_all
 from jarz_social.services.studio.lookups import bulk
+from jarz_social.services.studio.timefmt import iso_dt
 from jarz_social.services.studio.wire import piece as piece_wire
+from jarz_social.services.studio.wire import post as post_wire
 from jarz_social.services.studio.wire import version as version_wire
 
 KINDS = ("version", "asset", "all")
+POST_OPEN = ("Draft", "Checked", "Scheduled", "Failed")  # a dated post that has not gone out and was not dropped
 
 
 def _rated_by(person, field) -> set[str]:
@@ -27,7 +33,9 @@ def _rated_by(person, field) -> set[str]:
 
 
 def awaiting_versions() -> list[dict]:
-	"""Current versions of pieces In review with no review outcome yet (``versions.awaiting_review``)."""
+	"""Current versions of pieces In review with no review outcome yet (``versions.awaiting_review``), as Studio
+	Version rows (``version_wire.VERSION_FIELDS``). The one query behind ``counts.to_approve`` and
+	``inbox.to_approve``."""
 	pieces = get_all(
 		"Studio Piece",
 		filters={"stage": "In review", "archived": ["!=", 1]},
@@ -35,9 +43,44 @@ def awaiting_versions() -> list[dict]:
 	)
 	names = [p["current_version"] for p in pieces if p.get("current_version")]
 	return [
-		v for v in bulk("Studio Version", names, ["is_current", "review_outcome", "piece"]).values()
+		v for v in bulk("Studio Version", names, version_wire.VERSION_FIELDS).values()
 		if v.get("is_current") and not v.get("review_outcome")
 	]  # fmt: skip
+
+
+def _waiting_since(pieces: list[str], versions: dict[str, dict]) -> dict[str, object]:
+	"""When each piece went In review (its newest stage change to it), else when the version was made."""
+	rows = get_all(
+		"Version",
+		filters={"ref_doctype": "Studio Piece", "docname": ["in", pieces]},
+		fields=["docname", "name", "owner", "creation", "data"],
+	)
+	out: dict[str, object] = {}
+	for piece in pieces:
+		items = piece_wire.history_items([r for r in rows if r.get("docname") == piece], _NoPeople())
+		moved = [i["at"] for i in items if i["field"] == "stage" and i["new"] == "In review"]
+		out[piece] = max(moved) if moved else iso_dt((versions.get(piece) or {}).get("creation")) or ""
+	return out
+
+
+class _NoPeople:
+	"""``history_items`` asks who did it; the queue only needs when."""
+
+	def user(self, _):
+		return None
+
+	def key(self, _):
+		return None
+
+
+def approve_queue() -> list[dict]:
+	"""``[{"version": row, "since": iso datetime}]``: what waits for the founder, the longest wait first."""
+	rows = awaiting_versions()
+	by_piece = {r["piece"]: r for r in rows}
+	since = _waiting_since(list(by_piece), by_piece) if rows else {}
+	queue = [{"version": r, "since": since[r["piece"]]} for r in rows]
+	queue.sort(key=lambda q: (q["since"], q["version"]["name"]))
+	return queue
 
 
 def rate_candidates(loader: Loader, kind="all") -> list[dict]:
@@ -80,7 +123,7 @@ def rate_candidates(loader: Loader, kind="all") -> list[dict]:
 def counts() -> dict:
 	loader = Loader()
 	founder = actor.is_founder(loader.roles)
-	to_approve = len(awaiting_versions()) if founder else 0
+	to_approve = len(awaiting_versions()) if founder else 0  # the same query as the to_approve list
 	decisions = frappe.db.count("Studio Decision", {"status": "Open"}) if founder else 0
 	ideas = frappe.db.count("Studio Idea", {"status": "Open"}) if founder else 0
 	unread = frappe.db.count(
@@ -147,4 +190,59 @@ def to_rate(limit=None, after=None, kind=None) -> dict:
 			a = asset_wires.get(c["name"])
 			if a is not None:
 				items.append({"target_type": "asset", "version": None, "asset": a, "piece": None})
+	return {"items": items, "next": nxt}
+
+
+def to_approve(limit=None, after=None) -> dict:
+	"""``Page<ApproveCard>``: one card per waiting version, oldest wait first. The cursor is the last card's
+	waiting time plus its version id."""
+	n = paging.clamp_limit(limit)
+	loader = Loader()
+	queue = approve_queue()
+	total = len(queue)
+	start = 0
+	if after:
+		at, name = paging.decode_cursor(after)
+		start = next((i for i, q in enumerate(queue) if (q["since"], q["version"]["name"]) > (at, name)), total)
+	page = queue[start : start + n]
+	nxt = paging.encode_cursor(page[-1]["since"], page[-1]["version"]["name"]) if start + n < total and page else None
+	version_rows = [q["version"] for q in page]
+	piece_rows = bulk("Studio Piece", [v["piece"] for v in version_rows], piece_wire.PIECE_FIELDS)
+	versions = {w["id"]: w for w in loader.versions(version_rows, piece_rows=piece_rows)}
+	summaries = {w["id"]: w for w in loader.piece_summaries(list(piece_rows.values()))}
+	post_rows = (
+		get_all(
+			"Social Post",
+			filters={
+				"studio_version": ["in", [v["name"] for v in version_rows]],
+				"status": ["in", list(POST_OPEN)],
+				"slot_time": ["is", "set"],
+			},
+			fields=post_wire.POST_FIELDS,
+			order_by="slot_time asc",
+		)
+		if version_rows
+		else []
+	)
+	posts: dict[str, list] = {}
+	for row, wire in zip(post_rows, loader.post_summaries(post_rows), strict=False):
+		posts.setdefault(row["studio_version"], []).append(wire)
+	items = []
+	for i, q in enumerate(page):
+		v = q["version"]
+		version = versions[v["name"]]
+		facts = lifecycle_facts.load_facts(v["piece"])
+		report = pieces_api.gate_wire(gate_rules.gate_report(facts.get("version"), facts))
+		items.append(
+			{
+				"version": version,
+				"piece": summaries[v["piece"]],
+				"posts": posts.get(v["name"], []),
+				"caption": version["caption"],
+				"gate": report or {"ok": False, "version_id": v["name"], "caption_hash": None, "checks": [], "fails": []},
+				"waiting_since": q["since"],
+				"position": start + i + 1,
+				"total": total,
+			}
+		)
 	return {"items": items, "next": nxt}

@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 from jarz_social.services.studio.wire._fmt import iso_dt, text_or_none
-from jarz_social.services.studio.wire.actions import actions_for
+from jarz_social.services.studio import actor
+from jarz_social.services.studio.wire.actions import actions_for, register
 
 POST_FIELDS = [
 	"name", "title", "studio_piece", "studio_version", "studio_channel", "slot_time", "status", "posting_mode",
@@ -150,3 +151,92 @@ def read(post_row, result_row, opens_on: str, due: bool, bucket: str = "72h") ->
 	}
 	out["missing"] = [f for f in READ_PERSON_FIELDS if result_row and out.get(f) is None]
 	return out
+
+
+# ---- Calendar: actuals, drift, checks, the hand-poster's list (API_CONTRACT 2.5) --------------------------------
+
+ACTUAL_FIELDS = ["name", "platform", "kind", "ext_id", "permalink", "posted_at", "caption", "thumb_url", "post", "match", "synced_at", "score"]
+
+
+def actual(row) -> dict:
+	"""``Actual`` from a Studio Actual row (``id`` is the document name, ``{platform}:{ext_id}``)."""
+	return {
+		"id": row.get("name"),
+		"platform": row.get("platform"),
+		"kind": row.get("kind"),
+		"ext_id": str(row.get("ext_id") or ""),
+		"permalink": text_or_none(row.get("permalink")),
+		"posted_at": iso_dt(row.get("posted_at")),
+		"caption": text_or_none(row.get("caption")),
+		"thumb_url": text_or_none(row.get("thumb_url")),
+		"post_id": text_or_none(row.get("post")),
+		"match": row.get("match") or "",
+	}
+
+
+def drift_item(post_summary: dict, actual_wire: dict | None = None, minutes_late: int | None = None) -> dict:
+	"""``DriftItem``."""
+	return {"post": post_summary, "actual": actual_wire, "minutes_late": minutes_late}
+
+
+def check_item(row) -> dict:
+	"""``CheckItem`` from a ``calendar_checks`` row."""
+	return {"code": row["code"], "severity": row["level"], "message": row["message"]}
+
+
+def check_row(row) -> dict:
+	"""``CheckRow`` from a ``calendar_checks`` row."""
+	return {
+		"code": row["code"],
+		"severity": row["level"],
+		"message": row["message"],
+		"post_id": row.get("post") or None,
+		"piece_id": row.get("piece") or None,
+		"date": row.get("date") or None,
+		"time": row.get("time") or None,
+		"channel": row.get("channel") or None,
+		"title": row.get("title") or None,
+	}
+
+
+def checks(at: str, rows) -> dict:
+	"""``Checks``."""
+	items = [check_row(r) for r in rows]
+	return {
+		"at": at,
+		"block": sum(1 for r in items if r["severity"] == "block"),
+		"warn": sum(1 for r in items if r["severity"] == "warn"),
+		"items": items,
+	}
+
+
+def post_result(post: dict, warnings) -> dict:
+	"""``PostResult``."""
+	return {"post": post, "warnings": list(warnings)}
+
+
+@register("ReadyPost")
+def _ready_post_actions(roles, obj):
+	"""Marking posted and 'won't post' for the people who post by hand (Founder, Lead; the Story Lead for stories)."""
+	story = (obj.get("studio_channel") or obj.get("channel")) == "Story"
+	lead = actor.can_review(roles)
+	story_lead = actor.STORY_LEAD in roles and story
+	if not (lead or story_lead):
+		return []
+	return ["mark_posted", "wont_post"] + (["frame_set"] if story else [])
+
+
+def ready_post(summary: dict, files, frames, row, due_in_min: int, roles=(), action_state=None) -> dict:
+	"""``ReadyPost``: the summary, what to save and paste, and when it is due."""
+	state = dict(row)
+	state.update(action_state or {})
+	return {
+		"post": summary,
+		"files": files,
+		"frames": frames,
+		"caption": text_or_none(row.get("caption")),
+		"post_how": text_or_none(row.get("post_how")),
+		"due_in_min": int(due_in_min),
+		"route": f"/calendar/post/{row.get('name')}",
+		"actions": actions_for("ReadyPost", roles, state),
+	}

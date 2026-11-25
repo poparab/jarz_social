@@ -1,0 +1,129 @@
+{
+  "days": 7,
+  "missing": [
+    {
+      "post": {
+        "id": "SP-2026-00175",
+        "title": "Build a jar in 10",
+        "piece": {
+          "id": "PC-00129",
+          "title": "Build a jar in 10",
+          "format": "reel",
+          "stage": "Scheduled"
+        },
+        "version_id": "PC-00129-v1",
+        "channel": "Feed reel",
+        "slot_time": "2026-11-24T20:00:00+02:00",
+        "status": "Scheduled",
+        "posting_mode": "By system",
+        "assignee": null,
+        "assignee_team": "claude",
+        "thumb": {
+          "id": "MED-000000142",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000142/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000142/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000142/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000142/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        },
+        "caption_ready": true,
+        "moment": null,
+        "posted_at": null,
+        "permalink": null,
+        "waits_on": "claude",
+        "level": "stop",
+        "modified": "2026-11-24T18:30:00+02:00"
+      },
+      "actual": null,
+      "minutes_late": null
+    }
+  ],
+  "unplanned": [
+    {
+      "id": "instagram:18012345678901234",
+      "platform": "instagram",
+      "kind": "reel",
+      "ext_id": "18012345678901234",
+      "permalink": "https://social.example.test/reel/EXAMPLE1/",
+      "posted_at": "2026-11-23T19:42:00+02:00",
+      "caption": "جرّبي الـ Mango Cheesecake النهارده",
+      "thumb_url": "https://cdn.example.test/actuals/18012345678901234/thumb.jpg",
+      "post_id": null,
+      "match": ""
+    },
+    {
+      "id": "instagram:18012345678905678",
+      "platform": "instagram",
+      "kind": "carousel",
+      "ext_id": "18012345678905678",
+      "permalink": "https://social.example.test/reel/EXAMPLE1/",
+      "posted_at": "2026-11-22T13:05:00+02:00",
+      "caption": "جرّبي الـ Mango Cheesecake النهارده",
+      "thumb_url": "https://cdn.example.test/actuals/18012345678901234/thumb.jpg",
+      "post_id": null,
+      "match": ""
+    }
+  ],
+  "late": [],
+  "closed": [
+    {
+      "post": {
+        "id": "SP-2026-00190",
+        "title": "Third jar she tried",
+        "piece": {
+          "id": "PC-00237",
+          "title": "Third jar she tried",
+          "format": "trial",
+          "stage": "Posted"
+        },
+        "version_id": "PC-00237-v1",
+        "channel": "Trial reel",
+        "slot_time": "2026-11-21T20:00:00+02:00",
+        "status": "Published",
+        "posting_mode": "By system",
+        "assignee": null,
+        "assignee_team": "creators",
+        "thumb": {
+          "id": "MED-000000135",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000135/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000135/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000135/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000135/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 24.0
+        },
+        "caption_ready": true,
+        "moment": null,
+        "posted_at": "2026-11-21T20:02:00+02:00",
+        "permalink": "https://social.example.test/reel/EXAMPLE190/",
+        "waits_on": null,
+        "level": null,
+        "modified": "2026-11-24T18:30:00+02:00"
+      },
+      "actual": {
+        "id": "instagram:17999999999999999",
+        "platform": "instagram",
+        "kind": "reel",
+        "ext_id": "18012345678901234",
+        "permalink": "https://social.example.test/reel/EXAMPLE1/",
+        "posted_at": "2026-11-23T19:42:00+02:00",
+        "caption": "جرّبي الـ Mango Cheesecake النهارده",
+        "thumb_url": "https://cdn.example.test/actuals/18012345678901234/thumb.jpg",
+        "post_id": "SP-2026-00190",
+        "match": "auto"
+      },
+      "minutes_late": 2
+    }
+  ],
+  "counts": {
+    "missing": 1,
+    "unplanned": 2,
+    "late": 0,
+    "closed": 1
+  }
+}

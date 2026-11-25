@@ -482,7 +482,7 @@ def gate_problems(piece, to_stage: str, facts: Mapping[str, Any] | None = None) 
 	to_i = STAGES.index(to_stage)
 	script_to_edit = cur == "Script" and to_stage == "To edit"
 	if to_stage in AUTO_STAGES and not script_to_edit:
-		return [problem("auto_stage", AUTO_TEXT[to_stage])]
+		return [problem("comes_by_itself", AUTO_TEXT[to_stage])]
 	if to_i <= cur_i and to_stage != "In review":
 		return []  # a person moving it back is not gated
 	out: list[dict] = []

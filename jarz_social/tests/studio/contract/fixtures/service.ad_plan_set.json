@@ -1,0 +1,65 @@
+{
+  "id": "AD-00014",
+  "name": "reel-p21-v2",
+  "piece": {
+    "id": "PC-00188",
+    "title": "Pick one: Mango or Pistachio",
+    "format": "reel",
+    "stage": "In review"
+  },
+  "version": {
+    "id": "PC-00188-v1",
+    "version_no": 1,
+    "kind": "video",
+    "review_outcome": null,
+    "awaiting_review": true,
+    "is_current": true,
+    "thumb": {
+      "id": "MED-000000107",
+      "kind": "video",
+      "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+      "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+      "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+      "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+      "width": 1080,
+      "height": 1920,
+      "duration_s": 24.0
+    }
+  },
+  "round_code": "R4",
+  "adset": "TEST_R2b-reels",
+  "social_ad_id": null,
+  "meta_ad_id": null,
+  "state": null,
+  "state_label": "Not set",
+  "queue_rank": null,
+  "queue_note": null,
+  "cbo_on": null,
+  "state_set_at": null,
+  "headline_ar": "مانجا ولا فستق؟",
+  "headline_en": "Mango or Pistachio?",
+  "primary_text": "اختاري واحد، وإحنا نكمّل اللمّة.",
+  "thumb": {
+    "id": "MED-000000107",
+    "kind": "video",
+    "thumb_url": "https://cdn.example.test/review/MED-000000107/thumb.jpg",
+    "poster_url": "https://cdn.example.test/review/MED-000000107/poster.jpg",
+    "feed_url": "https://cdn.example.test/review/MED-000000107/feed.mp4",
+    "url": "https://cdn.example.test/review/MED-000000107/main.mp4",
+    "width": 1080,
+    "height": 1920,
+    "duration_s": 24.0
+  },
+  "numbers": null,
+  "windows": {
+    "d4": "2026-12-01",
+    "d7": "2026-12-05"
+  },
+  "read_due": null,
+  "hint": null,
+  "note": null,
+  "modified": "2026-11-25T06:00:00+02:00",
+  "actions": [
+    "set_state"
+  ]
+}

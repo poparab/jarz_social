@@ -1,0 +1,320 @@
+{
+  "id": "SHOOT-0006",
+  "legacy_id": "sh-6",
+  "title": "Home lifestyle set: evenings and guests",
+  "shoot_date": "2026-11-26",
+  "shoot_time": "11:00",
+  "status": "Prep",
+  "place": "Abdelrahman's kitchen",
+  "assignee": {
+    "key": "abdelrahman",
+    "full_name": "Abdelrahman"
+  },
+  "assignee_team": null,
+  "n_shots": 3,
+  "n_done": 1,
+  "n_no_ref": 1,
+  "n_pieces": 2,
+  "needs": [
+    "A real reference on every shot card"
+  ],
+  "prep_total": 3,
+  "prep_done": 1,
+  "modified": "2026-11-24T11:40:00+02:00",
+  "actions": [
+    "edit",
+    "share",
+    "tick_shot",
+    "add_shot"
+  ],
+  "people": "Abdelrahman films; Kareem and Asmaa assist",
+  "kit": "Phone, tripod, window light",
+  "notes": null,
+  "footage": null,
+  "share_enabled": true,
+  "shots": [
+    {
+      "id": "SHOT-00107",
+      "shoot_id": "SHOOT-0006",
+      "setup": "Window table",
+      "sort_order": 7.0,
+      "what": "Ten minutes before the doorbell: she moves at the front door, glances at the clock",
+      "len_s": 15.0,
+      "note": null,
+      "ar": null,
+      "en": null,
+      "brief": {
+        "why": "Opening beat: a woman in motion before the guests arrive.",
+        "frame": "Vertical 9:16, door height, phone 1x",
+        "light": "Natural hallway light, white balance locked",
+        "action": "She glances at the clock, both hands carry the jars",
+        "sound": "Her own words, no script read; record the real doorbell",
+        "copy": null,
+        "avoid": "A bundle box; jars touching glass",
+        "check": "Hands or face in frame by second 2",
+        "takes": "2 takes of the door, 2 of the jars, 2 of the spoon"
+      },
+      "done": true,
+      "done_by": {
+        "key": "kareem",
+        "full_name": "Kareem"
+      },
+      "done_at": "2026-11-24T11:40:00+02:00",
+      "pieces": [
+        {
+          "id": "PC-00101",
+          "title": "Ten minutes before the doorbell",
+          "format": "trial",
+          "stage": "To shoot"
+        }
+      ],
+      "refs": [
+        {
+          "link_id": "RL-00107",
+          "reference": {
+            "id": "ad-1114412864248331",
+            "title": "Crumbl: new menu every week",
+            "brand": "Crumbl",
+            "status": "Shortlisted",
+            "media_type": "reel",
+            "src_type": "meta_ad",
+            "image": {
+              "id": "MED-000000310",
+              "kind": "image",
+              "thumb_url": "https://cdn.example.test/review/MED-000000310/thumb.jpg",
+              "poster_url": null,
+              "feed_url": "https://cdn.example.test/review/MED-000000310/feed.jpg",
+              "url": "https://cdn.example.test/review/MED-000000310/main.jpg",
+              "width": 607,
+              "height": 1080,
+              "duration_s": null
+            },
+            "url": "https://ads.example.test/library/1114412864248331",
+            "remake": "ok"
+          },
+          "grade": "strong",
+          "real": true
+        }
+      ],
+      "ref_ok": true,
+      "modified": "2026-11-24T11:40:00+02:00",
+      "actions": [
+        "tick",
+        "note",
+        "edit"
+      ]
+    },
+    {
+      "id": "SHOT-00108",
+      "shoot_id": "SHOOT-0006",
+      "setup": "Window table",
+      "sort_order": 8.0,
+      "what": "Four jars land on the table, a spoon beside each",
+      "len_s": 15.0,
+      "note": null,
+      "ar": null,
+      "en": null,
+      "brief": {
+        "why": "Opening beat: a woman in motion before the guests arrive.",
+        "frame": "Vertical 9:16, door height, phone 1x",
+        "light": "Natural hallway light, white balance locked",
+        "action": "She glances at the clock, both hands carry the jars",
+        "sound": "Her own words, no script read; record the real doorbell",
+        "copy": null,
+        "avoid": "A bundle box; jars touching glass",
+        "check": "Hands or face in frame by second 2",
+        "takes": "2 takes of the door, 2 of the jars, 2 of the spoon"
+      },
+      "done": false,
+      "done_by": null,
+      "done_at": null,
+      "pieces": [
+        {
+          "id": "PC-00101",
+          "title": "Ten minutes before the doorbell",
+          "format": "trial",
+          "stage": "To shoot"
+        },
+        {
+          "id": "PC-00188",
+          "title": "Pick one: Mango or Pistachio",
+          "format": "reel",
+          "stage": "In review"
+        }
+      ],
+      "refs": [
+        {
+          "link_id": "RL-00108",
+          "reference": {
+            "id": "ad-1114412864248331",
+            "title": "Crumbl: new menu every week",
+            "brand": "Crumbl",
+            "status": "Shortlisted",
+            "media_type": "reel",
+            "src_type": "meta_ad",
+            "image": {
+              "id": "MED-000000310",
+              "kind": "image",
+              "thumb_url": "https://cdn.example.test/review/MED-000000310/thumb.jpg",
+              "poster_url": null,
+              "feed_url": "https://cdn.example.test/review/MED-000000310/feed.jpg",
+              "url": "https://cdn.example.test/review/MED-000000310/main.jpg",
+              "width": 607,
+              "height": 1080,
+              "duration_s": null
+            },
+            "url": "https://ads.example.test/library/1114412864248331",
+            "remake": "ok"
+          },
+          "grade": "strong",
+          "real": true
+        }
+      ],
+      "ref_ok": true,
+      "modified": "2026-11-24T11:40:00+02:00",
+      "actions": [
+        "tick",
+        "note",
+        "edit"
+      ]
+    },
+    {
+      "id": "SHOT-00109",
+      "shoot_id": "SHOOT-0006",
+      "setup": "Window table",
+      "sort_order": 9.0,
+      "what": "Spoon through the layers, close",
+      "len_s": 15.0,
+      "note": null,
+      "ar": null,
+      "en": null,
+      "brief": {
+        "why": "Opening beat: a woman in motion before the guests arrive.",
+        "frame": "Vertical 9:16, door height, phone 1x",
+        "light": "Natural hallway light, white balance locked",
+        "action": "She glances at the clock, both hands carry the jars",
+        "sound": "Her own words, no script read; record the real doorbell",
+        "copy": null,
+        "avoid": "A bundle box; jars touching glass",
+        "check": "Hands or face in frame by second 2",
+        "takes": "2 takes of the door, 2 of the jars, 2 of the spoon"
+      },
+      "done": false,
+      "done_by": null,
+      "done_at": null,
+      "pieces": [
+        {
+          "id": "PC-00188",
+          "title": "Pick one: Mango or Pistachio",
+          "format": "reel",
+          "stage": "In review"
+        }
+      ],
+      "refs": [],
+      "ref_ok": false,
+      "modified": "2026-11-24T11:40:00+02:00",
+      "actions": [
+        "tick",
+        "note",
+        "edit"
+      ]
+    }
+  ],
+  "prep": [
+    {
+      "id": "TASK-000190",
+      "kind": "prep",
+      "text": "Blueberry Cheesecake, Large x2",
+      "assignee": {
+        "key": "kareem",
+        "full_name": "Kareem"
+      },
+      "assignee_team": null,
+      "due": null,
+      "due_time": null,
+      "done": true,
+      "skipped": false,
+      "done_by": null,
+      "done_at": null,
+      "shoot_id": "SHOOT-0006",
+      "piece_id": null,
+      "post_id": null,
+      "note": null,
+      "sort_order": 190.0,
+      "modified": "2026-11-24T12:00:00+02:00",
+      "actions": [
+        "tick",
+        "skip",
+        "edit"
+      ]
+    },
+    {
+      "id": "TASK-000191",
+      "kind": "prep",
+      "text": "Strawberry Cheesecake, Large x2",
+      "assignee": {
+        "key": "kareem",
+        "full_name": "Kareem"
+      },
+      "assignee_team": null,
+      "due": null,
+      "due_time": null,
+      "done": false,
+      "skipped": false,
+      "done_by": null,
+      "done_at": null,
+      "shoot_id": "SHOOT-0006",
+      "piece_id": null,
+      "post_id": null,
+      "note": null,
+      "sort_order": 191.0,
+      "modified": "2026-11-24T12:00:00+02:00",
+      "actions": [
+        "tick",
+        "skip",
+        "edit"
+      ]
+    },
+    {
+      "id": "TASK-000192",
+      "kind": "prep",
+      "text": "Clean spoons, 6",
+      "assignee": {
+        "key": "asmaa",
+        "full_name": "Asmaa"
+      },
+      "assignee_team": null,
+      "due": null,
+      "due_time": null,
+      "done": false,
+      "skipped": false,
+      "done_by": null,
+      "done_at": null,
+      "shoot_id": "SHOOT-0006",
+      "piece_id": null,
+      "post_id": null,
+      "note": null,
+      "sort_order": 192.0,
+      "modified": "2026-11-24T12:00:00+02:00",
+      "actions": [
+        "tick",
+        "skip",
+        "edit"
+      ]
+    }
+  ],
+  "pieces": [
+    {
+      "id": "PC-00101",
+      "title": "Ten minutes before the doorbell",
+      "format": "trial",
+      "stage": "To shoot"
+    },
+    {
+      "id": "PC-00188",
+      "title": "Pick one: Mango or Pistachio",
+      "format": "reel",
+      "stage": "In review"
+    }
+  ]
+}

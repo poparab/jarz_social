@@ -54,6 +54,7 @@ CONTRACT_EVENTS = {
 	"paid_due": ("A paid step is due", "Founder"),
 	"read_due": ("A 72-hour read is due", "Founder"),
 	"waited_too_long": ("Something has waited too long", "Whoever holds it"),
+	"scorecard_ready": ("The weekly scorecard is ready to review", "Founder, Lead"),  # additive to contract v1.0
 	"digest": ("Your daily digest", "Anyone with the digest on"),
 }
 # The older DATA_MODEL names, mapped to the wire codes.

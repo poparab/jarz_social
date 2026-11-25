@@ -18,8 +18,6 @@ QUEUED = "Queued"
 # A version may have one ad in the queue or running; Off and blank do not count.
 ACTIVE_STATES = ("Queued", "Testing", "Winner", "One more round", "In scale")
 SCALE_STATES = ("Winner", "In scale")
-DEFAULT_D4_OFFSET = 3
-DEFAULT_D7_OFFSET = 7
 # Any field whose name looks like a metric must not exist on Studio Ad.
 FORBIDDEN_NUMBER_FIELDS = (
 	"spend", "cpa", "ctr", "frequency", "hold3", "impressions", "purchases", "purchase_value", "reach", "clicks", "roas",
@@ -34,9 +32,9 @@ def validate_round(round_code, launch_date) -> None:
 		frappe.throw("A round needs a launch date.")
 
 
-def read_dates(launch_date, d4_offset=DEFAULT_D4_OFFSET, d7_offset=DEFAULT_D7_OFFSET) -> dict:
-	"""Derived, never stored: d4 / d7 = launch date + the rule offsets (3 / 7 unless the caller
-	resolved the Studio Rules valid on the launch date)."""
+def read_dates(launch_date, d4_offset, d7_offset) -> dict:
+	"""Derived, never stored: d4 / d7 = launch date + the rule offsets (``read_d4_offset`` / ``read_d7_offset``
+	resolved on the launch date by the caller)."""
 	d = getdate(launch_date)
 	return {"d4": d + timedelta(days=int(d4_offset)), "d7": d + timedelta(days=int(d7_offset))}
 
@@ -100,3 +98,82 @@ def one_active_ad_errors(state, version, other_states) -> list[str]:
 def forbidden_number_fields(fieldnames) -> list:
 	"""Fieldnames that would store ad numbers on Studio Ad (must be empty)."""
 	return [f for f in fieldnames if f in FORBIDDEN_NUMBER_FIELDS]
+
+
+# ---------------------------------------------------------------- the WIN / AGAIN / RETIRE rule (paid-rules.md)
+THREE_LINES = 3  # an ad is cut before day 7 at 3 times the line with no purchase (paid-rules.md)
+RULE_KEYS = (
+	"fast_pass_min_purchases", "fast_pass_max_cpp", "winner_min_purchases", "winner_max_cpp", "again_max_cpp",
+	"one_more_max_spend", "cpp_line_30d", "retire_cpp", "retire_min_spend",
+)  # fmt: skip
+
+WIN, AGAIN, RETIRE = "WIN", "AGAIN", "RETIRE"
+
+
+def _egp(value) -> str:
+	return f"{int(round(value)):,}"
+
+
+def verdict_call(state, numbers, d7, today, rules) -> tuple[str | None, str | None, str | None]:
+	"""``(call, text, level)`` for one ad. ``call`` is WIN, AGAIN, RETIRE or None; ``text`` and ``level``
+	(info, warn, stop) fill the hint; all three None when the rules have nothing to say.
+
+	Order: retire (any running ad) > cut before day 7 > fast pass > day-7 read (test states only). Edges follow
+	paid-rules.md: "at least" and "at or under" include the number, "above" and "under" do not.
+	"""
+	if (state or "") in ("Off", QUEUED) or not numbers:
+		return None, None, None
+	spend, buys = numbers["spend"], numbers["purchases"]
+	cpa = spend / buys if buys else None
+	line = f"{buys} purchase{'s' if buys != 1 else ''}" + (f" at {_egp(cpa)} EGP" if cpa else "")
+	spend_txt = f"{_egp(spend)} EGP spent"
+	if spend >= rules["retire_min_spend"] and (cpa is None or cpa > rules["retire_cpp"]):
+		return (
+			RETIRE,
+			f"RETIRE: {line}, {spend_txt}. Rule: retire above {_egp(rules['retire_cpp'])} EGP a purchase "
+			f"over at least {_egp(rules['retire_min_spend'])} EGP.",
+			"stop",
+		)
+	if (state or "") in SCALE_STATES:
+		return None, None, None
+	before_d7 = d7 is not None and today < d7
+	if before_d7 and buys == 0 and spend >= THREE_LINES * rules["cpp_line_30d"]:
+		return (
+			RETIRE,
+			f"RETIRE: {spend_txt} with no purchase. Rule: cut before day 7 at 3 times the line "
+			f"({_egp(rules['cpp_line_30d'])} EGP).",
+			"stop",
+		)
+	if buys >= rules["fast_pass_min_purchases"] and cpa <= rules["fast_pass_max_cpp"]:
+		return (
+			WIN,
+			f"WIN: {line}. Fast pass: {int(rules['fast_pass_min_purchases'])} purchases at "
+			f"{_egp(rules['fast_pass_max_cpp'])} EGP or less moves it into WIN as a new ad set.",
+			"info",
+		)
+	if before_d7:
+		return (
+			None,
+			f"{line}, {spend_txt}. Day 7 sets the winner: {int(rules['winner_min_purchases'])} purchases at "
+			f"{_egp(rules['winner_max_cpp'])} EGP or less.",
+			"info",
+		)
+	if buys >= rules["winner_min_purchases"] and cpa <= rules["winner_max_cpp"]:
+		return WIN, f"WIN: {line}. Day-7 winner: {int(rules['winner_min_purchases'])} purchases at {_egp(rules['winner_max_cpp'])} EGP or less.", "info"  # fmt: skip
+	if spend < rules["one_more_max_spend"]:
+		return (
+			AGAIN,
+			f"AGAIN: {line}, {spend_txt}. Under {_egp(rules['one_more_max_spend'])} EGP is not tested yet: one more round, never off.",
+			"warn",
+		)
+	if buys >= 1 and cpa <= rules["again_max_cpp"]:
+		return (
+			AGAIN,
+			f"AGAIN: {line}. Not a winner, at or under {_egp(rules['again_max_cpp'])} EGP: one more round.",
+			"warn",
+		)
+	return (
+		RETIRE,
+		f"RETIRE: {line}, {spend_txt}. Day 7, not a winner and above {_egp(rules['again_max_cpp'])} EGP or no purchase: off.",
+		"stop",
+	)

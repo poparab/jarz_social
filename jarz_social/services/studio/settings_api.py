@@ -53,11 +53,11 @@ _WARNING_PROVIDERS: dict[str, list] = {"flavour": [], "moment": []}
 EVENTS_BY_ROLE = {
 	"Founder": (
 		"version_waiting", "decision_waiting", "post_published", "post_failed", "job_failed", "paid_due",
-		"read_due", "waited_too_long", "shoot_tomorrow", "digest",
+		"read_due", "waited_too_long", "shoot_tomorrow", "scorecard_ready", "digest",
 	),
 	"Marketing Lead": (
 		"assigned", "ready_to_post", "post_published", "post_failed", "job_failed", "waited_too_long",
-		"shoot_tomorrow", "digest",
+		"shoot_tomorrow", "scorecard_ready", "digest",
 	),
 	"Creator": ("sent_back", "rated", "commented", "assigned", "ready_to_post", "waited_too_long", "shoot_tomorrow", "digest"),
 	"Story Lead": ("sent_back", "rated", "commented", "assigned", "ready_to_post", "waited_too_long", "shoot_tomorrow", "digest"),

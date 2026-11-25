@@ -27,16 +27,17 @@ from datetime import date, datetime, time
 import frappe
 
 from jarz_social.services.studio import actor, settings
-from jarz_social.services.studio.errors import (
+from jarz_social.services.studio.errors import (  # noqa: F401  error_for / SERVER_MESSAGE are re-exported for the API
+	SERVER_MESSAGE,
 	StudioError,
 	StudioNotPermittedError,
 	StudioValidationError,
+	error_for,
 )
 from jarz_social.services.studio.timefmt import cairo_naive
 
 IDEMPOTENCY_SECONDS = 24 * 60 * 60
 MAX_REQUEST_ID = 64
-SERVER_MESSAGE = "Something went wrong on our side. Try again in a moment."
 
 
 class _Unset:
@@ -62,37 +63,6 @@ class Json:
 
 
 # ---- errors -> envelope ----------------------------------------------------------------------
-
-
-def _plain(message) -> str:
-	text = re.sub(r"<br\s*/?>", " ", str(message or ""), flags=re.I)
-	return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
-
-
-def error_for(exc: BaseException) -> tuple[int, dict, bool]:
-	"""``(http_status, envelope, unexpected)`` for any exception."""
-	if isinstance(exc, StudioError):
-		return exc.status, exc.envelope(), False
-
-	def env(code, message, status, unexpected=False):
-		body = {"code": code, "message": message, "field": None, "problems": None, "current": None}
-		return status, {"error": body}, unexpected
-
-	msg = _plain(exc)
-	if isinstance(exc, frappe.AuthenticationError):
-		return env("UNAUTHENTICATED", msg or "Sign in to continue.", 401)
-	if isinstance(exc, frappe.PermissionError):
-		return env("NOT_PERMITTED", msg or StudioNotPermittedError.default_message, 403)
-	# order matters: these are all ValidationError subclasses in Frappe
-	if isinstance(exc, frappe.DoesNotExistError):
-		return env("NOT_FOUND", "This is no longer there.", 404)
-	if isinstance(exc, frappe.TimestampMismatchError):
-		return env("STALE", "This was changed by someone else. Reload and try again.", 409)
-	if isinstance(exc, frappe.RateLimitExceededError):
-		return env("RATE_LIMITED", "Too many requests. Wait a moment and try again.", 429)
-	if isinstance(exc, frappe.ValidationError):
-		return env("VALIDATION", msg or "Check the value and try again.", 422)
-	return env("SERVER_ERROR", SERVER_MESSAGE, 500, unexpected=True)
 
 
 def _fail(exc: BaseException, fn_name: str):

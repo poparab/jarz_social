@@ -1,0 +1,417 @@
+"""The one-time importer: the old Studio's SQLite export into the Studio DocTypes (DATA_MODEL 13).
+
+    from jarz_social.migrate import import_sqlite
+    import_sqlite.run("/path/to/export/2026-11-25", dry_run=True, legacy_media_prefix="review/legacy-<16 hex>")
+
+Rules it keeps:
+
+* upsert by ``legacy_id``: a re-run changes nothing; a changed source row updates the document;
+* ``frappe.flags.in_import_studio`` is set for the whole run (controllers skip stage gates, immutability checks and
+  notifications) and restored afterwards; the run is made as Administrator;
+* it never calls ``notify`` and never enqueues a job; it writes only Studio DocTypes and the Social Post family rows the
+  mapping names (Social Post, Post Results, Publish Log), plus core ``Comment`` for old score-0 votes;
+* a dry run rolls back everything; a real run commits every ``batch_size`` writes;
+* it refuses to run while ``Studio Settings.mode`` is Live unless ``force_live=True``;
+* a link that cannot be resolved is left empty and listed with the old id; a bad document is listed and the run goes on.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+from typing import Any, Iterable
+
+import frappe
+
+from jarz_social.migrate import media_keys, transform
+from jarz_social.migrate.common import Ref
+from jarz_social.migrate.source import Export
+
+SETTINGS = "Studio Settings"
+LIST_CAP = 50  # example entries kept per list in the report
+
+# status fields of a Social Post are written straight to the database after the insert, so the Social Post workflow
+# (which only allows Draft on a new document) is not asked to validate a jump to Published or Cancelled.
+DB_SET = {"Social Post": ("status", "workflow_state")}
+# parents whose ``modified`` the child hooks bump (a rating locks its version ...): stamped again at the end.
+RESTAMP = ("Studio Piece", "Studio Version", "Studio Asset")
+NO_LEGACY_FIELD = ("Comment",)
+
+
+class ImportRefused(Exception):
+	"""The importer will not start (Live mode, missing media prefix ...). Nothing was written."""
+
+
+# ------------------------------------------------------------------ comparing
+
+
+def _norm(v: Any) -> Any:
+	if v is None or v is False:
+		return ""
+	if isinstance(v, _dt.datetime):
+		return v.strftime("%Y-%m-%d %H:%M:%S")
+	if isinstance(v, _dt.date):
+		return v.isoformat()
+	if isinstance(v, _dt.timedelta):
+		s = int(v.total_seconds())
+		return f"{s // 3600:02d}:{s % 3600 // 60:02d}:{s % 60:02d}"
+	if isinstance(v, bool):
+		return int(v)
+	if isinstance(v, (int, float)):
+		return "" if v == 0 else float(v)
+	if isinstance(v, str):
+		s = v.strip()
+		try:
+			f = float(s)
+			return "" if f == 0 and s.replace("0", "").replace(".", "") == "" else f
+		except ValueError:
+			return s
+	return v
+
+
+def same(a: Any, b: Any) -> bool:
+	return _norm(a) == _norm(b)
+
+
+def _rows_same(existing: Iterable[dict], new: list[dict]) -> bool:
+	existing = list(existing or [])
+	if len(existing) != len(new):
+		return False
+	for e, n in zip(existing, new):
+		for k, v in n.items():
+			if not same(e.get(k) if hasattr(e, "get") else getattr(e, k, None), v):
+				return False
+	return True
+
+
+# ------------------------------------------------------------------ resolving links
+
+
+class Resolver:
+	"""Maps ``Ref(doctype, legacy key)`` to a document name, from the run so far and then from the database."""
+
+	def __init__(self):
+		self.names: dict[tuple[str, str], str | None] = {}
+		self.unresolved: list[dict] = []
+
+	def remember(self, doctype: str, legacy_id: str, name: str) -> None:
+		self.names[(doctype, str(legacy_id))] = name
+
+	def lookup(self, doctype: str, legacy_id: str) -> str | None:
+		key = (doctype, str(legacy_id))
+		if key not in self.names:
+			self.names[key] = frappe.db.get_value(doctype, {"legacy_id": str(legacy_id)}, "name") or None
+		return self.names[key]
+
+	def resolve(self, value: Any, owner: str, owner_id: str, field: str) -> Any:
+		if isinstance(value, Ref):
+			name = self.lookup(value.doctype, value.key)
+			if name is None:
+				self.unresolved.append({"doctype": owner, "legacy_id": owner_id, "field": field, "links_to": f"{value.doctype} {value.key}"})
+			return name
+		if isinstance(value, list):
+			out = []
+			for i, row in enumerate(value):
+				if isinstance(row, dict):
+					r = {k: self.resolve(v, owner, owner_id, f"{field}[{i}].{k}") for k, v in row.items()}
+					if any(isinstance(v, Ref) for v in row.values()) and any(
+						isinstance(row[k], Ref) and r[k] is None for k in row
+					):
+						continue  # a child row whose link did not resolve is dropped (it would be a row pointing nowhere)
+					out.append(r)
+				else:
+					out.append(row)
+			return out
+		return value
+
+
+def order_self_refs(docs: list[dict]) -> list[dict]:
+	"""Parents before children for a DocType that links to itself (Studio Moment.parent_moment). A cycle is broken."""
+	by_id = {d["legacy_id"]: d for d in docs}
+	out, state = [], {}
+
+	def visit(d):
+		st = state.get(d["legacy_id"])
+		if st == 2:
+			return
+		if st == 1:  # cycle: the link is dropped
+			for k, v in list(d.items()):
+				if isinstance(v, Ref) and v.doctype == d["doctype"]:
+					d[k] = None
+			return
+		state[d["legacy_id"]] = 1
+		for v in list(d.values()):
+			if isinstance(v, Ref) and v.doctype == d["doctype"] and v.key in by_id:
+				visit(by_id[v.key])
+		state[d["legacy_id"]] = 2
+		out.append(d)
+
+	for d in docs:
+		visit(d)
+	return out
+
+
+# ------------------------------------------------------------------ the run
+
+
+def _blank_report() -> dict:
+	return {"created": 0, "updated": 0, "skipped": 0, "warnings": 0, "failed": 0}
+
+
+def settings_mode() -> str | None:
+	try:
+		return frappe.get_cached_doc(SETTINGS).mode
+	except Exception:
+		return None
+
+
+def _set_flag(name: str, value: Any) -> Any:
+	prev = getattr(frappe.flags, name, None)
+	setattr(frappe.flags, name, value)
+	return prev
+
+
+def _stamp(doctype: str, name: str, d: dict) -> None:
+	vals = {k: d[k] for k in ("creation", "modified") if d.get(k)}
+	if vals:
+		frappe.db.set_value(doctype, name, vals, update_modified=False)
+
+
+def _find_existing(doctype: str, d: dict, res: Resolver, values: dict) -> str | None:
+	if doctype in NO_LEGACY_FIELD:
+		return frappe.db.get_value(
+			doctype,
+			{"reference_doctype": values.get("reference_doctype"), "reference_name": values.get("reference_name"), "content": values.get("content")},
+			"name",
+		)
+	return res.lookup(doctype, d["legacy_id"])
+
+
+def _values(d: dict, res: Resolver) -> dict:
+	"""The field values to write: links resolved, importer-only keys (``_x``, ``creation``, ``modified``, ``doctype``) out."""
+	out = {}
+	for k, v in d.items():
+		if k in ("doctype", "creation", "modified") or k.startswith("_"):
+			continue
+		if k == "legacy_id" and d["doctype"] in NO_LEGACY_FIELD:
+			continue
+		out[k] = res.resolve(v, d["doctype"], str(d.get("legacy_id")), k)
+	return out
+
+
+def _upsert(d: dict, res: Resolver, rep: dict, touched: list) -> str:
+	doctype = d["doctype"]
+	values = _values(d, res)
+	name = _find_existing(doctype, d, res, values)
+	db_set = {k: values.pop(k) for k in DB_SET.get(doctype, ()) if k in values}
+	if name is None:
+		insert_vals = {**values, **{k: "Draft" for k in db_set}}  # a new Social Post starts at Draft (workflow rule)
+		doc = frappe.get_doc({"doctype": doctype, **insert_vals})
+		doc.flags.ignore_permissions = True
+		doc.insert()
+		name = doc.name
+		res.remember(doctype, d["legacy_id"], name)
+		_stamp(doctype, name, d)
+		_db_set(doctype, name, db_set, new=True)
+		rep["created"] += 1
+		touched.append((doctype, name, d))
+		return "created"
+	res.remember(doctype, d["legacy_id"], name)
+	doc = frappe.get_doc(doctype, name)
+	changed = False
+	for k, v in values.items():
+		if isinstance(v, list):
+			if not _rows_same(doc.get(k), v):
+				doc.set(k, v)
+				changed = True
+		elif not same(doc.get(k), v):
+			doc.set(k, v)
+			changed = True
+	if changed:
+		doc.flags.ignore_permissions = True
+		doc.save()
+		_stamp(doctype, name, d)
+	db_changed = _db_set(doctype, name, db_set, new=False, doc=doc)
+	if changed or db_changed:
+		rep["updated"] += 1
+		touched.append((doctype, name, d))
+		return "updated"
+	rep["skipped"] += 1
+	return "skipped"
+
+
+def _db_set(doctype: str, name: str, vals: dict, new: bool, doc=None) -> bool:
+	if not vals:
+		return False
+	if new:
+		vals = {k: v for k, v in vals.items() if v and v != "Draft"}
+	else:
+		vals = {k: v for k, v in vals.items() if not same(doc.get(k), v)}
+	if not vals:
+		return False
+	frappe.db.set_value(doctype, name, vals, update_modified=False)
+	return True
+
+
+def build(export_dir: str, legacy_media_prefix: str | None, only: Iterable[str] | None):
+	src = Export(export_dir)
+	built = transform.build_all(src, legacy_media_prefix)
+	docs = built.docs(only)
+	return src, built, docs
+
+
+def run(
+	export_dir: str,
+	dry_run: bool = True,
+	only: Iterable[str] | None = None,
+	force_live: bool = False,
+	legacy_media_prefix: str | None = None,
+	batch_size: int = 200,
+	seed_dir: str | None = None,
+) -> dict:
+	"""Import the export. Returns ``{dry_run, mode, per_doctype, problems, unresolved, failed, media_copy_manifest,
+	derived, stage_check}``. With ``seed_dir`` the reports and decisions of the page index go in too; the export's
+	``refnote`` rows become reports either way (DATA_MODEL 9.2)."""
+	only = list(only) if only else None
+	unknown = sorted(set(only or ()) - set(transform.GROUP_NAMES))
+	if unknown:
+		raise ImportRefused(f"Unknown group(s) {', '.join(unknown)}. Groups: {', '.join(transform.GROUP_NAMES)}.")
+	if legacy_media_prefix is not None:
+		try:
+			media_keys.check_prefix(legacy_media_prefix)
+		except ValueError as e:
+			raise ImportRefused(str(e)) from e
+	_refuse_live(force_live)
+	src, built, docs = build(export_dir, legacy_media_prefix, only)
+	server_files = [d for d in docs if d["doctype"] == "Studio Media" and d.get("storage") == "review_server"]
+	if server_files and not legacy_media_prefix:
+		raise ImportRefused(
+			f"{len(server_files)} media files are still on the review server: pass legacy_media_prefix "
+			"(review/legacy-<16 hex>, one random value for the whole copy). Nothing was written."
+		)
+	if only is None:
+		from jarz_social.migrate import import_seed
+
+		from jarz_social.migrate.common import Problems
+
+		seed_problems = Problems()
+		docs = docs + import_seed.seed_docs(seed_dir, src.rows("refnote"), seed_problems)
+		built.problems = list(built.problems) + seed_problems.items
+	out = apply_docs(docs, dry_run=dry_run, force_live=force_live, batch_size=batch_size, finish=post_import_pass)
+	out["problems"] = built.problems
+	out["media_copy_manifest"] = transform.media.copy_manifest(built.by_group.get("media", []))
+	return out
+
+
+def _refuse_live(force_live: bool) -> str | None:
+	mode = settings_mode()
+	if mode == "Live" and not force_live:
+		raise ImportRefused("Studio Settings.mode is Live. The importer runs in Shadow mode; pass force_live=True only on purpose.")
+	return mode
+
+
+def apply_docs(docs: list[dict], dry_run: bool = True, force_live: bool = False, batch_size: int = 200, finish=None) -> dict:
+	"""Write plain DocType-shaped dicts in ``transform.DOCTYPE_ORDER`` under the import flag (no hook, no notification,
+	no job). ``finish(res, dry_run)`` runs after the last write and before the commit: it may add keys to the answer."""
+	mode = _refuse_live(force_live)
+	res = Resolver()
+	per: dict[str, dict] = {}
+	failed: list[dict] = []
+	touched: list = []
+	extra: dict = {}
+	prev_flag = _set_flag("in_import_studio", True)
+	prev_user = getattr(getattr(frappe, "session", None), "user", None)
+	if hasattr(frappe, "set_user"):
+		frappe.set_user("Administrator")
+	writes = 0
+	try:
+		by_dt: dict[str, list[dict]] = {}
+		for d in docs:
+			by_dt.setdefault(d["doctype"], []).append(d)
+		for doctype in transform.DOCTYPE_ORDER:
+			batch = order_self_refs(by_dt.get(doctype, [])) if by_dt.get(doctype) else []
+			if not batch:
+				continue
+			rep = per.setdefault(doctype, _blank_report())
+			for d in batch:
+				before_unresolved = len(res.unresolved)
+				sp = f"imp{writes}"
+				if hasattr(frappe.db, "savepoint"):
+					frappe.db.savepoint(sp)
+				try:
+					_upsert(d, res, rep, touched)
+				except Exception as e:  # a bad document never stops the run
+					if hasattr(frappe.db, "savepoint"):
+						frappe.db.rollback(save_point=sp)
+					rep["failed"] += 1
+					if len(failed) < 500:
+						failed.append({"doctype": doctype, "legacy_id": d.get("legacy_id"), "error": f"{type(e).__name__}: {e}"[:300]})
+				rep["warnings"] += len(res.unresolved) - before_unresolved
+				writes += 1
+				if not dry_run and writes % batch_size == 0:
+					frappe.db.commit()
+		_restamp(touched)
+		if finish is not None:
+			extra = finish(res, dry_run) or {}
+		if dry_run:
+			frappe.db.rollback()
+		else:
+			frappe.db.commit()
+	except Exception:
+		frappe.db.rollback()
+		raise
+	finally:
+		_set_flag("in_import_studio", prev_flag)
+		if hasattr(frappe, "set_user") and prev_user:
+			frappe.set_user(prev_user)
+	return {
+		"dry_run": dry_run,
+		"mode": mode,
+		"per_doctype": per,
+		"unresolved": res.unresolved[:LIST_CAP * 10],
+		"unresolved_count": len(res.unresolved),
+		"failed": failed,
+		**extra,
+	}
+
+
+def post_import_pass(res: Resolver, dry_run: bool) -> dict:
+	"""After the load: the derived fields of what was imported, then a verify-only check of every piece's stage.
+
+	Derived fields (written, idempotent): ``Studio Piece.current_version`` and ``Studio Version.is_current`` of every
+	imported piece, ``caption_ready`` of every imported Studio post. Stages are only CHECKED: ``lifecycle.verify_stage``
+	says what the facts call for and a disagreement is reported, never changed. Imported posts keep the status they
+	were imported with: nothing here (or anywhere in the import) calls ``scheduling.advance``.
+	"""
+	from jarz_social.services.studio import derived, lifecycle, versions
+
+	pieces = sorted(name for (dt, _legacy), name in res.names.items() if dt == "Studio Piece" and name)
+	for piece in pieces:
+		versions.refresh_current(piece)
+	posts = sorted(name for (dt, _legacy), name in res.names.items() if dt == "Social Post" and name)
+	caption_set = 0
+	for name in posts:
+		row = frappe.db.get_value("Social Post", name, ["studio_channel", "caption", "caption_ready"], as_dict=True) or {}
+		if not row.get("studio_channel"):
+			continue
+		ready = 0 if derived.caption_problems(row.get("caption")) else 1
+		if int(row.get("caption_ready") or 0) != ready:
+			frappe.db.set_value("Social Post", name, "caption_ready", ready, update_modified=False)
+			caption_set += 1
+	disagree = []
+	for piece in pieces:
+		found = lifecycle.verify_stage(piece)
+		if found:
+			disagree.append(found)
+	return {
+		"derived": {"pieces": len(pieces), "posts": len(posts), "caption_ready_changed": caption_set},
+		"stage_check": {"checked": len(pieces), "disagree_count": len(disagree), "disagree": disagree[:LIST_CAP]},
+	}
+
+
+def _restamp(touched: list) -> None:
+	"""Child hooks bump the parent's ``modified``; put the old timestamps back."""
+	for doctype, name, d in touched:
+		if doctype in RESTAMP and d.get("modified"):
+			cur = frappe.db.get_value(doctype, name, "modified")
+			if not same(cur, d["modified"]):
+				frappe.db.set_value(doctype, name, {"modified": d["modified"]}, update_modified=False)

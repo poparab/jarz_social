@@ -1,0 +1,120 @@
+{
+  "id": "PC-00101",
+  "legacy_id": "cx-101",
+  "title": "Ten minutes before the doorbell",
+  "title_ar": null,
+  "format": "trial",
+  "use": "Trial + paid",
+  "stage": "To shoot",
+  "parked": null,
+  "persona": "Household",
+  "situation": "Guests are coming",
+  "layer": "Hub",
+  "level": 1,
+  "series": null,
+  "flavours": [
+    {
+      "id": "strawberry-cheesecake",
+      "name": "Strawberry Cheesecake"
+    }
+  ],
+  "no_flavour": false,
+  "assignee": null,
+  "assignee_team": "creators",
+  "due_date": "2026-11-27",
+  "picture": {
+    "id": "MED-000000149",
+    "kind": "video",
+    "thumb_url": "https://cdn.example.test/review/MED-000000149/thumb.jpg",
+    "poster_url": "https://cdn.example.test/review/MED-000000149/poster.jpg",
+    "feed_url": "https://cdn.example.test/review/MED-000000149/feed.mp4",
+    "url": "https://cdn.example.test/review/MED-000000149/main.mp4",
+    "width": 1080,
+    "height": 1920,
+    "duration_s": 24.0
+  },
+  "verdict": {
+    "label": "RUN",
+    "phase": "script",
+    "stale": false,
+    "sell": 4.0,
+    "pct": 77.0
+  },
+  "current_version": null,
+  "next_post": null,
+  "paid_state": null,
+  "blocked": {
+    "waits_on": "abdelrahman",
+    "reason": "Shoot not filmed yet: SHOOT-0006 is tomorrow"
+  },
+  "modified": "2026-11-07T15:59:42+02:00",
+  "actions": [
+    "edit",
+    "assign",
+    "move",
+    "park",
+    "add_version"
+  ],
+  "route": "Real shoot",
+  "lane": "Home",
+  "batch": null,
+  "skip_shoot_reason": null,
+  "script": {
+    "length": "15–18 s",
+    "opening": "Second 0: a woman in motion at the front door, glancing back at the clock",
+    "screen_ar": "10 دقايق قبل الجرس",
+    "screen_en": "Ten minutes before the doorbell",
+    "block": "Block C: lifestyle set (home, evening)",
+    "holds": [
+      "The voice is the creator's own",
+      "No bundle is named; the jar count is not stated"
+    ],
+    "notes": null,
+    "lines": [
+      {
+        "lang": "ar",
+        "t": "0–3",
+        "line": "الجرس هيرن كمان 10 دقايق."
+      },
+      {
+        "lang": "ar",
+        "t": "3–8",
+        "line": "برطمان لكل واحد. من غير طبق ومن غير سكينة."
+      },
+      {
+        "lang": "en",
+        "t": "3–8",
+        "line": "A jar for each of them. No plate, no knife."
+      }
+    ]
+  },
+  "own_text": null,
+  "ad_copy": null,
+  "note": null,
+  "why": null,
+  "score": null,
+  "source_key": "cal:cal-2026-11-14-20",
+  "launch": null,
+  "parked_by": null,
+  "parked_at": null,
+  "created": "2026-11-04T23:38:49+02:00",
+  "versions": [],
+  "posts": [],
+  "reads": [],
+  "ads": [],
+  "shots": [],
+  "verdicts": [],
+  "gate": null,
+  "next_moves": [
+    {
+      "to": "Script",
+      "kind": "back",
+      "label": "Back to Script",
+      "enabled": true,
+      "problems": [],
+      "needs": "reason"
+    }
+  ],
+  "history": [],
+  "history_total": 0
+}

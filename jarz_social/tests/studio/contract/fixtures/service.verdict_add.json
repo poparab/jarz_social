@@ -1,0 +1,19 @@
+{
+  "id": "VRD-000564",
+  "piece_id": "PC-00188",
+  "version_id": "PC-00188-v1",
+  "phase": "final",
+  "verdict": "RUN",
+  "sell": 4.1,
+  "pct": 79.0,
+  "conf": "medium",
+  "judged_on": "2026-11-24",
+  "why": "Opens on the spoon and says the flavour once; the order is easy to picture.",
+  "stops": "The closing line repeats the title.",
+  "fixes": [
+    "12-15 s: Cut the closing line, end on the spoon"
+  ],
+  "stale": false,
+  "by": "claude",
+  "batch": "2026-11-24-final-b31"
+}

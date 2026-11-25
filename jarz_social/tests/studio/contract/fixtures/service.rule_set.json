@@ -1,0 +1,20 @@
+{
+  "key": "again_max_cpp",
+  "unit": "EGP",
+  "meaning": "Highest cost per purchase at which an ad earns one more round.",
+  "default_value": 185.0,
+  "value": 185.0,
+  "value_since": "2026-11-13",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "values": [
+    {
+      "valid_from": "2026-11-13",
+      "value": 185.0,
+      "note": null,
+      "archived": false
+    }
+  ],
+  "actions": [
+    "set"
+  ]
+}

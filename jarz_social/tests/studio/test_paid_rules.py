@@ -26,7 +26,7 @@ class TestRound(unittest.TestCase):
 			p.validate_round("", "2026-11-21")
 
 	def test_read_dates(self):
-		d = p.read_dates("2026-11-21")
+		d = p.read_dates("2026-11-21", 3, 7)
 		self.assertEqual(d["d4"], date(2026, 11, 24))
 		self.assertEqual(d["d7"], date(2026, 11, 28))
 		self.assertEqual(p.read_dates("2026-11-21", 2, 5)["d7"], date(2026, 11, 26))

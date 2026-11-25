@@ -114,7 +114,8 @@
   "posted_how",
   "skip_reason",
   "studio_note",
-  "caption_ready"
+  "caption_ready",
+  "studio_fail_kind"
  ],
  "fields": [
   {
@@ -843,6 +844,16 @@
    "fieldtype": "Check",
    "label": "Caption ready",
    "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.status=='Failed'",
+   "description": "Why a Failed post failed: Error (Meta or the system), Missed (its slot passed) or Refused (not approved, or changed after approval).",
+   "fieldname": "studio_fail_kind",
+   "fieldtype": "Select",
+   "label": "Fail kind",
+   "no_copy": 1,
+   "options": "\nError\nMissed\nRefused",
    "read_only": 1
   }
  ],

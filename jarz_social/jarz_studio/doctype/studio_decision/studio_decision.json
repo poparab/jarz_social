@@ -19,7 +19,8 @@
   "answered_at",
   "changed_doctype",
   "changed_name",
-  "waiting_since"
+  "waiting_since",
+  "legacy_id"
  ],
  "fields": [
   {
@@ -124,6 +125,15 @@
    "label": "Waiting since",
    "read_only": 1,
    "description": "Set on creation."
+  },
+  {
+   "fieldname": "legacy_id",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Legacy ID",
+   "no_copy": 1,
+   "read_only": 1,
+   "unique": 1
   }
  ],
  "index_web_pages_for_search": 0,

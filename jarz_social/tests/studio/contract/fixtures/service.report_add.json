@@ -1,0 +1,20 @@
+{
+  "id": "REP-00041",
+  "title": "Ads read, Wed 25 Nov",
+  "kind": "Ads read",
+  "report_date": "2026-11-25",
+  "url": "https://claude.example.test/artifact/REP-00041",
+  "summary": "Two ads under 185 EGP per purchase after 7 days; spend gates 1 and 5 do not hold.",
+  "created_by": "claude",
+  "decisions_open": 1,
+  "decisions": [
+    {
+      "id": "DEC-00007",
+      "question": "Raise the WIN budget step from 3,000 to 3,750 a day?",
+      "status": "Open",
+      "waiting_since": "2026-11-25T07:10:00+02:00"
+    }
+  ],
+  "data": null,
+  "actions": []
+}

@@ -11,7 +11,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from jarz_social.services.studio import decisions
+from jarz_social.services.studio import decisions, flags
 from jarz_social.services.studio.actor import person_for_user
 
 
@@ -21,6 +21,12 @@ class StudioDecision(Document):
 
 	def validate(self):
 		self.dedupe_key = decisions.normalise_key(self.dedupe_key)
+		self.legacy_id = self.get("legacy_id") or None  # a unique index ignores NULL, never ""
+		if flags.importing():
+			# an imported decision is kept as the page stored it (some have no options; the answer has no person id)
+			if not self.waiting_since:
+				self.waiting_since = now_datetime()
+			return
 		errors = decisions.check_options(self.get("options"))
 		before = self.get_doc_before_save()
 		old = decisions.snapshot(before) if before else None

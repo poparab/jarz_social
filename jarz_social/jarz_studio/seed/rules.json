@@ -362,5 +362,201 @@
   "unit": "points",
   "meaning": "Sell judge: within this many % points of the RUN bar, Claude takes a second look",
   "source": "Abdelrahman, 13 Nov 2026"
+ },
+ {
+  "rule_key": "post_max_attempts",
+  "default_value": 5,
+  "unit": "attempts",
+  "meaning": "Tries before a post that keeps failing is marked Failed",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "post_retry_base_min",
+  "default_value": 2,
+  "unit": "minutes",
+  "meaning": "Wait before the second try; it doubles each time (2, 4, 8, 16, 32)",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "post_retry_cap_min",
+  "default_value": 60,
+  "unit": "minutes",
+  "meaning": "The wait between tries never grows past this",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "hand_match_before_h",
+  "default_value": 2,
+  "unit": "hours",
+  "meaning": "A hand-posted slot is matched to account media posted from this long before the slot",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "hand_late_remind_h",
+  "default_value": 2,
+  "unit": "hours",
+  "meaning": "A hand-post with no post yet gets the late reminder this long after its slot",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "hand_remind_until_h",
+  "default_value": 24,
+  "unit": "hours",
+  "meaning": "Hand-post reminders stop this long after the slot",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "today_line_cap",
+  "default_value": 10,
+  "unit": "lines",
+  "meaning": "Lines a Today block shows before it points to the full list",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "today_unplanned_days",
+  "default_value": 90,
+  "unit": "days",
+  "meaning": "How far back posts on the account with no plan are listed on Today",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "today_task_days",
+  "default_value": 3,
+  "unit": "days",
+  "meaning": "A one-off task shows on Today from this many days before its due date",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "today_prep_days",
+  "default_value": 7,
+  "unit": "days",
+  "meaning": "Prep tasks of a shoot show on Today this many days ahead",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "today_shoot_days",
+  "default_value": 1,
+  "unit": "days",
+  "meaning": "A shoot shows on Today from this many days before it (1 = tomorrow)",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "today_approve_warn_days",
+  "default_value": 2,
+  "unit": "days",
+  "meaning": "A version or decision waiting this long for the founder turns to a warning",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "today_parked_days",
+  "default_value": 7,
+  "unit": "days",
+  "meaning": "A parked piece shows as blocked after this long",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "today_reads_days",
+  "default_value": 30,
+  "unit": "days",
+  "meaning": "How far back a missing 72-hour read is chased",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "today_ads_days",
+  "default_value": 21,
+  "unit": "days",
+  "meaning": "Rounds launched this long ago are still checked for day-4 and day-7 reads",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "ready_post_lead_min",
+  "default_value": 60,
+  "unit": "minutes",
+  "meaning": "A hand-post opens on Today and in Ready to post this long before its slot",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "drift_missing_min",
+  "default_value": 180,
+  "unit": "minutes",
+  "meaning": "A planned post counts as not gone out this long after its slot (Today and the calendar drift)",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "drift_late_min",
+  "default_value": 120,
+  "unit": "minutes",
+  "meaning": "Account media posted this long after the planned slot is matched as late, not as a new post",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "check_back_days",
+  "default_value": 3,
+  "unit": "days",
+  "meaning": "The calendar checks look this many days back",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "check_feed_day_warn",
+  "default_value": 2,
+  "unit": "posts",
+  "meaning": "More than this many feed posts on one day is a warning (R5)",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "check_feed_day_block",
+  "default_value": 4,
+  "unit": "posts",
+  "meaning": "This many feed posts on one day or more is refused (R5)",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "check_repeat_days",
+  "default_value": 14,
+  "unit": "days",
+  "meaning": "The same piece twice in one channel family less than this many days apart is a warning (R6)",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "remind_version_hours",
+  "default_value": 24,
+  "unit": "hours",
+  "meaning": "A version waiting this long for the founder's Approve or Fix gets a reminder",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "remind_decision_hours",
+  "default_value": 24,
+  "unit": "hours",
+  "meaning": "A decision waiting this long for the founder gets a reminder",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "remind_sent_back_days",
+  "default_value": 2,
+  "unit": "days",
+  "meaning": "A piece sent back and left alone this long gets a reminder to its owner",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "read_fetch_max_tries",
+  "default_value": 6,
+  "unit": "tries",
+  "meaning": "How many times the job tries to fetch a post's 72-hour numbers before it gives up and tells you",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "drift_days",
+  "default_value": 7,
+  "unit": "days",
+  "meaning": "How far back the calendar drift, Today's Didn't go out and the nightly reconcile look",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
+ },
+ {
+  "rule_key": "caption_days",
+  "default_value": 7,
+  "unit": "days",
+  "meaning": "Planned captions are checked for this many days ahead",
+  "source": "Studio rebuild, 25 Nov 2026 (the value the old system used)"
  }
 ]

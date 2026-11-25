@@ -47,15 +47,6 @@ def cairo_now() -> datetime:
 	return datetime.now(_tz()).replace(tzinfo=None)
 
 
-def rule_or(key, default):
-	"""A Studio rule value, or ``default`` when the rule is not there (never raises)."""
-	try:
-		value = get_rule(key)
-	except Exception:
-		return default
-	return default if value in (None, "") else value
-
-
 def get_all(doctype, filters=None, fields=None, order_by=None, **kw):
 	"""``frappe.get_all`` with no row cap."""
 	return frappe.get_all(
@@ -340,7 +331,7 @@ class Loader:
 			"version",
 		)
 		moments = bulk("Studio Moment", [r.get("moment") for r in rows], ["title", "kind", "effective_date"])
-		lookahead = float(rule_or("slot_lookahead_h", derived.DEFAULT_LOOKAHEAD_H))
+		lookahead = float(get_rule("slot_lookahead_h"))
 		out = []
 		for r in rows:
 			piece = pieces.get(r.get("studio_piece"))
@@ -399,7 +390,7 @@ class Loader:
 		next_posts = bulk("Social Post", [r.get("next_post") for r in rows], post_wire.POST_FIELDS)
 		published = self.published_pieces(names)
 		cur_files = self.version_media_rows(list(cur))
-		lookahead = float(rule_or("slot_lookahead_h", derived.DEFAULT_LOOKAHEAD_H))
+		lookahead = float(get_rule("slot_lookahead_h"))
 		out = []
 		for r in rows:
 			brief = briefs.get(r.get("current_version"))

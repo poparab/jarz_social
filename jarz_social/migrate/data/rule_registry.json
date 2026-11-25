@@ -1,0 +1,338 @@
+{
+ "account_cap_daily": {
+  "default": 12000,
+  "meaning": "Whole-account cap until Abdelrahman reviews",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "EGP/day"
+ },
+ "again_max_cpp": {
+  "default": 185,
+  "meaning": "Day 7, not a winner: at or under this with 1+ purchase gets one more round (150-185 included)",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "EGP"
+ },
+ "approval_mode": {
+  "default": 0,
+  "meaning": "0 = Abdelrahman approves every piece; 1 = machine gate + hard yes on launch, price-or-box, episode 1 and paid, veto window on the rest",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "0/1"
+ },
+ "cbo_start": {
+  "default": 2500,
+  "meaning": "WIN - scale daily budget from Sat 14 Nov",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "EGP/day"
+ },
+ "check_cpp_max": {
+  "default": 220,
+  "meaning": "Step check: Meta cost per purchase at most (re-based monthly)",
+  "source": "Abdelrahman, 6 Nov 2026",
+  "unit": "EGP"
+ },
+ "check_extra_cost_max": {
+  "default": 250,
+  "meaning": "Step check: extra cost per extra ERP order at most",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "EGP"
+ },
+ "cpp_line_30d": {
+  "default": 165,
+  "meaning": "The line: the account's 30-day cost per purchase (150-165 on 11 Nov), re-based each month",
+  "source": "Abdelrahman, 11 Nov 2026",
+  "unit": "EGP"
+ },
+ "daypart_boost_hold_pct": {
+  "default": 60,
+  "meaning": "Boost 14:00-23:59 when it says hold (base cut by step_pct, spend about the same)",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "%"
+ },
+ "daypart_boost_up_pct": {
+  "default": 48,
+  "meaning": "Boost 14:00-23:59 when the step check says step up (base unchanged)",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "%"
+ },
+ "daypart_evening_min_pct": {
+  "default": 15,
+  "meaning": "Sat 21 line: WIN's 20:00-24:00 share of spend (Sun 15-Thu 19) under this -> boost 14:00-23:59 on WIN",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "%"
+ },
+ "daypart_underspend_pct": {
+  "default": 15,
+  "meaning": "Stop the boost if WIN spends this much under target for the week and 2 days running",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "%"
+ },
+ "early_cut_x_line": {
+  "default": 3,
+  "meaning": "Cut a test ad before day 7 only when it spent this many times the line with no purchase",
+  "source": "Abdelrahman, 11 Nov 2026",
+  "unit": "x line"
+ },
+ "fast_pass_max_cpp": {
+  "default": 145,
+  "meaning": "... at this cost per purchase or less; the ad moves to WIN at once",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "EGP"
+ },
+ "fast_pass_min_purchases": {
+  "default": 10,
+  "meaning": "Day-4 fast pass: at least this many purchases ...",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "purchases"
+ },
+ "fixed_25_03": {
+  "default": 650,
+  "meaning": "25.03 ad set budget",
+  "source": "Abdelrahman, 6 Nov 2026",
+  "unit": "EGP/day"
+ },
+ "freq_warn_7d": {
+  "default": 3.0,
+  "meaning": "Frequency above this in 7 days: start the replacement (a warning, not a retire)",
+  "source": "Abdelrahman, 26 Oct 2026",
+  "unit": "x"
+ },
+ "hero_launch_days": {
+  "default": 2,
+  "meaning": "A launch opens a Hero window from launch day to launch + this",
+  "source": "Abdelrahman, 6 Nov 2026",
+  "unit": "days"
+ },
+ "hog_hours": {
+  "default": 48,
+  "meaning": "... over the last this many hours, at above retire_cpp a purchase, goes off",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "hours"
+ },
+ "hog_share_pct": {
+  "default": 40,
+  "meaning": "After the freeze: an ad taking more than this share of WIN's spend ...",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "%"
+ },
+ "hold_extra_cost_max": {
+  "default": 300,
+  "meaning": "Extra cost per extra order above this: step back 20%",
+  "source": "Abdelrahman, 6 Nov 2026",
+  "unit": "EGP"
+ },
+ "judge_borderline_pts": {
+  "default": 5,
+  "meaning": "Sell judge: within this many % points of the RUN bar, Claude takes a second look",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "points"
+ },
+ "judge_fix_min_pct": {
+  "default": 35,
+  "meaning": "Sell judge: under this sell % is DROP",
+  "source": "Sell judge v1, 20 Oct 2026",
+  "unit": "%"
+ },
+ "judge_run_min_pct": {
+  "default": 65,
+  "meaning": "Sell judge: RUN needs this sell % or more (and S1, S2 at least 1, no hard fail)",
+  "source": "Sell judge v1, 20 Oct 2026",
+  "unit": "%"
+ },
+ "moved_freeze_hours": {
+  "default": 72,
+  "meaning": "A winner moved into WIN is not paused or edited for this long after the move",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "hours"
+ },
+ "old_cbo_budget": {
+  "default": 700,
+  "meaning": "Old CBO: Broad-Purchase-variations - reuse plus the E08 bridge (X16 paused), no new ads; the Wed 18 cut to 300 is cancelled, judged on its numbers like any ad set",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "EGP/day"
+ },
+ "one_more_max_spend": {
+  "default": 1000,
+  "meaning": "Under this spend at the day-7 read = not tested yet: one more round, never off",
+  "source": "Abdelrahman, 11 Nov 2026",
+  "unit": "EGP"
+ },
+ "read_72h_offset": {
+  "default": 3,
+  "meaning": "72-hour read: days after the post",
+  "source": "Abdelrahman, 6 Nov 2026",
+  "unit": "days"
+ },
+ "read_d4_offset": {
+  "default": 3,
+  "meaning": "Day-4 look: days after the round starts",
+  "source": "Abdelrahman, 6 Nov 2026",
+  "unit": "days"
+ },
+ "read_d7_offset": {
+  "default": 7,
+  "meaning": "Day-7 read: days after the round starts",
+  "source": "Abdelrahman, 6 Nov 2026",
+  "unit": "days"
+ },
+ "retire_cpp": {
+  "default": 240,
+  "meaning": "Retire an ad above this cost per purchase ...",
+  "source": "Abdelrahman, 11 Nov 2026",
+  "unit": "EGP"
+ },
+ "retire_decay_cpp": {
+  "default": 220,
+  "meaning": "A hook/CTR fall of a third retires only together with 7-day cost per purchase above this",
+  "source": "Abdelrahman, 6 Nov 2026",
+  "unit": "EGP"
+ },
+ "retire_min_spend": {
+  "default": 1900,
+  "meaning": "... over at least this much spend (14 days)",
+  "source": "Abdelrahman, 11 Nov 2026",
+  "unit": "EGP"
+ },
+ "retire_new_customer_cpp": {
+  "default": 300,
+  "meaning": "Or above this cost per new B2C customer",
+  "source": "Abdelrahman, 11 Nov 2026",
+  "unit": "EGP"
+ },
+ "slot_lookahead_h": {
+  "default": 48,
+  "meaning": "Flag a planned slot this far ahead when its piece is not ready",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "hours"
+ },
+ "step_big_max_cpp": {
+  "default": 190,
+  "meaning": "WIN's last 3 days at this cost per purchase or less: step up by step_big_pct",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "EGP"
+ },
+ "step_big_pct": {
+  "default": 30,
+  "meaning": "Big step up",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "%"
+ },
+ "step_down_pct": {
+  "default": 25,
+  "meaning": "Step back",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "%"
+ },
+ "step_down_window_days": {
+  "default": 3,
+  "meaning": "A WIN step back reads this many days",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "days"
+ },
+ "step_gap_days": {
+  "default": 2,
+  "meaning": "WIN budget steps at least this many days apart, by hand before 10:00 Cairo (next decision Sat 21 Nov)",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "days"
+ },
+ "step_hold_max_cpp": {
+  "default": 245,
+  "meaning": "Up to this cost per purchase: hold; above it step back by step_down_pct",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "EGP"
+ },
+ "step_mid_max_cpp": {
+  "default": 220,
+  "meaning": "Up to this cost per purchase: step up by step_pct",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "EGP"
+ },
+ "step_pct": {
+  "default": 20,
+  "meaning": "Normal step up",
+  "source": "Abdelrahman, 6 Nov 2026",
+  "unit": "%"
+ },
+ "step_up_window_days": {
+  "default": 7,
+  "meaning": "A WIN step up reads this many days: whole-account order gate and WIN cost per purchase",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "days"
+ },
+ "test_ads_per_adset": {
+  "default": 2,
+  "meaning": "Ads per test ad set (one format per ad set)",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "ads"
+ },
+ "test_adset_budget": {
+  "default": 500,
+  "meaning": "Daily budget per test ad set",
+  "source": "Abdelrahman, 6 Nov 2026",
+  "unit": "EGP/day"
+ },
+ "test_round_weekday": {
+  "default": 5,
+  "meaning": "First weekly test round launch day (0 = Monday, 5 = Saturday)",
+  "source": "Abdelrahman, 7 Nov 2026",
+  "unit": "weekday"
+ },
+ "test_round_weekday_2": {
+  "default": 2,
+  "meaning": "Second weekly test round launch day (2 = Wednesday)",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "weekday"
+ },
+ "test_share_max": {
+  "default": 40,
+  "meaning": "Tests are at most this share of total spend in November",
+  "source": "Abdelrahman, 11 Nov 2026",
+  "unit": "%"
+ },
+ "trial_grace_h": {
+  "default": 3,
+  "meaning": "A trial slot may still post this long after its time; later it is missed",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "hours"
+ },
+ "veto_hours": {
+  "default": 12,
+  "meaning": "Veto window: at least this long after a routine feed piece enters review ...",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "hours"
+ },
+ "veto_keep_pct": {
+  "default": 5,
+  "meaning": "Under this share sent back, with no rule breaks, the veto window stays for December",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "%"
+ },
+ "veto_morning_hour": {
+  "default": 10,
+  "meaning": "... or until this hour Cairo the next morning, whichever is later",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "hour"
+ },
+ "veto_revert_pct": {
+  "default": 15,
+  "meaning": "14-28 Nov check: more than this share of routine pieces sent back = back to a yes on every piece",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "%"
+ },
+ "win_cap_daily": {
+  "default": 9000,
+  "meaning": "WIN - scale cap until Abdelrahman reviews",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "EGP/day"
+ },
+ "winner_max_cpp": {
+  "default": 150,
+  "meaning": "... at this cost per purchase or less (was 185; moved winners cost ~1.9x their test week in WIN)",
+  "source": "Abdelrahman, 17 Nov 2026",
+  "unit": "EGP"
+ },
+ "winner_min_purchases": {
+  "default": 7,
+  "meaning": "Day-7 winner: at least this many purchases ...",
+  "source": "Abdelrahman, 13 Nov 2026",
+  "unit": "purchases"
+ }
+}

@@ -1,0 +1,41 @@
+{
+  "stats": {
+    "n": 2,
+    "avg": 4.5,
+    "sd": 0.5,
+    "distribution": [
+      0,
+      0,
+      0,
+      1,
+      1
+    ],
+    "with_comment": 1,
+    "waiting": [
+      {
+        "key": "kareem",
+        "full_name": "Kareem"
+      }
+    ]
+  },
+  "items": [
+    {
+      "score": 5,
+      "comment": "Run it",
+      "person": {
+        "key": "ali",
+        "full_name": "Ali"
+      },
+      "rated_at": "2026-11-24T10:15:00+02:00"
+    },
+    {
+      "score": 4,
+      "comment": null,
+      "person": {
+        "key": "asmaa",
+        "full_name": "Asmaa"
+      },
+      "rated_at": "2026-11-24T10:15:00+02:00"
+    }
+  ]
+}
