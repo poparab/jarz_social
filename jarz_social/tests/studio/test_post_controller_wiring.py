@@ -44,6 +44,7 @@ def _post(**over):
 	base.update(over)
 	post = _Post(base)
 	post["_rebuild_assets_from_version"] = lambda: None
+	post["_what_it_is_changed"] = lambda before, old, new: sp_mod.SocialPost._what_it_is_changed(post, before, old, new)
 	return post
 
 
@@ -62,6 +63,19 @@ class SocialPostStudioErrorsTests(unittest.TestCase):
 	def _errors(self, post, old="Checked", new="Scheduled", **db):
 		with patch.object(sp_mod.frappe.db, "get_value", side_effect=_db(**db)):
 			return sp_mod.SocialPost._studio_errors(post, old, new)
+
+	def test_a_channel_that_no_longer_fits_its_piece_never_blocks_closing_or_an_unrelated_save(self):
+		post = _post(studio_channel="Feed reel")
+		before = _Post(dict(post))
+		bad = dict(use="Trial + paid")
+		with patch.object(sp_mod.frappe.db, "get_value", side_effect=_db(**bad)):
+			self.assertEqual(sp_mod.SocialPost._studio_errors(post, "Scheduled", "Scheduled", before), [])
+			post["skip_reason"] = "Old plan"
+			self.assertEqual(sp_mod.SocialPost._studio_errors(post, "Scheduled", "Cancelled", before), [])
+			post["skip_reason"] = ""
+			self.assertTrue(sp_mod.SocialPost._studio_errors(post, "Draft", "Checked", before))  # entering asks again
+			moved = _post(studio_channel="Feed static")
+			self.assertTrue(sp_mod.SocialPost._studio_errors(moved, "Scheduled", "Scheduled", before))  # channel changed
 
 	def test_approved_version_schedules(self):
 		self.assertEqual(self._errors(_post()), [])

@@ -115,6 +115,12 @@ class StoryCountTests(unittest.TestCase):
 		self.assertIn("Situation is required before a post can be Checked.", got)
 		self.assertTrue(logic.transition_errors(old_state="Checked", new_state="Scheduled", persona=" ", situation="s", **kw))
 
+	def test_the_type_count_rule_on_a_scheduled_post_runs_only_when_its_media_or_type_change(self):
+		kw = dict(old_state="Scheduled", new_state="Scheduled", roles=[], user="x", persona="p", situation="s", post_type="Image", media_types=["IMAGE", "IMAGE"], preflight_ok=True, studio_approved_by="founder")
+		self.assertEqual(logic.transition_errors(media_changed=False, **kw), [])
+		self.assertIn("An Image post needs exactly 1 image.", logic.transition_errors(media_changed=True, **kw))
+		self.assertIn("An Image post needs exactly 1 image.", logic.transition_errors(media_changed=False, **{**kw, "old_state": "Checked"}))
+
 	def test_other_types_unchanged(self):
 		self.assertTrue(logic.asset_count_error("Reel", ["VIDEO", "VIDEO"]))
 		self.assertTrue(logic.asset_count_error("Image", ["IMAGE", "IMAGE"]))

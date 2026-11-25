@@ -62,6 +62,7 @@ class SocialPost(Document):
 			studio_approved_by=self.flags.get("studio_approved_by"),
 			importing=flags.importing(),
 			old_media_count=len(before.get("assets") or []) if before else None,
+			media_changed=self._media_changed(before),
 		)
 		errors += self._studio_errors(old_state, new_state, before)
 		if errors:
@@ -168,6 +169,27 @@ class SocialPost(Document):
 			for row in rows:
 				self.append("assets", row)
 
+	def _media_changed(self, before) -> bool:
+		"""A new post, or a save that changes the post type or the media (files or their order)."""
+		if not before:
+			return True
+		if (before.get("post_type") or "") != (self.get("post_type") or ""):
+			return True
+		def files(doc):
+			return [(a.get("url") if isinstance(a, dict) else getattr(a, "url", None)) for a in doc.get("assets") or []]
+		return files(before) != files(self)
+
+	def _what_it_is_changed(self, before, old_state, new_state) -> bool:
+		"""Rules about what a post is (its channel fits its piece) run for a new post, a save that changes the channel
+		or the piece, and a post entering Checked or Scheduled; never on closing it (Cancelled)."""
+		if new_state == "Cancelled":
+			return False
+		if not before:
+			return True
+		if new_state in logic.CHECKED_PLUS and old_state != new_state:
+			return True
+		return any((before.get(k) or "") != (self.get(k) or "") for k in ("studio_channel", "studio_piece"))
+
 	def _studio_errors(self, old_state, new_state, before=None) -> list[str]:
 		if not post_rules.is_studio_post(self.get("studio_piece"), self.get("studio_version"), self.get("studio_channel")):
 			return []
@@ -187,7 +209,12 @@ class SocialPost(Document):
 		importing = flags.importing()
 		# History is imported as it happened: which channel a piece may use, who posts by hand, the reason a post was
 		# skipped and "approved before scheduled" are rules for now, not for what already went out or was planned.
-		if self.get("studio_piece") and self.get("studio_channel") and not importing:
+		if (
+			self.get("studio_piece")
+			and self.get("studio_channel")
+			and not importing
+			and self._what_it_is_changed(before, old_state, new_state)
+		):
 			piece = frappe.db.get_value("Studio Piece", self.get("studio_piece"), ["format", "use"], as_dict=True) or {}
 			err = post_rules.channel_format_error(self.get("studio_channel"), piece.get("format"), piece.get("use"))
 			if err:

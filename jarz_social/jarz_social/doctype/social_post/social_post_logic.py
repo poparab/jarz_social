@@ -162,6 +162,7 @@ def transition_errors(
 	studio_approved_by: str | None = None,
 	importing: bool = False,
 	old_media_count: int | None = None,
+	media_changed: bool = True,
 ) -> list[str]:
 	"""Everything that must hold for this save to be allowed. Empty list = fine.
 
@@ -192,7 +193,10 @@ def transition_errors(
 			errors.append("Persona is required before a post can be Checked.")
 		if not (situation or "").strip():
 			errors.append("Situation is required before a post can be Checked.")
-	if entering or new_state in APPROVED_STATES:
+	# The media-count rule for the post type runs when the post enters Checked or Scheduled, or when a save changes its
+	# media or its type; a post already Scheduled is not stopped on a save that touches neither (an old post as the
+	# import brought it). Closing a post (Cancelled) is never stopped by it.
+	if entering or (new_state in APPROVED_STATES and media_changed):
 		media_error = None if importing else asset_count_error(post_type, media_types, cap=not grandfathered)
 		if media_error:
 			errors.append(media_error)
