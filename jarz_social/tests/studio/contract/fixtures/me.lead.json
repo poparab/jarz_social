@@ -90,6 +90,13 @@
       "route": "/reports",
       "in_bar": false,
       "badge": null
+    },
+    {
+      "key": "settings",
+      "label": "Settings",
+      "route": "/settings",
+      "in_bar": false,
+      "badge": null
     }
   ],
   "seen_help": [

@@ -33,7 +33,7 @@ NAV = (
 _BAR = ("today", "inbox", "calendar", "pieces", "more")
 NAV_KEYS = {
 	"Studio Founder": _BAR + ("shoots", "assets", "references", "paid", "results", "reports", "settings"),
-	"Studio Marketing Lead": _BAR + ("shoots", "assets", "references", "paid", "results", "reports"),
+	"Studio Marketing Lead": _BAR + ("shoots", "assets", "references", "paid", "results", "reports", "settings"),  # reads; changes moments
 	"Studio Creator": _BAR + ("shoots", "assets", "references", "results"),  # the scorecard lines the system cannot read
 	"Studio Story Lead": _BAR + ("assets",),
 }
