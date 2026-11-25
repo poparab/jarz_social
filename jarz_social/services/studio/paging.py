@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from datetime import date, datetime
 
 import frappe
@@ -50,8 +51,14 @@ def decode_cursor(cursor):
 		raise StudioValidationError("This page marker is not valid. Reload the list.", field="after") from None
 
 
+_FIELD_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
 def _order_clause(sort_field: str, direction: str) -> str:
-	return f"`{sort_field}` {direction}, `name` {direction}"
+	"""Plain ``field dir, name dir``: Frappe 16 refuses backticks in ``order_by``, so the field name is checked here."""
+	if not _FIELD_RE.match(sort_field or "") or direction not in ("asc", "desc"):
+		raise StudioValidationError("This list cannot be sorted that way.", field="order")
+	return f"{sort_field} {direction}, name {direction}"
 
 
 def page(doctype, filters=None, fields=None, limit=None, after=None, order=("modified", "desc"), or_filters=None):
@@ -148,7 +155,7 @@ def changed_since(doctype, since, filters=None, fields=None, archived_field: str
 		doctype,
 		filters=filters,
 		fields=fields,
-		order_by="`modified` asc, `name` asc",
+		order_by="modified asc, name asc",
 		limit_page_length=clamp_limit(limit, default=MAX_LIMIT) if limit else 0,
 	)
 	if not since:
