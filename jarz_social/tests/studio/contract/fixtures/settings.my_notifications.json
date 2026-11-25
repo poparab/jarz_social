@@ -1,0 +1,23 @@
+{
+  "quiet_from": "23:00",
+  "quiet_to": "07:30",
+  "digest_enabled": true,
+  "digest_time": "08:00",
+  "events": [
+    {
+      "event": "version_waiting",
+      "label": "A version is ready for your approval",
+      "audience": "Founder"
+    },
+    {
+      "event": "decision_waiting",
+      "label": "A decision is waiting for you",
+      "audience": "Founder"
+    },
+    {
+      "event": "shoot_tomorrow",
+      "label": "A shoot is tomorrow (18:00)",
+      "audience": "Crew"
+    }
+  ]
+}

@@ -92,11 +92,31 @@ def _build() -> None:
 	class PermissionError(Exception):
 		pass
 
+	class AuthenticationError(Exception):
+		pass
+
+	class DoesNotExistError(ValidationError):
+		pass
+
+	class RateLimitExceededError(ValidationError):
+		pass
+
+	class TimestampMismatchError(ValidationError):
+		pass
+
 	def throw(msg, exc=ValidationError, **kw):
 		raise exc(str(msg))
 
 	fake.ValidationError = ValidationError
 	fake.PermissionError = PermissionError
+	fake.AuthenticationError = AuthenticationError
+	fake.DoesNotExistError = DoesNotExistError
+	fake.RateLimitExceededError = RateLimitExceededError
+	fake.TimestampMismatchError = TimestampMismatchError
+	fake.local = SimpleNamespace(response=_Dict())
+	fake.defaults = SimpleNamespace(
+		get_user_default=MagicMock(return_value=None), set_user_default=MagicMock()
+	)
 	fake.throw = throw
 	fake.whitelist = _whitelist
 	fake._ = lambda m, *a, **k: m

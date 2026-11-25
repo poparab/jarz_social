@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "id": "low-sugar",
+      "text_en": "low sugar",
+      "text_ar": "سكر أهدى",
+      "status": "APPROVED",
+      "registry_ref": "Registry: low sugar",
+      "synced_at": "2026-11-25T06:00:00+02:00"
+    },
+    {
+      "id": "seven-layers",
+      "text_en": "7 layers",
+      "text_ar": "7 طبقات",
+      "status": "APPROVED",
+      "registry_ref": "Registry: layers",
+      "synced_at": "2026-11-25T06:00:00+02:00"
+    },
+    {
+      "id": "thawing-method",
+      "text_en": "thawing instructions",
+      "text_ar": null,
+      "status": "HOLD",
+      "registry_ref": "Registry: thawing",
+      "synced_at": "2026-11-25T06:00:00+02:00"
+    }
+  ],
+  "next": null
+}

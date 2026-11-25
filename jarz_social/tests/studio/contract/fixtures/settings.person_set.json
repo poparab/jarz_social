@@ -1,0 +1,17 @@
+{
+  "key": "asmaa",
+  "full_name": "Asmaa",
+  "studio_role": "Creator",
+  "user": "asmaa@example.test",
+  "has_login": true,
+  "must_rate": true,
+  "enabled": true,
+  "sort_order": 0,
+  "quiet_from": null,
+  "quiet_to": null,
+  "digest_enabled": false,
+  "digest_time": null,
+  "actions": [
+    "edit"
+  ]
+}

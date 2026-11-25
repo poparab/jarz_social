@@ -1,0 +1,68 @@
+[
+  {
+    "key": "again_max_cpp",
+    "unit": "EGP",
+    "meaning": "Highest cost per purchase at which an ad earns one more round.",
+    "default_value": 185.0,
+    "value": 185.0,
+    "value_since": "2026-11-13",
+    "source": "Abdelrahman, 13 Nov 2026",
+    "values": [
+      {
+        "valid_from": "2026-11-13",
+        "value": 185.0,
+        "note": null,
+        "archived": false
+      }
+    ],
+    "actions": [
+      "set"
+    ]
+  },
+  {
+    "key": "retire_cpp",
+    "unit": "EGP",
+    "meaning": "Cost per purchase above which an ad is retired.",
+    "default_value": 240.0,
+    "value": 240.0,
+    "value_since": null,
+    "source": "Abdelrahman, 13 Nov 2026",
+    "values": [],
+    "actions": [
+      "set"
+    ]
+  },
+  {
+    "key": "read_72h_offset",
+    "unit": "days",
+    "meaning": "Days after posting when the 72-hour read opens.",
+    "default_value": 3.0,
+    "value": 3.0,
+    "value_since": null,
+    "source": null,
+    "values": [],
+    "actions": [
+      "set"
+    ]
+  },
+  {
+    "key": "cbo_start",
+    "unit": "EGP",
+    "meaning": "Daily budget the winners campaign starts at.",
+    "default_value": 3000.0,
+    "value": 3000.0,
+    "value_since": "2026-11-19",
+    "source": "Abdelrahman, 19 Nov 2026",
+    "values": [
+      {
+        "valid_from": "2026-11-19",
+        "value": 3000.0,
+        "note": null,
+        "archived": false
+      }
+    ],
+    "actions": [
+      "set"
+    ]
+  }
+]

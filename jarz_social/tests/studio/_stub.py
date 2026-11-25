@@ -1,0 +1,332 @@
+"""Test helpers for Studio endpoint tests, on top of ``tests/_frappe_stub.py`` (no bench needed).
+
+    from jarz_social.tests.studio._stub import FakeSite
+
+    class TestThing(unittest.TestCase):
+        def setUp(self):
+            self.site = FakeSite(self)                       # patches frappe for this test, undone on cleanup
+            self.site.login("ali@example.test", ["Studio Marketing Lead"], mode="Live")
+            self.site.add("Studio Flavour", name="mango", flavour_id="mango", ...)
+
+``FakeSite`` is a tiny in-memory database behind ``frappe.get_all``, ``frappe.db.*``, ``frappe.get_doc`` /
+``new_doc`` (``save``, ``insert``, ``set``, ``append``, child lists), a dict-backed ``frappe.cache()``, user
+defaults, the session user, roles and Studio mode. It is faithful enough for filters, ordering and paging; it
+does NOT run DocType controllers (``site.validators[doctype] = fn(doc)`` stands in for one that refuses), real
+permissions, real SQL, ``Deleted Document`` writes or Redis expiry (staging checks cover those).
+"""
+
+from __future__ import annotations
+
+from contextlib import ExitStack
+from datetime import date, datetime
+from types import SimpleNamespace
+from unittest import mock
+
+import frappe
+
+from jarz_social.tests import _frappe_stub
+
+NAME_PREFIX = {"Studio Moment": "MOM", "Notification Log": "nl"}
+
+
+def _norm(v):
+	if isinstance(v, datetime):
+		return v.isoformat(sep=" ")
+	if isinstance(v, date):
+		return v.isoformat()
+	return v
+
+
+def _sortkey(v):
+	v = _norm(v)
+	return (v is not None, str(v) if isinstance(v, str) else (v if v is not None else 0))
+
+
+_OPS = {
+	"=": lambda a, b: _norm(a) == _norm(b),
+	"!=": lambda a, b: _norm(a) != _norm(b),
+	"<": lambda a, b: a is not None and _norm(a) < _norm(b),
+	">": lambda a, b: a is not None and _norm(a) > _norm(b),
+	"<=": lambda a, b: a is not None and _norm(a) <= _norm(b),
+	">=": lambda a, b: a is not None and _norm(a) >= _norm(b),
+	"in": lambda a, b: a in list(b),
+	"not in": lambda a, b: a not in list(b),
+}
+
+
+def _triples(filters):
+	if not filters:
+		return []
+	if isinstance(filters, dict):
+		out = []
+		for k, v in filters.items():
+			if isinstance(v, (list, tuple)) and len(v) == 2 and isinstance(v[0], str):
+				out.append((k, v[0], v[1]))
+			else:
+				out.append((k, "=", v))
+		return out
+	out = []
+	for f in filters:
+		f = list(f)
+		if len(f) == 4:
+			f = f[1:]
+		out.append(tuple(f))
+	return out
+
+
+def _match(row, field, op, value) -> bool:
+	have = row.get(field)
+	op = op.lower()
+	if op == "is":
+		return (have in (None, "")) if str(value).lower() == "not set" else (have not in (None, ""))
+	if op == "between":
+		return _norm(value[0]) <= _norm(have) <= _norm(value[1])
+	return _OPS[op](have, value)
+
+
+class FakeDoc:
+	"""A document over one row of ``FakeSite``: attribute access, ``set``/``get``, child rows, ``save``, ``insert``."""
+
+	def __init__(self, site, doctype, row, new=False):
+		object.__setattr__(self, "_site", site)
+		object.__setattr__(self, "_row", row)
+		object.__setattr__(self, "_new", new)
+		self._row["doctype"] = doctype
+		self.flags = SimpleNamespace()
+
+	def __getattr__(self, k):
+		return self._row.get(k)
+
+	def __setattr__(self, k, v):
+		if k == "flags":
+			object.__setattr__(self, k, v)
+		else:
+			self._row[k] = v
+
+	def get(self, k, default=None):
+		v = self._row.get(k, default)
+		return [FakeChild(c) for c in v] if isinstance(v, list) else v
+
+	def set(self, k, v):
+		self._row[k] = [dict(x) for x in v] if isinstance(v, list) else v
+
+	def append(self, k, value):
+		self._row.setdefault(k, []).append(dict(value))
+
+	def is_new(self):
+		return self._new
+
+	def _validate(self):
+		hook = self._site.validators.get(self._row["doctype"])
+		if hook:
+			hook(self)
+
+	def save(self, **kw):
+		self._validate()
+		self._row["modified"] = self._site.tick()
+		self._site.flush_children(self._row)
+		stored = self._site.row(self._row["doctype"], self._row.get("name"))
+		if stored is not None and stored is not self._row:
+			stored.update(self._row)
+		return self
+
+	def insert(self, **kw):
+		self._validate()
+		if not self._row.get("name"):
+			self._row["name"] = self._site.next_name(self._row["doctype"])
+		self._row["creation"] = self._row["modified"] = self._site.tick()
+		self._site.tables.setdefault(self._row["doctype"], []).append(self._row)
+		self._site.flush_children(self._row)
+		object.__setattr__(self, "_new", False)
+		return self
+
+	def as_dict(self):
+		return dict(self._row)
+
+
+class FakeChild(dict):
+	def __getattr__(self, k):
+		return self.get(k)
+
+
+class FakeCache:
+	def __init__(self):
+		self.store = {}
+
+	def get_value(self, key, **kw):
+		return self.store.get(key)
+
+	def set_value(self, key, val, user=None, expires_in_sec=None, **kw):
+		self.store[key] = val
+		self.last_expiry = expires_in_sec
+
+	def delete_value(self, key, **kw):
+		self.store.pop(key, None)
+
+
+class FakeSite:
+	def __init__(self, test=None):
+		self.tables: dict[str, list[dict]] = {}
+		self.validators: dict = {}
+		self.cache = FakeCache()
+		self.defaults: dict = {}
+		self.clock = datetime(2026, 11, 25, 14, 0, 0)
+		self._counters: dict = {}
+		# parent DocType -> {child table fieldname: child DocType}: documents load and save these as child rows
+		self.children = {
+			"Studio Rule": {"dated_values": "Studio Rule Value"},
+			"Studio Moment": {"approved_lines": "Studio Approved Line"},
+		}
+		self.user = "test@example.com"
+		self.roles: list = []
+		self.mode = "Live"
+		self._stack = ExitStack()
+		self.start()
+		if test is not None:
+			test.addCleanup(self.stop)
+
+	# ---- data -----------------------------------------------------------------------------
+	def tick(self):
+		from datetime import timedelta
+
+		self.clock += timedelta(seconds=1)
+		return self.clock
+
+	def next_name(self, doctype):
+		n = self._counters[doctype] = self._counters.get(doctype, 0) + 1
+		return f"{NAME_PREFIX.get(doctype, doctype.split()[-1][:3].upper())}-{n:05d}"
+
+	def add(self, doctype, **row):
+		row.setdefault("name", row.get("name") or self.next_name(doctype))
+		row.setdefault("modified", self.tick())
+		row.setdefault("creation", row["modified"])
+		self.tables.setdefault(doctype, []).append(row)
+		return row
+
+	def rows(self, doctype):
+		return self.tables.get(doctype, [])
+
+	def row(self, doctype, name):
+		return next((r for r in self.rows(doctype) if r.get("name") == name), None)
+
+	def login(self, user, roles=(), mode="Live"):
+		self.user, self.roles, self.mode = user, list(roles), mode
+		frappe.session.user = user  # patched copy, see start()
+		return self
+
+	# ---- frappe surface -------------------------------------------------------------------
+	def get_all(self, doctype, filters=None, or_filters=None, fields=None, order_by=None,
+	            limit_page_length=None, pluck=None, **kw):  # fmt: skip
+		rows = [r for r in self.rows(doctype) if all(_match(r, *t) for t in _triples(filters))]
+		ors = _triples(or_filters)
+		if ors:
+			rows = [r for r in rows if any(_match(r, *t) for t in ors)]
+		for token in reversed([t for t in str(order_by or "").split(",") if t.strip()]):
+			parts = token.replace("`", "").split()
+			rows.sort(key=lambda r, f=parts[0]: _sortkey(r.get(f)), reverse=len(parts) > 1 and parts[1].lower() == "desc")
+		if limit_page_length:
+			rows = rows[: int(limit_page_length)]
+		if pluck:
+			return [r.get(pluck) for r in rows]
+		want = list(fields or ["name"])
+		if want == ["*"]:
+			return [frappe._dict(dict(r)) for r in rows]
+		return [frappe._dict({f: r.get(f) for f in want}) for r in rows]
+
+	def _find(self, doctype, filters):
+		if isinstance(filters, str):
+			filters = {"name": filters}
+		return next(iter(self.get_all(doctype, filters, fields=["*"], limit_page_length=1)), None)
+
+	def exists(self, doctype, filters=None, *a):
+		return (self._find(doctype, filters) or {}).get("name")
+
+	def get_value(self, doctype, filters, fieldname="name", as_dict=False, **kw):
+		row = self._find(doctype, filters)
+		if row is None:
+			return None
+		if isinstance(fieldname, (list, tuple)):
+			out = frappe._dict({f: row.get(f) for f in fieldname})
+			return out if as_dict else tuple(out.values())
+		return row.get(fieldname)
+
+	def count(self, doctype, filters=None, **kw):
+		return len(self.get_all(doctype, filters, fields=["name"]))
+
+	def set_value(self, doctype, name, field, val=None, update_modified=True, **kw):
+		row = self.row(doctype, name)
+		values = field if isinstance(field, dict) else {field: val}
+		row.update(values)
+		if update_modified:
+			row["modified"] = self.tick()
+
+	def flush_children(self, row):
+		"""Write a document's child lists (``row[fieldname]``) into the child DocType tables, as Frappe does on save."""
+		for fieldname, child in self.children.get(row["doctype"], {}).items():
+			if fieldname not in row:
+				continue
+			kept = [c for c in self.tables.get(child, []) if c.get("parent") != row["name"]]
+			for i, c in enumerate(row[fieldname], 1):
+				kept.append({**c, "parent": row["name"], "parenttype": row["doctype"], "idx": i, "name": f"{row['name']}-{child}-{i}"})
+			self.tables[child] = kept
+
+	def _load_children(self, doctype, row):
+		for fieldname, child in self.children.get(doctype, {}).items():
+			rows = [c for c in self.tables.get(child, []) if c.get("parent") == row["name"]]
+			row[fieldname] = [dict(c) for c in sorted(rows, key=lambda c: c.get("idx", 0))]
+
+	def get_doc(self, doctype, name=None):
+		if isinstance(doctype, dict):
+			data = dict(doctype)
+			return FakeDoc(self, data.pop("doctype"), data, new=True)
+		row = self.row(doctype, name)
+		if row is None:
+			raise frappe.DoesNotExistError(f"{doctype} {name} not found")
+		row = dict(row)  # a document is a copy; save() writes it back
+		self._load_children(doctype, row)
+		return FakeDoc(self, doctype, row)
+
+	def new_doc(self, doctype, **kw):
+		return FakeDoc(self, doctype, {}, new=True)
+
+	# ---- install --------------------------------------------------------------------------
+	def start(self):
+		s = self._stack
+		patch = lambda target, name, value: s.enter_context(mock.patch.object(target, name, value))  # noqa: E731
+		patch(frappe, "get_all", self.get_all)
+		patch(frappe, "get_list", self.get_all)
+		patch(frappe, "get_doc", self.get_doc)
+		patch(frappe, "new_doc", self.new_doc)
+		patch(frappe, "cache", lambda: self.cache)
+		patch(frappe, "session", SimpleNamespace(user=self.user))
+		patch(frappe, "get_roles", lambda user=None: list(self.roles))
+		patch(frappe, "get_cached_doc", lambda *a, **k: frappe._dict(mode=self.mode))
+		patch(frappe, "local", SimpleNamespace(response=frappe._dict()))
+		patch(frappe, "log_error", mock.MagicMock())
+		patch(frappe.utils, "nowdate", lambda: self.clock.date().isoformat())
+		patch(frappe.db, "exists", self.exists)
+		patch(frappe.db, "get_value", self.get_value)
+		patch(frappe.db, "count", self.count)
+		patch(frappe.db, "set_value", self.set_value)
+		patch(frappe.db, "rollback", mock.MagicMock())
+		patch(
+			frappe,
+			"defaults",
+			SimpleNamespace(
+				get_user_default=lambda key, user=None: self.defaults.get((user, key)),
+				set_user_default=lambda key, value, user=None: self.defaults.__setitem__((user, key), value),
+			),
+		)
+
+	def stop(self):
+		self._stack.close()
+
+	@property
+	def response(self):
+		return frappe.local.response
+
+	@property
+	def error(self):
+		"""The error envelope body the client would read, or None after a success."""
+		e = frappe.local.response.get("error")
+		return {"error": e} if e else None

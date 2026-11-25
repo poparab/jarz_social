@@ -1,0 +1,98 @@
+{
+  "user": "ali@example.test",
+  "full_name": "Ali",
+  "roles": [
+    "Studio Marketing Lead"
+  ],
+  "is_founder": false,
+  "mode": "Live",
+  "server_time": "2026-11-25T14:05:00+02:00",
+  "person": {
+    "key": "ali",
+    "full_name": "Ali"
+  },
+  "studio_role": "Marketing Lead",
+  "home_route": "/today",
+  "nav": [
+    {
+      "key": "today",
+      "label": "Today",
+      "route": "/today",
+      "in_bar": true,
+      "badge": 6
+    },
+    {
+      "key": "inbox",
+      "label": "Inbox",
+      "route": "/inbox/approve",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "calendar",
+      "label": "Calendar",
+      "route": "/calendar",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "pieces",
+      "label": "Pieces",
+      "route": "/pieces",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "more",
+      "label": "More",
+      "route": "/more",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "shoots",
+      "label": "Shoots",
+      "route": "/shoots",
+      "in_bar": false,
+      "badge": null
+    },
+    {
+      "key": "assets",
+      "label": "Assets",
+      "route": "/assets",
+      "in_bar": false,
+      "badge": null
+    },
+    {
+      "key": "references",
+      "label": "References",
+      "route": "/references",
+      "in_bar": false,
+      "badge": null
+    },
+    {
+      "key": "paid",
+      "label": "Paid",
+      "route": "/paid",
+      "in_bar": false,
+      "badge": null
+    },
+    {
+      "key": "results",
+      "label": "Results",
+      "route": "/results",
+      "in_bar": false,
+      "badge": null
+    },
+    {
+      "key": "reports",
+      "label": "Reports",
+      "route": "/reports",
+      "in_bar": false,
+      "badge": null
+    }
+  ],
+  "seen_help": [
+    "walkthrough"
+  ]
+}

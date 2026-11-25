@@ -1,0 +1,197 @@
+[
+  {
+    "event": "version_waiting",
+    "audience": "Founder",
+    "payload": {
+      "type": "studio_version_waiting",
+      "route": "/inbox/approve/PC-00188-v1",
+      "notification_id": "nl0000001",
+      "title": "Ready for your approval",
+      "body": "Pick one: Mango or Pistachio",
+      "doctype": "Studio Version",
+      "docname": "PC-00188-v1"
+    }
+  },
+  {
+    "event": "decision_waiting",
+    "audience": "Founder",
+    "payload": {
+      "type": "studio_decision_waiting",
+      "route": "/inbox/decisions/DEC-00007",
+      "notification_id": "nl0000002",
+      "title": "A decision is waiting",
+      "body": "Raise the WIN budget step from 3,000 to 3,750 a day?",
+      "doctype": "Studio Decision",
+      "docname": "DEC-00007"
+    }
+  },
+  {
+    "event": "sent_back",
+    "audience": "Piece owner",
+    "payload": {
+      "type": "studio_sent_back",
+      "route": "/pieces/PC-00112",
+      "notification_id": "nl0000004",
+      "title": "Sent back",
+      "body": "Spoon through: Tiramisu: Open on the spoon by second 2",
+      "doctype": "Studio Piece",
+      "docname": "PC-00112"
+    }
+  },
+  {
+    "event": "rated",
+    "audience": "Piece owner",
+    "payload": {
+      "type": "studio_rated",
+      "route": "/pieces/PC-00163",
+      "notification_id": "nl0000005",
+      "title": "New rating",
+      "body": "Ali rated #3 Thank you, me: 5",
+      "doctype": "Studio Piece",
+      "docname": "PC-00163"
+    }
+  },
+  {
+    "event": "commented",
+    "audience": "Piece owner",
+    "payload": {
+      "type": "studio_commented",
+      "route": "/pieces/PC-00163",
+      "notification_id": "nl0000006",
+      "title": "New comment",
+      "body": "Ali: Headline sits right above the jar now.",
+      "doctype": "Studio Piece",
+      "docname": "PC-00163"
+    }
+  },
+  {
+    "event": "assigned",
+    "audience": "Assignee",
+    "payload": {
+      "type": "studio_assigned",
+      "route": "/pieces/PC-00331",
+      "notification_id": "nl0000007",
+      "title": "Assigned to you",
+      "body": "A jar for the late shift, due Mon 30 Nov",
+      "doctype": "Studio Piece",
+      "docname": "PC-00331"
+    }
+  },
+  {
+    "event": "shoot_tomorrow",
+    "audience": "Crew",
+    "payload": {
+      "type": "studio_shoot_tomorrow",
+      "route": "/shoots/SHOOT-0006",
+      "notification_id": "nl0000008",
+      "title": "Shoot tomorrow, 11:00",
+      "body": "Home lifestyle set: evenings and guests. Prep list: 3 items.",
+      "doctype": "Studio Shoot",
+      "docname": "SHOOT-0006"
+    }
+  },
+  {
+    "event": "ready_to_post",
+    "audience": "Poster",
+    "payload": {
+      "type": "studio_ready_to_post",
+      "route": "/calendar/post/SP-2026-00221",
+      "notification_id": "nl0000009",
+      "title": "Time to post",
+      "body": "Gathering Box, opened: Feed carousel, 16:00",
+      "doctype": "Social Post",
+      "docname": "SP-2026-00221"
+    }
+  },
+  {
+    "event": "post_published",
+    "audience": "Founder, Lead (in-app only, no push)",
+    "payload": {
+      "type": "studio_post_published",
+      "route": "/calendar/post/SP-2026-00190",
+      "notification_id": "nl0000010",
+      "title": "Posted",
+      "body": "Third jar she tried went out at 20:02",
+      "doctype": "Social Post",
+      "docname": "SP-2026-00190"
+    }
+  },
+  {
+    "event": "post_failed",
+    "audience": "Founder, Lead",
+    "payload": {
+      "type": "studio_post_failed",
+      "route": "/calendar/post/SP-2026-00175",
+      "notification_id": "nl0000003",
+      "title": "A post did not go out",
+      "body": "Build a jar in 10 was due Tue 24 Nov, 20:00",
+      "doctype": "Social Post",
+      "docname": "SP-2026-00175"
+    }
+  },
+  {
+    "event": "job_failed",
+    "audience": "Founder, Lead",
+    "payload": {
+      "type": "studio_job_failed",
+      "route": "/today",
+      "notification_id": "nl0000011",
+      "title": "A job failed",
+      "body": "The Meta sync did not finish at 06:00",
+      "doctype": "",
+      "docname": ""
+    }
+  },
+  {
+    "event": "paid_due",
+    "audience": "Founder",
+    "payload": {
+      "type": "studio_paid_due",
+      "route": "/paid?round=R2b",
+      "notification_id": "nl0000012",
+      "title": "Paid read due",
+      "body": "reel-p18-v7: day 7 read is today",
+      "doctype": "Studio Ad",
+      "docname": "AD-00013"
+    }
+  },
+  {
+    "event": "read_due",
+    "audience": "Founder",
+    "payload": {
+      "type": "studio_read_due",
+      "route": "/calendar/post/SP-2026-00190",
+      "notification_id": "nl0000013",
+      "title": "72-hour read due",
+      "body": "Third jar she tried: 3-second hold is missing",
+      "doctype": "Social Post",
+      "docname": "SP-2026-00190"
+    }
+  },
+  {
+    "event": "waited_too_long",
+    "audience": "Holder, then Lead",
+    "payload": {
+      "type": "studio_waited_too_long",
+      "route": "/inbox/approve/PC-00147-v1",
+      "notification_id": "nl0000014",
+      "title": "Waiting for 7 days",
+      "body": "Seat belt on is still waiting for approval",
+      "doctype": "Studio Version",
+      "docname": "PC-00147-v1"
+    }
+  },
+  {
+    "event": "digest",
+    "audience": "Anyone with the digest on",
+    "payload": {
+      "type": "studio_digest",
+      "route": "/today",
+      "notification_id": "nl0000015",
+      "title": "Your day",
+      "body": "3 to approve, 1 decision, 1 shoot tomorrow",
+      "doctype": "",
+      "docname": ""
+    }
+  }
+]

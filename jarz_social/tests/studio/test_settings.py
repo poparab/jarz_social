@@ -47,23 +47,23 @@ class TestAssertRole(unittest.TestCase):
 
 
 class TestMe(unittest.TestCase):
+	"""session.me keeps its original six fields; the contract adds person, studio_role, home_route, nav, seen_help."""
+
+	OLD_FIELDS = {"user", "full_name", "roles", "is_founder", "mode", "server_time"}
+
 	def _run(self, roles, mode="Shadow"):
 		f = settings.frappe
-		with patch.object(f, "get_roles", return_value=roles), \
-			patch.object(f, "get_cached_doc", return_value=_Doc(mode=mode)), \
-			patch.object(f.db, "get_value", return_value="Abdel Mamdouh"), \
-			patch.object(f, "session", SimpleNamespace(user="a@jarz.test")):
+		with patch.object(f, "get_roles", return_value=roles), 			patch.object(f, "get_cached_doc", return_value=_Doc(mode=mode)), 			patch.object(f.db, "get_value", side_effect=lambda dt, *a, **k: None if dt == "Studio Person" else "Abdel Mamdouh"), 			patch.object(f, "session", SimpleNamespace(user="a@jarz.test")):
 			return session_api.me()
 
 	def test_founder(self):
 		out = self._run(["Guest", "Studio Founder", "Studio Creator", "Desk User"], mode="Live")
-		self.assertEqual(
-			set(out), {"user", "full_name", "roles", "is_founder", "mode", "server_time"}
-		)
+		self.assertTrue(self.OLD_FIELDS <= set(out))
 		self.assertEqual(out["roles"], ["Studio Founder", "Studio Creator"])
 		self.assertTrue(out["is_founder"])
 		self.assertEqual(out["mode"], "Live")
 		self.assertEqual(out["user"], "a@jarz.test")
+		self.assertEqual(out["full_name"], "Abdel Mamdouh")
 
 	def test_no_studio_role(self):
 		out = self._run(["Guest", "Desk User"])

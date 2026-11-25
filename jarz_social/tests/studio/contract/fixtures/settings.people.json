@@ -1,0 +1,87 @@
+[
+  {
+    "key": "abdelrahman",
+    "full_name": "Abdelrahman",
+    "studio_role": "Founder",
+    "user": "abdelrahman@example.test",
+    "has_login": true,
+    "must_rate": true,
+    "enabled": true,
+    "sort_order": 0,
+    "quiet_from": null,
+    "quiet_to": null,
+    "digest_enabled": false,
+    "digest_time": null,
+    "actions": [
+      "edit"
+    ]
+  },
+  {
+    "key": "ali",
+    "full_name": "Ali",
+    "studio_role": "Marketing Lead",
+    "user": "ali@example.test",
+    "has_login": true,
+    "must_rate": true,
+    "enabled": true,
+    "sort_order": 0,
+    "quiet_from": null,
+    "quiet_to": null,
+    "digest_enabled": false,
+    "digest_time": null,
+    "actions": [
+      "edit"
+    ]
+  },
+  {
+    "key": "kareem",
+    "full_name": "Kareem",
+    "studio_role": "Creator",
+    "user": "kareem@example.test",
+    "has_login": true,
+    "must_rate": true,
+    "enabled": true,
+    "sort_order": 0,
+    "quiet_from": null,
+    "quiet_to": null,
+    "digest_enabled": false,
+    "digest_time": null,
+    "actions": [
+      "edit"
+    ]
+  },
+  {
+    "key": "asmaa",
+    "full_name": "Asmaa",
+    "studio_role": "Creator",
+    "user": null,
+    "has_login": false,
+    "must_rate": true,
+    "enabled": true,
+    "sort_order": 0,
+    "quiet_from": null,
+    "quiet_to": null,
+    "digest_enabled": false,
+    "digest_time": null,
+    "actions": [
+      "edit"
+    ]
+  },
+  {
+    "key": "reem",
+    "full_name": "Reem",
+    "studio_role": "Story Lead",
+    "user": "reem@example.test",
+    "has_login": true,
+    "must_rate": true,
+    "enabled": true,
+    "sort_order": 0,
+    "quiet_from": null,
+    "quiet_to": null,
+    "digest_enabled": false,
+    "digest_time": null,
+    "actions": [
+      "edit"
+    ]
+  }
+]

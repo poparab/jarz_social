@@ -1,0 +1,38 @@
+{
+  "items": [
+    {
+      "id": "nl0000001",
+      "event": "studio_version_waiting",
+      "title": "Ready for your approval",
+      "body": "Pick one: Mango or Pistachio",
+      "route": "/inbox/approve/PC-00188-v1",
+      "doctype": "Studio Version",
+      "docname": "PC-00188-v1",
+      "read": false,
+      "created": "2026-11-25T13:50:00+02:00"
+    },
+    {
+      "id": "nl0000002",
+      "event": "studio_decision_waiting",
+      "title": "A decision is waiting",
+      "body": "Raise the WIN budget step from 3,000 to 3,750 a day?",
+      "route": "/inbox/decisions/DEC-00007",
+      "doctype": "Studio Decision",
+      "docname": "DEC-00007",
+      "read": false,
+      "created": "2026-11-25T07:10:00+02:00"
+    },
+    {
+      "id": "nl0000003",
+      "event": "studio_post_failed",
+      "title": "A post did not go out",
+      "body": "Build a jar in 10 was due Tue 24 Nov, 20:00",
+      "route": "/calendar/post/SP-2026-00175",
+      "doctype": "Social Post",
+      "docname": "SP-2026-00175",
+      "read": true,
+      "created": "2026-11-24T23:05:00+02:00"
+    }
+  ],
+  "next": null
+}

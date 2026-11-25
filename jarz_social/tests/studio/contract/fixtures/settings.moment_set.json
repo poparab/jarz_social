@@ -1,0 +1,29 @@
+{
+  "moment": {
+    "id": "MOM-00031",
+    "kind": "budget_step",
+    "title": "WIN step review",
+    "date": "2026-12-05",
+    "end_date": null,
+    "effective_date": "2026-12-05",
+    "parent": null,
+    "offset_days": null,
+    "flavour": null,
+    "assignee": {
+      "key": "abdelrahman",
+      "full_name": "Abdelrahman"
+    },
+    "note": null,
+    "reveal_time": null,
+    "launch_stage": null,
+    "label": null,
+    "name_rule": null,
+    "approved_lines": [],
+    "modified": "2026-11-25T14:05:00+02:00",
+    "actions": [
+      "edit",
+      "move"
+    ]
+  },
+  "warnings": []
+}

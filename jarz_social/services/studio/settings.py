@@ -29,7 +29,6 @@ def is_live() -> bool:
 def assert_live() -> None:
 	"""Every Studio write API calls this first; Shadow mode refuses."""
 	if not is_live():
-		frappe.throw(
-			"Jarz Studio is in Shadow mode: writes are refused. Set Studio Settings > Mode to Live.",
-			frappe.ValidationError,
-		)
+		from jarz_social.services.studio.errors import StudioShadowModeError
+
+		raise StudioShadowModeError()

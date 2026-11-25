@@ -1,0 +1,36 @@
+{
+  "flavour": {
+    "id": "carrot-cake",
+    "name": "Carrot Cake",
+    "status": "paused",
+    "available_from": null,
+    "available_to": null,
+    "item_code": "Carrot cake",
+    "note": "Return delayed, no date yet",
+    "keywords": [
+      "carrot cake"
+    ],
+    "prices": {
+      "medium": 120,
+      "large": 160
+    },
+    "sort_order": 0,
+    "modified": "2026-11-25T14:05:00+02:00",
+    "actions": [
+      "edit"
+    ]
+  },
+  "warnings": [
+    {
+      "code": "R2",
+      "severity": "block",
+      "message": "Carrot Cake is paused: 2 planned posts name it.",
+      "post_id": null,
+      "piece_id": "PC-00250",
+      "date": "2026-12-03",
+      "time": null,
+      "channel": "Feed reel",
+      "title": "Carrot day"
+    }
+  ]
+}

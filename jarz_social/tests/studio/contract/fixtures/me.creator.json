@@ -1,0 +1,77 @@
+{
+  "user": "kareem@example.test",
+  "full_name": "Kareem",
+  "roles": [
+    "Studio Creator"
+  ],
+  "is_founder": false,
+  "mode": "Live",
+  "server_time": "2026-11-25T14:05:00+02:00",
+  "person": {
+    "key": "kareem",
+    "full_name": "Kareem"
+  },
+  "studio_role": "Creator",
+  "home_route": "/today",
+  "nav": [
+    {
+      "key": "today",
+      "label": "Today",
+      "route": "/today",
+      "in_bar": true,
+      "badge": 3
+    },
+    {
+      "key": "inbox",
+      "label": "Inbox",
+      "route": "/inbox/approve",
+      "in_bar": true,
+      "badge": 2
+    },
+    {
+      "key": "calendar",
+      "label": "Calendar",
+      "route": "/calendar",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "pieces",
+      "label": "Pieces",
+      "route": "/pieces",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "more",
+      "label": "More",
+      "route": "/more",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "shoots",
+      "label": "Shoots",
+      "route": "/shoots",
+      "in_bar": false,
+      "badge": null
+    },
+    {
+      "key": "assets",
+      "label": "Assets",
+      "route": "/assets",
+      "in_bar": false,
+      "badge": null
+    },
+    {
+      "key": "references",
+      "label": "References",
+      "route": "/references",
+      "in_bar": false,
+      "badge": null
+    }
+  ],
+  "seen_help": [
+    "walkthrough"
+  ]
+}

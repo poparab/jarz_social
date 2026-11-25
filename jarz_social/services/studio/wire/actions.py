@@ -1,0 +1,51 @@
+"""The per-object ``actions`` list (API_CONTRACT 1.5): what THIS person may do with it now.
+
+    actions_for("Flavour", roles, row) -> ["edit"]
+
+``kind`` is the object kind used in section 1.5 (``"Rule"``, ``"Flavour"``, ``"Moment"``, ``"Person"``, later
+``"Piece"``, ``"Version"``, ...). A builder is ``(roles, obj) -> list[str]``: ``roles`` are the caller's Frappe
+role names, ``obj`` the row or doc (for state such as stage or status). Each group registers its builders
+with ``@register("Kind")`` in its own ``wire/<group>.py`` (or here); an unknown kind answers an empty list
+(the button stays hidden, never shown disabled).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from jarz_social.services.studio import actor
+
+_BUILDERS: dict[str, Callable] = {}
+
+
+def register(kind: str):
+	def deco(fn):
+		_BUILDERS[kind] = fn
+		return fn
+
+	return deco
+
+
+def actions_for(kind: str, roles, obj=None) -> list[str]:
+	builder = _BUILDERS.get(kind)
+	return list(builder(set(roles or ()), obj if obj is not None else {})) if builder else []
+
+
+@register("Rule")
+def _rule(roles, obj):
+	return ["set"] if actor.is_founder(roles) else []
+
+
+@register("Flavour")
+def _flavour(roles, obj):
+	return ["edit"] if actor.is_founder(roles) else []
+
+
+@register("Person")
+def _person(roles, obj):
+	return ["edit"] if actor.is_founder(roles) else []
+
+
+@register("Moment")
+def _moment(roles, obj):
+	return ["edit", "move"] if actor.can_review(roles) else []

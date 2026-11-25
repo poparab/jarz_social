@@ -1,0 +1,63 @@
+{
+  "user": "reem@example.test",
+  "full_name": "Reem",
+  "roles": [
+    "Studio Story Lead"
+  ],
+  "is_founder": false,
+  "mode": "Live",
+  "server_time": "2026-11-25T14:05:00+02:00",
+  "person": {
+    "key": "reem",
+    "full_name": "Reem"
+  },
+  "studio_role": "Story Lead",
+  "home_route": "/today",
+  "nav": [
+    {
+      "key": "today",
+      "label": "Today",
+      "route": "/today",
+      "in_bar": true,
+      "badge": 2
+    },
+    {
+      "key": "inbox",
+      "label": "Inbox",
+      "route": "/inbox/approve",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "calendar",
+      "label": "Calendar",
+      "route": "/calendar",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "pieces",
+      "label": "Pieces",
+      "route": "/pieces",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "more",
+      "label": "More",
+      "route": "/more",
+      "in_bar": true,
+      "badge": null
+    },
+    {
+      "key": "assets",
+      "label": "Assets",
+      "route": "/assets",
+      "in_bar": false,
+      "badge": null
+    }
+  ],
+  "seen_help": [
+    "walkthrough"
+  ]
+}

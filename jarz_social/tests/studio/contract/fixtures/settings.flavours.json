@@ -1,0 +1,86 @@
+[
+  {
+    "id": "blueberry-cheesecake",
+    "name": "Blueberry Cheesecake",
+    "status": "live",
+    "available_from": null,
+    "available_to": null,
+    "item_code": "Blueberry",
+    "note": null,
+    "keywords": [
+      "blueberry cheesecake"
+    ],
+    "prices": {
+      "medium": 120,
+      "large": 160
+    },
+    "sort_order": 0,
+    "modified": "2026-11-18T10:00:00+02:00",
+    "actions": [
+      "edit"
+    ]
+  },
+  {
+    "id": "chocolate-hazelnut-cheesecake",
+    "name": "Chocolate Hazelnut Cheesecake",
+    "status": "live",
+    "available_from": null,
+    "available_to": null,
+    "item_code": "Chocolate Hazelnut",
+    "note": null,
+    "keywords": [
+      "chocolate hazelnut cheesecake"
+    ],
+    "prices": {
+      "medium": 120,
+      "large": 160
+    },
+    "sort_order": 0,
+    "modified": "2026-11-18T10:00:00+02:00",
+    "actions": [
+      "edit"
+    ]
+  },
+  {
+    "id": "mango-cheesecake",
+    "name": "Mango Cheesecake",
+    "status": "live",
+    "available_from": "2026-11-09",
+    "available_to": null,
+    "item_code": "Mango",
+    "note": null,
+    "keywords": [
+      "mango cheesecake"
+    ],
+    "prices": {
+      "medium": 120,
+      "large": 160
+    },
+    "sort_order": 0,
+    "modified": "2026-11-18T10:00:00+02:00",
+    "actions": [
+      "edit"
+    ]
+  },
+  {
+    "id": "carrot-cake",
+    "name": "Carrot Cake",
+    "status": "paused",
+    "available_from": null,
+    "available_to": null,
+    "item_code": "Carrot cake",
+    "note": "Return delayed, no date yet",
+    "keywords": [
+      "carrot cake"
+    ],
+    "prices": {
+      "medium": 120,
+      "large": 160
+    },
+    "sort_order": 0,
+    "modified": "2026-11-18T10:00:00+02:00",
+    "actions": [
+      "edit"
+    ]
+  }
+]
