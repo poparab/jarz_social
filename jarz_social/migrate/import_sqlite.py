@@ -49,7 +49,9 @@ WRITE_ONCE = {"Studio Media": ("s3_key", "sha256", "bytes")}
 # DocTypes named by script from their values: a row the app already made is found by the name it would get.
 # Fields a controller derives on every save (a reference's ``remake`` comes from its competitor and market). An export with
 # no value for one is not a reason to save: the derived value is the app's. A value the export does hold is compared as usual.
-DERIVED = {"Studio Reference": ("remake",)}
+# A decision with no date on its page has no ``waiting_since`` to give; the controller fills it with the time it was first
+# saved, and that stored time is the app's (the same rule as a reference's ``remake``).
+DERIVED = {"Studio Reference": ("remake",), "Studio Decision": ("waiting_since",)}
 NAMED = ("Studio Actual", "Studio Rating", "Studio Creative Reading", "Studio Version")
 
 
@@ -559,7 +561,7 @@ def post_import_pass(res: Resolver, dry_run: bool) -> dict:
 	says what the facts call for and a disagreement is reported, never changed. Imported posts keep the status they
 	were imported with: nothing here (or anywhere in the import) calls ``scheduling.advance``.
 	"""
-	from jarz_social.services.studio import derived, lifecycle, versions
+	from jarz_social.services.studio import approval, derived, lifecycle, versions
 
 	pieces = sorted(name for (dt, _legacy), name in res.names.items() if dt == "Studio Piece" and name)
 	for piece in pieces:
@@ -574,6 +576,7 @@ def post_import_pass(res: Resolver, dry_run: bool) -> dict:
 		if int(row.get("caption_ready") or 0) != ready:
 			frappe.db.set_value("Social Post", name, "caption_ready", ready, update_modified=False)
 			caption_set += 1
+	approvals = approval.stamp_imported_posts(posts)
 	disagree = []
 	for piece in pieces:
 		found = lifecycle.verify_stage(piece)
@@ -581,6 +584,7 @@ def post_import_pass(res: Resolver, dry_run: bool) -> dict:
 			disagree.append(found)
 	return {
 		"derived": {"pieces": len(pieces), "posts": len(posts), "caption_ready_changed": caption_set},
+		"approvals": {"stamped": len(approvals["stamped"]), "already": approvals["already"], "posts": approvals["stamped"][:LIST_CAP]},
 		"stage_check": {"checked": len(pieces), "disagree_count": len(disagree), "disagree": disagree[:LIST_CAP]},
 	}
 

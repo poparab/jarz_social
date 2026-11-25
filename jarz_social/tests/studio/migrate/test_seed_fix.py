@@ -188,6 +188,18 @@ class TestRun(Base):
 		self.assertEqual(pred["predicted"]["per_doctype"]["Studio Report"], {"create": 1, "update": 1, "refuse": 0})
 		self.assertEqual(pred["refused"], [])
 
+	def test_the_prediction_agrees_with_what_the_run_did_on_the_first_and_the_second_run(self):
+		self.site.emulate_frappe_saves()
+		path = write_seed(self)
+		for expect_create in (True, False):
+			rep = self.run_seed(path)
+			for dt, row in rep["predicted"]["against_executed"].items():
+				self.assertTrue(row["agree"], (dt, row))
+				self.assertEqual(row["executed"]["failed"], 0)
+				if not expect_create:  # second run: everything exists and nothing is rewritten
+					self.assertEqual((row["executed"]["create"], row["executed"]["rewritten"]), (0, 0), dt)
+					self.assertEqual(row["predicted"]["create"], 0, dt)
+
 	def test_old_decisions_hold_what_the_page_stored(self):
 		self.run_seed(write_seed(self))
 		free = self.row("Studio Decision", "seed:P1:d:free")

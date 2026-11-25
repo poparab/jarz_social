@@ -297,7 +297,7 @@ def plan(docs: list[dict], existing: dict[str, set[str]] | None = None) -> dict:
 	"""
 	from jarz_social.migrate import preflight
 
-	existing = existing or {}
+	existing = existing or {}  # "update" below means "exists": the importer rewrites it only when it differs
 	pf = preflight.run(docs, None)
 	per: dict[str, dict[str, int]] = {}
 	for d in pf.kept:
@@ -313,6 +313,22 @@ def plan(docs: list[dict], existing: dict[str, set[str]] | None = None) -> dict:
 		"open_text_questions": sum(1 for d in decisions if d.get("answer_kind") == "Text" and d["status"] == "Open"),
 	}
 	return {"per_doctype": per, "refused": pf.rejected, "notes": notes, "kept": pf.kept}
+
+
+def against_executed(predicted: dict, executed: dict) -> dict:
+	"""Per DocType: what was predicted (``create``; ``exists`` = the rows already on the site) next to what the run did
+	(``create``; ``exists`` = updated + skipped; ``rewritten`` = the ones it really changed) and whether the two agree. A
+	second run that agrees says ``rewritten`` 0."""
+	out = {}
+	for dt, p in predicted.items():
+		e = executed.get(dt) or {}
+		made, rewritten, left = e.get("created", 0), e.get("updated", 0), e.get("skipped", 0)
+		out[dt] = {
+			"predicted": {"create": p["create"], "exists": p["update"], "refuse": p["refuse"]},
+			"executed": {"create": made, "exists": rewritten + left, "rewritten": rewritten, "failed": e.get("failed", 0)},
+			"agree": (p["create"], p["update"]) == (made, rewritten + left),
+		}
+	return out
 
 
 def _existing(docs: list[dict]) -> dict[str, set[str]]:
@@ -342,6 +358,6 @@ def run(seed_dir: str | None = None, export_dir: str | None = None, dry_run: boo
 	pl = plan(docs, _existing(docs))
 	out = import_sqlite.apply_docs(pl["kept"], dry_run=dry_run, force_live=force_live)
 	out["problems"] = P.items
-	out["predicted"] = {"per_doctype": pl["per_doctype"], "notes": pl["notes"]}
+	out["predicted"] = {"per_doctype": pl["per_doctype"], "notes": pl["notes"], "against_executed": against_executed(pl["per_doctype"], out["per_doctype"])}
 	out["refused"] = pl["refused"]
 	return out

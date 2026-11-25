@@ -100,6 +100,27 @@ def review_required(posting_mode, studio_channel) -> bool:
 	return not (studio_channel == "Story" and posting_mode == "By hand")
 
 
+def imported_approval_wanted(
+	*, status, posting_mode, studio_channel, studio_version, version_name, review_outcome, is_current, piece_stage, parked=False, archived=False
+) -> bool:
+	"""The old Studio had approved and planned this post: its piece was Scheduled, the post carries the piece's current
+	version, that version's review outcome is Approved, and the post is Scheduled and posted by the system. Anything
+	else (a hand post, a Draft, a version that was not approved, a piece the old Studio had not scheduled) is not."""
+	return bool(
+		status == "Scheduled"
+		and posting_mode == "By system"
+		and studio_channel
+		and review_required(posting_mode, studio_channel)
+		and studio_version
+		and studio_version == version_name
+		and is_current
+		and review_outcome == "Approved"
+		and piece_stage == "Scheduled"
+		and not parked
+		and not archived
+	)
+
+
 def approval_errors(
 	*,
 	old_state,

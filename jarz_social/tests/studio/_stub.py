@@ -344,6 +344,10 @@ class FakeSite:
 	def emulate_frappe_saves(self):
 		self.frappe_saves = True
 		self._stack.enter_context(mock.patch.object(frappe, "get_meta", self.get_meta, create=True))
+		# the real Studio Decision controller: under the import flag it fills an empty ``waiting_since`` with the current time
+		from jarz_social.jarz_studio.doctype.studio_decision.studio_decision import StudioDecision
+
+		self.validators.setdefault("Studio Decision", lambda doc: StudioDecision.validate(doc))
 		return self
 
 	def get_meta(self, doctype):

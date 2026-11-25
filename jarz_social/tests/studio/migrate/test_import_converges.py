@@ -160,3 +160,46 @@ class TestConvergesWithPrune(PruneBase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+class TestConvergesWithSeed(Base):
+	"""Import + seed, then import + seed again: nothing is created, updated or saved, and the stored state is identical.
+
+	A decision whose page has no date gets its ``waiting_since`` from the real Studio Decision controller (the time of its
+	first save); the second run must leave that stored time alone, as it leaves a reference's derived ``remake``."""
+
+	def setUp(self):
+		super().setUp()
+		self.site.emulate_frappe_saves()
+		self.site.validators["Studio Reference"] = lambda doc: StudioReference.validate(doc)
+		self.site.validators["Studio Task"] = lambda doc: StudioTask.validate(doc)
+		from jarz_social.tests.studio.migrate.test_import_seed import seed_dir
+
+		self.seed = seed_dir(self)
+
+	def snapshot(self):
+		return {dt: [{k: copy.deepcopy(v) for k, v in r.items() if not isinstance(v, list)} for r in rows] for dt, rows in self.site.tables.items()}
+
+	def test_a_decision_with_no_date_keeps_the_time_it_was_first_saved(self):
+		self.run_import(seed_dir=self.seed)
+		dated, undated = self.row("Studio Decision", "seed:A1:picks:d1"), self.row("Studio Decision", "seed:A1:picks:d3")
+		self.assertTrue(undated["waiting_since"])  # the controller filled it
+		self.assertEqual(str(dated["answered_at"]), "2026-11-20 10:15:30")
+
+	def test_the_second_import_and_seed_changes_and_saves_nothing(self):
+		first = self.run_import(seed_dir=self.seed)
+		self.assertEqual(self.totals(first, "failed"), 0, first["failed"])
+		state = self.snapshot()
+		saved = []
+		prev = self.site.validators["Studio Decision"]
+		self.site.validators["Studio Decision"] = lambda d: (saved.append(d.name), prev(d))
+		second = self.run_import(seed_dir=self.seed)
+		self.assertEqual((self.totals(second, "created"), self.totals(second, "updated"), self.totals(second, "failed")), (0, 0, 0))
+		self.assertEqual(saved, [])
+		self.assertEqual(self.snapshot(), state)
+
+	def test_the_verify_line_covers_import_and_seed_and_says_zero(self):
+		self.run_import(seed_dir=self.seed)
+		r = verify.report(self.ex.dir, PREFIX, self.seed)
+		self.assertEqual(r["second_run"]["n"], 0, r["second_run"])
+		self.assertIn("second run would change: 0 documents", r["text"])

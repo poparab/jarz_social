@@ -75,7 +75,7 @@ class SocialPost(Document):
 			self.approved_by = self.flags.get("studio_approved_by") or frappe.session.user
 			self.approved_at = now_datetime()
 			self.approval_hash = self.content_hash
-		elif logic.needs_revert(new_state, self.content_hash, self.approval_hash):
+		elif logic.needs_revert(new_state, self.content_hash, self.approval_hash, flags.importing()):
 			self._send_back_to_draft("Changed after approval: sent back for approval")
 		elif logic.checked_edit_reverts(
 			old_state, new_state, old_hash, self.content_hash, bool(self.flags.get("from_preflight"))

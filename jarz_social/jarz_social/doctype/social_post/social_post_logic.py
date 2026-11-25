@@ -91,9 +91,12 @@ def should_run_preflight(old_state: str | None, new_state: str | None) -> bool:
 	return new_state == "Checked" and old_state != "Checked"
 
 
-def needs_revert(state: str | None, content_hash: str | None, approval_hash: str | None) -> bool:
-	"""Changed after approval -> back to Draft. Fails closed when no approval hash exists."""
-	if state not in APPROVED_STATES:
+def needs_revert(state: str | None, content_hash: str | None, approval_hash: str | None, importing: bool = False) -> bool:
+	"""Changed after approval -> back to Draft. Fails closed when no approval hash exists.
+
+	Never while importing: the importer owns the approval of what it loads (it stamps it afterwards, see
+	``approval.stamp_imported_posts``), so a re-run that changes a post's content does not send it back to Draft."""
+	if importing or state not in APPROVED_STATES:
 		return False
 	return (not approval_hash) or content_hash != approval_hash
 

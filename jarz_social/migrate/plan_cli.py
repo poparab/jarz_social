@@ -17,7 +17,7 @@ from collections import Counter, defaultdict
 from jarz_social.migrate import checks, media_keys, preflight, transform
 from jarz_social.migrate.common import Ref
 from jarz_social.migrate.source import Export, source_counts
-from jarz_social.services.studio import stage_rules
+from jarz_social.services.studio import post_rules, stage_rules
 
 DUMMY_PREFIX = "review/legacy-0000000000000000"
 # Problems that are facts about the source, not defects: they explain themselves in their message.
@@ -162,6 +162,25 @@ def link_kinds(kept: dict[str, list[dict]]) -> list[dict]:
 	return [{"kind": f"{a}.{b} -> {c}", "count": n, "example": example[(a, b, c)]} for (a, b, c), n in sorted(counts.items(), key=lambda kv: -kv[1])]
 
 
+def import_approvals(kept: dict[str, list[dict]]) -> dict:
+	"""The posts the importer's post-import pass will stamp as approved (``post_rules.imported_approval_wanted``, the one
+	predicate the pass uses on the site), by old id."""
+	vdoc = {v["legacy_id"]: v for v in kept.get("Studio Version", [])}
+	stage = {p["legacy_id"]: p for p in kept.get("Studio Piece", [])}
+	ids = []
+	for p in kept.get("Social Post", []):
+		ver, pc = p.get("studio_version"), p.get("studio_piece")
+		vkey, pkey = getattr(ver, "key", None), getattr(pc, "key", None)
+		v, pdoc = vdoc.get(vkey) or {}, stage.get(pkey) or {}
+		if post_rules.imported_approval_wanted(
+			status=p.get("status"), posting_mode=p.get("posting_mode"), studio_channel=p.get("studio_channel"),
+			studio_version=vkey, version_name=v.get("legacy_id"), review_outcome=v.get("review_outcome"),
+			is_current=True, piece_stage=pdoc.get("stage"), parked=pdoc.get("parked"), archived=pdoc.get("archived"),
+		):  # fmt: skip
+			ids.append(p["legacy_id"])
+	return {"count": len(ids), "posts": sorted(ids)}
+
+
 def plan(export_dir: str, golden: str | None = None, prefix: str = DUMMY_PREFIX) -> dict:
 	src = Export(export_dir)
 	built = transform.build_all(src, prefix)
@@ -196,6 +215,7 @@ def plan(export_dir: str, golden: str | None = None, prefix: str = DUMMY_PREFIX)
 		},
 		"rating_checksum_source": checks.source_ratings(src),
 		"rating_checksum_plan": checks.rating_checksum((d["person"].key, d["score"]) for d in ratings),
+		"import_approvals": import_approvals(by_dt),
 		"pieces_by_stage": dict(Counter(p["stage"] for p in pieces if not p.get("archived"))),
 		"media": {
 			"documents": len(media),
@@ -231,6 +251,8 @@ def render(p: dict) -> str:
 	L.append("  per rater (source) " + ", ".join(f"{k} {v}" for k, v in rs["per_rater"].items()))
 	L.append("  per rater (plan)   " + ", ".join(f"{k} {v}" for k, v in rp["per_rater"].items()))
 	L += ["", "Pieces by stage (not archived): " + ", ".join(f"{k} {v}" for k, v in p["pieces_by_stage"].items())]
+	ia = p["import_approvals"]
+	L.append(f"Posts stamped as approved by the import (the old Studio had them approved and planned): {ia['count']}: {', '.join(ia['posts'])}")
 	m = p["media"]
 	L.append(
 		f"Media: {m['documents']} documents, {m['on_s3']} on S3, {m['review_server']} on the review server "

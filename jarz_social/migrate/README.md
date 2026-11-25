@@ -13,11 +13,22 @@ runs every transform and the pre-flight below WITHOUT Frappe and prints what a r
 4. A document is found by its `legacy_id`; if there is none, by its natural key (below) and ADOPTED: its `legacy_id` is set and
    the old values are written. Insert is the last resort.
 5. `post_import_pass` fills derived fields and CHECKS every piece's stage (`lifecycle.verify_stage`); it never changes one.
+6. **Approval of imported posts.** A post the old Studio had approved and planned (its piece at Scheduled, the post carries the
+   piece's current version whose review outcome is Approved, the post is Scheduled and posted by the system) gets, in the
+   `post_import_pass`, the same three fields a real approve writes (`approval.write_stamp`): `approval_hash` is the content hash of
+   what is stored, `approved_by` the old reviewer's user (else the user the import runs as), `approved_at` the old review time.
+   Nothing else is stamped (a hand post, a Draft, a version not Approved, a piece not Scheduled), a post that already holds the
+   stamp is not written again, and under the import flag the controller no longer sends a changed Scheduled post back to Draft
+   (`needs_revert(..., importing)`); outside the flag an edit still withdraws the approval. `plan_cli` lists the posts it will stamp.
 
 ## One run is final (a second run changes nothing)
 
 A document is settled in the run that creates it, and `verify.report` ends with `second run would change: N documents`
 (a dry run on what is on the site; it must say 0; a non-zero N fails the verdict).
+With `seed_dir` the line covers the import and the seed together. A field the controller fills on save (a reference's `remake`,
+a decision's `waiting_since` when its page has no date) is not overwritten by an empty value from the data (`import_sqlite.DERIVED`).
+The seed run's `predicted` says `update` for a row that exists ("rewritten only if different"); `predicted.against_executed`
+puts it next to what the run did (`exists` = updated + skipped, `rewritten` = really changed) and says whether they agree.
 
 - **Text is written so Frappe's save keeps every word.** Frappe sanitises a string that holds an HTML tag and DROPS the tag,
   so `<Two words>` would lose its words. `services/studio/text.py` writes such fragments with `‹ ›` (U+2039, U+203A); the

@@ -125,6 +125,69 @@ def schedule_post(post_name: str, approver: str | None = None) -> None:
 	doc.save(ignore_permissions=True)
 
 
+def write_stamp(post_name: str, content_hash: str, approver: str | None, when: Any) -> None:
+	"""The three stamp fields of an approved Scheduled post: what was approved (the content hash of what is stored),
+	who approved it and when. The one writer for ``stamp_posts`` and the importer."""
+	frappe.db.set_value(
+		POST,
+		post_name,
+		{"approved_by": approver, "approved_at": when, "approval_hash": content_hash},
+		update_modified=False,
+	)
+
+
+def imported_approver(version: Mapping[str, Any]) -> str | None:
+	"""Who approved, as the importer recorded it: the version's reviewer when it has one, else the user of the Studio
+	Person named by the old reviewer key, else the user the import runs as (an old reviewer such as the system itself has
+	no login, and an approval is never put in the founder's name)."""
+	if version.get("reviewed_by"):
+		return version["reviewed_by"]
+	key = version.get("legacy_reviewed_by")
+	if key:
+		user = frappe.db.get_value("Studio Person", {"person_key": key}, "user")
+		if user:
+			return user
+	return frappe.session.user
+
+
+def stamp_imported_posts(post_names) -> dict:
+	"""After an import: a post that ``imported_approval_wanted`` says the old Studio had approved ends the run exactly as
+	if the founder had approved its version here: ``approval_hash`` is the content hash of what is stored, ``approved_by``
+	the old reviewer, ``approved_at`` the old review time (else the post's own creation time). A post that already holds
+	that stamp is left alone, so a run that changes nothing writes nothing."""
+	out = {"stamped": [], "already": 0}
+	for name in post_names:
+		post = frappe.db.get_value(
+			POST,
+			name,
+			["status", "posting_mode", "studio_channel", "studio_version", "studio_piece", "content_hash", "approval_hash", "approved_by", "approved_at", "creation"],
+			as_dict=True,
+		)
+		if not post or not post.get("studio_version") or not post.get("content_hash"):
+			continue
+		ver = (
+			frappe.db.get_value(VERSION, post["studio_version"], ["name", "is_current", "review_outcome", "reviewed_by", "reviewed_at", "legacy_reviewed_by"], as_dict=True)
+			or {}
+		)
+		pc = (
+			frappe.db.get_value("Studio Piece", post.get("studio_piece"), ["stage", "parked", "archived"], as_dict=True)
+			if post.get("studio_piece")
+			else None
+		) or {}
+		if not post_rules.imported_approval_wanted(
+			status=post["status"], posting_mode=post["posting_mode"], studio_channel=post["studio_channel"],
+			studio_version=post["studio_version"], version_name=ver.get("name"), review_outcome=ver.get("review_outcome"),
+			is_current=ver.get("is_current"), piece_stage=pc.get("stage"), parked=pc.get("parked"), archived=pc.get("archived"),
+		):  # fmt: skip
+			continue
+		if post.get("approval_hash") == post["content_hash"] and post.get("approved_by"):
+			out["already"] += 1
+			continue
+		write_stamp(name, post["content_hash"], imported_approver(ver), ver.get("reviewed_at") or post.get("approved_at") or post.get("creation"))
+		out["stamped"].append(name)
+	return out
+
+
 def stamp_posts(version_name: str, approver: str | None = None) -> dict:
 	"""The founder approved: make the version's posts eligible. A Checked post (pre-flight passed) is scheduled
 	through the Social Post controller, which stamps ``approved_by``, ``approved_at`` and ``approval_hash``; a
@@ -140,12 +203,7 @@ def stamp_posts(version_name: str, approver: str | None = None) -> dict:
 		try:
 			if r["status"] == "Scheduled":
 				if not r.get("approval_hash") and r.get("content_hash"):
-					frappe.db.set_value(
-						POST,
-						r["name"],
-						{"approved_by": approver, "approved_at": frappe.utils.now_datetime(), "approval_hash": r["content_hash"]},
-						update_modified=False,
-					)
+					write_stamp(r["name"], r["content_hash"], approver, frappe.utils.now_datetime())
 					out["stamped"].append(r["name"])
 			elif r["status"] == "Checked" and r.get("preflight_ok"):
 				schedule_post(r["name"], approver)
