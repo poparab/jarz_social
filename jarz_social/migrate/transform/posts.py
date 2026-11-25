@@ -1,7 +1,8 @@
 """Social Post (5.1), Post Results (5.3), Publish Log (5.4) and Studio Actual (5.7).
 
-A planned post is imported as ``Draft``; ``scheduling.advance`` (another package) moves it on after the import.
-Nothing here publishes anything: ``Social Account Settings.publishing_enabled`` stays 0 (section 0).
+A planned post is imported as ``Draft``, except one of a piece the old Studio had scheduled: that one is imported
+``Scheduled``, the state ``scheduling.advance`` leaves a post in (``legacy_status``, and ``schedule_hand_posts`` for a post
+that is posted by hand). Nothing here publishes anything: ``Social Account Settings.publishing_enabled`` stays 0 (section 0).
 """
 
 from __future__ import annotations
@@ -42,7 +43,8 @@ def posted_how(by: str) -> str | None:
 def legacy_status(old: str, piece_stage: str | None, posting_mode: str) -> str | None:
 	"""Social Post status from the old post status (DATA_MODEL 5.1). A planned post is a Draft (it still has to pass
 	its pre-post check), except a system-posted one of a piece the old system had at Scheduled: that one was live in
-	the plan, so it is imported Scheduled and the piece keeps its stage (``gate.live_dated_post``). None: unknown."""
+	the plan, so it is imported Scheduled and the piece keeps its stage (``gate.live_dated_post``). A hand post of such
+	a piece follows once its version's outcome is known (``schedule_hand_posts``). None: unknown."""
 	status = {"planned": "Draft", "posted": "Published", "skipped": "Cancelled"}.get(old)
 	if status == "Draft" and posting_mode != "By hand" and piece_stage == "Scheduled":
 		return "Scheduled"
@@ -131,6 +133,35 @@ def demote_missed(by_group: dict) -> list[str]:
 		if pc.get("stage") == "Scheduled" and any(p.get("studio_fail_kind") == "Missed" for p in posts) and not gate.live_dated_post(posts):
 			pc["stage"] = "Approved"
 			changed.append(pc["legacy_id"])
+	return changed
+
+
+def schedule_hand_posts(by_group: dict) -> list[str]:
+	"""A planned hand post (static, carousel, story) of a piece the old Studio had scheduled is imported ``Scheduled``,
+	the state ``scheduling.advance`` leaves a hand post in, when ``post_rules.imported_hand_ready_wanted`` says so: its
+	version is the piece's current one and Approved (a story needs no review outcome). No network pre-flight is faked,
+	the same as for a system post of a scheduled piece (``legacy_status``): the pre-flight probes the media for Meta and
+	the hand poster downloads the files in the app. Any other planned hand post stays a Draft and becomes ready through
+	the normal approve path. Returns the legacy ids changed."""
+	from jarz_social.services.studio import post_rules
+
+	docs = [d for group in by_group.values() for d in group]  # a story task's piece, version and post are built in "stories"
+	versions = {d["legacy_id"]: d for d in docs if d.get("doctype") == "Studio Version"}
+	pieces = {d["legacy_id"]: d for d in docs if d.get("doctype") == "Studio Piece"}
+	changed = []
+	for p in docs:
+		if p.get("doctype") != "Social Post" or p.get("status") != "Draft" or p.get("posting_mode") != "By hand":
+			continue
+		ver, pc = p.get("studio_version"), p.get("studio_piece")
+		vkey, pkey = getattr(ver, "key", None), getattr(pc, "key", None)
+		v, piece = versions.get(vkey) or {}, pieces.get(pkey) or {}
+		if post_rules.imported_hand_ready_wanted(
+			status="Scheduled", posting_mode=p.get("posting_mode"), studio_channel=p.get("studio_channel"),
+			studio_version=vkey, version_name=v.get("legacy_id"), review_outcome=v.get("review_outcome"),
+			is_current=True, piece_stage=piece.get("stage"), parked=piece.get("parked"), archived=piece.get("archived"),
+		):  # fmt: skip
+			p["status"] = p["workflow_state"] = "Scheduled"
+			changed.append(p["legacy_id"])
 	return changed
 
 

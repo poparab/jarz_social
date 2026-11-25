@@ -142,20 +142,20 @@ def move_problems(piece: Mapping[str, Any], to_stage: str, actor, facts: Mapping
 	facts = facts or {}
 	stage = piece.get("stage")
 	if piece.get("archived"):
-		return [gate.problem("archived", "An archived piece cannot be moved.")]
+		return [gate.problem("archived", words.line("gate.archived_move"))]
 	if piece.get("parked"):
-		return [gate.problem("parked", "This piece is parked. Unpark it first.")]
+		return [gate.problem("parked", words.line("gate.parked"))]
 	entry = next((m for m in MOVES if m[0] == stage and m[1] == to_stage), None)
 	if entry is None:
 		if to_stage in AUTO_STAGES:
-			return [gate.problem("comes_by_itself", gate.AUTO_TEXT[to_stage])]
+			return [gate.problem("comes_by_itself", words.line("gate.auto." + to_stage))]
 		if to_stage == "Approved":
-			return [gate.problem("comes_by_itself", "Approved comes by itself when the Founder approves the version.")]
-		return [gate.problem("no_such_move", f"A piece at {stage} cannot be moved to {to_stage} by hand.")]
+			return [gate.problem("comes_by_itself", words.line("gate.auto.Approved"))]
+		return [gate.problem("no_such_move", words.line("gate.no_such_move", stage=words.term("stage", stage), to=words.term("stage", to_stage)))]
 	if not _can(entry[2], piece, actor):
-		return [gate.problem("not_permitted", "You are not allowed to make this move.")]
+		return [gate.problem("not_permitted", words.line("gate.not_permitted"))]
 	if stage in ("Posted", "Read") and _published(facts):
-		return [gate.problem("already_posted", "A piece that has gone out cannot go back to review.")]
+		return [gate.problem("already_posted", words.line("gate.already_posted"))]
 	return gate.gate_problems(piece, to_stage, facts)
 
 

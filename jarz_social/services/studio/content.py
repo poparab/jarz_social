@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
+from jarz_social.services.studio import words
 from jarz_social.services.studio.common import blank, to_date
 
 # Section 12.1: stages in order. Parked is not a stage.
@@ -175,11 +176,11 @@ def flavour_date_problems(
 				continue
 			who, label = fl.get("flavour"), post.get("name")
 			if start is None and fl.get("status") in ("paused", "coming"):
-				out.append(f"{who} is {fl.get('status')} with no date yet, so post {label} cannot be planned.")
+				out.append(words.line("gate.fd_no_date", who=who, status=words.line("fstatus." + str(fl.get("status"))), label=label))
 			elif start is not None and day < start:
-				out.append(f"Post {label} is dated {day}, before {who} is out ({start}).")
+				out.append(words.line("gate.fd_before", label=label, day=day, who=who, start=start))
 			elif end is not None and day > end:
-				out.append(f"Post {label} is dated {day}, after {who} is out until ({end}).")
+				out.append(words.line("gate.fd_after", label=label, day=day, who=who, end=end))
 	return out
 
 

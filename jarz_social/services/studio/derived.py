@@ -365,13 +365,13 @@ def caption_problems(caption: str | None) -> list[dict]:
 	5 hashtags and 2 emoji. An empty list means the caption passes (``caption_ready``)."""
 	text = str(caption or "").strip()
 	if not text:
-		return [{"code": "caption", "message": "The post has no caption yet."}]
+		return [{"code": "caption", "message": words.line("cap.none")}]
 	out = []
 	letter = first_letter(text)
 	if not (letter and _ARABIC.match(letter)):
-		out.append({"code": "arabic_first", "message": "The caption should start in Arabic."})
+		out.append({"code": "arabic_first", "message": words.line("cap.arabic_first")})
 	if "#jarzegypt" not in text.lower():
-		out.append({"code": "jarzegypt", "message": "The caption needs #JarzEgypt."})
+		out.append({"code": "jarzegypt", "message": words.line("cap.jarzegypt")})
 	if len(_HASHTAG.findall(text)) > 5 or len(_EMOJI.findall(text)) > 2:
-		out.append({"code": "format", "message": "Use at most 5 hashtags and 2 emoji."})
+		out.append({"code": "format", "message": words.line("cap.format")})
 	return out

@@ -559,7 +559,8 @@ def post_import_pass(res: Resolver, dry_run: bool) -> dict:
 	Derived fields (written, idempotent): ``Studio Piece.current_version`` and ``Studio Version.is_current`` of every
 	imported piece, ``caption_ready`` of every imported Studio post. Stages are only CHECKED: ``lifecycle.verify_stage``
 	says what the facts call for and a disagreement is reported, never changed. Imported posts keep the status they
-	were imported with: nothing here (or anywhere in the import) calls ``scheduling.advance``.
+	were imported with (a planned post of a piece the old Studio had scheduled comes in Scheduled and is stamped here, see
+	``approval.stamp_imported_posts``): nothing here (or anywhere in the import) calls ``scheduling.advance``.
 	"""
 	from jarz_social.services.studio import approval, derived, lifecycle, versions
 
@@ -584,7 +585,10 @@ def post_import_pass(res: Resolver, dry_run: bool) -> dict:
 			disagree.append(found)
 	return {
 		"derived": {"pieces": len(pieces), "posts": len(posts), "caption_ready_changed": caption_set},
-		"approvals": {"stamped": len(approvals["stamped"]), "already": approvals["already"], "posts": approvals["stamped"][:LIST_CAP]},
+		"approvals": {
+			"stamped": len(approvals["stamped"]), "already": approvals["already"], "posts": approvals["stamped"][:LIST_CAP],
+			"hand_stamped": len(approvals["hand"]),
+		},
 		"stage_check": {"checked": len(pieces), "disagree_count": len(disagree), "disagree": disagree[:LIST_CAP]},
 	}
 

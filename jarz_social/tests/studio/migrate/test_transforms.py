@@ -331,7 +331,7 @@ class TestPostsStories(Base):
 		sp = {d["legacy_id"]: d for d in self.by["Social Post"] if d["legacy_id"].startswith("task:")}
 		self.assertEqual(set(sp), {"task:2", "task:3", "task:4", "task:5"})  # none without a due date
 		self.assertEqual((sp["task:2"]["status"], sp["task:2"]["posted_by"], sp["task:2"]["published_at"]), ("Published", "reem", "2026-11-10 20:30:00"))
-		self.assertEqual((sp["task:3"]["status"], sp["task:3"]["posting_mode"], sp["task:3"]["studio_channel"]), ("Draft", "By hand", "Story"))
+		self.assertEqual((sp["task:3"]["status"], sp["task:3"]["posting_mode"], sp["task:3"]["studio_channel"]), ("Scheduled", "By hand", "Story"))  # a story of a scheduled piece needs no approval: it comes in as advance leaves it
 		self.assertEqual((sp["task:4"]["status"], sp["task:4"]["skip_reason"]), ("Cancelled", "Won't post: no photos"))
 		v = {d["legacy_id"]: d for d in self.by["Studio Version"] if d["legacy_id"].startswith("task:")}
 		self.assertEqual(set(v), {"task:2", "task:3"})  # only tasks with frames get a version

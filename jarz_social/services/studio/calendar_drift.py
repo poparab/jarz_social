@@ -33,7 +33,7 @@ from jarz_social.services.studio.wire import post as post_wire
 ACTUAL = "Studio Actual"
 POST = "Social Post"
 MAX_DAYS = 90
-HAND_CHANNELS = ("Feed static", "Feed carousel", "Story")
+HAND_CHANNELS = post_rules.HAND_CHANNELS
 
 
 def _rule(key) -> float:
@@ -194,7 +194,7 @@ def ready_to_post(assignee=None, limit=None, after=None) -> dict:
 	if not assignee:  # default: mine; the poster of an unassigned post is the Founder (statics, carousels) or the Story Lead (stories)
 		rows = [r for r in rows if _is_mine(r, me, roles)]
 	versions = bulk("Studio Version", [r.get("studio_version") for r in rows], ["name", "review_outcome", "kind", "piece"])
-	rows = [r for r in rows if r.get("status") == "Scheduled" or _checked_ok(r, versions)]
+	rows = [r for r in rows if _ready(r, versions) and _due(r, now)]
 	summaries = loader.post_summaries(rows)
 	items = []
 	for r, s in zip(rows, summaries, strict=True):
@@ -215,11 +215,19 @@ def _is_mine(row, me, roles) -> bool:
 	return actors.is_founder(roles) and not story
 
 
-def _checked_ok(row, versions) -> bool:
-	"""A Checked post is ready when its version is approved (a hand-posted story needs no review outcome)."""
-	if row.get("studio_channel") == "Story" and row.get("posting_mode") == "By hand":
-		return True
-	return (versions.get(row.get("studio_version")) or {}).get("review_outcome") == "Approved"
+def _due(row, now) -> bool:
+	"""``post_rules.hand_post_due``: the one time rule (the list adds the lead time before the slot)."""
+	return post_rules.hand_post_due(
+		studio_channel=row.get("studio_channel"), slot_time=parse_dt(row.get("slot_time")), now=now, lead_min=_rule("ready_post_lead_min")
+	)
+
+
+def _ready(row, versions) -> bool:
+	"""``post_rules.hand_post_ready``: the one definition the Today line and the reminders ask too."""
+	return post_rules.hand_post_ready(
+		status=row.get("status"), posting_mode=row.get("posting_mode"), studio_channel=row.get("studio_channel"),
+		review_outcome=(versions.get(row.get("studio_version")) or {}).get("review_outcome"),
+	)  # fmt: skip
 
 
 # ------------------------------------------------------------------ match and ignore

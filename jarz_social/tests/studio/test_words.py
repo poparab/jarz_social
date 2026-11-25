@@ -108,12 +108,18 @@ class TestTables(unittest.TestCase):
 		"Not posted yet", "Shoot tomorrow:", "prep items are not done yet", "Waiting for your approval",
 		"has waited", "Sent back and waiting", "Overdue: ", "Your daily digest", "Send to review", "Taken out of parking",
 		"Assigned to ", "Due date set to", "approved {label}", "launched {_day_name",
+		"which has no launch date yet", "which is on HOLD in the facts registry", "not in the catalogue (", "less than %d days apart",
+		"jar label; the current", "has no post with a date, time and channel", "feed posts are planned", "right now%s",
+		"comes by itself when", "Needs a RUN from the sell judge", "Put the piece on a shoot", "is parked. Unpark it first",
+		"cannot be moved to", "Every shot needs a brief", "Needs a real, judged reference", "Say why this piece needs no shoot",
+		"Needs the final sell-judge verdict", "The caption should start in Arabic", "Use at most 5 hashtags",
+		"The post is not scheduled", "A newer version of the piece exists", "is dated {day}, before",
 	)
 	CONVERTED = (
 		"today_rules.py", "wire/today.py", "wire/moves.py", "wire/results.py", "paid.py", "paid_api.py", "notify.py",
 		"derived.py", "wire/piece.py", "jobs/reminders.py", "jobs/delivery.py", "jobs/base.py", "jobs/scorecard_fill.py",
 		"publish/tell.py", "lifecycle.py", "pieces_api.py", "scheduling.py", "shoots_api.py", "tasks_api.py",
-		"versions_api.py", "calendar_posting.py", "ideas.py", "decisions.py",
+		"versions_api.py", "calendar_posting.py", "ideas.py", "decisions.py", "calendar_checks.py", "gate.py", "content.py",
 	)
 
 	def test_the_converted_services_hold_no_old_english_sentence(self):

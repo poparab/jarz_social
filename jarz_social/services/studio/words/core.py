@@ -20,7 +20,7 @@ _RTL = re.compile(r"[֐-ࣿיִ-﷿ﹰ-﻿]")
 _LTR = re.compile(r"[A-Za-zÀ-ÖØ-öø-ɏ]")  # Latin letters, not × or ÷
 
 # Families of keys built at run time (``term("stage", x)``, ``dow(d)``): the unused-key test skips them.
-DYNAMIC_PREFIXES = ("stage.", "fmt.", "adstate.", "pstatus.", "sstatus.", "scstatus.", "wd.", "wdf.", "mon.", "work.", "hlabel.", "team.", "metric.", "n.")
+DYNAMIC_PREFIXES = ("stage.", "fmt.", "adstate.", "pstatus.", "sstatus.", "scstatus.", "wd.", "wdf.", "mon.", "work.", "hlabel.", "team.", "metric.", "n.", "fam.", "fstatus.", "gate.auto.", "chk.label_")
 
 _TABLES: dict[str, dict] = {}
 
@@ -121,6 +121,8 @@ def _param(value, lang: str) -> str:
 def _say(key: str, lang: str, params: dict, trim: bool = False) -> str:
 	if key == "#join":
 		sep = params.get("sep", " · ")
+		if isinstance(sep, Line):
+			sep = render(sep, lang)  # a separator that is a word of the language (", " or "، ")
 		out = sep.join(_param(p, lang) for p in params.get("parts") or () if p not in (None, ""))
 		return out.rstrip(".") if trim else out
 	entry = table(lang).get(key)

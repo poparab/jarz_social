@@ -15,7 +15,7 @@ CAP = "Layer after layer. Spoon after spoon, the Blueberry Cheesecake is here an
 
 
 def post(name="SP-1", channel="Feed static", status="Scheduled", caption=CAP, slot=SLOT, **kw):
-	return {"name": name, "studio_channel": channel, "status": status, "caption": caption, "slot_time": slot, "assignee": None, **kw}
+	return {"name": name, "studio_channel": channel, "status": status, "caption": caption, "slot_time": slot, "assignee": None, "posting_mode": "By hand", **kw}
 
 
 def media(mid="M1", when=SLOT + timedelta(minutes=3), caption=CAP + " #Jarz #JarzEgypt", media_type="IMAGE"):
@@ -111,6 +111,16 @@ class TestReminders(unittest.TestCase):
 	def test_a_matched_slot_and_an_unscheduled_one_are_not_reminded(self):
 		self.assertEqual(hand.reminders([post()], [{"post": post()}], SLOT, 2, 24), [])
 		self.assertEqual(self.ask(SLOT, status="Draft"), [])
+
+	def test_a_checked_post_is_reminded_only_with_an_approved_version(self):
+		ask = lambda outcome: hand.reminders([post(status="Checked", studio_version="V-1")], [], SLOT, 2, 24, {"V-1": outcome})
+		self.assertEqual([a["kind"] for a in ask("Approved")], [hand.READY])
+		self.assertEqual(ask(None), [])
+		self.assertEqual(len(hand.reminders([post(status="Checked", channel="Story")], [], SLOT, 2, 24)), 1)  # a hand story needs none
+
+	def test_a_system_post_and_a_failed_one_are_not_reminded(self):
+		self.assertEqual(self.ask(SLOT, posting_mode="By system"), [])
+		self.assertEqual(self.ask(SLOT, status="Failed"), [])
 
 	def test_story_photos_get_a_reminder_too(self):
 		self.assertEqual(len(self.ask(SLOT, channel="Story")), 1)

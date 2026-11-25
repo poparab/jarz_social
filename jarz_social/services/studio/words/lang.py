@@ -7,7 +7,10 @@ request costs no extra database query; ``set_my_notifications`` refreshes the en
 
 from __future__ import annotations
 
-import frappe
+try:  # the pure modules (the gate, the calendar checks) import ``words``; without a site every reader is English
+	import frappe
+except ImportError:  # pragma: no cover - only the offline parity scripts run without frappe
+	frappe = None
 
 from jarz_social.services.studio.words.core import DEFAULT_LANG, norm_lang
 

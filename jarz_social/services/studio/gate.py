@@ -28,7 +28,7 @@ import hashlib
 import re
 from typing import Any, Iterable, Mapping
 
-from jarz_social.services.studio import content
+from jarz_social.services.studio import content, words
 from jarz_social.services.studio.common import blank, to_date
 
 STAGES = content.STAGES
@@ -44,16 +44,6 @@ ATTESTATIONS = (
 	("type", "Type standard (static QA; reel type, colour and cuts)"),
 )
 DROP_OK_USES = ("Feed only", "Trial only")
-
-AUTO_TEXT = {
-	"To edit": "To edit comes by itself when every shot of the piece is ticked on set.",
-	"Scheduled": "Scheduled comes by itself when an approved piece gets a post date.",
-	"Posted": "Posted comes by itself when its post is marked posted.",
-	"Read": "Read comes by itself when the 72-hour read is typed in.",
-}
-R9_TEXT = (
-	"Needs a post with a date, time and channel before it goes to review. Give it a slot, or park it with a reason."
-)
 
 _EMOJI_RE = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F000-\U0001F2FF]")
 
@@ -416,7 +406,7 @@ def label_problems(piece: Mapping[str, Any]) -> list[dict]:
 	missing = content.missing_labels(p)
 	if not missing:
 		return []
-	return [problem("labels_missing", "Set these first: " + ", ".join(missing) + ".")]
+	return [problem("labels_missing", words.line("gate.labels_missing", missing=words.joined(missing, sep=words.line("sep.comma"))))]
 
 
 def has_script(piece: Mapping[str, Any]) -> bool:
@@ -461,17 +451,17 @@ def shot_problems(facts) -> list[dict]:
 	shots = [s for s in facts.get("shots") or () if not s.get("archived")]
 	out = []
 	if not shots:
-		out.append(problem("no_shots", "Put the piece on a shoot: at least one shot card must serve it."))
+		out.append(problem("no_shots", words.line("gate.no_shots")))
 		return out
 	no_brief = [str(s.get("name")) for s in shots if not s.get("has_brief")]
 	if no_brief:
-		out.append(problem("shot_brief_missing", "Every shot needs a brief (missing on %s)." % ", ".join(no_brief)))
+		out.append(problem("shot_brief_missing", words.line("gate.shot_brief_missing", names=words.joined(no_brief, sep=words.line("sep.comma")))))
 	no_ref = [str(s.get("name")) for s in shots if not s.get("ref_ok")]
 	if no_ref:
 		out.append(
 			problem(
 				"shot_ref_missing",
-				"Needs a real, judged reference on every shot (missing on shot %s)." % ", ".join(no_ref),
+				words.line("gate.shot_ref_missing", names=words.joined(no_ref, sep=words.line("sep.comma"))),
 			)
 		)
 	return out
@@ -492,13 +482,13 @@ def gate_problems(piece, to_stage: str, facts: Mapping[str, Any] | None = None) 
 	piece = _piece(piece, facts)
 	facts = {**facts, "piece": piece}  # the machine gate reads the piece we were asked about
 	if to_stage not in STAGES:
-		return [problem("unknown_stage", "%s is not a stage." % (to_stage or "Blank"))]
+		return [problem("unknown_stage", words.line("gate.unknown_stage", stage=to_stage or words.line("gate.blank")))]
 	cur = piece.get("stage")
 	cur_i = STAGES.index(cur) if cur in STAGES else -1
 	to_i = STAGES.index(to_stage)
 	script_to_edit = cur == "Script" and to_stage == "To edit"
 	if to_stage in AUTO_STAGES and not script_to_edit:
-		return [problem("comes_by_itself", AUTO_TEXT[to_stage])]
+		return [problem("comes_by_itself", words.line("gate.auto." + to_stage))]
 	if to_i <= cur_i and to_stage != "In review":
 		return []  # a person moving it back is not gated
 	out: list[dict] = []
@@ -509,7 +499,7 @@ def gate_problems(piece, to_stage: str, facts: Mapping[str, Any] | None = None) 
 	if to_stage == "Script":
 		out += label_problems(piece)
 		if not has_script(piece):
-			out.append(problem("script_missing", "Write the script first (an opening or at least one script line)."))
+			out.append(problem("script_missing", words.line("gate.script_missing")))
 		cap = gate_caption(piece, facts.get("posts"))[1]
 		ch = caption_hash(cap)
 		atts = facts.get("attestations") or {}
@@ -533,21 +523,21 @@ def gate_problems(piece, to_stage: str, facts: Mapping[str, Any] | None = None) 
 			and verdict.get("verdict") == "DROP"
 			and piece.get("use") in DROP_OK_USES
 		):
-			out.append(problem("sell_needed", "Needs a RUN from the sell judge."))
+			out.append(problem("sell_needed", words.line("gate.sell_needed")))
 	if to_stage == "To shoot":
 		out += shot_problems(facts)
 	if script_to_edit:
 		if blank(piece.get("skip_shoot_reason")) and blank(facts.get("reason")):
-			out.append(problem("skip_reason_needed", "Say why this piece needs no shoot."))
+			out.append(problem("skip_reason_needed", words.line("gate.skip_reason_needed")))
 		if piece.get("route") == "Real shoot" or any(not s.get("archived") for s in facts.get("shots") or ()):
-			out.append(problem("needs_shoot", "A piece with a shoot route or shot cards goes to To shoot, not straight to To edit."))
+			out.append(problem("needs_shoot", words.line("gate.needs_shoot", a=words.term("stage", "To shoot"), b=words.term("stage", "To edit"))))
 	if to_stage == "In review":
 		if not vname:
-			out.append(problem("no_version", "Needs a finished version on the piece."))
+			out.append(problem("no_version", words.line("gate.no_version")))
 		if not (verdict and verdict.get("phase") == "final") and not any(p["code"] == "sell_needed" for p in out):
-			out.append(problem("final_verdict_needed", "Needs the final sell-judge verdict."))
+			out.append(problem("final_verdict_needed", words.line("gate.final_verdict_needed")))
 		if not piece.get("parked") and not has_dated_post(facts.get("posts")):
-			out.append(problem("no_slot", R9_TEXT))
+			out.append(problem("no_slot", words.line("gate.no_slot")))
 		drop_entry = bool(verdict) and sell_ok(verdict, piece.get("use"), vname, allow_drop=True) and not sell_ok(verdict, piece.get("use"), vname)
 		sell_said = drop_entry or any(q["code"] in ("sell_needed", "final_verdict_needed") for q in out)
 		out += [p for p in gate_check(ver, facts) if not (p["code"] == "gate_sell" and sell_said)]
@@ -563,15 +553,15 @@ def approval_problems(piece: Mapping[str, Any], facts: Mapping[str, Any]) -> lis
 	ver = facts.get("version")
 	if piece.get("stage") == "Script":
 		if piece.get("format") != "story" or piece.get("use") != "Stories only":
-			out.append(problem("not_a_story", "Only a story piece for Stories only can skip to Approved."))
+			out.append(problem("not_a_story", words.line("gate.not_a_story")))
 		if not ver or int(ver.get("n_frames") or 0) < 1:
-			out.append(problem("no_frames", "A story needs at least one frame before it is approved."))
+			out.append(problem("no_frames", words.line("gate.no_frames")))
 		if any(p.get("posting_mode") == "By system" for p in facts.get("posts") or ()):
-			out.append(problem("story_by_system", "A story posted by the system follows the post rule, not this skip."))
+			out.append(problem("story_by_system", words.line("gate.story_by_system")))
 		return out
 	if not ver or not ver.get("is_current", True):
-		out.append(problem("not_current", "Only the current version can be approved."))
+		out.append(problem("not_current", words.line("gate.not_current")))
 	if ver and not blank(ver.get("review_outcome")):
-		out.append(problem("already_decided", "This version already has a review outcome."))
+		out.append(problem("already_decided", words.line("gate.already_decided")))
 	out += gate_check(ver, facts)
 	return out

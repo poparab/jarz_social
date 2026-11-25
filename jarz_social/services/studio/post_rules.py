@@ -12,6 +12,9 @@ POST_STATUSES = ("Draft", "Checked", "Scheduled", "Publishing", "Published", "Fa
 # A post in one of these is "still planned": an account match may mark it Published.
 PLANNED_STATES = ("Draft", "Checked", "Scheduled", "Failed")
 
+# The channels a person posts by hand (statics and carousels by the founder, stories by the story lead). The one list.
+HAND_CHANNELS = ("Feed static", "Feed carousel", "Story")
+
 STORY_MIN_FRAMES = 1
 STORY_MAX_FRAMES = 20
 
@@ -98,6 +101,59 @@ def channel_format_error(channel, piece_format, piece_use) -> str | None:
 def review_required(posting_mode, studio_channel) -> bool:
 	"""A hand-posted story needs no review outcome (its piece is created Approved)."""
 	return not (studio_channel == "Story" and posting_mode == "By hand")
+
+
+def hand_post_ready(*, status, posting_mode, studio_channel, review_outcome=None) -> bool:
+	"""THE definition of "this planned hand post is ready for its poster". The lists (``calendar.ready_to_post``, the Today
+	line), the ``ready_to_post`` notification and the reminders of ``hand_check`` all ask this and nothing else.
+
+	A post the person posts by hand (a static, a carousel or a story) that the plan has let through: ``Scheduled`` (what
+	``scheduling.advance`` leaves a hand post at, stamped by the controller), or ``Checked`` with an Approved version (the
+	state between the pre-flight and the schedule step; a hand-posted story needs no review outcome). A ``Draft`` or a
+	``Failed`` post is planned but not ready. Time is not part of it: the lists add the one-hour lead, the reminders the
+	slot. (``hand_check`` MATCHES a hand post against the account over the wider net ``PLANNED_STATES``, so a post that
+	was posted without being scheduled is still found.)"""
+	if posting_mode != "By hand" or studio_channel not in HAND_CHANNELS:
+		return False
+	if status == "Scheduled":
+		return True
+	if status != "Checked":
+		return False
+	return (not review_required(posting_mode, studio_channel)) or review_outcome == "Approved"
+
+
+def hand_post_due(*, studio_channel, slot_time, now, lead_min=0) -> bool:
+	"""THE time rule of a ready hand post, next to ``hand_post_ready`` and asked by the same four callers (the list, the
+	Today line, the reminders and so the notification). ``slot_time`` and ``now`` are naive Cairo datetimes.
+
+	From ``lead_min`` minutes before its slot a hand post is due; a static or a carousel stays due until it is posted,
+	moved or closed, however late, but a hand STORY is due only on its slot's own calendar day: after that day it is no
+	longer "ready to post" (it is a "didn't go out" item in the drift list, where it is posted, moved or closed)."""
+	from datetime import timedelta
+
+	if slot_time is None or now < slot_time - timedelta(minutes=lead_min):
+		return False
+	return studio_channel != "Story" or now.date() <= slot_time.date()
+
+
+def imported_hand_ready_wanted(
+	*, status, posting_mode, studio_channel, studio_version, version_name, review_outcome, is_current, piece_stage, parked=False, archived=False
+) -> bool:
+	"""The old Studio had this hand post planned on a piece it had scheduled: the importer left it ``Scheduled`` (the state
+	``scheduling.advance`` would give it) and it needs the stamp the controller would have written, or its next save would
+	send it back to Draft. A story needs no review outcome; a static or carousel needs its current version Approved."""
+	return bool(
+		status == "Scheduled"
+		and posting_mode == "By hand"
+		and studio_channel in HAND_CHANNELS
+		and studio_version
+		and studio_version == version_name
+		and is_current
+		and ((not review_required(posting_mode, studio_channel)) or review_outcome == "Approved")
+		and piece_stage == "Scheduled"
+		and not parked
+		and not archived
+	)
 
 
 def imported_approval_wanted(

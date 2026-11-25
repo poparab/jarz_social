@@ -82,16 +82,21 @@ def match_hand_posts(posts, media, now, taken=(), *, before_h, convert=None) -> 
 	return out
 
 
-def reminders(posts, matched, now, late_h, until_h) -> list[dict]:
-	"""Who to tell about scheduled hand-posted slots that have no post yet. ``READY`` from the slot, ``LATE``
-	from ``late_h`` after it, nothing after ``until_h``. A matched slot is skipped."""
+def reminders(posts, matched, now, late_h, until_h, outcomes=None) -> list[dict]:
+	"""Who to tell about ready hand-posted slots that have no post yet: ``post_rules.hand_post_ready``, the definition
+	the lists and the Today line use. ``outcomes`` is ``{version name: review_outcome}``. ``READY`` from the slot,
+	``LATE`` from ``late_h`` after it, nothing after ``until_h``. A matched slot is skipped."""
 	done = {m["post"]["name"] for m in matched or ()}
 	out = []
 	for p in posts or ():
-		if p.get("status") != "Scheduled" or p["name"] in done:
+		ready = post_rules.hand_post_ready(
+			status=p.get("status"), posting_mode=p.get("posting_mode"), studio_channel=p.get("studio_channel"),
+			review_outcome=(outcomes or {}).get(p.get("studio_version")),
+		)  # fmt: skip
+		if not ready or p["name"] in done:
 			continue
 		slot = _dt(p["slot_time"])
-		if now < slot or now > slot + timedelta(hours=until_h):
+		if not post_rules.hand_post_due(studio_channel=p.get("studio_channel"), slot_time=slot, now=now) or now > slot + timedelta(hours=until_h):
 			continue
 		kind = LATE if now >= slot + timedelta(hours=late_h) else READY
 		out.append({"post": p, "kind": kind})
@@ -168,8 +173,8 @@ def apply_match(match: dict) -> None:
 	tell.posted(name)
 
 
-HAND_FIELDS = ["name", "status", "studio_channel", "slot_time", "caption", "assignee", "posting_mode", "posted_by"]
-HAND_CHANNELS = ["Feed static", "Feed carousel", "Story"]
+HAND_FIELDS = ["name", "status", "studio_channel", "slot_time", "caption", "assignee", "posting_mode", "posted_by", "studio_version"]
+HAND_CHANNELS = list(post_rules.HAND_CHANNELS)
 
 
 def hand_check(now=None, account_media=None) -> dict:
@@ -208,7 +213,12 @@ def hand_check(now=None, account_media=None) -> dict:
 		matched = match_hand_posts(rows, media, now, taken, before_h=before_h)
 		for m in matched:
 			apply_match(m)
-	asks = reminders(rows, matched, now, config.rule_number("hand_late_remind_h"), until_h)
+	outcomes = {}
+	versions = sorted({r["studio_version"] for r in rows if r.get("studio_version") and r.get("status") == "Checked"})
+	if versions:  # only a Checked post needs its version's review outcome to be ready
+		got = frappe.get_all("Studio Version", filters={"name": ["in", versions]}, fields=["name", "review_outcome"], limit_page_length=0)
+		outcomes = {v["name"]: v.get("review_outcome") for v in got or ()}
+	asks = reminders(rows, matched, now, config.rule_number("hand_late_remind_h"), until_h, outcomes)
 	for a in asks:
 		p = a["post"]
 		if a["kind"] == READY:

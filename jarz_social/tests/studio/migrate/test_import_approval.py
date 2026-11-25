@@ -66,7 +66,7 @@ class Approved(Base):
 		self.assertEqual(p["approval_hash"], p["content_hash"])
 		self.assertEqual(p["approved_by"], "importer@example.test")  # the old reviewer ("claude") has no login: the user the import runs as
 		self.assertEqual(str(p["approved_at"]), "2026-11-03 12:00:00")  # the old review time, Cairo wall clock
-		self.assertEqual(rep["approvals"]["stamped"], 1)
+		self.assertEqual((rep["approvals"]["stamped"], rep["approvals"]["hand_stamped"]), (3, 2))  # the system post, the hand static and a story
 
 	def test_the_stamped_post_is_publishable_apart_from_mode(self):
 		self.run_import()
@@ -78,11 +78,29 @@ class Approved(Base):
 
 	def test_only_what_the_old_studio_approved_and_planned_is_stamped(self):
 		self.run_import()
-		for legacy in ("ev-21", "ev-22", "ev-10"):  # a hand post, a post of a piece In review, a Draft
+		for legacy in ("ev-22", "ev-10"):  # a post of a piece In review, a Draft
 			p = self.post(legacy)
 			self.assertNotEqual(p["status"], "Scheduled", legacy)
 			self.assertFalse(p.get("approval_hash"), legacy)
 			self.assertFalse(p.get("approved_by"), legacy)
+
+	def test_a_hand_post_of_a_scheduled_piece_is_scheduled_and_stamped_as_advance_leaves_it(self):
+		self.run_import()
+		p = self.post("ev-21")
+		self.assertEqual((p["status"], p["workflow_state"]), ("Scheduled", "Scheduled"))
+		self.assertEqual(p["approval_hash"], p["content_hash"])
+		self.assertTrue(p["approved_by"])
+		self.assertTrue(post_rules.hand_post_ready(status=p["status"], posting_mode=p["posting_mode"], studio_channel=p["studio_channel"]))
+
+	def test_a_hand_post_of_a_piece_not_yet_approved_stays_a_draft(self):
+		self.ex.rows["st_piece"].append(_piece("cx-7", "Hand carousel in review", "In review", "carousel", team="creators"))
+		self.ex.rows["st_version"].append({"id": 8, "piece_id": "cx-7", "media_id": "i3", "ord": 0})
+		self.ex.rows["st_post"].append(_post("ev-23", "cx-7", "Feed carousel", "2026-12-23", "20:00", "planned", team="creators"))
+		self.ex.write()
+		self.run_import()
+		p = self.post("ev-23")
+		self.assertEqual((p["status"], p.get("approval_hash")), ("Draft", None))
+		self.assertFalse(post_rules.hand_post_ready(status=p["status"], posting_mode=p["posting_mode"], studio_channel=p["studio_channel"]))
 
 	def test_a_rerun_that_adds_the_version_and_changes_the_content_keeps_the_stamp(self):
 		self.run_import()
@@ -104,7 +122,7 @@ class Approved(Base):
 		state = self.snapshot()
 		rep = self.run_import()
 		self.assertEqual((self.totals(rep, "created"), self.totals(rep, "updated"), self.totals(rep, "failed")), (0, 0, 0))
-		self.assertEqual((rep["approvals"]["stamped"], rep["approvals"]["already"]), (0, 1))
+		self.assertEqual((rep["approvals"]["stamped"], rep["approvals"]["already"]), (0, 3))
 		self.assertEqual(self.snapshot(), state)
 
 	def test_an_edit_by_a_person_still_withdraws_the_approval(self):
@@ -123,6 +141,39 @@ class Approved(Base):
 		out = approval.stamp_posts(self.row("Studio Version", "i5")["name"], "founder@example.test")
 		self.assertEqual(len(out["stamped"]), 1)
 		self.assertEqual((self.post()["approved_by"], self.post()["approval_hash"]), ("founder@example.test", self.post()["content_hash"]))
+
+
+class HandPredicates(unittest.TestCase):
+	def ready(self, **kw):
+		base = dict(status="Scheduled", posting_mode="By hand", studio_channel="Feed static", review_outcome=None)
+		return post_rules.hand_post_ready(**{**base, **kw})
+
+	def test_the_four_hand_cases(self):
+		self.assertTrue(self.ready(status="Scheduled"))  # what advance leaves a hand post at
+		self.assertTrue(self.ready(status="Checked", review_outcome="Approved"))
+		self.assertFalse(self.ready(status="Checked", review_outcome=None))  # checked, not approved
+		self.assertTrue(self.ready(status="Checked", studio_channel="Story"))  # a hand story needs no review outcome
+		for status in ("Draft", "Failed", "Published", "Cancelled", "Publishing"):
+			self.assertFalse(self.ready(status=status, review_outcome="Approved"), status)
+
+	def test_only_a_hand_post_of_a_hand_channel(self):
+		self.assertFalse(self.ready(posting_mode="By system"))
+		self.assertFalse(self.ready(studio_channel="Feed reel"))
+		self.assertFalse(self.ready(studio_channel=None))
+
+	OK = dict(status="Scheduled", posting_mode="By hand", studio_channel="Feed carousel", studio_version="v1", version_name="v1",
+	          review_outcome="Approved", is_current=1, piece_stage="Scheduled")
+
+	def test_the_import_wants_a_stamp_for_an_approved_hand_post_of_a_scheduled_piece(self):
+		self.assertTrue(post_rules.imported_hand_ready_wanted(**self.OK))
+		self.assertTrue(post_rules.imported_hand_ready_wanted(**{**self.OK, "studio_channel": "Story", "review_outcome": None}))
+		self.assertFalse(post_rules.imported_approval_wanted(**self.OK))  # the system-post predicate stays the system's
+
+	def test_every_other_hand_case_is_refused(self):
+		for change in ({"status": "Draft"}, {"posting_mode": "By system"}, {"review_outcome": None}, {"review_outcome": "Fix"}, {"is_current": 0},
+		               {"piece_stage": "Approved"}, {"studio_version": None}, {"version_name": "v0"}, {"parked": "by Ali"}, {"archived": 1},
+		               {"studio_channel": "Feed reel"}):
+			self.assertFalse(post_rules.imported_hand_ready_wanted(**{**self.OK, **change}), change)
 
 
 class Predicate(unittest.TestCase):

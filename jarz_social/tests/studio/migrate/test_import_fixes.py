@@ -210,7 +210,7 @@ class TestImportedPostStatus(unittest.TestCase):
 
 	def test_the_other_planned_posts_are_drafts(self):
 		self.assertEqual(tposts.legacy_status("planned", "Approved", "By system"), "Draft")
-		self.assertEqual(tposts.legacy_status("planned", "Scheduled", "By hand"), "Draft")
+		self.assertEqual(tposts.legacy_status("planned", "Scheduled", "By hand"), "Draft")  # a hand post follows in schedule_hand_posts
 		self.assertEqual(tposts.legacy_status("posted", "Posted", "By system"), "Published")
 		self.assertEqual(tposts.legacy_status("skipped", "Approved", "By system"), "Cancelled")
 		self.assertIsNone(tposts.legacy_status("weird", "Approved", "By system"))

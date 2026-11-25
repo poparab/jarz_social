@@ -1,5 +1,8 @@
 """The calendar consistency checks R1 to R9 (DATA_MODEL 11), pure: plain dicts in, plain rows out, no ``frappe``.
 
+Each ``message`` is a ``words.Line`` (the English sentence as text, its key and parameters kept), so the endpoint words
+it in the reader's language (``chk.*`` in ``words/en.py`` and ``ar.py``). The code, the level and the key do not change.
+
 Ported from the old Studio (``scripts/team-review/server/app/studio.py``: ``run_checks``, ``collect``,
 ``launch_of_flavour``, ``kw_hit``). ``calendar_facts.py`` loads the facts from the site; the parity script
 feeds the recorded old state through the same function. Every number comes from ``facts["rules"]`` (the
@@ -37,6 +40,8 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, timedelta
+
+from jarz_social.services.studio import words
 
 BLOCK, WARN = "block", "warn"
 CODES = ("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9")
@@ -77,6 +82,19 @@ def nice(d) -> str:
 		return f"{_DAYS[t.weekday()]} {t.day} {_MONTHS[t.month - 1]}"
 	except (ValueError, TypeError):
 		return d or "no date"
+
+
+def day_line(d):
+	"""``nice`` as a line: ``Wed 25 Nov`` / ``الأربع 25 نوفمبر`` (``no date`` / ``من غير تاريخ`` when there is none)."""
+	try:
+		return words.dow(datetime.strptime(str(d), "%Y-%m-%d").date())
+	except (ValueError, TypeError):
+		return d or words.line("chk.no_date")
+
+
+def _at(t):
+	"""`` at 12:00``, or nothing."""
+	return words.line("chk.at", t=t) if t else ""
 
 
 def dplus(d, n) -> str:
@@ -185,7 +203,8 @@ def run_checks(facts) -> list[dict]:
 		)  # fmt: skip
 
 	def what(it):
-		return ('The story "%s"' if it.get("kind") == "story" else 'The post "%s"') % (it.get("title") or it.get("post"))
+		title = str(it.get("title") or it.get("post"))
+		return words.line("chk.the_story" if it.get("kind") == "story" else "chk.the_post", title=title)
 
 	link_refs: dict[str, dict[str, list]] = {}
 	for it in items:
@@ -218,11 +237,13 @@ def run_checks(facts) -> list[dict]:
 			if f.get("status") in ("paused", "disabled") or stage == "paused":
 				if ld and ld <= it["date"] and stage != "paused":
 					continue  # a launch record brings it back on or before this date
-				back = (" (back on " + nice(ld) + ")") if ld and ld > it["date"] else ""
+				back = words.line("chk.back_on", day=day_line(ld)) if ld and ld > it["date"] else ""
 				add(
 					"R2", BLOCK, it,
-					"%s names or shows %s, which is %s right now%s. Take it out, or add a launch record for its return first."
-					% (what(it), f["name"], "disabled" if f.get("status") == "disabled" else "paused", back),
+					words.line(
+						"chk.r2", who=what(it), flavour=f["name"], back=back,
+						state=words.line("chk.state_disabled" if f.get("status") == "disabled" else "chk.state_paused"),
+					),
 					media, fid, lid, fid,
 				)  # fmt: skip
 				continue
@@ -235,8 +256,7 @@ def run_checks(facts) -> list[dict]:
 					continue
 				add(
 					"R1", BLOCK, it,
-					"%s names %s, which has no launch date yet. Give %s a launch record first, or take the name out."
-					% (what(it), f["name"], f["name"]),
+					words.line("chk.r1_no_date", who=what(it), flavour=f["name"]),
 					media, fid, lid, fid,
 				)  # fmt: skip
 				continue
@@ -245,13 +265,12 @@ def run_checks(facts) -> list[dict]:
 				it["date"] == ld and reveal and it.get("time") and it["time"] < reveal and feed_like
 			)
 			if early:
-				at = (" at " + it["time"]) if it["date"] == ld and it.get("time") else ""
+				at = _at(it.get("time")) if it["date"] == ld else ""
 				add(
 					"R1", BLOCK, it,
-					"%s names %s but is dated %s%s; %s launches %s%s. Move it to launch day%s or later, or make it a tease that does not say the flavour."
-					% (
-						what(it), f["name"], nice(it["date"]), at, f["name"], nice(ld),
-						(" at " + reveal) if reveal else "", (" after " + reveal) if reveal else "",
+					words.line(
+						"chk.r1_early", who=what(it), flavour=f["name"], day=day_line(it["date"]), at=at, launch=day_line(ld),
+						reveal=_at(reveal), after=words.line("chk.after", t=reveal) if reveal else "",
 					),
 					media, fid, lid, fid,
 				)  # fmt: skip
@@ -266,8 +285,7 @@ def run_checks(facts) -> list[dict]:
 				if kw_hit(blob, kws):
 					add(
 						"R3", BLOCK, it,
-						'%s says something about "%s", which is %s in the facts registry. Take it out.'
-						% (what(it), label, "retired" if st == "RETIRED" else "on HOLD"),
+						words.line("chk.r3_retired" if st == "RETIRED" else "chk.r3_hold", who=what(it), claim=str(label)),
 						media, cid,
 					)  # fmt: skip
 		# R4 prices
@@ -280,8 +298,8 @@ def run_checks(facts) -> list[dict]:
 				if prices and not any(abs(v - x) < 0.01 for x in prices):
 					add(
 						"R4", BLOCK, it,
-						"%s shows the price %g EGP, which is not in the catalogue (%s). Fix the picture, or add the price to the catalogue."
-						% (what(it), v, ", ".join("%g" % x for x in sorted(prices))),
+						words.line("chk.r4", who=what(it), price="%g" % v,
+							prices=words.joined(["%g" % x for x in sorted(prices)], sep=words.line("sep.comma")),),
 						s["media"], "%g" % v,
 					)  # fmt: skip
 		# the launch this item is about: its pin, else the first launch of a flavour it names
@@ -299,8 +317,10 @@ def run_checks(facts) -> list[dict]:
 					if s["date_ref"] != L["date"]:
 						add(
 							"R7", BLOCK, it,
-							"%s shows the date %s, but the %s launch record says %s. The picture has to be redone, or the launch moved."
-							% (what(it), nice(s["date_ref"]), L.get("flavour") or "launch", nice(L["date"])),
+							words.line(
+								"chk.r7_date" if L.get("flavour") else "chk.r7_date_plain", who=what(it),
+								shown=day_line(s["date_ref"]), flavour=L.get("flavour") or "", launch=day_line(L["date"]),
+							),
 							s["media"], "ref", L["id"], L.get("flavour_id"),
 						)  # fmt: skip
 				for w in s.get("date_words") or []:
@@ -308,8 +328,11 @@ def run_checks(facts) -> list[dict]:
 					if delta is not None and it["date"] != dplus(L["date"], delta):
 						add(
 							"R7", BLOCK, it,
-							'%s says "%s" but is dated %s; the %s launch is %s, so this wording belongs on %s.'
-							% (what(it), w, nice(it["date"]), L.get("flavour") or "launch", nice(L["date"]), nice(dplus(L["date"], delta))),
+							words.line(
+								"chk.r7_word" if L.get("flavour") else "chk.r7_word_plain", who=what(it), word=str(w),
+								day=day_line(it["date"]), flavour=L.get("flavour") or "", launch=day_line(L["date"]),
+								belongs=day_line(dplus(L["date"], delta)),
+							),
 							s["media"], "w:" + str(w), L["id"], L.get("flavour_id"),
 						)  # fmt: skip
 			if s.get("label") in ("old", "new"):
@@ -317,19 +340,27 @@ def run_checks(facts) -> list[dict]:
 				if s["label"] != want:
 					add(
 						"R8", WARN, it,
-						"%s shows the %s jar label; the current label is the %s one." % (what(it), s["label"], want),
+						words.line(
+							"chk.r8", who=what(it), shown=words.line("chk.label_" + s["label"]), want=words.line("chk.label_" + want)
+						),
 						s["media"], s["label"], L["id"] if L else None,
 					)  # fmt: skip
 	for lid, by_ref in link_refs.items():
 		if len(by_ref) > 1:
-			parts = "; ".join(
-				"%s on %s" % (nice(d), ", ".join(sorted({(x[0].get("title") or "")[:40] for x in v})))
-				for d, v in sorted(by_ref.items())
+			parts = words.joined(
+				[
+					words.line(
+						"chk.r7_part", day=day_line(d),
+						titles=words.joined(sorted({(x[0].get("title") or "")[:40] for x in v}), sep=words.line("sep.comma")),
+					)
+					for d, v in sorted(by_ref.items())
+				],
+				sep=words.line("sep.semi"),
 			)
 			it0, media0 = next(iter(by_ref.values()))[0]
 			add(
 				"R7", BLOCK, it0,
-				"Pictures about the same launch show different dates (%s). They all have to match the launch record." % parts,
+				words.line("chk.r7_conflict", parts=parts),
 				media0, "conflict", lid, key="R7|conflict|" + lid,
 			)  # fmt: skip
 	# R5 feed cap, R6 the same piece twice via repeat_pairs (stories are neither: the old checks counted posts only)
@@ -344,12 +375,14 @@ def run_checks(facts) -> list[dict]:
 		if len(rows) > warn_above:
 			sev = BLOCK if len(rows) >= block_from else WARN
 			last = sorted(rows, key=lambda x: (x.get("time") or "", x.get("post") or ""))[-1]
+			titles = words.joined([(x.get("title") or x.get("post") or "")[:30] for x in rows], sep=words.line("sep.comma"))
 			add(
 				"R5", sev, last,
-				"%d feed posts are planned on %s (%s). The feed runs 1 to 2 a day%s."
-				% (
-					len(rows), nice(d), ", ".join((x.get("title") or x.get("post") or "")[:30] for x in rows),
-					"; move one" if sev == WARN else ", never more than %d; move at least %d" % (block_from - 1, len(rows) - (block_from - 1)),
+				words.line("chk.r5_warn", n=len(rows), day=day_line(d), titles=titles)
+				if sev == WARN
+				else words.line(
+					"chk.r5_block", n=len(rows), day=day_line(d), titles=titles, top=block_from - 1,
+					move=len(rows) - (block_from - 1),
 				),
 				key="R5|%s|%s" % (d, sev),
 			)  # fmt: skip
@@ -357,8 +390,10 @@ def run_checks(facts) -> list[dict]:
 	for family, a, b, gap in repeat_pairs(items, repeat_days):
 		add(
 			"R6", WARN, b,
-			"%s is booked in the same channel (%s) on %s and again on %s, less than %d days apart. Use a different piece, or move one."
-			% (what(b), family, nice(a["date"]), nice(b["date"]), repeat_days),
+			words.line(
+				"chk.r6", who=what(b), family=words.term("fam", family), first=day_line(a["date"]), second=day_line(b["date"]),
+				days=words.count_days(repeat_days),
+			),
 			"", a.get("post") or "",
 		)  # fmt: skip
 	# R9 a piece at In review or later has a post with a date, a time and a channel, or is parked on purpose
@@ -368,8 +403,7 @@ def run_checks(facts) -> list[dict]:
 		add(
 			"R9", BLOCK,
 			{"kind": "post", "post": None, "piece": pc["id"], "date": "", "time": "", "channel": "", "title": pc.get("title")},
-			'The piece "%s" is at %s but has no post with a date, time and channel. Give it a slot, or park it with a reason.'
-			% (pc.get("title"), pc.get("stage")),
+			words.line("chk.r9", title=str(pc.get("title")), stage=words.term("stage", pc.get("stage"))),
 			key="R9|" + pc["id"],
 		)  # fmt: skip
 	out.sort(key=lambda r: (r["level"] != BLOCK, r["date"], r["code"], r["key"]))

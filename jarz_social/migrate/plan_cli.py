@@ -163,22 +163,26 @@ def link_kinds(kept: dict[str, list[dict]]) -> list[dict]:
 
 
 def import_approvals(kept: dict[str, list[dict]]) -> dict:
-	"""The posts the importer's post-import pass will stamp as approved (``post_rules.imported_approval_wanted``, the one
-	predicate the pass uses on the site), by old id."""
+	"""The posts the importer's post-import pass will stamp as approved, by old id: ``posts`` are the system-posted ones
+	(``post_rules.imported_approval_wanted``), ``hand`` the hand-posted ones (``post_rules.imported_hand_ready_wanted``),
+	the two predicates the pass uses on the site."""
 	vdoc = {v["legacy_id"]: v for v in kept.get("Studio Version", [])}
 	stage = {p["legacy_id"]: p for p in kept.get("Studio Piece", [])}
-	ids = []
+	ids, hand = [], []
 	for p in kept.get("Social Post", []):
 		ver, pc = p.get("studio_version"), p.get("studio_piece")
 		vkey, pkey = getattr(ver, "key", None), getattr(pc, "key", None)
 		v, pdoc = vdoc.get(vkey) or {}, stage.get(pkey) or {}
-		if post_rules.imported_approval_wanted(
+		facts = dict(
 			status=p.get("status"), posting_mode=p.get("posting_mode"), studio_channel=p.get("studio_channel"),
 			studio_version=vkey, version_name=v.get("legacy_id"), review_outcome=v.get("review_outcome"),
 			is_current=True, piece_stage=pdoc.get("stage"), parked=pdoc.get("parked"), archived=pdoc.get("archived"),
-		):  # fmt: skip
+		)  # fmt: skip
+		if post_rules.imported_approval_wanted(**facts):
 			ids.append(p["legacy_id"])
-	return {"count": len(ids), "posts": sorted(ids)}
+		elif post_rules.imported_hand_ready_wanted(**facts):
+			hand.append(p["legacy_id"])
+	return {"count": len(ids), "posts": sorted(ids), "hand_count": len(hand), "hand": sorted(hand)}
 
 
 def plan(export_dir: str, golden: str | None = None, prefix: str = DUMMY_PREFIX) -> dict:
@@ -253,6 +257,7 @@ def render(p: dict) -> str:
 	L += ["", "Pieces by stage (not archived): " + ", ".join(f"{k} {v}" for k, v in p["pieces_by_stage"].items())]
 	ia = p["import_approvals"]
 	L.append(f"Posts stamped as approved by the import (the old Studio had them approved and planned): {ia['count']}: {', '.join(ia['posts'])}")
+	L.append(f"Hand posts imported Scheduled and stamped (the old Studio had them planned on a scheduled piece): {ia['hand_count']}: {', '.join(ia['hand'])}")
 	m = p["media"]
 	L.append(
 		f"Media: {m['documents']} documents, {m['on_s3']} on S3, {m['review_server']} on the review server "

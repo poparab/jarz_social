@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta
 
-from jarz_social.services.studio import derived, signals, words
+from jarz_social.services.studio import derived, post_rules, signals, words
 from jarz_social.services.studio.timefmt import hhmm, parse_dt
 from jarz_social.services.studio.wire import today as wire
 
@@ -44,7 +44,7 @@ RULE_KEYS = (
 )  # fmt: skip
 
 PLANNED = ("Draft", "Checked", "Scheduled", "Failed")
-HAND_CHANNELS = ("Feed static", "Feed carousel", "Story")
+HAND_CHANNELS = post_rules.HAND_CHANNELS
 READ_CHANNELS = ("Feed reel", "Trial reel", "Trial reel → feed")
 TRIAL = ("Trial reel", "Trial reel → feed")
 OPEN_AD_STATES = ("", None, "Testing", "One more round")
@@ -253,14 +253,15 @@ def _slot(post):
 
 
 def _hand_ready(c: _Ctx, post, slot) -> bool:
-	if post.get("posting_mode") != "By hand" or post.get("studio_channel") not in HAND_CHANNELS:
+	version = c.version_of_post(post) or {}
+	if not post_rules.hand_post_ready(
+		status=post.get("status"), posting_mode=post.get("posting_mode"), studio_channel=post.get("studio_channel"),
+		review_outcome=version.get("review_outcome"),
+	):  # fmt: skip
 		return False
-	status = post.get("status")
-	if status != "Scheduled":
-		version = c.version_of_post(post) or {}
-		if not (status == "Checked" and version.get("review_outcome") == "Approved"):
-			return False
-	return slot <= c.now + timedelta(minutes=c.rule("ready_post_lead_min"))
+	return post_rules.hand_post_due(
+		studio_channel=post.get("studio_channel"), slot_time=slot, now=c.now, lead_min=c.rule("ready_post_lead_min")
+	)
 
 
 def _posts(c: _Ctx):
@@ -322,7 +323,7 @@ def _posts(c: _Ctx):
 			yield wire.line(
 				"didnt_go_out", post["name"], "post", title, route, subtitle=why, level="stop", due=slot,
 				rank=_rank(slot, c.now, True), ref=pref,
-				actions=("wont_post", "open") if c.manager else ("open",),
+				actions=("wont_post", "open") if c.manager or (c.role == STORY and channel == "Story") else ("open",),
 			)  # fmt: skip
 			continue
 

@@ -17,7 +17,7 @@ from typing import Any, Mapping
 import frappe
 
 from jarz_social.services.studio import actor as actors
-from jarz_social.services.studio import gate, lifecycle, lifecycle_facts, post_rules, versions
+from jarz_social.services.studio import gate, lifecycle, lifecycle_facts, post_rules, versions, words
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import (
 	StudioAlreadyDoneError,
@@ -88,25 +88,25 @@ def publishable(post: Mapping[str, Any], facts: Mapping[str, Any]) -> list[dict]
 		return []
 	out: list[dict] = []
 	if not facts.get("studio_live"):
-		out.append(gate.problem("shadow_mode", "Jarz Studio is in Shadow mode: nothing is posted by the Studio yet."))
+		out.append(gate.problem("shadow_mode", words.line("pub.shadow_mode")))
 	if post.get("status") not in ("Scheduled", "Publishing"):
-		out.append(gate.problem("not_scheduled", "The post is not scheduled."))
+		out.append(gate.problem("not_scheduled", words.line("pub.not_scheduled")))
 	piece = facts.get("piece") or {}
 	if piece.get("parked") or piece.get("archived"):
-		out.append(gate.problem("parked", "The piece is parked or archived."))
+		out.append(gate.problem("parked", words.line("pub.parked")))
 	if not post_rules.review_required(post.get("posting_mode"), post.get("studio_channel")):
 		return out
 	vname = post.get("studio_version")
 	pv = facts.get("post_version") or facts.get("version") or {}
 	if not vname or pv.get("name") != vname:
-		out.append(gate.problem("no_version", "The post has no version to send out."))
+		out.append(gate.problem("no_version", words.line("pub.no_version")))
 		return out
 	if not pv.get("is_current"):
-		out.append(gate.problem("not_current", "A newer version of the piece exists: this one is no longer the current version."))
+		out.append(gate.problem("not_current", words.line("pub.not_current")))
 	if pv.get("review_outcome") != "Approved":
-		out.append(gate.problem("not_approved", "This version is not approved (the approval was withdrawn or never given)."))
+		out.append(gate.problem("not_approved", words.line("pub.not_approved")))
 	if not post.get("approval_hash") or post.get("approval_hash") != post.get("content_hash"):
-		out.append(gate.problem("changed_after_approval", "Not approved, or changed after approval."))
+		out.append(gate.problem("changed_after_approval", words.line("pub.changed")))
 	if pv.get("name") == (facts.get("version") or {}).get("name"):
 		out += gate.gate_check(facts.get("version"), facts)
 	return out
@@ -151,11 +151,12 @@ def imported_approver(version: Mapping[str, Any]) -> str | None:
 
 
 def stamp_imported_posts(post_names) -> dict:
-	"""After an import: a post that ``imported_approval_wanted`` says the old Studio had approved ends the run exactly as
-	if the founder had approved its version here: ``approval_hash`` is the content hash of what is stored, ``approved_by``
+	"""After an import: a post that ``imported_approval_wanted`` (posted by the system) or ``imported_hand_ready_wanted``
+	(posted by hand) says the old Studio had approved and planned ends the run exactly as if its version had been
+	approved here: ``approval_hash`` is the content hash of what is stored, ``approved_by``
 	the old reviewer, ``approved_at`` the old review time (else the post's own creation time). A post that already holds
 	that stamp is left alone, so a run that changes nothing writes nothing."""
-	out = {"stamped": [], "already": 0}
+	out = {"stamped": [], "already": 0, "hand": []}  # "hand": the stamped ones a person posts by hand (also in "stamped")
 	for name in post_names:
 		post = frappe.db.get_value(
 			POST,
@@ -174,17 +175,21 @@ def stamp_imported_posts(post_names) -> dict:
 			if post.get("studio_piece")
 			else None
 		) or {}
-		if not post_rules.imported_approval_wanted(
+		facts = dict(
 			status=post["status"], posting_mode=post["posting_mode"], studio_channel=post["studio_channel"],
 			studio_version=post["studio_version"], version_name=ver.get("name"), review_outcome=ver.get("review_outcome"),
 			is_current=ver.get("is_current"), piece_stage=pc.get("stage"), parked=pc.get("parked"), archived=pc.get("archived"),
-		):  # fmt: skip
+		)  # fmt: skip
+		by_hand = post_rules.imported_hand_ready_wanted(**facts)
+		if not (by_hand or post_rules.imported_approval_wanted(**facts)):
 			continue
 		if post.get("approval_hash") == post["content_hash"] and post.get("approved_by"):
 			out["already"] += 1
 			continue
 		write_stamp(name, post["content_hash"], imported_approver(ver), ver.get("reviewed_at") or post.get("approved_at") or post.get("creation"))
 		out["stamped"].append(name)
+		if by_hand:
+			out["hand"].append(name)
 	return out
 
 
