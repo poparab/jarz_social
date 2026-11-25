@@ -113,11 +113,12 @@ def checked_edit_reverts(
 	return bool(old_hash) and old_hash != new_hash
 
 
-def asset_count_error(post_type: str | None, media_types) -> str | None:
-	"""Basic media rules. Full probing (size, codec, ratio) is pre-flight's job."""
+def asset_count_error(post_type: str | None, media_types, cap: bool = True) -> str | None:
+	"""Basic media rules. Full probing (size, codec, ratio) is pre-flight's job. ``cap=False``: the 20-file cap is not
+	applied (an old post already over it, saved with no more media)."""
 	types = [str(t or "").upper() for t in (media_types or [])]
 	n = len(types)
-	if n > MAX_ASSETS:
+	if cap and n > MAX_ASSETS:
 		return f"A post can have at most {MAX_ASSETS} media files (this one has {n})."
 	if post_type == "Reel":
 		if n != 1 or types[0] != "VIDEO":
@@ -173,7 +174,7 @@ def transition_errors(
 			errors.append("Persona is required before a post can be Checked.")
 		if not (situation or "").strip():
 			errors.append("Situation is required before a post can be Checked.")
-		media_error = None if importing else asset_count_error(post_type, media_types)
+		media_error = None if importing else asset_count_error(post_type, media_types, cap=not grandfathered)
 		if media_error:
 			errors.append(media_error)
 

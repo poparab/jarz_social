@@ -97,6 +97,15 @@ class StoryCountTests(unittest.TestCase):
 		self.assertTrue(logic.transition_errors(media_types=["IMAGE"] * 21, old_media_count=20, **kw))  # a new excess
 		self.assertTrue(logic.transition_errors(media_types=["IMAGE"] * 21, old_media_count=None, **kw))  # a new post
 
+	def test_an_old_scheduled_story_over_the_cap_saves_and_moves(self):
+		kw = dict(
+			roles=[], user="x", persona="p", situation="s", post_type="Story", preflight_ok=True, studio_approved_by="founder",
+		)
+		for old, new in (("Scheduled", "Scheduled"), ("Scheduled", "Draft"), ("Draft", "Checked")):
+			self.assertEqual(logic.transition_errors(old_state=old, new_state=new, media_types=["IMAGE"] * 53, old_media_count=53, **kw), [], (old, new))
+		self.assertTrue(logic.transition_errors(old_state="Scheduled", new_state="Scheduled", media_types=["IMAGE"] * 54, old_media_count=53, **kw))
+		self.assertIn("A Reel needs exactly 1 video.", logic.transition_errors(old_state="Scheduled", new_state="Scheduled", media_types=["IMAGE"] * 23, old_media_count=23, **{**kw, "post_type": "Reel"}))
+
 	def test_other_types_unchanged(self):
 		self.assertTrue(logic.asset_count_error("Reel", ["VIDEO", "VIDEO"]))
 		self.assertTrue(logic.asset_count_error("Image", ["IMAGE", "IMAGE"]))
