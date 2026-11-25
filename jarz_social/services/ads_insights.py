@@ -36,6 +36,7 @@ from typing import Any
 
 import frappe
 from frappe.utils import cint, flt
+from jarz_social.services.ads_token import ads_read_token
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -580,7 +581,7 @@ def sync(since: str, until: str | None = None) -> dict:
 	"""
 	settings = _settings()
 	account = (settings.ad_account_id or "").strip()
-	token = settings.get_password("ads_access_token", raise_exception=False)
+	token, _source = ads_read_token(settings)
 	if not account or not token:
 		return {"status": "not_configured"}
 	if not account.startswith("act_"):

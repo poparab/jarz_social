@@ -21,6 +21,7 @@ import requests
 from frappe.utils import cint, get_url, now_datetime
 
 from jarz_social.services import meta_client
+from jarz_social.services.ads_token import ads_read_token
 from jarz_social.services.alerts import send_alert
 from jarz_social.services.meta_client import MetaAPIError
 
@@ -356,11 +357,14 @@ def _check_page(settings) -> dict:
 
 def _check_ads(settings, now_epoch) -> list[dict]:
 	out = []
-	token = settings.get_password("ads_access_token", raise_exception=False) or ""
+	token, source = ads_read_token(settings)
 	if not token:
 		return [check("ads_token", "Ads token", FAIL, "Ads sync is on but no Ads Access Token is saved.")]
 	try:
-		out.append(ads_token_check(_debug_ads(token), now_epoch))
+		tok = ads_token_check(_debug_ads(token), now_epoch)
+		if source == "meta_capi" and isinstance(tok, dict):
+			tok["message"] = f"{tok.get('message', '')} (token from Meta CAPI Settings)".strip()
+		out.append(tok)
 	except MetaAPIError as err:
 		return [
 			check("ads_token", "Ads token", FAIL, f"Meta refused to inspect the ads token ({_clean(err)}).")
