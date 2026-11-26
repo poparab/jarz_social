@@ -86,3 +86,7 @@ The guard is called in `services/comments._write`, the only function in the app 
 ## Rule keys (Studio rules, `get_rule`; a missing rule uses the old value)
 
 `trial_grace_h` (3, in the seed), `post_max_attempts` (5), `post_retry_base_min` (2), `post_retry_cap_min` (60), `hand_match_before_h` (2), `hand_late_remind_h` (2), `hand_remind_until_h` (24).
+
+## TikTok publish (Accounts API)
+
+`services/tiktok.py` passes the same locks as a comment action, in `checks.guard_publish_action`: kill switch, host guard (`studio_publish_host`) and Shadow mode, before anything else, and again inside `_post_publish`, the only function that sends the publish request. A post with `tiktok_publish_id` is never sent twice. Connecting TikTok and renewing its token are allowed while dark, but the renewal runs only on the posting host. Tests: `tests/test_tiktok_connect.py` (`TestPublishLayers`).

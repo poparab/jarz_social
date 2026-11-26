@@ -258,12 +258,9 @@ class ControllerHelperTests(unittest.TestCase):
 
 		ok = dict(
 			max_attempts=5, graduation_top_n=2, graduation_day=7, ads_lookback_days=7,
-			tiktok_audited=0, tiktok_privacy_level="SELF_ONLY",
 		)
 		self.assertEqual(settings_errors(**ok), [])
 		self.assertEqual(len(settings_errors(**{**ok, "max_attempts": 0})), 1)
-		self.assertEqual(len(settings_errors(**{**ok, "tiktok_privacy_level": "PUBLIC_TO_EVERYONE"})), 1)
-		self.assertEqual(settings_errors(**{**ok, "tiktok_audited": 1, "tiktok_privacy_level": "PUBLIC_TO_EVERYONE"}), [])
 		self.assertEqual(split_csv("a@x.com; b@x.com,\n c@x.com ,"), ["a@x.com", "b@x.com", "c@x.com"])
 
 

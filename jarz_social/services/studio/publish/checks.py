@@ -149,3 +149,26 @@ def guard_comment_action(action, comment_name, social_post=None) -> None:
 	resume.write_log(social_post or None, "Alert", "refused", False, response=payload, error_code=(codes(problems) or [None])[0])
 	raise errors.StudioGateError(problems, message=f"The comment {action} was not sent. {summary(problems)}")
 
+
+
+# ---------------------------------------------------------------- other channels (TikTok): same locks as a post
+
+
+def check_publish_action() -> list[dict]:
+	"""A write to another channel's real account (TikTok publish) passes the same locks as a comment action: kill switch,
+	host guard and Shadow mode. Fails closed."""
+	return check_comment_action()
+
+
+def guard_publish_action(action, social_post=None) -> None:
+	"""Call right before any publish to a channel other than Meta. Refused: writes the Publish Log row (channel Alert,
+	step refused, ok 0, error_code = first code) and raises ``StudioGateError``. Returns nothing when it may go ahead."""
+	problems = check_publish_action()
+	if not problems:
+		return
+	from jarz_social.services.studio import errors
+	from jarz_social.services.studio.publish import resume
+
+	payload = {"action": action, "problems": [{"code": p.get("code"), "message": p.get("message")} for p in problems]}
+	resume.write_log(social_post or None, "Alert", "refused", False, response=payload, error_code=(codes(problems) or [None])[0])
+	raise errors.StudioGateError(problems, message=f"The {action} was not sent. {summary(problems)}")

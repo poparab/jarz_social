@@ -51,7 +51,7 @@ THROTTLE_S = 14 * 60
 LINKABLE = ("Published", "Publishing")
 IG_FIELDS = "id,caption,media_type,media_product_type,permalink,timestamp,thumbnail_url,media_url"
 FB_FIELDS = "id,created_time,message,permalink_url,full_picture,attachments{media_type}"
-TT_FIELDS = "id,create_time,share_url,video_description,cover_image_url"
+TT_FIELDS = ["item_id", "create_time", "share_url", "caption", "thumbnail_url"]  # Accounts API business/video/list
 COMPARE = ("kind", "permalink", "caption", "thumb_url", "posted_at")
 
 Fetcher = Callable[[datetime], Mapping[str, Any]]
@@ -123,7 +123,8 @@ def normalize_fb(p: Mapping[str, Any], convert=None) -> dict | None:
 
 def normalize_tiktok(v: Mapping[str, Any], convert=None) -> dict | None:
 	stamp = v.get("create_time")
-	if not v.get("id") or not stamp:
+	ext_id = v.get("item_id") or v.get("id")
+	if not ext_id or not stamp:
 		return None
 	from datetime import timezone
 
@@ -131,11 +132,11 @@ def normalize_tiktok(v: Mapping[str, Any], convert=None) -> dict | None:
 	return {
 		"platform": "tiktok",
 		"kind": "reel",
-		"ext_id": str(v["id"]),
+		"ext_id": str(ext_id),
 		"permalink": _clip(v.get("share_url"), 500),
 		"posted_at": hand.media_time(when, convert),
-		"caption": _clip(v.get("video_description"), CAPTION_CHARS),
-		"thumb_url": _clip(v.get("cover_image_url"), 1000),
+		"caption": _clip(v.get("caption") or v.get("video_description"), CAPTION_CHARS),
+		"thumb_url": _clip(v.get("thumbnail_url") or v.get("cover_image_url"), 1000),
 	}
 
 
@@ -301,9 +302,11 @@ def fetch_tiktok(since: datetime) -> list[dict]:
 
 	if not frappe.utils.cint(_settings().get("tiktok_enabled")):
 		return []
+	business_id = (_settings().get("tiktok_business_id") or "").strip()
+	if not business_id:
+		return []
 	token = tiktok.refresh_token_if_needed()
-	data = tiktok._request(f"/v2/video/list/?fields={TT_FIELDS}", {"max_count": 20}, token)
-	videos = ((data or {}).get("data") or {}).get("videos") or []
+	videos = tiktok.list_videos(token, business_id, TT_FIELDS, max_count=20)
 	return [i for i in (normalize_tiktok(v) for v in videos) if i]
 
 

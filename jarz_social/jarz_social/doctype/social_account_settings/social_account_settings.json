@@ -52,14 +52,19 @@
   "currency",
   "sec_tiktok",
   "tiktok_enabled",
+  "tiktok_authorize_url",
+  "tiktok_redirect_uri",
   "tiktok_client_key",
   "tiktok_client_secret",
   "tiktok_access_token",
   "col_tiktok",
   "tiktok_refresh_token",
   "tiktok_token_expires_at",
-  "tiktok_privacy_level",
-  "tiktok_audited",
+  "tiktok_refresh_expires_at",
+  "tiktok_business_id",
+  "tiktok_account_name",
+  "tiktok_scopes",
+  "tiktok_last_error",
   "sec_comments",
   "comments_sync_enabled",
   "comments_last_synced_at",
@@ -345,7 +350,8 @@
    "collapsible": 1,
    "fieldname": "sec_tiktok",
    "fieldtype": "Section Break",
-   "label": "TikTok (v2)"
+   "label": "TikTok (Accounts API)",
+   "description": "TikTok API for Business, Accounts API. Connect from Jarz Studio, Settings, TikTok. The app secret is typed here by the founder only."
   },
   {
    "default": "0",
@@ -356,17 +362,18 @@
   {
    "fieldname": "tiktok_client_key",
    "fieldtype": "Data",
-   "label": "Tiktok Client Key"
+   "label": "TikTok App ID (client_id)"
   },
   {
    "fieldname": "tiktok_client_secret",
    "fieldtype": "Password",
-   "label": "Tiktok Client Secret"
+   "label": "TikTok App Secret"
   },
   {
    "fieldname": "tiktok_access_token",
    "fieldtype": "Password",
-   "label": "Tiktok Access Token"
+   "label": "TikTok Access Token",
+   "read_only": 1
   },
   {
    "fieldname": "col_tiktok",
@@ -375,26 +382,14 @@
   {
    "fieldname": "tiktok_refresh_token",
    "fieldtype": "Password",
-   "label": "Tiktok Refresh Token"
+   "label": "TikTok Refresh Token",
+   "read_only": 1
   },
   {
    "fieldname": "tiktok_token_expires_at",
    "fieldtype": "Datetime",
-   "label": "Tiktok Token Expires At"
-  },
-  {
-   "default": "SELF_ONLY",
-   "fieldname": "tiktok_privacy_level",
-   "fieldtype": "Select",
-   "label": "Tiktok Privacy Level",
-   "options": "SELF_ONLY\nPUBLIC_TO_EVERYONE\nMUTUAL_FOLLOW_FRIENDS\nFOLLOWER_OF_CREATOR"
-  },
-  {
-   "default": "0",
-   "description": "Until TikTok audits the app only SELF_ONLY is allowed.",
-   "fieldname": "tiktok_audited",
-   "fieldtype": "Check",
-   "label": "Tiktok Audited"
+   "label": "Access Token Expires At",
+   "read_only": 1
   },
   {
    "collapsible": 1,
@@ -570,12 +565,55 @@
    "label": "Weekly Digest Day",
    "default": "Monday",
    "options": "Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday"
+  },
+  {
+   "fieldname": "tiktok_authorize_url",
+   "fieldtype": "Data",
+   "label": "TikTok Authorize URL",
+   "description": "Optional. Paste the TikTok account holder authorization URL from the TikTok portal (My Apps, App Detail, Basic Information). If empty, the URL is built from the App ID and the redirect URL."
+  },
+  {
+   "fieldname": "tiktok_redirect_uri",
+   "fieldtype": "Data",
+   "label": "TikTok Redirect URL",
+   "default": "https://erp.orderjarz.com/review/api/tiktok/callback",
+   "description": "Must equal the redirect URL registered in the TikTok app."
+  },
+  {
+   "fieldname": "tiktok_business_id",
+   "fieldtype": "Data",
+   "label": "TikTok Business ID (open_id)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tiktok_account_name",
+   "fieldtype": "Data",
+   "label": "TikTok Account",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tiktok_refresh_expires_at",
+   "fieldtype": "Datetime",
+   "label": "Refresh Token Expires At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tiktok_scopes",
+   "fieldtype": "Small Text",
+   "label": "TikTok Granted Scopes",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tiktok_last_error",
+   "fieldtype": "Small Text",
+   "label": "TikTok Last Problem",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-10-21 18:00:00.000000",
+ "modified": "2026-11-26 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Social Account Settings",

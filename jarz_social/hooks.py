@@ -97,6 +97,7 @@ scheduler_events = {
 		"*/5 * * * *": [
 			"jarz_social.services.publisher.run_due",
 			"jarz_social.services.tiktok.poll_status",
+			"jarz_social.services.tiktok.refresh_job",
 		],
 		# Jarz Studio jobs (services/studio/jobs, README there). Each takes its own lock and records its health;
 		# none runs more often than every 5 minutes. Cairo time.

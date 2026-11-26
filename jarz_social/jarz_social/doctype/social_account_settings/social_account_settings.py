@@ -10,8 +10,6 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-TIKTOK_UNAUDITED_LEVEL = "SELF_ONLY"
-
 
 def split_csv(value):
 	"""Split a comma/semicolon/newline separated string into trimmed non-empty items."""
@@ -26,7 +24,7 @@ def split_csv(value):
 
 
 def settings_errors(
-	*, max_attempts, graduation_top_n, graduation_day, ads_lookback_days, tiktok_audited, tiktok_privacy_level
+	*, max_attempts, graduation_top_n, graduation_day, ads_lookback_days
 ):
 	"""Plain-function validation so it tests without a site."""
 	errors = []
@@ -38,11 +36,6 @@ def settings_errors(
 		errors.append("Graduation check must be at least 1 day after publishing.")
 	if int(ads_lookback_days or 0) < 1:
 		errors.append("Ads look-back must be at least 1 day.")
-	if not tiktok_audited and (tiktok_privacy_level or TIKTOK_UNAUDITED_LEVEL) != TIKTOK_UNAUDITED_LEVEL:
-		errors.append(
-			"TikTok only allows SELF_ONLY until the app is audited. "
-			"Tick 'Tiktok Audited' only after TikTok approves it."
-		)
 	return errors
 
 
@@ -53,8 +46,6 @@ class SocialAccountSettings(Document):
 			graduation_top_n=self.graduation_top_n,
 			graduation_day=self.graduation_day,
 			ads_lookback_days=self.ads_lookback_days,
-			tiktok_audited=self.tiktok_audited,
-			tiktok_privacy_level=self.tiktok_privacy_level,
 		)
 		if errors:
 			frappe.throw("<br>".join(_(e) for e in errors))
