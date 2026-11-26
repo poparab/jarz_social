@@ -54,8 +54,10 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import time
+from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import frappe
@@ -85,8 +87,10 @@ FRIENDLY_ERRORS = {
 
 
 class TikTokError(Exception):
-	def __init__(self, message, code=None, http_status=None, request_id=None):
+	def __init__(self, message, code=None, http_status=None, request_id=None, reason=None, response_keys=None):
 		super().__init__(message)
+		self.reason = reason  # a CONNECT_REASONS slug when the callback still has to record it
+		self.response_keys = response_keys
 		self.code = code
 		self.http_status = http_status
 		self.request_id = request_id
@@ -276,10 +280,10 @@ def exchange_code(auth_code: str) -> dict:
 	"""Trade the one-use ``auth_code`` for tokens and keep them. Returns ``{account_name}``. Allowed while dark."""
 	s = _settings()
 	if not connect_host_ok(s):
-		raise TikTokError("TikTok can only be connected on the site its callback address points to.")
+		raise TikTokError("TikTok can only be connected on the site its callback address points to.", reason="host_not_allowed")
 	secret = _secret(s, "tiktok_client_secret")
 	if not cstr(s.get("tiktok_client_key")).strip() or not secret:
-		raise TikTokError("Enter the TikTok App ID and secret in Social Account Settings first.")
+		raise TikTokError("Enter the TikTok App ID and secret in Social Account Settings first.", reason="not_configured")
 	body = {
 		"client_id": s.get("tiktok_client_key"),
 		"client_secret": secret,
@@ -295,7 +299,7 @@ def exchange_code(auth_code: str) -> dict:
 		_remember_error(s, str(exc))
 		raise
 	if not data.get("access_token") or not data.get("open_id"):
-		raise TikTokError("TikTok did not return an access token for this account.")
+		raise TikTokError("TikTok did not return an access token for this account.", reason="no_token", response_keys=sorted(str(k) for k in data))
 	_store_token_response(s, data)
 	s.tiktok_account_name = _account_name(data["access_token"], data["open_id"]) or ""
 	s.save(ignore_permissions=True)
@@ -320,6 +324,56 @@ def _remember_error(s, text: str) -> None:
 		s.save(ignore_permissions=True)
 	except Exception:
 		frappe.log_error(title="jarz_social: TikTok last error not saved")
+
+
+CONNECT_REASONS = {
+	"bad_state": "the link had expired or was already used. Tap Connect again and finish within 10 minutes.",
+	"denied": "TikTok reported that access was not allowed{detail}. Tap Connect again and allow access.",
+	"no_code": "TikTok did not send back an authorisation code. Tap Connect again.",
+	"host_not_allowed": "this site is not the one the TikTok callback address points to. Connect from the main Studio site.",
+	"not_configured": "the TikTok App ID and secret are not entered in Social Account Settings.",
+	"no_token": "TikTok accepted the code but returned no access token. Tap Connect again.",
+	"unexpected": "something unexpected went wrong on our side. Tap Connect again; if it repeats, tell the developer.",
+}
+_REASON_DETAIL = re.compile(r"^[a-z_]{1,40}$")
+
+
+def _cairo_now() -> str:
+	try:
+		from zoneinfo import ZoneInfo
+
+		now = datetime.now(ZoneInfo("Africa/Cairo"))
+	except Exception:
+		now = datetime.now(timezone(timedelta(hours=2)))
+	return now.strftime("%d %b %H:%M")
+
+
+def connect_failure_text(reason: str, detail=None) -> str:
+	"""The fixed card wording for one reason, prefixed with the Cairo time. ``detail`` (TikTok's ``error`` value) is
+	used only when it is a short lowercase word."""
+	extra = f" ({detail})" if detail and _REASON_DETAIL.match(cstr(detail)) else ""
+	body = CONNECT_REASONS.get(reason, CONNECT_REASONS["unexpected"]).format(detail=extra)
+	return f"{_cairo_now()} — Connect failed: {body}"
+
+
+def record_connect_failure(reason: str, detail=None, response_keys=None) -> None:
+	"""Write down why a connect failed: one Publish Log row, and the card's last error (``status()['error']``). Never
+	raises. Never stores request text, a code or a token. A bad_state on a working connection only adds the log row, so
+	a stray request to the public callback cannot put a message on a healthy card."""
+	slug = reason if reason in CONNECT_REASONS else "unexpected"
+	safe = cstr(detail) if detail and _REASON_DETAIL.match(cstr(detail)) else None
+	payload = {"reason": slug}
+	if safe:
+		payload["tiktok_error"] = safe
+	response = {"response_keys": list(response_keys)} if response_keys is not None else {}
+	_log(None, "connect", "/review/api/tiktok/callback", payload, response, 0, slug)
+	try:
+		s = _settings()
+		if slug == "bad_state" and is_connected(s):
+			return
+		_remember_error(s, connect_failure_text(slug, safe))
+	except Exception:
+		frappe.log_error(title="jarz_social: TikTok connect reason not saved")
 
 
 def is_connected(s=None) -> bool:

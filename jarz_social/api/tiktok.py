@@ -61,24 +61,50 @@ def _back(result: str) -> None:
 	response["location"] = get_url(f"{STUDIO_SETTINGS}?tiktok={result}")
 
 
+def _record(reason, detail=None, response_keys=None) -> None:
+	"""Remember why the connect failed (card + Publish Log) and commit. Never raises."""
+	try:
+		tiktok.record_connect_failure(reason, detail, response_keys)
+		frappe.db.commit()
+	except Exception:
+		pass
+
+
 @frappe.whitelist(allow_guest=True)
 def callback(auth_code=None, code=None, state=None, error=None, **_):
-	"""The browser comes back from TikTok. Never shows a token, never a detail: only ``ok`` or a short reason."""
-	user = tiktok.consume_state(state)
-	if not user:
-		return _back("bad_state")
-	if error:
-		return _back("denied")
-	grant = auth_code or code
-	if not grant:
-		return _back("failed")
+	"""The browser comes back from TikTok. Never shows a token, never a detail: only ``ok`` or a short reason. Every
+	outcome other than ``ok`` is written down (card + Publish Log) with fixed wording. Always ends in the redirect."""
 	try:
-		tiktok.exchange_code(grant)
-		frappe.db.commit()
-	except tiktok.TikTokError as exc:
-		frappe.db.commit()  # keeps the "last problem" the exchange wrote on the settings
-		return _back("not_configured" if "Enter the TikTok App" in str(exc) else "failed")
+		user = tiktok.consume_state(state)
+		if not user:
+			_record("bad_state")
+			return _back("bad_state")
+		if error:
+			_record("denied", error)
+			return _back("denied")
+		grant = auth_code or code
+		if not grant:
+			_record("no_code")
+			return _back("failed")
+		try:
+			tiktok.exchange_code(grant)
+			frappe.db.commit()
+		except tiktok.TikTokError as exc:
+			frappe.db.commit()  # keeps the "last problem" the exchange wrote on the settings
+			reason = exc.reason or ("not_configured" if "Enter the TikTok App" in str(exc) else None)
+			if reason:
+				_record(reason, response_keys=exc.response_keys)
+			return _back("not_configured" if reason == "not_configured" else "failed")
+		except Exception:
+			frappe.log_error(title="jarz_social: TikTok callback failed")
+			try:
+				frappe.db.rollback()
+			except Exception:
+				pass
+			_record("unexpected")
+			return _back("failed")
+		return _back("ok")
 	except Exception:
-		frappe.log_error(title="jarz_social: TikTok callback failed")
+		frappe.log_error(title="jarz_social: TikTok callback crashed")
+		_record("unexpected")
 		return _back("failed")
-	return _back("ok")

@@ -146,6 +146,13 @@ class TestExchange(unittest.TestCase):
 				tiktok.exchange_code("c")
 		self.assertEqual(s.tiktok_last_error, "expired")
 
+	def test_exchange_raises_no_token_with_keys_not_values(self):
+		with patch.object(tiktok.frappe, "get_single", return_value=settings_mock()), \
+			patch.object(tiktok, "_request", return_value=ok({"open_id": "OPEN-ID-VALUE", "scope": "s"})):
+			with self.assertRaises(tiktok.TikTokError) as cm:
+				tiktok.exchange_code("c")
+		self.assertEqual((cm.exception.reason, cm.exception.response_keys), ("no_token", ["open_id", "scope"]))
+
 	def test_needs_app_id_and_secret_first(self):
 		with patch.object(tiktok.frappe, "get_single", return_value=settings_mock(tiktok_client_key="")), patch.object(tiktok, "_request") as rq:
 			with self.assertRaises(tiktok.TikTokError):
@@ -220,6 +227,127 @@ class TestCallback(unittest.TestCase):
 		self.assertTrue(getattr(api.callback, "__name__", "") == "callback")
 		for fn in (api.connect_url, api.status, api.disconnect):
 			self.assertEqual(fn.studio_roles, ("Studio Founder",))
+
+
+class TestConnectReasons(unittest.TestCase):
+	"""Every non-ok callback outcome leaves a fixed reason on the card and one Publish Log row."""
+
+	def setUp(self):
+		self.site = FakeSite(self).login("Guest", [])
+		self.exchange = patch.object(api.tiktok, "exchange_code", return_value={"account_name": "a"}).start()
+		self.s = settings_mock()
+		self.s.tiktok_last_error = ""
+		self.connected = patch.object(tiktok, "is_connected", return_value=False).start()
+		patch.object(tiktok.frappe, "get_single", return_value=self.s).start()
+		self.log = patch.object(tiktok, "_log").start()
+		self.addCleanup(patch.stopall)
+		api.frappe.db.commit = MagicMock()
+		self.commit = api.frappe.db.commit
+
+	def where(self):
+		r = frappe.local.response
+		self.assertEqual(r.get("type"), "redirect")
+		return r.get("location")
+
+	def assertLogged(self, slug):
+		self.log.assert_called_once()
+		args = self.log.call_args[0]
+		self.assertEqual((args[0], args[1], args[5], args[6]), (None, "connect", 0, slug))
+
+	def assertCard(self, tail):
+		text = self.s.tiktok_last_error
+		self.assertRegex(text, r"^\d{2} [A-Z][a-z]{2} \d{2}:\d{2} — Connect failed: ")
+		self.assertTrue(text.endswith(tail), text)
+		self.s.save.assert_called()
+		self.commit.assert_called()
+
+	def test_bad_state_writes_card_and_log(self):
+		api.callback(auth_code="C", state="forged.0000")
+		self.assertTrue(self.where().endswith("tiktok=bad_state"))
+		self.assertCard("the link had expired or was already used. Tap Connect again and finish within 10 minutes.")
+		self.assertLogged("bad_state")
+		self.exchange.assert_not_called()
+
+	def test_bad_state_on_a_working_connection_only_logs(self):
+		self.connected.return_value = True
+		self.s.tiktok_last_error = "keep me"
+		api.callback(auth_code="C", state="forged.0000")
+		self.assertTrue(self.where().endswith("tiktok=bad_state"))
+		self.assertEqual(self.s.tiktok_last_error, "keep me")
+		self.s.save.assert_not_called()
+		self.assertLogged("bad_state")
+
+	def test_denied_names_the_error_only_when_it_is_a_short_word(self):
+		api.callback(error="access_denied", state=tiktok.make_state("f"))
+		self.assertTrue(self.where().endswith("tiktok=denied"))
+		self.assertCard("TikTok reported that access was not allowed (access_denied). Tap Connect again and allow access.")
+		self.assertLogged("denied")
+		self.assertIn("access_denied", repr(self.log.call_args))
+
+	def test_denied_with_odd_error_text_is_not_copied(self):
+		api.callback(error="<script>x</script> tok=SECRET", state=tiktok.make_state("f"))
+		self.assertCard("TikTok reported that access was not allowed. Tap Connect again and allow access.")
+		self.assertNotIn("SECRET", self.s.tiktok_last_error + repr(self.log.call_args_list))
+		self.assertLogged("denied")
+
+	def test_no_code(self):
+		api.callback(state=tiktok.make_state("f"))
+		self.assertTrue(self.where().endswith("tiktok=failed"))
+		self.assertCard("TikTok did not send back an authorisation code. Tap Connect again.")
+		self.assertLogged("no_code")
+
+	def test_host_not_allowed(self):
+		self.exchange.side_effect = tiktok.TikTokError("x", reason="host_not_allowed")
+		api.callback(auth_code="C", state=tiktok.make_state("f"))
+		self.assertTrue(self.where().endswith("tiktok=failed"))
+		self.assertCard("this site is not the one the TikTok callback address points to. Connect from the main Studio site.")
+		self.assertLogged("host_not_allowed")
+
+	def test_not_configured(self):
+		self.exchange.side_effect = tiktok.TikTokError("x", reason="not_configured")
+		api.callback(auth_code="C", state=tiktok.make_state("f"))
+		self.assertTrue(self.where().endswith("tiktok=not_configured"))
+		self.assertCard("the TikTok App ID and secret are not entered in Social Account Settings.")
+		self.assertLogged("not_configured")
+
+	def test_no_token_logs_response_keys_only(self):
+		self.exchange.side_effect = tiktok.TikTokError("x", reason="no_token", response_keys=["open_id", "scope"])
+		api.callback(auth_code="C", state=tiktok.make_state("f"))
+		self.assertTrue(self.where().endswith("tiktok=failed"))
+		self.assertCard("TikTok accepted the code but returned no access token. Tap Connect again.")
+		self.assertLogged("no_token")
+		self.assertEqual(self.log.call_args[0][4], {"response_keys": ["open_id", "scope"]})
+
+	def test_unexpected_error(self):
+		self.exchange.side_effect = RuntimeError("boom SECRET")
+		api.callback(auth_code="C", state=tiktok.make_state("f"))
+		self.assertTrue(self.where().endswith("tiktok=failed"))
+		self.assertCard("something unexpected went wrong on our side. Tap Connect again; if it repeats, tell the developer.")
+		self.assertNotIn("SECRET", self.s.tiktok_last_error)
+		self.assertLogged("unexpected")
+
+	def test_token_api_refusal_is_not_recorded_twice(self):
+		self.exchange.side_effect = tiktok.TikTokError("expired", code=40131)  # exchange_code already remembered and logged it
+		api.callback(auth_code="C", state=tiktok.make_state("f"))
+		self.assertTrue(self.where().endswith("tiktok=failed"))
+		self.log.assert_not_called()
+
+	def test_a_recording_failure_still_redirects(self):
+		self.log.side_effect = RuntimeError("db down")
+		self.s.save.side_effect = RuntimeError("db down")
+		api.callback(auth_code="C", state="forged.0000")
+		self.assertTrue(self.where().endswith("tiktok=bad_state"))
+
+	def test_success_records_nothing(self):
+		api.callback(auth_code="C", state=tiktok.make_state("f"))
+		self.assertTrue(self.where().endswith("tiktok=ok"))
+		self.log.assert_not_called()
+		self.assertEqual(self.s.tiktok_last_error, "")
+
+	def test_status_hands_the_error_to_the_card(self):
+		text = "27 Nov 01:20 — Connect failed: x"
+		self.s.get.side_effect = lambda k, d=None: {"tiktok_last_error": text}.get(k, d)
+		self.assertEqual(tiktok.status()["error"], text)
 
 
 class TestEndpoints(unittest.TestCase):
