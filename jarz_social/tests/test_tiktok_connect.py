@@ -78,6 +78,28 @@ class TestAuthorizeUrl(unittest.TestCase):
 
 
 class TestExchange(unittest.TestCase):
+	def setUp(self):
+		here = patch.object(tiktok, "_this_host", return_value=PROD)
+		here.start()
+		self.addCleanup(here.stop)
+
+	def test_staging_never_trades_a_code_for_tokens(self):
+		s = settings_mock()
+		with patch.object(tiktok, "_this_host", return_value=STAGING), patch.object(tiktok.frappe, "get_single", return_value=s), \
+			patch.object(tiktok, "_request") as rq, patch.object(tiktok, "_log"):
+			with self.assertRaises(tiktok.TikTokError):
+				tiktok.exchange_code("c")
+		rq.assert_not_called()
+		s.save.assert_not_called()
+
+	def test_connect_host_follows_the_callback_address_not_the_publish_host(self):
+		s = settings_mock(tiktok_redirect_uri="")
+		self.assertTrue(tiktok.connect_host_ok(s))  # production while dark: allowed
+		with patch.object(tiktok, "_this_host", return_value=STAGING):
+			self.assertFalse(tiktok.connect_host_ok(s))
+		with patch.object(tiktok, "_this_host", return_value=""):
+			self.assertFalse(tiktok.connect_host_ok(s))
+
 	def test_tokens_are_stored_and_the_log_row_holds_none(self):
 		s = settings_mock()
 		token_resp = ok({"access_token": "NEW-A", "refresh_token": "NEW-R", "expires_in": 86400,

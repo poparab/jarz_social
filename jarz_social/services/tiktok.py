@@ -175,6 +175,29 @@ def redirect_uri(settings=None) -> str:
 	return cstr(s.get("tiktok_redirect_uri") or DEFAULT_REDIRECT).strip()
 
 
+def _this_host() -> str:
+	"""The host this site answers on (the request's host inside the callback), else the site name."""
+	from jarz_social.services.studio.publish import config
+
+	try:
+		from frappe.utils import get_url
+
+		host = config.normalize_host(get_url())
+	except Exception:
+		host = ""
+	return host or config.normalize_host(config.site_name())
+
+
+def connect_host_ok(settings=None) -> bool:
+	"""True only on the site the TikTok callback address points to (production). Staging is a copy of production and
+	holds the same settings, so it must never trade a code for tokens. Unlike ``posting_host_ok`` this does not need
+	``studio_publish_host``: connecting is allowed while the Studio is dark."""
+	from jarz_social.services.studio.publish import config
+
+	want = config.normalize_host(redirect_uri(settings))
+	return bool(want) and _this_host() == want
+
+
 def _state_key() -> bytes:
 	"""A server-side key for the state signature (the site's own encryption key; empty is fine: the cache entry is the
 	real proof, the signature only rejects a forged value before the cache is asked)."""
@@ -252,6 +275,8 @@ def _store_token_response(s, data: dict, keep_refresh: str | None = None) -> Non
 def exchange_code(auth_code: str) -> dict:
 	"""Trade the one-use ``auth_code`` for tokens and keep them. Returns ``{account_name}``. Allowed while dark."""
 	s = _settings()
+	if not connect_host_ok(s):
+		raise TikTokError("TikTok can only be connected on the site its callback address points to.")
 	secret = _secret(s, "tiktok_client_secret")
 	if not cstr(s.get("tiktok_client_key")).strip() or not secret:
 		raise TikTokError("Enter the TikTok App ID and secret in Social Account Settings first.")
