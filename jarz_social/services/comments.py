@@ -246,12 +246,15 @@ def poll() -> dict:
 # --------------------------------------------------------------------------- actions
 
 
-def _comment_and_token(name: str):
-	doc = frappe.get_doc("Social Comment", name)
-	token = None
+def _write(doc, action: str, path: str, data: dict) -> dict:
+	"""The one place a comment action reaches Meta. The kill switch, host guard and Shadow mode are checked first
+	(``publish.checks.guard_comment_action``), before the page token is fetched, so a refusal makes no network call."""
+	from jarz_social.services.studio.publish import checks
+
+	checks.guard_comment_action(action, doc.name, doc.get("social_post"))
 	if doc.channel == "Facebook":
-		token = page_token(_settings().fb_page_id)
-	return doc, token
+		return meta_client.graph_post(path, data, token=page_token(_settings().fb_page_id))
+	return meta_client.graph_post(path, data)
 
 
 def reply(name: str, text: str) -> dict:
@@ -260,11 +263,9 @@ def reply(name: str, text: str) -> dict:
 		frappe.throw("Write a reply first.")
 	if len(text) > MAX_REPLY_CHARS:
 		frappe.throw(f"A reply can be at most {MAX_REPLY_CHARS} characters.")
-	doc, token = _comment_and_token(name)
-	if doc.channel == "Facebook":
-		resp = meta_client.graph_post(f"/{doc.comment_id}/comments", {"message": text}, token=token)
-	else:
-		resp = meta_client.graph_post(f"/{doc.comment_id}/replies", {"message": text})
+	doc = frappe.get_doc("Social Comment", name)
+	edge = "comments" if doc.channel == "Facebook" else "replies"
+	resp = _write(doc, "reply", f"/{doc.comment_id}/{edge}", {"message": text})
 	doc.db_set(
 		{
 			"status": "Replied",
@@ -279,12 +280,10 @@ def reply(name: str, text: str) -> dict:
 
 def hide(name: str, hide: bool = True) -> dict:
 	hide = bool(cint(hide)) if not isinstance(hide, bool) else hide
-	doc, token = _comment_and_token(name)
+	doc = frappe.get_doc("Social Comment", name)
 	flag = "true" if hide else "false"
-	if doc.channel == "Facebook":
-		meta_client.graph_post(f"/{doc.comment_id}", {"is_hidden": flag}, token=token)
-	else:
-		meta_client.graph_post(f"/{doc.comment_id}", {"hide": flag})
+	key = "is_hidden" if doc.channel == "Facebook" else "hide"
+	_write(doc, "hide" if hide else "unhide", f"/{doc.comment_id}", {key: flag})
 	values = {"hidden": 1 if hide else 0}
 	if hide:
 		values["status"] = "Hidden"

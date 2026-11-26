@@ -70,6 +70,12 @@ Past the grace window a `Scheduled` post is not posted. It is set to `Failed` wi
 
 At slot time the poster gets `ready_to_post` (the assignee, else the founder for statics and carousels, the story lead for story photos). Two hours later the founder and lead get `waited_too_long`; reminders stop 24 hours after the slot. `hand.match_hand_posts(posts, account_media, now)` pairs each planned static or carousel slot with an account image or carousel posted from 2 hours before the slot with the same caption (hashtags dropped, first 120 characters, lower case), each media once; the slot becomes `Published`, `posted_by = instagram`, `posted_how = matched`. It takes the fetched media as an argument. `hand_check` reads the Studio Actual rows the `actuals_pull` job wrote when its last good fetch is under 30 minutes old (`media_from_actuals`) and fetches Instagram itself only otherwise.
 
+## Comment actions (reply, hide, unhide)
+
+A reply, hide or unhide writes to the real account, so it passes the same locks as a post, in `checks.guard_comment_action`: kill switch, host guard (`studio_publish_host`) and Shadow mode (a Shadow site sends nothing, comments included). There is no approval or version check: a comment is not a post. The same functions decide (`checks.environment_problems` plus `shadow_mode`), and it fails closed (`check_failed` when the site cannot be read).
+
+The guard is called in `services/comments._write`, the only function in the app that sends a comment action to Meta (both `api/comments.reply` and `api/comments.hide` end there), before the Facebook page token is fetched. A refusal makes no network call, leaves the comment unchanged, writes one Publish Log row (channel `Alert`, step `refused`, `ok = 0`, `error_code` = first code, `response` = the action, the comment and all codes) and raises `StudioGateError` (`GATE_FAILED`, 422, the codes in `problems`): the error shape every Studio refusal already has. There is no TikTok comment write and no comment delete in the app.
+
 ## Site config keys
 
 | Key | Use |

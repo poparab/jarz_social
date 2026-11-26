@@ -122,6 +122,13 @@ class TestPoll(unittest.TestCase):
 
 
 class TestActions(unittest.TestCase):
+	def setUp(self):
+		from jarz_social.services.studio.publish import checks
+
+		p = patch.object(checks, "check_comment_action", return_value=[])
+		p.start()
+		self.addCleanup(p.stop)
+
 	def doc(self, channel="Instagram", status="New"):
 		d = MagicMock()
 		d.comment_id, d.channel, d.status = "c1", channel, status

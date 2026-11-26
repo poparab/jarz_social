@@ -101,3 +101,51 @@ def check_post(doc) -> list[dict]:
 def tick_problems() -> list[dict]:
 	"""Site-wide refusals the scheduler tick looks at before picking anything."""
 	return environment_problems(kill_switch_on(), config.conf_value(config.HOST_KEY), config.site_name())
+
+
+# ---------------------------------------------------------------- comment actions (reply, hide, unhide)
+
+
+def comment_problems(kill_switch_on, configured_host, site, studio_live) -> list[dict]:
+	"""A comment action writes to the real account like a post does: same kill switch and host guard, and Shadow
+	mode refuses it too. Fails closed."""
+	out = environment_problems(kill_switch_on, configured_host, site)
+	if not studio_live:
+		from jarz_social.services.studio import words
+
+		out.append(gate.problem(SHADOW_MODE, words.line("pub.shadow_mode")))
+	return out
+
+
+def check_comment_action() -> list[dict]:
+	"""Glue: read the site and run ``comment_problems``. Any error reading it refuses (fails closed)."""
+	try:
+		from jarz_social.services.studio import settings as studio_settings
+
+		return comment_problems(kill_switch_on(), config.conf_value(config.HOST_KEY), config.site_name(), studio_settings.is_live())
+	except Exception:
+		try:
+			frappe.log_error(title="Studio comment guard: check failed", message=frappe.get_traceback())
+		except Exception:
+			pass
+		return [gate.problem(CHECK_FAILED, "The pre-action check could not run, so nothing was sent.")]
+
+
+def guard_comment_action(action, comment_name, social_post=None) -> None:
+	"""Call right before any write to Meta for a comment. Refused: writes the Publish Log row (channel Alert,
+	step refused, ok 0, error_code = first code) and raises ``StudioGateError`` (GATE_FAILED, the codes in
+	``problems``). Returns nothing when the action may go ahead."""
+	problems = check_comment_action()
+	if not problems:
+		return
+	from jarz_social.services.studio import errors
+	from jarz_social.services.studio.publish import resume
+
+	payload = {
+		"action": action,
+		"comment": comment_name,
+		"problems": [{"code": p.get("code"), "message": p.get("message")} for p in problems],
+	}
+	resume.write_log(social_post or None, "Alert", "refused", False, response=payload, error_code=(codes(problems) or [None])[0])
+	raise errors.StudioGateError(problems, message=f"The comment {action} was not sent. {summary(problems)}")
+
