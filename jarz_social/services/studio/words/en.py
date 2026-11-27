@@ -227,6 +227,7 @@ TEXT = {
 	"cal.wont_post_plain": "Marked won't post",
 	"cal.put_back": "Put back on the calendar",
 	"cal.added": "Added to the calendar for {when}",
+	"cal.send_tiktok_now": "Send to TikTok now",
 	# ---- dates: weekday and month names, Cairo calendar
 	"date.dow": "{wd} {day} {mon}",
 	"date.at": "{t}",

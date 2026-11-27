@@ -246,6 +246,7 @@ TEXT = {
 	"cal.wont_post": "اتحدد إنه مش هيتنشر: {reason}",
 	"cal.wont_post_plain": "اتحدد إنه مش هيتنشر",
 	"cal.put_back": "اترجع على الكالندر",
+	"cal.send_tiktok_now": "ابعت على TikTok دلوقتي",
 	"cal.added": "اتضاف على الكالندر لـ {when}",
 	# ---- dates: weekday and month names, Cairo calendar
 	"date.dow": "{wd} {day} {mon}",

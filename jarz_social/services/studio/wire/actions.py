@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from jarz_social.services.studio import actor
+from jarz_social.services.studio import actor, post_rules
 
 _BUILDERS: dict[str, Callable] = {}
 
@@ -143,6 +143,8 @@ def _post(roles, obj):
 		out.append("retry")
 	if actor.is_founder(roles) and status == "Cancelled":
 		out.append("reopen")
+	if actor.is_founder(roles) and post_rules.tiktok_now_refusal(obj) is None:  # Instagram is out, the TikTok part is not
+		out.append("send_tiktok_now")
 	if lead and status != "Published":
 		out.append("set_caption")
 	if (lead or story_lead) and story and status != "Cancelled":

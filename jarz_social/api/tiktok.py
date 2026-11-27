@@ -7,6 +7,8 @@ answer shapes, roles and errors are the same.
 - ``status`` (founder): connected or not, account name, expiry, scopes. No token, no secret.
 - ``disconnect`` (founder): revokes and forgets the tokens. Runs while the Studio is dark (``shadow_ok``): it changes
   the connection, never a post.
+- ``send_tiktok_now`` (founder, write, Live only): sends only the TikTok part of a post whose Instagram part is already
+  out (``services/studio/tiktok_now.py``); answers the updated post. Never touches Instagram, Facebook or the first comment.
 - ``callback`` (guest, GET): TikTok sends the browser here after the founder allows the app. Validates ``state``,
   trades ``auth_code`` for tokens, answers with a redirect to the Studio settings (``?tiktok=ok`` or ``?tiktok=<why>``).
 
@@ -31,7 +33,7 @@ from frappe.utils import get_url
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import studio_endpoint
 from jarz_social.services import tiktok
-from jarz_social.services.studio import errors
+from jarz_social.services.studio import errors, tiktok_now
 
 STUDIO_SETTINGS = "/studio/#/more/settings"
 
@@ -53,6 +55,11 @@ def status():
 @studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, shadow_ok=True)
 def disconnect():
 	return tiktok.disconnect()
+
+
+@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+def send_tiktok_now(post_id: str | None = None, request_id: str = ""):
+	return tiktok_now.send_tiktok_now(post_id)
 
 
 def _back(result: str) -> None:

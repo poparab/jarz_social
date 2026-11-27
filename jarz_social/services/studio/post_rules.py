@@ -385,6 +385,22 @@ def platforms(row) -> list[str]:
 	return list(platform_status(row))
 
 
+TIKTOK_DONE = ("Sent", "Draft sent")
+
+
+def tiktok_now_refusal(row) -> tuple[str, str] | None:
+	"""``(code, plain reason)`` when the TikTok part of a post cannot be sent on its own now, else None. Open only for a post
+	that is Published, goes to TikTok, has no ``tiktok_publish_id`` and whose ``tiktok_status`` is not Sent or Draft sent
+	(planned, missed past the grace, Failed or By hand). The files are the sender's check (``tiktok_now``)."""
+	if row.get("status") != "Published":
+		return "not_published", "This post has not gone out on Instagram yet. Its TikTok part goes with it at its slot."
+	if not row.get("post_to_tiktok"):
+		return "not_tiktok", "This post does not go to TikTok."
+	if row.get("tiktok_publish_id") or (row.get("tiktok_status") or "") in TIKTOK_DONE:
+		return "already", "TikTok already has this post."
+	return None
+
+
 def platforms_line(platform_list, line) -> str:
 	"""The after-approve sentence, "After you approve, it goes out on Instagram and TikTok." ``line`` is ``words.line``
 	(a callable taking a key and keyword values), so the sentence follows the caller's language."""
