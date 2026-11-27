@@ -5,6 +5,25 @@ from __future__ import annotations
 from jarz_social.services.studio.wire._fmt import text_or_none
 
 
+def actual_media(row) -> dict | None:
+	"""A ``Media`` for the picture a platform gave a Studio Actual (its stored ``thumb_url``), or None without one.
+	The platform's own link serves as thumb and original; there is no rendition of ours."""
+	url = text_or_none(row.get("thumb_url"))
+	if not url:
+		return None
+	return {
+		"id": row.get("name"),
+		"kind": "image",
+		"thumb_url": url,
+		"poster_url": None,
+		"feed_url": None,
+		"url": url,
+		"width": None,
+		"height": None,
+		"duration_s": None,
+	}
+
+
 def media(row) -> dict:
 	"""From a Studio Media row. ``url`` is the CDN original; the renditions stay null until made."""
 	width, height = row.get("width"), row.get("height")

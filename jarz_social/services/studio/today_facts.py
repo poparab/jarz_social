@@ -12,7 +12,7 @@ from datetime import timedelta
 
 import frappe
 
-from jarz_social.services.studio import rule_changes, today_rules
+from jarz_social.services.studio import rule_changes, today_rules, today_thumbs
 from jarz_social.services.studio import actor, derived, inbox_api, results
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio import versions as version_rules
@@ -22,7 +22,6 @@ from jarz_social.services.studio.timefmt import parse_dt
 from jarz_social.services.studio.today_rules import (
 	CREATOR,
 	FOUNDER,
-	HAND_CHANNELS,
 	LEAD,
 	READ_CHANNELS,
 	RULE_KEYS,
@@ -209,19 +208,6 @@ def load(loader: Loader, person: dict, now) -> dict:
 	facts["idea_newest"] = ideas[0].get("title") if ideas else None
 	facts["counts"] = counts(loader, founder, len(awaiting), len(decisions), len(ideas))
 
-	# files shown beside a line: the oldest waiting versions and the hand-posts
-	cap = rule("today_line_cap")
-	want = [v for v in awaiting[:cap]]
-	hand = [
-		p
-		for p in facts["posts"]
-		if p.get("posting_mode") == "By hand"
-		and p.get("studio_channel") in HAND_CHANNELS
-		and p.get("studio_version") in versions
-	]
-	want += [versions[p["studio_version"]] for p in hand]
-	facts["thumbs"] = loader.thumbs(list({v["name"]: v for v in want}.values())) if want else {}
-
 	# reads already filed
 	pub = [p["name"] for p in facts["published"]]
 	facts["reads"] = set(results.read_rows(pub)) if pub and role != STORY else set()
@@ -270,7 +256,7 @@ def load(loader: Loader, person: dict, now) -> dict:
 				["platform", "!=", "facebook"],
 				["posted_at", ">=", now - timedelta(days=rule("today_unplanned_days"))],
 			],
-			fields=["name", "platform", "kind", "posted_at", "post", "match"],
+			fields=["name", "platform", "kind", "posted_at", "post", "match", "thumb_url"],
 			order_by="posted_at desc",
 		)
 		if founder
@@ -297,7 +283,7 @@ def load(loader: Loader, person: dict, now) -> dict:
 				["round", "in", sorted(rounds)] if rounds else ["state", "=", "Queued"],
 				["state", "=", "Queued"],
 			],
-			fields=["name", "ad_name", "round", "state", "state_set_at", "social_ad"],
+			fields=["name", "ad_name", "round", "state", "state_set_at", "social_ad", "version", "piece"],
 		)
 		facts["ads"] = ads
 		if rounds and ads:
@@ -358,6 +344,9 @@ def load(loader: Loader, person: dict, now) -> dict:
 			fields=["name", "status", "week_start"],
 		)
 		facts["scorecard"] = rows[0] if rows else None
+
+	# the picture of every line about a creative, read in bulk once everything the lines point at is loaded
+	today_thumbs.resolve(loader, facts)
 	return facts
 
 

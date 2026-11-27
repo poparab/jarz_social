@@ -148,6 +148,10 @@ class _Ctx:
 	def rule(self, key):
 		return _rule(self.f, key)
 
+	def thumb(self, doctype, name):
+		"""The picture ``today_thumbs`` found for the row behind a line, or None."""
+		return (self.f.get("line_thumbs") or {}).get((doctype, name))
+
 	def person_name(self, user_or_key):
 		people = self.f.get("people") or {}
 		return (people.get(user_or_key) or {}).get("full_name") or user_or_key or ""
@@ -299,7 +303,7 @@ def _posts(c: _Ctx):
 					else words.line("today.no_frames")
 				),
 				level="warn" if slot < c.now and decided < n else "info", due=slot, rank=_rank(slot, c.now, True),
-				thumb=(c.f.get("thumbs") or {}).get(post.get("studio_version")), ref=pref,
+				thumb=c.thumb("Social Post", post["name"]), ref=pref,
 				badge=f"{posted}/{n}" if n else None, actions=("frame_set", "open"),
 			)  # fmt: skip
 			continue
@@ -310,7 +314,7 @@ def _posts(c: _Ctx):
 				"ready_to_post", post["name"], "post", title, route,
 				subtitle=words.line("today.ready_post", channel=channel, when=_when(slot, c.now)),
 				level="warn" if passed else "info", due=slot, rank=_rank(slot, c.now, True),
-				thumb=(c.f.get("thumbs") or {}).get(post.get("studio_version")), ref=pref,
+				thumb=c.thumb("Social Post", post["name"]), ref=pref,
 				actions=("mark_posted", "open"),
 			)  # fmt: skip
 			continue
@@ -325,7 +329,7 @@ def _posts(c: _Ctx):
 			why = words.joined([channel, what, due_text]) if failed else words.joined([channel, due_text, still])
 			yield wire.line(
 				"didnt_go_out", post["name"], "post", title, route, subtitle=why, level="stop", due=slot,
-				rank=_rank(slot, c.now, True), ref=pref,
+				rank=_rank(slot, c.now, True), thumb=c.thumb("Social Post", post["name"]), ref=pref,
 				actions=("wont_post", "open") if c.manager or (c.role == STORY and channel == "Story") else ("open",),
 			)  # fmt: skip
 			continue
@@ -386,7 +390,7 @@ def _reads(c: _Ctx):
 		yield wire.line(
 			"reads_missing", f"{post['name']}:72h", "read", title, f"/calendar/post/{post['name']}",
 			subtitle=words.line("today.read_missing", channel=post.get("studio_channel"), day=_dow(slot.date())),
-			level="warn", rank=2, ref=wire.ref("Social Post", post["name"]), badge="72h",
+			level="warn", rank=2, thumb=c.thumb("Social Post", post["name"]), ref=wire.ref("Social Post", post["name"]), badge="72h",
 		)  # fmt: skip
 
 
@@ -403,7 +407,7 @@ def _actuals(c: _Ctx):
 			"unplanned", a["name"], "actual",
 			words.line("today.unplanned", what=what, day=_dow(at.date()), t=words.clock(at)), f"/calendar?actual={a['name']}",
 			subtitle=words.line("today.unplanned_sub"), level="warn", rank=2,
-			ref=wire.ref("Studio Actual", a["name"]), actions=("match", "ignore"),
+			thumb=c.thumb("Studio Actual", a["name"]), ref=wire.ref("Studio Actual", a["name"]), actions=("match", "ignore"),
 		)  # fmt: skip
 
 
@@ -441,7 +445,7 @@ def _ads(c: _Ctx):
 			"ads_due", f"{ad['name']}:d{which}", "ad",
 			words.line("today.ad_read", name=ad.get("ad_name") or ad["name"], day=which),
 			f"/paid?round={code}", subtitle=words.joined(parts), level="warn", due=_midnight(due),
-			rank=_rank(_midnight(due), c.now, False), ref=wire.ref("Studio Ad", ad["name"]), badge=f"d{which}",
+			rank=_rank(_midnight(due), c.now, False), thumb=c.thumb("Studio Ad", ad["name"]), ref=wire.ref("Studio Ad", ad["name"]), badge=f"d{which}",
 		)  # fmt: skip
 	if c.role == FOUNDER and c.today.weekday() in (
 		c.rule("test_round_weekday"),
@@ -475,13 +479,13 @@ def _shoots(c: _Ctx):
 			yield wire.line(
 				"shoot_tomorrow", s["name"], "shoot", s.get("title") or s["name"], f"/shoots/{s['name']}",
 				subtitle=subtitle, level="warn" if (done < total or d == c.today) else "info", due=at,
-				rank=_rank(at, c.now, False) if d == c.today else 2, ref=wire.ref("Studio Shoot", s["name"]),
+				rank=_rank(at, c.now, False) if d == c.today else 2, thumb=c.thumb("Studio Shoot", s["name"]), ref=wire.ref("Studio Shoot", s["name"]),
 			)  # fmt: skip
 		elif d < c.today and status in ("Idea", "Prep", "Ready") and c.manager:
 			yield wire.line(
 				"unconfirmed", s["name"], "shoot", s.get("title") or s["name"], f"/shoots/{s['name']}",
 				subtitle=words.line("today.unconfirmed_shoot", day=_dow(d), status=words.term("sstatus", status)), level="warn", due=_midnight(d), rank=0,
-				ref=wire.ref("Studio Shoot", s["name"]),
+				thumb=c.thumb("Studio Shoot", s["name"]), ref=wire.ref("Studio Shoot", s["name"]),
 			)  # fmt: skip
 
 
@@ -539,7 +543,7 @@ def _tasks(c: _Ctx):
 		)
 		yield wire.line(
 			block, t["name"], "task", t.get("text") or t["name"], _task_route(t), subtitle=sub,
-			level="warn" if rank == 0 else "info", due=at, rank=rank, ref=ref, actions=("tick", "open"),
+			level="warn" if rank == 0 else "info", due=at, rank=rank, thumb=c.thumb("Studio Task", t["name"]), ref=ref, actions=("tick", "open"),
 		)  # fmt: skip
 
 
@@ -564,7 +568,7 @@ def _my_pieces(c: _Ctx):
 				subtitle=words.line("today.who_said", who=who, reason=reason)
 				if who and reason
 				else (reason or words.line("today.sent_back_fix")),
-				level="warn", due=due_at, rank=_rank(due_at, c.now, False), ref=ref, badge="Fix",
+				level="warn", due=due_at, rank=_rank(due_at, c.now, False), thumb=c.thumb("Studio Piece", p["name"]), ref=ref, badge="Fix",
 			)  # fmt: skip
 		elif stage in STAGE_WORK and c.role in (CREATOR, STORY, LEAD, FOUNDER):
 			rank = _rank(due_at, c.now, False)
@@ -575,7 +579,7 @@ def _my_pieces(c: _Ctx):
 					if due
 					else words.line(f"work.{stage}")
 				),
-				level="warn" if rank == 0 else "info", due=due_at, rank=rank, ref=ref,
+				level="warn" if rank == 0 else "info", due=due_at, rank=rank, thumb=c.thumb("Studio Piece", p["name"]), ref=ref,
 			)  # fmt: skip
 
 
@@ -592,6 +596,7 @@ def _parked(c: _Ctx):
 				"blocked", p["name"], "piece", p.get("title") or p["name"], f"/pieces/{p['name']}",
 				subtitle=words.line("today.parked", days=words.count_days(days), stage=words.term("stage", p.get("stage"))),
 				level="warn",
+				thumb=c.thumb("Studio Piece", p["name"]),
 				ref=wire.ref("Studio Piece", p["name"]),
 			)  # fmt: skip
 
@@ -623,7 +628,7 @@ def _signals(c: _Ctx):
 		is_warning = s.get("section") != "ai" and signals.is_stop_sign(s.get("level"))
 		yield wire.line(
 			"warnings" if is_warning else "advice", s["name"], "signal", stored_lines.unpack(s.get("text_key"), s.get("text_params_json"), s.get("text")) or s["name"], _signal_route(s),
-			subtitle=owner or None, level=level, ref=wire.ref("Studio Signal", s["name"]), actions=("open", "resolve"),
+			subtitle=owner or None, level=level, thumb=c.thumb("Studio Signal", s["name"]), ref=wire.ref("Studio Signal", s["name"]), actions=("open", "resolve"),
 		)  # fmt: skip
 
 
