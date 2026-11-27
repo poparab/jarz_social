@@ -11,7 +11,8 @@
   "media_cdn_base",
   "web_app_url",
   "compat_token",
-  "service_user"
+  "service_user",
+  "history_cutoff"
  ],
  "fields": [
   {
@@ -55,6 +56,12 @@
    "fieldtype": "Link",
    "label": "Service User",
    "options": "User"
+  },
+  {
+   "fieldname": "history_cutoff",
+   "fieldtype": "Datetime",
+   "label": "History Cut-off",
+   "description": "Cairo time of the switch. Unmatched actuals posted before it are marked history (never listed as posted without a plan). Blank: no cut-off. Set by actuals_pull.mark_history."
   }
  ],
  "index_web_pages_for_search": 0,

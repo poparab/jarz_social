@@ -73,12 +73,12 @@
    "search_index": 1
   },
   {
-   "description": "Blank means unmatched.",
+   "description": "Blank means unmatched. History: posted before the switch, never listed as unplanned (set by mark_history). Ignored: a person pressed Ignore.",
    "fieldname": "match",
    "fieldtype": "Select",
    "in_standard_filter": 1,
    "label": "Match",
-   "options": "\nauto\nhand\nignored",
+   "options": "\nauto\nhand\nignored\nhistory",
    "search_index": 1
   },
   {

@@ -101,7 +101,7 @@ ENUMS = {
     "CheckSeverity": ["block", "warn"],
     "Platform": ["instagram", "facebook", "tiktok"],
     "ActualKind": ["feed", "reel", "carousel", "story"],
-    "ActualMatch": ["", "auto", "hand", "ignored"],
+    "ActualMatch": ["", "auto", "hand", "ignored", "history"],
     "TargetType": ["version", "asset"],
     "MoveKind": ["forward", "back"],
     "ChangeKind": ["moved", "wont_post", "put_back", "added"],

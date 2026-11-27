@@ -20,6 +20,11 @@ Every 15 minutes (never faster):
    slot posted. A hand-posted static or carousel is matched to its slot by ``publish.hand`` (it reads these rows when
    they are fresh), which sets the post's ``ig_media_id``; the next run links the actual to it. What stays unmatched is
    what the drift list calls unplanned: a person matches or ignores it.
+4. **History**: when ``Studio Settings.history_cutoff`` is set (``mark_history``), an actual still open and posted
+   before it gets ``match = "history"``: old, not "ignored by a person", and out of every "posted without a plan"
+   list. History is **not matchable** (``match_actuals`` skips it): the cut-off is a decision to stop caring about
+   what went out before the switch, and an old row silently linking to a new post (or flipping its slot to Published)
+   would be a surprise. A person can still match or ignore a history row by hand.
 
 It writes records but notifies nobody, so it runs in Shadow too (the actuals are what the drift read needs to be
 checked against the old system). The old picture hashing is not ported: matching is by id and caption.
@@ -191,7 +196,7 @@ def match_actuals(actuals: Iterable[Mapping[str, Any]], posts: Iterable[Mapping[
 	Returns ``[{actual, post, score, how}]``: by id at 1.0, then by caption inside the window at 0.8."""
 	used = set(taken)
 	posts = [p for p in posts if p.get("status") in LINKABLE]
-	open_actuals = [a for a in actuals if not a.get("post") and a.get("match") not in ("hand", "ignored")]
+	open_actuals = [a for a in actuals if not a.get("post") and a.get("match") not in ("hand", "ignored", actual_rules.HISTORY)]
 	open_actuals.sort(key=lambda a: (str(a.get("posted_at") or ""), a["name"]))
 	out, linked = [], set()
 	for a in open_actuals:
@@ -227,6 +232,33 @@ def match_actuals(actuals: Iterable[Mapping[str, Any]], posts: Iterable[Mapping[
 			used.add((a["platform"], best[1]["name"]))
 			out.append({"actual": a["name"], "post": best[1]["name"], "score": 0.8, "how": "caption"})
 	return out
+
+
+# ------------------------------------------------------------------ pure: history (what went out before the switch)
+
+
+def _naive(value) -> datetime | None:
+	"""A stored or given time as naive Cairo wall time (an aware value is converted, a string parsed)."""
+	when = parse_ts(value) if not isinstance(value, datetime) else value
+	if when is None:
+		return None
+	return hand.media_time(when) if when.tzinfo else when
+
+
+def plan_history(actuals: Iterable[Mapping[str, Any]], cutoff) -> list[str]:
+	"""Names of the actuals to mark history: open (no post, no match yet) and posted before ``cutoff``. A row a person
+	decided (hand, ignored), one the matcher linked (auto, or any post) and one already history are never touched, so a
+	second run plans nothing. An empty cutoff plans nothing."""
+	limit = _naive(cutoff) if cutoff else None
+	if limit is None:
+		return []
+	out = []
+	for a in actuals:
+		when = _naive(a.get("posted_at")) if a.get("posted_at") else None
+		if a.get("post") or a.get("match") or when is None or when >= limit:
+			continue
+		out.append(a["name"])
+	return sorted(out)
 
 
 # ------------------------------------------------------------------ glue: the network (GET only)
@@ -353,11 +385,15 @@ def _link(m: Mapping[str, Any], now: datetime) -> None:
 
 
 def load_link_facts(since: datetime) -> tuple[list[dict], list[dict], set]:
-	"""Unmatched actuals in the window, the posts that could own them, and the (platform, post) pairs already taken."""
+	"""Unmatched actuals (the window and any older still open), the posts that could own them, and the (platform, post) pairs already taken."""
 	cols = ["name", "platform", "kind", "ext_id", "posted_at", "caption", "post", "match"]
 	rows = [dict(r) for r in frappe.get_all("Studio Actual", filters={"posted_at": [">=", since.isoformat(sep=" ")]}, fields=cols, limit_page_length=0)]
-	taken = {(r["platform"], r["post"]) for r in rows if r.get("post")}
-	actuals = [r for r in rows if not r.get("post") and r.get("match") not in ("hand", "ignored")]
+	# An open actual older than the window is still looked at (by id): the old Studio's posts came in with their ids
+	# long after they went out, and "linked by id" must not depend on how recent the post is.
+	rows += [dict(r) for r in frappe.get_all("Studio Actual", filters={"post": ["is", "not set"], "posted_at": ["<", since.isoformat(sep=" ")]}, fields=cols, limit_page_length=0)]
+	linked = frappe.get_all("Studio Actual", filters={"post": ["is", "set"]}, fields=["platform", "post"], limit_page_length=0)
+	taken = {(r["platform"], r["post"]) for r in rows if r.get("post")} | {(r["platform"], r["post"]) for r in linked}
+	actuals = [r for r in rows if not r.get("post") and r.get("match") not in ("hand", "ignored", actual_rules.HISTORY)]
 	fields = ["name", "status", "ig_media_id", "fb_post_id", "studio_channel", "post_to_tiktok", "published_at", "caption"]
 	posts: dict[str, dict] = {}
 	ig_ids = [a["ext_id"] for a in actuals if a["platform"] == "instagram"]
@@ -371,6 +407,41 @@ def load_link_facts(since: datetime) -> tuple[list[dict], list[dict], set]:
 			for p in frappe.get_all("Social Post", filters=filters, fields=fields, limit_page_length=0):
 				posts[p["name"]] = dict(p)
 	return actuals, list(posts.values()), taken
+
+
+def history_cutoff():
+	"""``Studio Settings.history_cutoff`` as a naive datetime, or None (no cut-off)."""
+	try:
+		return _naive(frappe.db.get_single_value("Studio Settings", "history_cutoff") or None)
+	except Exception:
+		return None
+
+
+def _apply_history(cutoff, now: datetime) -> list[str]:
+	rows = frappe.get_all(
+		"Studio Actual",
+		filters={"post": ["is", "not set"], "posted_at": ["<", _naive(cutoff).isoformat(sep=" ")]},
+		fields=["name", "post", "match", "posted_at"],
+		limit_page_length=0,
+	)
+	names = plan_history([dict(r) for r in rows], cutoff)
+	for name in names:
+		frappe.db.set_value("Studio Actual", name, {"match": actual_rules.HISTORY, "synced_at": now})
+	return names
+
+
+def mark_history(cutoff, now: datetime | None = None) -> dict:
+	"""Bench console: ``mark_history("2026-11-28 02:00")``. Stores the cut-off in Studio Settings (once, where Today and
+	the pull job read it) and marks every open actual posted before it as history, so the founder never has to match the
+	old posts by hand. Idempotent. A row with a post or a match (auto, hand, ignored) is never touched. Run it after the
+	importer so the id matches have already linked what they can; returns ``{cutoff, marked, names}``."""
+	limit = _naive(cutoff)
+	if limit is None:
+		raise ValueError(f"mark_history: {cutoff!r} is not a time")
+	now = now or limit
+	frappe.db.set_single_value("Studio Settings", "history_cutoff", limit)
+	names = _apply_history(limit, now)
+	return {"cutoff": limit.isoformat(sep=" "), "marked": len(names), "names": names}
 
 
 def _run(ctx: base.Ctx, fetcher: Fetcher | None = None) -> None:
@@ -403,6 +474,9 @@ def _run(ctx: base.Ctx, fetcher: Fetcher | None = None) -> None:
 	for m in match_actuals(actuals, posts, taken):
 		ctx.item(f"link {m['actual']}", _link, m, ctx.now)
 		ctx.count("linked")
+	cutoff = history_cutoff()
+	if cutoff is not None:  # an old post fetched after the switch is history too (after the id match above had its say)
+		ctx.count("history", len(_apply_history(cutoff, ctx.now)))
 	ok = got.get("ok")
 	if ok is None:  # a fetcher that does not say: no errors means it worked
 		ok = [] if got.get("errors") else ["fetcher"]

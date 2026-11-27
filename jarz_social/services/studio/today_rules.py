@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta
 
-from jarz_social.services.studio import derived, post_rules, rule_changes, signals, stored_lines, words
+from jarz_social.services.studio import actual_rules, derived, post_rules, rule_changes, signals, stored_lines, words
 from jarz_social.services.studio.timefmt import hhmm, parse_dt
 from jarz_social.services.studio.wire import today as wire
 
@@ -393,7 +393,7 @@ def _reads(c: _Ctx):
 def _actuals(c: _Ctx):
 	back = c.now - timedelta(days=c.rule("today_unplanned_days"))
 	for a in c.f.get("actuals") or ():
-		if a.get("post") or a.get("match") == "ignored":
+		if not actual_rules.is_unplanned(a):
 			continue
 		at = _dt(a.get("posted_at"))
 		if at is None or at < back:

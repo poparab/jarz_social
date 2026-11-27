@@ -96,7 +96,7 @@ def classify(rows, actuals, matched_posts, moments, now, days, missing_min, late
 		posted = parse_dt(a.get("posted_at"))
 		if a.get("post"):
 			matched.append((a, posted))
-		elif a.get("match") != "ignored" and posted and posted.date() >= d0:
+		elif actual_rules.is_unplanned(a) and posted and posted.date() >= d0:
 			unplanned.append(a)
 	late, closed = [], []
 	for a, posted in matched:

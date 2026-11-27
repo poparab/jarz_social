@@ -266,7 +266,8 @@ def load(loader: Loader, person: dict, now) -> dict:
 			"Studio Actual",
 			filters=[
 				["post", "is", "not set"],
-				["match", "!=", "ignored"],
+				["match", "not in", ["ignored", "history"]],
+				["platform", "!=", "facebook"],
 				["posted_at", ">=", now - timedelta(days=rule("today_unplanned_days"))],
 			],
 			fields=["name", "platform", "kind", "posted_at", "post", "match"],

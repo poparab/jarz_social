@@ -258,4 +258,84 @@ def apply(src, ctx, by_group: dict) -> tuple[list[dict], list[dict]]:
 			a["status"] = "Used"
 			a["used_count"] = max(cint(a.get("used_count")), n)
 	P.add("posted_history", None, "used_extras_carried", f"{extras} uses that the item field `used` holds beyond the posted list were carried (info)")
+	P.items.extend(carry_ids(src, ctx, by_group))
 	return report, P.items
+
+
+def _code_ids(src) -> dict[str, str]:
+	"""``{instagram shortcode: media id}`` from the ledgers and the old actuals (both hold the Graph media id next to the link).
+	A story link has no shortcode; a code that two different ids claim is dropped (never guess)."""
+	found: dict[str, set[str]] = {}
+	for name, data in src.ledgers().items():
+		if name == "tt_posted.json":
+			continue
+		for e in data.values():
+			code, mid = _code(text(e.get("permalink")) if isinstance(e, dict) else ""), text(e.get("media_id")) if isinstance(e, dict) else ""
+			if code and mid:
+				found.setdefault(code, set()).add(mid)
+	for a in src.rows("st_actual"):
+		code, mid = _code(text(a.get("permalink"))), text(a.get("ext_id"))
+		if text(a.get("platform")) == "instagram" and code and mid:
+			found.setdefault(code, set()).add(mid)
+	return {c: next(iter(ids)) for c, ids in found.items() if len(ids) == 1}
+
+
+def carry_ids(src, ctx, by_group: dict) -> list[dict]:
+	"""Put the platform ids the old data holds on the imported Social Posts that are already Published, so the actuals job
+	links the account's posts by id (``actuals_pull.match_actuals``) instead of leaving them for a person. Only an empty id
+	is filled and only a Published post is touched (status, time and everything else stay); an id goes to one post only.
+	Sources, in this order:
+
+	* the ledgers: ``posted.json`` / ``feed_posted.json`` / ``story_posted.json`` ``media_id`` -> ``ig_media_id``,
+	  ``tt_posted.json`` ``share_id`` (else ``media_id``) -> ``tiktok_publish_id``. The entry key is the old post id
+	  (``ev-12``) or, for the story ledger, the story task id (post ``task:139``). ``posts.build_posts`` already does this
+	  for a post that is in the table; this catches the story ledger and the historic posts built here;
+	* a matched old actual (``st_actual.post_id``): Instagram ``ext_id`` -> ``ig_media_id``, Facebook -> ``fb_post_id``;
+	* the Instagram shortcode in the post's link, looked up in the ledgers and actuals (this is how a historic post, which
+	  has a link and no old post row, gets its id).
+	"""
+	P = Problems()
+	posts = {d["legacy_id"]: d for docs in by_group.values() for d in docs if d.get("doctype") == "Social Post"}  # posts and story posts
+	owner: dict[tuple[str, str], str] = {}  # (field, id) -> legacy id of the post that holds it
+	for d in posts.values():
+		for fld in ("ig_media_id", "fb_post_id", "tiktok_publish_id"):
+			if d.get(fld):
+				owner.setdefault((fld, str(d[fld])), d["legacy_id"])
+	counts = {"ig_media_id": 0, "fb_post_id": 0, "tiktok_publish_id": 0}
+
+	def put(post_id: str, fld: str, value: str, why: str) -> None:
+		d = posts.get(post_id)
+		value = text(value)
+		if d is None or not value or d.get("status") != "Published" or d.get(fld):
+			return
+		if owner.setdefault((fld, value), post_id) != post_id:
+			if why != "link":  # sibling versions share one link: expected, not worth a line
+				P.add("posted_history", post_id, "post_id_taken", f"{fld} {value} ({why}) is already on {owner[(fld, value)]}; left empty (info)")
+			return
+		d[fld] = value
+		counts[fld] += 1
+
+	for name, data in src.ledgers().items():
+		for key, e in data.items():
+			if not isinstance(e, dict):
+				continue
+			post_id = key if key in posts else f"task:{key}"
+			if name == "tt_posted.json":
+				put(post_id, "tiktok_publish_id", e.get("share_id") or e.get("media_id"), name)
+			else:
+				put(post_id, "ig_media_id", e.get("media_id"), name)
+	for a in sorted(src.rows("st_actual"), key=lambda r: (text(r.get("posted_at")), text(r.get("id")))):
+		post_id, plat = text(a.get("post_id")), text(a.get("platform"))
+		if post_id and plat == "instagram":
+			put(post_id, "ig_media_id", a.get("ext_id"), "st_actual")
+		elif post_id and plat == "facebook":
+			put(post_id, "fb_post_id", a.get("ext_id"), "st_actual")
+		elif post_id and plat == "tiktok":
+			put(post_id, "tiktok_publish_id", a.get("ext_id"), "st_actual")
+	by_code = _code_ids(src)
+	for d in sorted(posts.values(), key=lambda d: d["legacy_id"]):
+		code = _code(d.get("ig_permalink") or "")
+		if code and code in by_code and d.get("studio_channel") != "TikTok":
+			put(d["legacy_id"], "ig_media_id", by_code[code], "link")
+	P.add("posted_history", None, "ids_carried", f"platform ids put on Published posts: {counts} (info)")
+	return P.items
