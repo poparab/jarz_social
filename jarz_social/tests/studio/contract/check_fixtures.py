@@ -451,9 +451,9 @@ gate: GateResult
 waiting_since: datetime
 position: int           # 1-based place in the feed
 total: int              # cards waiting
-needs_hard_yes: bool    # launch or price-or-box post: the founder gives the hard yes
+needs_hard_yes: bool?    # launch or price-or-box post: the founder gives the hard yes
 hard_yes_reason: str?   # launch price_or_box
-ran_as_trial: bool      # the piece already ran as a trial reel
+ran_as_trial: bool?      # the piece already ran as a trial reel
 """)
 S("RateCard", """
 target_type: TargetType

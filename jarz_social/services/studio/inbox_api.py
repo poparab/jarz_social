@@ -97,8 +97,8 @@ def approve_queue(pieces_out: dict | None = None) -> list[dict]:
 
 
 def _now() -> datetime:
-	"""Cairo wall time now, naive (what Frappe stores slot times in). A function so a test can pin it."""
-	return parse_dt(datetime.now().astimezone())
+	"""Cairo wall time now, naive: the site time zone is Africa/Cairo, so ``now_datetime`` is what slot times are stored in. A function so a test can pin it."""
+	return parse_dt(frappe.utils.now_datetime())
 
 
 def approved_queue(pieces_out: dict | None = None, now: datetime | None = None) -> list[dict]:

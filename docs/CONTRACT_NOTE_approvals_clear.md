@@ -14,9 +14,11 @@ Founder only, as before. `approved` pages with the same `after` cursor (sort key
 
 | Field | Type | Null | Notes |
 |---|---|---|---|
-| `needs_hard_yes` | `bool` |  | launch or price-or-box post: the founder gives the hard yes |
+| `needs_hard_yes` | `bool` | yes | launch or price-or-box post: the founder gives the hard yes |
 | `hard_yes_reason` | `str` | yes | `launch` or `price_or_box` |
-| `ran_as_trial` | `bool` |  | the piece already has a published trial reel (and this card is not that trial post) |
+| `ran_as_trial` | `bool` | yes | the piece already has a published trial reel (and this card is not that trial post) |
+
+The server always sends all three; `needs_hard_yes` and `ran_as_trial` are typed `bool?` only so an app built from this contract still reads an older server's answer (a missing field reads as false).
 
 `price_or_box` is a reading of the caption and titles (a price in EGP / جنيه, "box" / بوكس, or one of the six live bundle names). It errs toward showing the badge. `launch` is `Studio Piece.launch` being set.
 
