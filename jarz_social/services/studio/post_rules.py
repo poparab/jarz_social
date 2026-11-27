@@ -34,7 +34,7 @@ def _row(post_type, trial_reel, share_to_feed, post_to_instagram, post_to_tiktok
 
 # Instagram posts that also carry the TikTok part (one post, two platforms). A story does not: TikTok has no story API.
 IG_TIKTOK_CHANNELS = ("Feed reel", "Trial reel", "Trial reel → feed", "Feed static", "Feed carousel")
-TIKTOK_PHOTO_CHANNELS = ("Feed static", "Feed carousel")  # TikTok photo drafts are not built: the TikTok part is by hand
+TIKTOK_PHOTO_CHANNELS = ("Feed static", "Feed carousel")  # the TikTok part starts By hand; ``tiktok_photo`` sends the draft ahead of the slot
 
 # studio_channel -> the Social Post fields it sets (5.1 channel mapping). The Instagram channels set the TikTok part
 # to 1; ``tiktok_part_wanted`` clears it on a later post of the same piece (a piece goes to TikTok once).
@@ -345,8 +345,9 @@ def tiktok_part_wanted(channel, claimed_by_other_post: bool) -> int:
 
 
 def tiktok_status_for(channel, wanted, current) -> str:
-	"""``tiktok_status`` set at save: a static or carousel with the TikTok part is By hand; nothing wanted clears a
-	by-hand mark; Sent and Failed are the publisher's and stay."""
+	"""``tiktok_status`` set at save: a static or carousel with the TikTok part starts By hand (``tiktok_photo`` sends the
+	draft ahead of the slot and sets Draft sent, or leaves it By hand with the reason); nothing wanted clears a by-hand
+	mark; Sent, Draft sent and Failed are the publisher's and stay."""
 	if wanted and channel in TIKTOK_PHOTO_CHANNELS and not current:
 		return "By hand"
 	if not wanted and current == "By hand":
@@ -369,6 +370,8 @@ def platform_status(row) -> dict:
 			out["TikTok"] = "posted"
 		elif t == "Failed":
 			out["TikTok"] = "failed"
+		elif t == "Draft sent":
+			out["TikTok"] = "by hand"  # in his TikTok drafts; he adds a sound and posts
 		elif t == "By hand":
 			out["TikTok"] = "posted" if row.get("tiktok_publish_id") else "by hand"
 		elif row.get("tiktok_publish_id"):

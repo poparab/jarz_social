@@ -358,7 +358,7 @@ def publish_post(name):
 			schedule.route_story_to_hand(name, reasons)
 			frappe.db.rollback()
 			return
-	if _tiktok_photo_only(doc):  # TikTok photo drafts do not exist: a person posts it (hand.tiktok_photo_reminders)
+	if _tiktok_photo_only(doc):  # never posted here: ``tiktok_photo.send_due`` sends the draft, a person posts it (hand.tiktok_photo_reminders)
 		frappe.db.rollback()
 		return
 
@@ -701,10 +701,13 @@ def _publish_tiktok(doc):
 		return None
 	name = doc.name
 	if _g(doc, "tiktok_publish_id"):
+		if not _has_video(doc):
+			return None  # a photo draft already in his TikTok drafts (tiktok_photo): its status stays Draft sent
 		_set(name, tiktok_status="Sent", tiktok_error="")
 		return None
-	if not _has_video(doc):
-		_set(name, tiktok_status="By hand", tiktok_error="")
+	if not _has_video(doc):  # a photo: ``tiktok_photo.send_due`` sends the draft; this only keeps the by-hand card as the fallback
+		if _g(doc, "tiktok_status") != "By hand":
+			_set(name, tiktok_status="By hand", tiktok_error="")
 		tell.ready_to_post(name, "TikTok", _g(doc, "assignee"))
 		return None
 	try:

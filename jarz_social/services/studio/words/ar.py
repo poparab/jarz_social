@@ -487,4 +487,17 @@ TEXT = {
 	"gate.d_verdict": "آخر verdict: {verdict}",
 	"gate.fail": "{label}: {detail}",
 	"post.missed_error": "فات الميعاد: عدّت أكتر من {h} ساعة على الميعاد فمانزلش. انقل الميعاد عشان يتبعت.",
+	# ---- TikTok photo drafts (services/tiktok_photo.py)
+	"tiktok.draft_sent": "اتبعت للـ drafts بتاعتك على TikTok — حط sound وانشره",
+	"tiktok.by_hand": "صورة TikTok دي هتتنشر بإيدك: {why}",
+	"tiktok.why.no_files": "البوست مفيهاش صور",
+	"tiktok.why.format": "الملفات لازم تبقى JPG أو WebP أو PNG",
+	"tiktok.why.too_many": "TikTok بيقبل 35 صورة بس",
+	"tiktok.why.caption_long": "الكابشن أطول من حد TikTok (4,000 حرف)",
+	"tiktok.why.not_verified": "عنوان الصور لسه مش متوثّق عند TikTok",
+	"tiktok.why.convert": "مقدرناش نجهّز الصور لـ TikTok",
+	"tiktok.why.api": "TikTok رفضها ({detail})",
+	"tiktok.why.api_retries": "TikTok مقبلهاش بعد كذا محاولة ({detail})",
+	"tiktok.why.unconfirmed": "الإرسال بدأ لكن TikTok مأكدش إنه وصل، شوف الـ drafts على TikTok قبل ما تنشرها بإيدك",
+	"tiktok.why.failed": "TikTok قال إن الـ draft فشل ({detail})",
 }

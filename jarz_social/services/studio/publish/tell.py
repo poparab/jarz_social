@@ -101,3 +101,29 @@ def hand_late(name: str) -> None:
 		(POST, name),
 		f"/calendar/post/{name}",
 	)
+
+
+def tiktok_draft_sent(name: str, assignee: str | None = None) -> None:
+	"""A photo draft is in the founder's TikTok inbox: he adds a sound and posts."""
+	_safe(
+		notify.notify,
+		"ready_to_post",
+		poster_users("TikTok", assignee),
+		words.line("note.post_now", title=_title(name)),
+		words.line("tiktok.draft_sent"),
+		(POST, name),
+		f"/calendar/post/{name}",
+	)
+
+
+def tiktok_by_hand(name: str, why, assignee: str | None = None) -> None:
+	"""The draft could not be sent: the card falls back to by hand and says why (``why`` is a words Line)."""
+	_safe(
+		notify.notify,
+		"ready_to_post",
+		poster_users("TikTok", assignee),
+		words.line("note.post_now", title=_title(name)),
+		words.line("tiktok.by_hand", why=why),
+		(POST, name),
+		f"/calendar/post/{name}",
+	)

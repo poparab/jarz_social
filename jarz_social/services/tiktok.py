@@ -545,6 +545,98 @@ def publish(doc) -> str:
 	return share_id
 
 
+# --------------------------------------------------------------------------- photo drafts
+
+PHOTO_PATH = "/business/photo/publish/"
+PENDING_STEP, CLEARED_STEP = "photo_pending", "photo_pending_cleared"
+TITLE_MAX = 90
+
+
+def _utf16_len(text: str) -> int:
+	return len((text or "").encode("utf-16-le")) // 2
+
+
+def photo_title(caption: str) -> str:
+	"""The first caption line, cut to TikTok's 90 UTF-16 units."""
+	first = (cstr(caption).strip().splitlines() or [""])[0]
+	out = ""
+	for ch in first:
+		if _utf16_len(out + ch) > TITLE_MAX:
+			break
+		out += ch
+	return out
+
+
+def _post_photo_publish(token: str, body: dict) -> dict:
+	"""THE one place that sends a photo publish request; re-checks the kill switch, host guard and Shadow mode itself."""
+	from jarz_social.services.studio.publish import checks
+
+	problems = checks.check_publish_action()
+	if problems:
+		raise TikTokError("Publishing to TikTok is refused here: " + checks.summary(problems), code="refused")
+	return _request("POST", PHOTO_PATH, token=token, body=body)
+
+
+def pending_photo_sends(post_name: str) -> int:
+	"""Sends that were started (pending mark written) and never settled: pending rows minus cleared rows."""
+	f = {"social_post": post_name, "channel": "TikTok"}
+	return frappe.db.count("Publish Log", {**f, "step": PENDING_STEP}) - frappe.db.count("Publish Log", {**f, "step": CLEARED_STEP})
+
+
+def photo_attempts(post_name: str) -> int:
+	return frappe.db.count("Publish Log", {"social_post": post_name, "channel": "TikTok", "step": ["in", ["photo_draft", "photo_prepare"]], "ok": 0})
+
+
+def publish_photo_draft(doc, photo_urls: list[str]) -> str:
+	"""Send a photo post to the founder's TikTok drafts inbox (is_draft true: he adds a sound and posts). Returns the
+	share_id (kept as ``tiktok_publish_id``). A pending mark is written and committed BEFORE the request, so a crash or
+	a timeout can never lead to a second send; it is cleared only when TikTok answered (a refusal means nothing was made)."""
+	from jarz_social.services.studio.publish import checks, resume
+
+	checks.guard_publish_action("tiktok_photo_draft", social_post=doc.name)
+	s = _settings()
+	if not cint(s.get("tiktok_enabled")):
+		raise TikTokError("TikTok is switched off in settings.")
+	if doc.get("tiktok_publish_id"):
+		return doc.tiktok_publish_id  # dedupe: never send twice
+	business_id = cstr(s.get("tiktok_business_id"))
+	if not business_id:
+		raise TikTokError("TikTok is not connected.")
+	if pending_photo_sends(doc.name) > 0:
+		raise TikTokError("An earlier send was never confirmed.", code="unconfirmed")
+	token = refresh_token_if_needed()
+	caption = cstr(doc.get("caption")).strip()
+	body = {
+		"business_id": business_id,
+		"photo_images": list(photo_urls),
+		"photo_cover_index": 0,
+		"post_info": {
+			"title": photo_title(caption),
+			"caption": caption,
+			"privacy_level": "SELF_ONLY",
+			"is_brand_organic": False,
+			"is_branded_content": False,
+			"is_draft": True,
+		},
+	}
+	resume.write_log(doc.name, "TikTok", PENDING_STEP, False, response={"photos": len(photo_urls)}, strict=True)  # committed before the call
+	started = time.time()
+	try:
+		data = _post_photo_publish(token, body)
+	except TikTokError as exc:
+		if exc.code is not None or exc.http_status is not None:  # TikTok (or our own guard) answered: nothing was made
+			resume.write_log(doc.name, "TikTok", CLEARED_STEP, True)
+		_log(doc.name, "photo_draft", PHOTO_PATH, body, {"error": str(exc), "code": exc.code}, 0, exc.code or "", int((time.time() - started) * 1000))
+		raise
+	share_id = ((data.get("data") or {}).get("share_id")) or ""
+	if not share_id:
+		raise TikTokError("TikTok did not return a share_id.", code="unconfirmed")  # accepted, id unknown: stays pending
+	doc.db_set("tiktok_publish_id", share_id)
+	resume.write_log(doc.name, "TikTok", CLEARED_STEP, True)
+	_log(doc.name, "photo_draft", PHOTO_PATH, body, data, 1, duration_ms=int((time.time() - started) * 1000))
+	return share_id
+
+
 # --------------------------------------------------------------------------- status poll and reads
 
 
@@ -604,6 +696,12 @@ def poll_status() -> dict:
 		if not ok:
 			failed += 1
 			_alert_failed(p["name"], data.get("reason"))
+			try:
+				from jarz_social.services import tiktok_photo
+
+				tiktok_photo.on_draft_failed(p["name"], data.get("reason"))
+			except Exception:
+				frappe.log_error(title="jarz_social: TikTok draft failure not recorded")
 	return {"checked": checked, "failed": failed}
 
 
