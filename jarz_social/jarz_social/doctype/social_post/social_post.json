@@ -451,16 +451,16 @@
    "read_only": 1
   },
   {
-   "description": "The TikTok part of this post: Sent, Failed (see TikTok Error) or By hand (a person posts it).",
+   "description": "The TikTok part of this post: Sent, Draft sent (a photo in the founder's TikTok drafts: he adds a sound and posts), Failed, or By hand (a person posts it; TikTok Error says why when the system tried).",
    "fieldname": "tiktok_status",
    "fieldtype": "Select",
    "label": "TikTok Status",
    "no_copy": 1,
-   "options": "\nSent\nFailed\nBy hand",
+   "options": "\nSent\nDraft sent\nFailed\nBy hand",
    "read_only": 1
   },
   {
-   "depends_on": "eval:doc.tiktok_status=='Failed'",
+   "depends_on": "eval:['Failed', 'By hand'].includes(doc.tiktok_status)",
    "fieldname": "tiktok_error",
    "fieldtype": "Small Text",
    "label": "TikTok Error",

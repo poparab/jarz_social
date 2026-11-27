@@ -20,7 +20,7 @@ _RTL = re.compile(r"[֐-ࣿיִ-﷿ﹰ-﻿]")
 _LTR = re.compile(r"[A-Za-zÀ-ÖØ-öø-ɏ]")  # Latin letters, not × or ÷
 
 # Families of keys built at run time (``term("stage", x)``, ``dow(d)``): the unused-key test skips them.
-DYNAMIC_PREFIXES = ("stage.", "fmt.", "adstate.", "pstatus.", "sstatus.", "scstatus.", "wd.", "wdf.", "mon.", "work.", "hlabel.", "team.", "metric.", "n.", "fam.", "fstatus.", "gate.auto.", "chk.label_")
+DYNAMIC_PREFIXES = ("stage.", "fmt.", "adstate.", "pstatus.", "sstatus.", "scstatus.", "wd.", "wdf.", "mon.", "work.", "hlabel.", "team.", "metric.", "n.", "fam.", "fstatus.", "gate.auto.", "chk.label_", "tiktok.why.")
 
 _TABLES: dict[str, dict] = {}
 

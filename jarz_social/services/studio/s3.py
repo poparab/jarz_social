@@ -158,6 +158,12 @@ def head(key: str) -> dict | None:
 	return {"bytes": int(out.get("ContentLength") or 0), "content_type": out.get("ContentType")}
 
 
+def put_object(key: str, body: bytes, content_type: str) -> None:
+	"""Store ``body`` at ``key`` from the server (a file the app itself made, such as a TikTok-ready JPG)."""
+	client = _client()
+	_call(client.put_object, Bucket=bucket(), Key=key, Body=body, ContentType=content_type, CacheControl="public, max-age=31536000")
+
+
 def delete(key: str) -> None:
 	client = _client()
 	_call(client.delete_object, Bucket=bucket(), Key=key)

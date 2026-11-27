@@ -462,4 +462,17 @@ TEXT = {
 	"gate.d_verdict": "Latest verdict: {verdict}",
 	"gate.fail": "{label}: {detail}",
 	"post.missed_error": "Missed: the slot was more than {h} h ago, so it was not posted. Move its slot to send it.",
+	# ---- TikTok photo drafts (services/tiktok_photo.py)
+	"tiktok.draft_sent": "Sent to your TikTok drafts — add a sound and post",
+	"tiktok.by_hand": "This TikTok photo goes by hand: {why}",
+	"tiktok.why.no_files": "the post has no pictures",
+	"tiktok.why.format": "the files must be JPG, WebP or PNG",
+	"tiktok.why.too_many": "TikTok takes at most 35 photos",
+	"tiktok.why.caption_long": "the caption is over TikTok's 4,000-character limit",
+	"tiktok.why.not_verified": "the picture address is not a verified TikTok address yet",
+	"tiktok.why.convert": "the pictures could not be prepared for TikTok",
+	"tiktok.why.api": "TikTok refused it ({detail})",
+	"tiktok.why.api_retries": "TikTok did not take it after several tries ({detail})",
+	"tiktok.why.unconfirmed": "a send started and TikTok never confirmed it; check your TikTok drafts before posting by hand",
+	"tiktok.why.failed": "TikTok reported that the draft failed ({detail})",
 }
