@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from jarz_social.services.studio.wire._fmt import iso_dt, text_or_none
-from jarz_social.services.studio import actor, stored_lines
+from jarz_social.services.studio import actor, post_rules, stored_lines
 from jarz_social.services.studio.wire.actions import actions_for, register
 
 POST_FIELDS = [
@@ -12,6 +12,7 @@ POST_FIELDS = [
 	"assignee", "assignee_team", "caption_ready", "moment", "moment_offset_days", "published_at", "ig_permalink",
 	"fb_permalink", "caption", "post_how", "skip_reason", "studio_note", "posted_by", "posted_how", "last_error",
 	"modified", "preflight_ok", "preflight_report",
+	"post_to_instagram", "post_to_facebook", "post_to_tiktok", "tiktok_status", "tiktok_publish_id", "fb_post_id",
 ]  # fmt: skip
 
 
@@ -27,7 +28,14 @@ def post_brief(row) -> dict:
 		"slot_time": iso_dt(row.get("slot_time")),
 		"status": row.get("status"),
 		"posting_mode": text_or_none(row.get("posting_mode")),
+		**platform_fields(row),
 	}
+
+
+def platform_fields(row) -> dict:
+	"""Additive: the platforms one post goes to, and each one's state (``posted`` | ``by hand`` | ``failed`` | ``planned``).
+	A post with no platform flags (an old row) answers an empty list."""
+	return {"platforms": post_rules.platforms(row), "platform_status": post_rules.platform_status(row)}
 
 
 def post_summary(row, *, piece, thumb, moment, blocker, people, roles=(), action_state=None) -> dict:
@@ -52,6 +60,7 @@ def post_summary(row, *, piece, thumb, moment, blocker, people, roles=(), action
 		"waits_on": (blocker or {}).get("waits_on"),
 		"level": (blocker or {}).get("level"),
 		"modified": iso_dt(row.get("modified")),
+		**platform_fields(row),
 	}
 
 

@@ -192,7 +192,9 @@
             "channel": "Story",
             "slot_time": "2026-11-25T11:00:00+02:00",
             "status": "Scheduled",
-            "posting_mode": "By hand"
+            "posting_mode": "By hand",
+            "platforms": [],
+            "platform_status": {}
           },
           "paid_state": null,
           "blocked": null,
@@ -243,7 +245,9 @@
           "permalink": null,
           "waits_on": null,
           "level": null,
-          "modified": "2026-11-24T18:30:00+02:00"
+          "modified": "2026-11-24T18:30:00+02:00",
+          "platforms": [],
+          "platform_status": {}
         }
       ],
       "tasks": [],
@@ -378,7 +382,9 @@
             "channel": "Feed carousel",
             "slot_time": "2026-11-25T16:00:00+02:00",
             "status": "Scheduled",
-            "posting_mode": "By hand"
+            "posting_mode": "By hand",
+            "platforms": [],
+            "platform_status": {}
           },
           "paid_state": null,
           "blocked": null,
@@ -429,7 +435,9 @@
           "permalink": null,
           "waits_on": null,
           "level": null,
-          "modified": "2026-11-24T18:30:00+02:00"
+          "modified": "2026-11-24T18:30:00+02:00",
+          "platforms": [],
+          "platform_status": {}
         }
       ],
       "tasks": [],
@@ -505,7 +513,9 @@
             "channel": "Feed reel",
             "slot_time": "2026-11-24T20:00:00+02:00",
             "status": "Scheduled",
-            "posting_mode": "By system"
+            "posting_mode": "By system",
+            "platforms": [],
+            "platform_status": {}
           },
           "paid_state": null,
           "blocked": null,
@@ -553,7 +563,9 @@
           "permalink": null,
           "waits_on": "claude",
           "level": "stop",
-          "modified": "2026-11-24T18:30:00+02:00"
+          "modified": "2026-11-24T18:30:00+02:00",
+          "platforms": [],
+          "platform_status": {}
         },
         {
           "id": "SP-2026-00230",
@@ -588,7 +600,9 @@
           "permalink": null,
           "waits_on": null,
           "level": null,
-          "modified": "2026-11-24T18:30:00+02:00"
+          "modified": "2026-11-24T18:30:00+02:00",
+          "platforms": [],
+          "platform_status": {}
         }
       ],
       "tasks": [],

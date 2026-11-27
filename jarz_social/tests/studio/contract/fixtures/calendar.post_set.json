@@ -81,7 +81,9 @@
       "edit",
       "move",
       "wont_post"
-    ]
+    ],
+    "platforms": [],
+    "platform_status": {}
   },
   "warnings": [
     {

@@ -112,7 +112,9 @@
     "channel": "Feed static",
     "slot_time": "2026-12-01T13:00:00+02:00",
     "status": "Draft",
-    "posting_mode": "By hand"
+    "posting_mode": "By hand",
+    "platforms": [],
+    "platform_status": {}
   },
   "caption": "اتعاملي مع نفسك بلطف. برطمان Red Velvet Cheesecake، 7 layers، وإنتي بس.\n#JarzEgypt #Jarz #JarzMoment",
   "actions": [

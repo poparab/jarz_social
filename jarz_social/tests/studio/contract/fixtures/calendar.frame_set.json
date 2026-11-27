@@ -149,5 +149,7 @@
   "actions": [
     "wont_post",
     "frame_set"
-  ]
+  ],
+  "platforms": [],
+  "platform_status": {}
 }

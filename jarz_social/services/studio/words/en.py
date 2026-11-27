@@ -340,6 +340,8 @@ TEXT = {
 	"pub.not_current": "A newer version of the piece exists: this one is no longer the current version.",
 	"pub.not_approved": "This version is not approved (the approval was withdrawn or never given).",
 	"pub.changed": "Changed after approval. Approve it again.",
+	"approve.goes_to": "After you approve, it goes out on {platforms}.",
+	"approve.and": " and ",
 	# ---- the caption checks (derived.caption_problems)
 	"cap.none": "The post has no caption yet.",
 	"cap.arabic_first": "The caption should start in Arabic.",

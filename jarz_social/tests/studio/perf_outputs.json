@@ -21,6 +21,8 @@
       "stage": "Read",
       "title": "Made-up piece 12"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T03:00:00+02:00",
@@ -56,6 +58,8 @@
       "stage": "Posted",
       "title": "Made-up piece 11"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T04:00:00+02:00",
@@ -91,6 +95,8 @@
       "stage": "Idea",
       "title": "Made-up piece 10"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T05:00:00+02:00",
@@ -126,6 +132,8 @@
       "stage": "Script",
       "title": "Made-up piece 9"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T06:00:00+02:00",
@@ -161,6 +169,8 @@
       "stage": "To edit",
       "title": "Made-up piece 8"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T07:00:00+02:00",
@@ -196,6 +206,8 @@
       "stage": "To shoot",
       "title": "Made-up piece 7"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T08:00:00+02:00",
@@ -231,6 +243,8 @@
       "stage": "Scheduled",
       "title": "Made-up piece 6"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T09:00:00+02:00",
@@ -266,6 +280,8 @@
       "stage": "Approved",
       "title": "Made-up piece 5"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T10:00:00+02:00",
@@ -301,6 +317,8 @@
       "stage": "In review",
       "title": "Made-up piece 4"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T11:00:00+02:00",
@@ -336,6 +354,8 @@
       "stage": "In review",
       "title": "Made-up piece 3"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T12:00:00+02:00",
@@ -371,6 +391,8 @@
       "stage": "In review",
       "title": "Made-up piece 2"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T13:00:00+02:00",
@@ -406,6 +428,8 @@
       "stage": "In review",
       "title": "Made-up piece 1"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T14:00:00+02:00",
@@ -444,6 +468,8 @@
       "stage": "In review",
       "title": "Made-up piece 1"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-26T14:00:00+02:00",
@@ -482,6 +508,8 @@
       "stage": "In review",
       "title": "Made-up piece 2"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-27T15:00:00+02:00",
@@ -517,6 +545,8 @@
       "stage": "In review",
       "title": "Pick one: Mango or Pistachio"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-27T20:00:00+02:00",
@@ -555,6 +585,8 @@
       "stage": "In review",
       "title": "Made-up piece 3"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-28T16:00:00+02:00",
@@ -593,6 +625,8 @@
       "stage": "In review",
       "title": "Made-up piece 4"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-29T17:00:00+02:00",
@@ -631,6 +665,8 @@
       "stage": "Approved",
       "title": "Made-up piece 5"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-30T18:00:00+02:00",
@@ -669,6 +705,8 @@
       "stage": "In review",
       "title": "#3 Thank you, me"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-12-01T13:00:00+02:00",
@@ -707,6 +745,8 @@
       "stage": "Scheduled",
       "title": "Made-up piece 6"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-01T14:00:00+02:00",
@@ -745,6 +785,8 @@
       "stage": "To shoot",
       "title": "Made-up piece 7"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-02T15:00:00+02:00",
@@ -783,6 +825,8 @@
       "stage": "To edit",
       "title": "Made-up piece 8"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-03T16:00:00+02:00",
@@ -821,6 +865,8 @@
       "stage": "Script",
       "title": "Made-up piece 9"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-04T17:00:00+02:00",
@@ -859,6 +905,8 @@
       "stage": "Idea",
       "title": "Made-up piece 10"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-05T18:00:00+02:00",
@@ -897,6 +945,8 @@
       "stage": "Posted",
       "title": "Made-up piece 11"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-06T14:00:00+02:00",
@@ -935,6 +985,8 @@
       "stage": "Read",
       "title": "Made-up piece 12"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-07T15:00:00+02:00",
@@ -1020,6 +1072,8 @@
       "stage": "In review",
       "title": "Made-up piece 1"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-26T14:00:00+02:00",
@@ -1058,6 +1112,8 @@
       "stage": "In review",
       "title": "Made-up piece 2"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-27T15:00:00+02:00",
@@ -1096,6 +1152,8 @@
       "stage": "In review",
       "title": "Made-up piece 3"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-28T16:00:00+02:00",
@@ -1134,6 +1192,8 @@
       "stage": "In review",
       "title": "Made-up piece 4"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-29T17:00:00+02:00",
@@ -1172,6 +1232,8 @@
       "stage": "Approved",
       "title": "Made-up piece 5"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-30T18:00:00+02:00",
@@ -1210,6 +1272,8 @@
       "stage": "Scheduled",
       "title": "Made-up piece 6"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-01T14:00:00+02:00",
@@ -1248,6 +1312,8 @@
       "stage": "To shoot",
       "title": "Made-up piece 7"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-02T15:00:00+02:00",
@@ -1286,6 +1352,8 @@
       "stage": "To edit",
       "title": "Made-up piece 8"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-03T16:00:00+02:00",
@@ -1324,6 +1392,8 @@
       "stage": "Script",
       "title": "Made-up piece 9"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-04T17:00:00+02:00",
@@ -1362,6 +1432,8 @@
       "stage": "Idea",
       "title": "Made-up piece 10"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-05T18:00:00+02:00",
@@ -1400,6 +1472,8 @@
       "stage": "Posted",
       "title": "Made-up piece 11"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-06T14:00:00+02:00",
@@ -1438,6 +1512,8 @@
       "stage": "Read",
       "title": "Made-up piece 12"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-12-07T15:00:00+02:00",
@@ -1621,6 +1697,8 @@
       "next_post": {
        "channel": "Feed static",
        "id": "SP-2026-00218",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By hand",
        "slot_time": "2026-12-01T13:00:00+02:00",
        "status": "Draft"
@@ -1675,6 +1753,8 @@
         "stage": "In review",
         "title": "#3 Thank you, me"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-12-01T13:00:00+02:00",
@@ -1771,6 +1851,8 @@
       "post": {
        "channel": "Feed static",
        "id": "SP-2026-00218",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By hand",
        "slot_time": "2026-12-01T13:00:00+02:00",
        "status": "Draft"
@@ -1968,6 +2050,8 @@
       "next_post": {
        "channel": "Feed reel",
        "id": "SP-2026-00224",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-27T20:00:00+02:00",
        "status": "Draft"
@@ -2019,6 +2103,8 @@
         "stage": "In review",
         "title": "Pick one: Mango or Pistachio"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By system",
        "slot_time": "2026-11-27T20:00:00+02:00",
@@ -2092,6 +2178,8 @@
       "post": {
        "channel": "Feed reel",
        "id": "SP-2026-00224",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-27T20:00:00+02:00",
        "status": "Draft"
@@ -2301,6 +2389,8 @@
       "next_post": {
        "channel": "TikTok",
        "id": "SPF-00004-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-29T17:00:00+02:00",
        "status": "Scheduled"
@@ -2355,6 +2445,8 @@
         "stage": "In review",
         "title": "Made-up piece 4"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By system",
        "slot_time": "2026-11-29T17:00:00+02:00",
@@ -2498,6 +2590,8 @@
       "post": {
        "channel": "Story",
        "id": "SPF-00004-a",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T11:00:00+02:00",
        "status": "Published"
@@ -2697,6 +2791,8 @@
       "next_post": {
        "channel": "Story",
        "id": "SPF-00003-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-28T16:00:00+02:00",
        "status": "Scheduled"
@@ -2751,6 +2847,8 @@
         "stage": "In review",
         "title": "Made-up piece 3"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By system",
        "slot_time": "2026-11-28T16:00:00+02:00",
@@ -2845,6 +2943,8 @@
       "post": {
        "channel": "Feed carousel",
        "id": "SPF-00003-a",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T12:00:00+02:00",
        "status": "Published"
@@ -3043,6 +3143,8 @@
       "next_post": {
        "channel": "Feed carousel",
        "id": "SPF-00002-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-27T15:00:00+02:00",
        "status": "Scheduled"
@@ -3097,6 +3199,8 @@
         "stage": "In review",
         "title": "Made-up piece 2"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By system",
        "slot_time": "2026-11-27T15:00:00+02:00",
@@ -3191,6 +3295,8 @@
       "post": {
        "channel": "Feed reel",
        "id": "SPF-00002-a",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T13:00:00+02:00",
        "status": "Published"
@@ -3393,6 +3499,8 @@
       "next_post": {
        "channel": "Feed reel",
        "id": "SPF-00001-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-26T14:00:00+02:00",
        "status": "Scheduled"
@@ -3447,6 +3555,8 @@
         "stage": "In review",
         "title": "Made-up piece 1"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By system",
        "slot_time": "2026-11-26T14:00:00+02:00",
@@ -3541,6 +3651,8 @@
       "post": {
        "channel": "Feed static",
        "id": "SPF-00001-a",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T14:00:00+02:00",
        "status": "Published"
@@ -3743,6 +3855,8 @@
       "next_post": {
        "channel": "Feed static",
        "id": "SP-2026-00218",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By hand",
        "slot_time": "2026-12-01T13:00:00+02:00",
        "status": "Draft"
@@ -3797,6 +3911,8 @@
         "stage": "In review",
         "title": "#3 Thank you, me"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-12-01T13:00:00+02:00",
@@ -3893,6 +4009,8 @@
       "post": {
        "channel": "Feed static",
        "id": "SP-2026-00218",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By hand",
        "slot_time": "2026-12-01T13:00:00+02:00",
        "status": "Draft"
@@ -4090,6 +4208,8 @@
       "next_post": {
        "channel": "Feed reel",
        "id": "SP-2026-00224",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-27T20:00:00+02:00",
        "status": "Draft"
@@ -4141,6 +4261,8 @@
         "stage": "In review",
         "title": "Pick one: Mango or Pistachio"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By system",
        "slot_time": "2026-11-27T20:00:00+02:00",
@@ -4214,6 +4336,8 @@
       "post": {
        "channel": "Feed reel",
        "id": "SP-2026-00224",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-27T20:00:00+02:00",
        "status": "Draft"
@@ -4428,6 +4552,8 @@
       "next_post": {
        "channel": "TikTok",
        "id": "SPF-00004-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-29T17:00:00+02:00",
        "status": "Scheduled"
@@ -4482,6 +4608,8 @@
         "stage": "In review",
         "title": "Made-up piece 4"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By system",
        "slot_time": "2026-11-29T17:00:00+02:00",
@@ -4625,6 +4753,8 @@
       "post": {
        "channel": "Story",
        "id": "SPF-00004-a",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T11:00:00+02:00",
        "status": "Published"
@@ -4824,6 +4954,8 @@
       "next_post": {
        "channel": "Story",
        "id": "SPF-00003-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-28T16:00:00+02:00",
        "status": "Scheduled"
@@ -4878,6 +5010,8 @@
         "stage": "In review",
         "title": "Made-up piece 3"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By system",
        "slot_time": "2026-11-28T16:00:00+02:00",
@@ -4972,6 +5106,8 @@
       "post": {
        "channel": "Feed carousel",
        "id": "SPF-00003-a",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T12:00:00+02:00",
        "status": "Published"
@@ -5243,6 +5379,8 @@
        "next_post": {
         "channel": "Feed static",
         "id": "SPF-00010-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-05T18:00:00+02:00",
         "status": "Scheduled"
@@ -5364,6 +5502,8 @@
        "next_post": {
         "channel": "TikTok",
         "id": "SPF-00009-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-04T17:00:00+02:00",
         "status": "Scheduled"
@@ -5452,6 +5592,8 @@
        "next_post": {
         "channel": "Feed carousel",
         "id": "SPF-00007-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-02T15:00:00+02:00",
         "status": "Scheduled"
@@ -5577,6 +5719,8 @@
        "next_post": {
         "channel": "Story",
         "id": "SPF-00008-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-03T16:00:00+02:00",
         "status": "Scheduled"
@@ -5706,6 +5850,8 @@
        "next_post": {
         "channel": "Feed reel",
         "id": "SPF-00001-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-26T14:00:00+02:00",
         "status": "Scheduled"
@@ -5788,6 +5934,8 @@
        "next_post": {
         "channel": "Feed carousel",
         "id": "SPF-00002-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-27T15:00:00+02:00",
         "status": "Scheduled"
@@ -5870,6 +6018,8 @@
        "next_post": {
         "channel": "Story",
         "id": "SPF-00003-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-28T16:00:00+02:00",
         "status": "Scheduled"
@@ -5952,6 +6102,8 @@
        "next_post": {
         "channel": "TikTok",
         "id": "SPF-00004-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-29T17:00:00+02:00",
         "status": "Scheduled"
@@ -6034,6 +6186,8 @@
        "next_post": {
         "channel": "Feed static",
         "id": "SP-2026-00218",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By hand",
         "slot_time": "2026-12-01T13:00:00+02:00",
         "status": "Draft"
@@ -6111,6 +6265,8 @@
        "next_post": {
         "channel": "Feed reel",
         "id": "SP-2026-00224",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-27T20:00:00+02:00",
         "status": "Draft"
@@ -6211,6 +6367,8 @@
        "next_post": {
         "channel": "Feed reel",
         "id": "SPF-00011-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-06T14:00:00+02:00",
         "status": "Scheduled"
@@ -6299,6 +6457,8 @@
        "next_post": {
         "channel": "Feed carousel",
         "id": "SPF-00012-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-07T15:00:00+02:00",
         "status": "Scheduled"
@@ -6393,6 +6553,8 @@
        "next_post": {
         "channel": "Feed static",
         "id": "SPF-00010-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-05T18:00:00+02:00",
         "status": "Scheduled"
@@ -6494,6 +6656,8 @@
        "next_post": {
         "channel": "Story",
         "id": "SPF-00008-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-03T16:00:00+02:00",
         "status": "Scheduled"
@@ -6583,6 +6747,8 @@
        "next_post": {
         "channel": "Feed carousel",
         "id": "SPF-00002-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-27T15:00:00+02:00",
         "status": "Scheduled"
@@ -6665,6 +6831,8 @@
        "next_post": {
         "channel": "TikTok",
         "id": "SPF-00004-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-29T17:00:00+02:00",
         "status": "Scheduled"
@@ -6771,6 +6939,8 @@
        "next_post": {
         "channel": "Feed carousel",
         "id": "SPF-00012-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-07T15:00:00+02:00",
         "status": "Scheduled"
@@ -6865,6 +7035,8 @@
        "next_post": {
         "channel": "Feed static",
         "id": "SPF-00010-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-05T18:00:00+02:00",
         "status": "Scheduled"
@@ -6953,6 +7125,8 @@
        "next_post": {
         "channel": "TikTok",
         "id": "SPF-00009-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-04T17:00:00+02:00",
         "status": "Scheduled"
@@ -7041,6 +7215,8 @@
        "next_post": {
         "channel": "Feed carousel",
         "id": "SPF-00007-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-02T15:00:00+02:00",
         "status": "Scheduled"
@@ -7130,6 +7306,8 @@
        "next_post": {
         "channel": "Story",
         "id": "SPF-00008-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-03T16:00:00+02:00",
         "status": "Scheduled"
@@ -7222,6 +7400,8 @@
        "next_post": {
         "channel": "Feed reel",
         "id": "SPF-00001-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-26T14:00:00+02:00",
         "status": "Scheduled"
@@ -7322,6 +7502,8 @@
        "next_post": {
         "channel": "Feed reel",
         "id": "SPF-00011-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-06T14:00:00+02:00",
         "status": "Scheduled"
@@ -7410,6 +7592,8 @@
        "next_post": {
         "channel": "Feed carousel",
         "id": "SPF-00012-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-07T15:00:00+02:00",
         "status": "Scheduled"
@@ -7510,6 +7694,8 @@
        "next_post": {
         "channel": "TikTok",
         "id": "SPF-00009-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-04T17:00:00+02:00",
         "status": "Scheduled"
@@ -7686,6 +7872,8 @@
        "next_post": {
         "channel": "Feed reel",
         "id": "SPF-00001-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-26T14:00:00+02:00",
         "status": "Scheduled"
@@ -7768,6 +7956,8 @@
        "next_post": {
         "channel": "Feed static",
         "id": "SP-2026-00218",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By hand",
         "slot_time": "2026-12-01T13:00:00+02:00",
         "status": "Draft"
@@ -7856,6 +8046,8 @@
        "next_post": {
         "channel": "Feed static",
         "id": "SPF-00005-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-30T18:00:00+02:00",
         "status": "Scheduled"
@@ -7968,6 +8160,8 @@
        "next_post": {
         "channel": "Feed static",
         "id": "SPF-00010-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-05T18:00:00+02:00",
         "status": "Scheduled"
@@ -8078,6 +8272,8 @@
        "next_post": {
         "channel": "Feed reel",
         "id": "SPF-00001-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-11-26T14:00:00+02:00",
         "status": "Scheduled"
@@ -8178,6 +8374,8 @@
        "next_post": {
         "channel": "Feed reel",
         "id": "SPF-00011-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-06T14:00:00+02:00",
         "status": "Scheduled"
@@ -8266,6 +8464,8 @@
        "next_post": {
         "channel": "Feed carousel",
         "id": "SPF-00012-b",
+        "platform_status": {},
+        "platforms": [],
         "posting_mode": "By system",
         "slot_time": "2026-12-07T15:00:00+02:00",
         "status": "Scheduled"
@@ -8505,6 +8705,8 @@
    "next_post": {
     "channel": "Feed reel",
     "id": "SPF-00001-b",
+    "platform_status": {},
+    "platforms": [],
     "posting_mode": "By system",
     "slot_time": "2026-11-26T14:00:00+02:00",
     "status": "Scheduled"
@@ -8545,6 +8747,8 @@
       "stage": "In review",
       "title": "Made-up piece 1"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T14:00:00+02:00",
@@ -8583,6 +8787,8 @@
       "stage": "In review",
       "title": "Made-up piece 1"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-26T14:00:00+02:00",
@@ -8741,6 +8947,8 @@
      "post": {
       "channel": "Feed static",
       "id": "SPF-00001-a",
+      "platform_status": {},
+      "platforms": [],
       "posting_mode": "By hand",
       "slot_time": "2026-11-22T14:00:00+02:00",
       "status": "Published"
@@ -9192,6 +9400,8 @@
    "next_post": {
     "channel": "Feed carousel",
     "id": "SPF-00002-b",
+    "platform_status": {},
+    "platforms": [],
     "posting_mode": "By system",
     "slot_time": "2026-11-27T15:00:00+02:00",
     "status": "Scheduled"
@@ -9232,6 +9442,8 @@
       "stage": "In review",
       "title": "Made-up piece 2"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T13:00:00+02:00",
@@ -9270,6 +9482,8 @@
       "stage": "In review",
       "title": "Made-up piece 2"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-27T15:00:00+02:00",
@@ -9450,6 +9664,8 @@
      "post": {
       "channel": "Feed reel",
       "id": "SPF-00002-a",
+      "platform_status": {},
+      "platforms": [],
       "posting_mode": "By hand",
       "slot_time": "2026-11-22T13:00:00+02:00",
       "status": "Published"
@@ -9901,6 +10117,8 @@
    "next_post": {
     "channel": "TikTok",
     "id": "SPF-00004-b",
+    "platform_status": {},
+    "platforms": [],
     "posting_mode": "By system",
     "slot_time": "2026-11-29T17:00:00+02:00",
     "status": "Scheduled"
@@ -9941,6 +10159,8 @@
       "stage": "In review",
       "title": "Made-up piece 4"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-11-22T11:00:00+02:00",
@@ -9979,6 +10199,8 @@
       "stage": "In review",
       "title": "Made-up piece 4"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By system",
      "slot_time": "2026-11-29T17:00:00+02:00",
@@ -10186,6 +10408,8 @@
      "post": {
       "channel": "Story",
       "id": "SPF-00004-a",
+      "platform_status": {},
+      "platforms": [],
       "posting_mode": "By hand",
       "slot_time": "2026-11-22T11:00:00+02:00",
       "status": "Published"
@@ -10728,6 +10952,8 @@
    "next_post": {
     "channel": "Feed static",
     "id": "SP-2026-00218",
+    "platform_status": {},
+    "platforms": [],
     "posting_mode": "By hand",
     "slot_time": "2026-12-01T13:00:00+02:00",
     "status": "Draft"
@@ -10771,6 +10997,8 @@
       "stage": "In review",
       "title": "#3 Thank you, me"
      },
+     "platform_status": {},
+     "platforms": [],
      "posted_at": null,
      "posting_mode": "By hand",
      "slot_time": "2026-12-01T13:00:00+02:00",
@@ -10922,6 +11150,8 @@
      "post": {
       "channel": "Feed static",
       "id": "SP-2026-00218",
+      "platform_status": {},
+      "platforms": [],
       "posting_mode": "By hand",
       "slot_time": "2026-12-01T13:00:00+02:00",
       "status": "Draft"
@@ -11139,6 +11369,8 @@
       "next_post": {
        "channel": "Feed reel",
        "id": "SPF-00001-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-26T14:00:00+02:00",
        "status": "Scheduled"
@@ -11189,6 +11421,8 @@
         "stage": "In review",
         "title": "Made-up piece 1"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T14:00:00+02:00",
@@ -11303,6 +11537,8 @@
       "next_post": {
        "channel": "Feed carousel",
        "id": "SPF-00002-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-27T15:00:00+02:00",
        "status": "Scheduled"
@@ -11353,6 +11589,8 @@
         "stage": "In review",
         "title": "Made-up piece 2"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T13:00:00+02:00",
@@ -11467,6 +11705,8 @@
       "next_post": {
        "channel": "Story",
        "id": "SPF-00003-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-28T16:00:00+02:00",
        "status": "Scheduled"
@@ -11517,6 +11757,8 @@
         "stage": "In review",
         "title": "Made-up piece 3"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T12:00:00+02:00",
@@ -11631,6 +11873,8 @@
       "next_post": {
        "channel": "TikTok",
        "id": "SPF-00004-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-29T17:00:00+02:00",
        "status": "Scheduled"
@@ -11681,6 +11925,8 @@
         "stage": "In review",
         "title": "Made-up piece 4"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T11:00:00+02:00",
@@ -11794,6 +12040,8 @@
       "next_post": {
        "channel": "Feed static",
        "id": "SPF-00005-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-11-30T18:00:00+02:00",
        "status": "Scheduled"
@@ -11844,6 +12092,8 @@
         "stage": "Approved",
         "title": "Made-up piece 5"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T10:00:00+02:00",
@@ -11957,6 +12207,8 @@
       "next_post": {
        "channel": "Feed reel",
        "id": "SPF-00006-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-01T14:00:00+02:00",
        "status": "Scheduled"
@@ -12007,6 +12259,8 @@
         "stage": "Scheduled",
         "title": "Made-up piece 6"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T09:00:00+02:00",
@@ -12120,6 +12374,8 @@
       "next_post": {
        "channel": "Feed carousel",
        "id": "SPF-00007-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-02T15:00:00+02:00",
        "status": "Scheduled"
@@ -12170,6 +12426,8 @@
         "stage": "To shoot",
         "title": "Made-up piece 7"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T08:00:00+02:00",
@@ -12284,6 +12542,8 @@
       "next_post": {
        "channel": "Story",
        "id": "SPF-00008-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-03T16:00:00+02:00",
        "status": "Scheduled"
@@ -12334,6 +12594,8 @@
         "stage": "To edit",
         "title": "Made-up piece 8"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T07:00:00+02:00",
@@ -12447,6 +12709,8 @@
       "next_post": {
        "channel": "TikTok",
        "id": "SPF-00009-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-04T17:00:00+02:00",
        "status": "Scheduled"
@@ -12497,6 +12761,8 @@
         "stage": "Script",
         "title": "Made-up piece 9"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T06:00:00+02:00",
@@ -12610,6 +12876,8 @@
       "next_post": {
        "channel": "Feed static",
        "id": "SPF-00010-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-05T18:00:00+02:00",
        "status": "Scheduled"
@@ -12660,6 +12928,8 @@
         "stage": "Idea",
         "title": "Made-up piece 10"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T05:00:00+02:00",
@@ -12773,6 +13043,8 @@
       "next_post": {
        "channel": "Feed reel",
        "id": "SPF-00011-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-06T14:00:00+02:00",
        "status": "Scheduled"
@@ -12823,6 +13095,8 @@
         "stage": "Posted",
         "title": "Made-up piece 11"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T04:00:00+02:00",
@@ -12936,6 +13210,8 @@
       "next_post": {
        "channel": "Feed carousel",
        "id": "SPF-00012-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-07T15:00:00+02:00",
        "status": "Scheduled"
@@ -12986,6 +13262,8 @@
         "stage": "Read",
         "title": "Made-up piece 12"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T03:00:00+02:00",
@@ -13104,6 +13382,8 @@
       "next_post": {
        "channel": "TikTok",
        "id": "SPF-00009-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-04T17:00:00+02:00",
        "status": "Scheduled"
@@ -13154,6 +13434,8 @@
         "stage": "Script",
         "title": "Made-up piece 9"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T06:00:00+02:00",
@@ -13268,6 +13550,8 @@
       "next_post": {
        "channel": "Story",
        "id": "SPF-00008-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-03T16:00:00+02:00",
        "status": "Scheduled"
@@ -13318,6 +13602,8 @@
         "stage": "To edit",
         "title": "Made-up piece 8"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T07:00:00+02:00",
@@ -13431,6 +13717,8 @@
       "next_post": {
        "channel": "Feed carousel",
        "id": "SPF-00007-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-02T15:00:00+02:00",
        "status": "Scheduled"
@@ -13481,6 +13769,8 @@
         "stage": "To shoot",
         "title": "Made-up piece 7"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T08:00:00+02:00",
@@ -13599,6 +13889,8 @@
       "next_post": {
        "channel": "Feed carousel",
        "id": "SPF-00012-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-07T15:00:00+02:00",
        "status": "Scheduled"
@@ -13649,6 +13941,8 @@
         "stage": "Read",
         "title": "Made-up piece 12"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T03:00:00+02:00",
@@ -13762,6 +14056,8 @@
       "next_post": {
        "channel": "Feed reel",
        "id": "SPF-00011-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-06T14:00:00+02:00",
        "status": "Scheduled"
@@ -13812,6 +14108,8 @@
         "stage": "Posted",
         "title": "Made-up piece 11"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T04:00:00+02:00",
@@ -13925,6 +14223,8 @@
       "next_post": {
        "channel": "Feed static",
        "id": "SPF-00010-b",
+       "platform_status": {},
+       "platforms": [],
        "posting_mode": "By system",
        "slot_time": "2026-12-05T18:00:00+02:00",
        "status": "Scheduled"
@@ -13975,6 +14275,8 @@
         "stage": "Idea",
         "title": "Made-up piece 10"
        },
+       "platform_status": {},
+       "platforms": [],
        "posted_at": null,
        "posting_mode": "By hand",
        "slot_time": "2026-11-22T05:00:00+02:00",

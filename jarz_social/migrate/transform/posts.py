@@ -268,7 +268,38 @@ def build_posts(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 				d["published_at"] = cairo_dt(e.get("posted_at"))
 		d.update(stamps(r))
 		docs.append(d)
+	fold_tiktok_twins(docs, P)
 	return docs, P.items
+
+
+def fold_tiktok_twins(docs: list[dict], P) -> int:
+	"""One post, two platforms: a separate TikTok post (the old "twin", typically the Instagram slot plus an hour) that has
+	not gone out is folded into the not-yet-posted Instagram post of the same piece, as ``publish`` of the live site does
+	(patch ``fold_tiktok_twins``): the Instagram post gets the TikTok part and the twin is imported Cancelled, "merged into
+	<old id>". A twin with no such Instagram post is imported as it is. Returns how many were folded."""
+	from jarz_social.services.studio import post_rules
+
+	rows = [
+		{
+			"name": d["legacy_id"],
+			"studio_piece": getattr(d.get("studio_piece"), "key", None),
+			"studio_channel": d.get("studio_channel"),
+			"status": d.get("status"),
+			"slot_time": d.get("slot_time"),
+		}
+		for d in docs
+	]
+	folds, _left = post_rules.plan_folds(rows)
+	by_id = {d["legacy_id"]: d for d in docs}
+	for twin, target in folds:
+		t, g = by_id[twin], by_id[target]
+		g["post_to_tiktok"] = 1
+		g["tiktok_status"] = post_rules.tiktok_status_for(g.get("studio_channel"), 1, g.get("tiktok_status"))
+		t["status"] = t["workflow_state"] = "Cancelled"
+		t["skip_reason"] = f"merged into {target}"
+		t.pop("studio_fail_kind", None)
+		P.add("st_post", twin, "post_tiktok_twin_folded", f"TikTok twin folded into Instagram post {target}; imported Cancelled")
+	return len(folds)
 
 
 def build_results(src: Export, ctx) -> tuple[list[dict], list[dict]]:

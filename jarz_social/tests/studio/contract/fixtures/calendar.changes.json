@@ -37,7 +37,9 @@
         "permalink": null,
         "waits_on": null,
         "level": null,
-        "modified": "2026-11-24T18:30:00+02:00"
+        "modified": "2026-11-24T18:30:00+02:00",
+        "platforms": [],
+        "platform_status": {}
       },
       "old_slot": "2026-11-26T20:00:00+02:00",
       "new_slot": "2026-11-27T20:00:00+02:00",
@@ -85,7 +87,9 @@
         "permalink": "https://social.example.test/reel/EXAMPLE190/",
         "waits_on": null,
         "level": null,
-        "modified": "2026-11-24T18:30:00+02:00"
+        "modified": "2026-11-24T18:30:00+02:00",
+        "platforms": [],
+        "platform_status": {}
       },
       "old_slot": null,
       "new_slot": null,
@@ -136,7 +140,9 @@
         "permalink": null,
         "waits_on": null,
         "level": null,
-        "modified": "2026-11-24T18:30:00+02:00"
+        "modified": "2026-11-24T18:30:00+02:00",
+        "platforms": [],
+        "platform_status": {}
       },
       "old_slot": null,
       "new_slot": null,
@@ -187,7 +193,9 @@
         "permalink": null,
         "waits_on": null,
         "level": null,
-        "modified": "2026-11-24T18:30:00+02:00"
+        "modified": "2026-11-24T18:30:00+02:00",
+        "platforms": [],
+        "platform_status": {}
       },
       "old_slot": null,
       "new_slot": "2026-11-25T11:00:00+02:00",

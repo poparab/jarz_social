@@ -82,7 +82,9 @@
       "move",
       "wont_post",
       "mark_posted"
-    ]
+    ],
+    "platforms": [],
+    "platform_status": {}
   },
   "warnings": []
 }

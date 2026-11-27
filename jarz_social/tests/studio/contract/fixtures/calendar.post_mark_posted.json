@@ -112,5 +112,7 @@
   "checks": [],
   "caption_problems": [],
   "reads": [],
-  "actions": []
+  "actions": [],
+  "platforms": [],
+  "platform_status": {}
 }

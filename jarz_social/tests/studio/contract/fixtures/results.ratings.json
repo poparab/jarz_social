@@ -84,7 +84,9 @@
           "channel": "Feed static",
           "slot_time": "2026-12-01T13:00:00+02:00",
           "status": "Draft",
-          "posting_mode": "By hand"
+          "posting_mode": "By hand",
+          "platforms": [],
+          "platform_status": {}
         },
         "paid_state": null,
         "blocked": null,
@@ -174,7 +176,9 @@
           "channel": "Feed reel",
           "slot_time": "2026-11-27T20:00:00+02:00",
           "status": "Draft",
-          "posting_mode": "By system"
+          "posting_mode": "By system",
+          "platforms": [],
+          "platform_status": {}
         },
         "paid_state": null,
         "blocked": null,
@@ -262,7 +266,9 @@
           "channel": "Feed carousel",
           "slot_time": "2026-11-28T13:00:00+02:00",
           "status": "Draft",
-          "posting_mode": "By hand"
+          "posting_mode": "By hand",
+          "platforms": [],
+          "platform_status": {}
         },
         "paid_state": null,
         "blocked": null,
@@ -398,7 +404,9 @@
           "channel": "Feed static",
           "slot_time": "2026-12-01T13:00:00+02:00",
           "status": "Draft",
-          "posting_mode": "By hand"
+          "posting_mode": "By hand",
+          "platforms": [],
+          "platform_status": {}
         },
         "paid_state": null,
         "blocked": null,
@@ -487,7 +495,9 @@
           "channel": "Feed carousel",
           "slot_time": "2026-11-28T13:00:00+02:00",
           "status": "Draft",
-          "posting_mode": "By hand"
+          "posting_mode": "By hand",
+          "platforms": [],
+          "platform_status": {}
         },
         "paid_state": null,
         "blocked": null,

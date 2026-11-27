@@ -78,5 +78,7 @@
   "reads": [],
   "actions": [
     "reopen"
-  ]
+  ],
+  "platforms": [],
+  "platform_status": {}
 }

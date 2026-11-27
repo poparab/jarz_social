@@ -25,11 +25,11 @@ def _approval(**over):
 class ChannelMappingTests(unittest.TestCase):
 	def test_every_channel_maps(self):
 		expect = {
-			"Feed reel": ("Reel", 0, 1, 1, 0, ""),
-			"Trial reel": ("Reel", 1, 0, 1, 0, ""),
-			"Trial reel → feed": ("Reel", 1, 0, 1, 0, "Graduate"),
-			"Feed static": ("Image", 0, 0, 1, 0, ""),
-			"Feed carousel": ("Carousel", 0, 0, 1, 0, ""),
+			"Feed reel": ("Reel", 0, 1, 1, 1, ""),
+			"Trial reel": ("Reel", 1, 0, 1, 1, ""),
+			"Trial reel → feed": ("Reel", 1, 0, 1, 1, "Graduate"),
+			"Feed static": ("Image", 0, 0, 1, 1, ""),
+			"Feed carousel": ("Carousel", 0, 0, 1, 1, ""),
 			"TikTok": ("Reel", 0, 0, 0, 1, ""),
 			"Story": ("Story", 0, 0, 1, 0, ""),
 		}

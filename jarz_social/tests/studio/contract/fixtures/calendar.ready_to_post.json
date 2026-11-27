@@ -37,7 +37,9 @@
         "permalink": null,
         "waits_on": null,
         "level": null,
-        "modified": "2026-11-24T18:30:00+02:00"
+        "modified": "2026-11-24T18:30:00+02:00",
+        "platforms": [],
+        "platform_status": {}
       },
       "files": [
         {

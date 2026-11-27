@@ -13,7 +13,7 @@ from __future__ import annotations
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, now_datetime
+from frappe.utils import cint, get_datetime, now_datetime
 
 from jarz_social.jarz_social.doctype.social_post import social_post_logic as logic
 from jarz_social.services.studio import flags, lifecycle, post_rules
@@ -127,6 +127,7 @@ class SocialPost(Document):
 		fields = post_rules.channel_fields(self.get("studio_channel"))
 		if fields:
 			old_channel = before.get("studio_channel") if before else None
+			given_tiktok = self.get("post_to_tiktok")
 			for name, value in fields.items():
 				if name == "graduation_flag":
 					# Only touch the flag when the channel itself changed: graduation owns it afterwards.
@@ -134,6 +135,7 @@ class SocialPost(Document):
 						self.graduation_flag = value
 					continue
 				self.set(name, value)
+			_apply_tiktok_part(self, before, given_tiktok)
 		if self.get("studio_version"):
 			old_version = before.get("studio_version") if before else None
 			if self.is_new() or old_version != self.get("studio_version") or not self.get("assets"):
@@ -366,3 +368,30 @@ def get_new_post_defaults() -> dict:
 		"trial_reel": 1 if settings.default_trial_reel else 0,
 		"post_to_facebook": 1 if settings.default_post_to_facebook else 0,
 	}
+
+
+def _apply_tiktok_part(self, before, given):
+	"""Every Instagram post except a story also goes to TikTok, once per piece (the first post of the piece keeps it, a
+	later one, such as a trial graduating to the feed, does not). A published or closed post, and an imported one, keep
+	what they had: history is not rewritten."""
+	channel = self.get("studio_channel")
+	if channel not in post_rules.IG_TIKTOK_CHANNELS:
+		return
+	if flags.importing() or self.get("status") in ("Published", "Cancelled"):
+		self.post_to_tiktok = cint(before.get("post_to_tiktok")) if before else cint(given)
+		return
+	claimed = False
+	if self.get("studio_piece"):
+		claimed = bool(
+			frappe.db.exists(
+				"Social Post",
+				{
+					"studio_piece": self.get("studio_piece"),
+					"name": ["!=", self.get("name")],
+					"post_to_tiktok": 1,
+					"status": ["!=", "Cancelled"],
+				},
+			)
+		)
+	self.post_to_tiktok = post_rules.tiktok_part_wanted(channel, claimed)
+	self.tiktok_status = post_rules.tiktok_status_for(channel, self.post_to_tiktok, self.get("tiktok_status"))

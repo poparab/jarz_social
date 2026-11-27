@@ -32,13 +32,18 @@ def _row(post_type, trial_reel, share_to_feed, post_to_instagram, post_to_tiktok
 	}
 
 
-# studio_channel -> the Social Post fields it sets (5.1 channel mapping).
+# Instagram posts that also carry the TikTok part (one post, two platforms). A story does not: TikTok has no story API.
+IG_TIKTOK_CHANNELS = ("Feed reel", "Trial reel", "Trial reel → feed", "Feed static", "Feed carousel")
+TIKTOK_PHOTO_CHANNELS = ("Feed static", "Feed carousel")  # TikTok photo drafts are not built: the TikTok part is by hand
+
+# studio_channel -> the Social Post fields it sets (5.1 channel mapping). The Instagram channels set the TikTok part
+# to 1; ``tiktok_part_wanted`` clears it on a later post of the same piece (a piece goes to TikTok once).
 CHANNEL_MAP = {
-	"Feed reel": _row("Reel", 0, 1, 1, 0),
-	"Trial reel": _row("Reel", 1, 0, 1, 0),
-	"Trial reel → feed": _row("Reel", 1, 0, 1, 0, "Graduate"),
-	"Feed static": _row("Image", 0, 0, 1, 0),
-	"Feed carousel": _row("Carousel", 0, 0, 1, 0),
+	"Feed reel": _row("Reel", 0, 1, 1, 1),
+	"Trial reel": _row("Reel", 1, 0, 1, 1),
+	"Trial reel → feed": _row("Reel", 1, 0, 1, 1, "Graduate"),
+	"Feed static": _row("Image", 0, 0, 1, 1),
+	"Feed carousel": _row("Carousel", 0, 0, 1, 1),
 	"TikTok": _row("Reel", 0, 0, 0, 1),
 	"Story": _row("Story", 0, 0, 1, 0),
 }
@@ -329,3 +334,85 @@ def story_auto_problems(assets, already_posted: bool = False) -> list[str]:
 	if already_posted:
 		out.append("This file was already posted as a story; the same file is never posted twice.")
 	return out
+
+
+def tiktok_part_wanted(channel, claimed_by_other_post: bool) -> int:
+	"""The TikTok part of an Instagram post: 1 on the first post of a piece, 0 when another live post of the same piece
+	already carries it (a trial that graduates to the feed does not post to TikTok twice), 0 for a story."""
+	if channel not in IG_TIKTOK_CHANNELS:
+		return 0
+	return 0 if claimed_by_other_post else 1
+
+
+def tiktok_status_for(channel, wanted, current) -> str:
+	"""``tiktok_status`` set at save: a static or carousel with the TikTok part is By hand; nothing wanted clears a
+	by-hand mark; Sent and Failed are the publisher's and stay."""
+	if wanted and channel in TIKTOK_PHOTO_CHANNELS and not current:
+		return "By hand"
+	if not wanted and current == "By hand":
+		return ""
+	return current or ""
+
+
+def platform_status(row) -> dict:
+	"""``{platform: posted | by hand | failed | planned}`` for the platforms a post goes to (one item, both platforms).
+	Instagram: from the post state; TikTok: from ``tiktok_status``, else from the post state."""
+	out = {}
+	status = row.get("status")
+	if row.get("post_to_instagram"):
+		out["Instagram"] = "posted" if status == "Published" else "failed" if status == "Failed" else "planned"
+	if row.get("post_to_facebook") == 1:
+		out["Facebook"] = "posted" if row.get("fb_post_id") else "planned"
+	if row.get("post_to_tiktok"):
+		t = row.get("tiktok_status") or ""
+		if t == "Sent":
+			out["TikTok"] = "posted"
+		elif t == "Failed":
+			out["TikTok"] = "failed"
+		elif t == "By hand":
+			out["TikTok"] = "posted" if row.get("tiktok_publish_id") else "by hand"
+		elif row.get("tiktok_publish_id"):
+			out["TikTok"] = "posted"
+		else:
+			out["TikTok"] = "failed" if status == "Failed" and not row.get("post_to_instagram") else "planned"
+	return out
+
+
+def platforms(row) -> list[str]:
+	return list(platform_status(row))
+
+
+def platforms_line(platform_list, line) -> str:
+	"""The after-approve sentence, "After you approve, it goes out on Instagram and TikTok." ``line`` is ``words.line``
+	(a callable taking a key and keyword values), so the sentence follows the caller's language."""
+	names = [p for p in platform_list or ()]
+	if not names:
+		return ""
+	return line("approve.goes_to", platforms=line("approve.and").join(names))
+
+
+# ------------------------------------------------------------------ folding the old TikTok twins
+
+OPEN_TWIN_STATES = ("Draft", "Checked", "Scheduled", "Failed")  # a twin not yet published, running or closed
+FOLD_TARGET_STATES = ("Draft", "Checked", "Scheduled", "Failed")  # an Instagram post that has not gone out yet
+
+
+def plan_folds(posts) -> tuple[list[tuple[str, str]], list[str]]:
+	"""Fold each separate TikTok post (Studio channel TikTok) that has not gone out into the Instagram post of the same
+	piece (``studio_piece``) that has not gone out either: the earliest slot wins. ``posts``: dicts with ``name``,
+	``studio_piece``, ``studio_channel``, ``status``, ``slot_time``. Returns ``([(twin, target)], [twins left as they are])``;
+	a twin with no Instagram post to join (none, or only published or cancelled ones) stays."""
+	targets: dict = {}
+	for p in sorted((p for p in posts or () if p.get("studio_channel") in IG_TIKTOK_CHANNELS), key=lambda p: str(p.get("slot_time"))):
+		if p.get("studio_piece") and p.get("status") in FOLD_TARGET_STATES:
+			targets.setdefault(p["studio_piece"], p["name"])
+	folds, left = [], []
+	for p in posts or ():
+		if p.get("studio_channel") != "TikTok" or p.get("status") not in OPEN_TWIN_STATES:
+			continue
+		target = targets.get(p.get("studio_piece"))
+		if target:
+			folds.append((p["name"], target))
+		else:
+			left.append(p["name"])
+	return folds, left

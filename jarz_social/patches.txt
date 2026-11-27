@@ -5,3 +5,4 @@
 # Patches added in this section will be executed after doctypes are migrated.
 # Seed/repair patches must be idempotent and create-only.
 jarz_social.patches.facebook_off
+jarz_social.patches.fold_tiktok_twins

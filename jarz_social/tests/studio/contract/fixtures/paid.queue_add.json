@@ -198,7 +198,9 @@
           "channel": "Feed reel",
           "slot_time": "2026-11-27T20:00:00+02:00",
           "status": "Draft",
-          "posting_mode": "By system"
+          "posting_mode": "By system",
+          "platforms": [],
+          "platform_status": {}
         },
         "paid_state": null,
         "blocked": null,

@@ -113,7 +113,7 @@ class SocialPostStudioErrorsTests(unittest.TestCase):
 class SocialPostPrepareTests(unittest.TestCase):
 	def test_channel_sets_post_fields(self):
 		post = _post(studio_version=None, studio_channel="Trial reel → feed", name=None)
-		with patch.object(sp_mod.frappe.db, "get_value", side_effect=_db()):
+		with patch.object(sp_mod.frappe.db, "get_value", side_effect=_db()), patch.object(sp_mod.frappe.db, "exists", return_value=None):
 			sp_mod.SocialPost._studio_prepare(post, None)
 		self.assertEqual((post["post_type"], post["trial_reel"], post["share_to_feed"]), ("Reel", 1, 0))
 		self.assertEqual(post["graduation_flag"], "Graduate")
@@ -121,7 +121,7 @@ class SocialPostPrepareTests(unittest.TestCase):
 	def test_graduation_flag_is_left_alone_when_channel_unchanged(self):
 		post = _post(studio_version=None, studio_channel="Trial reel → feed", graduation_flag="Not selected")
 		before = _Post(studio_channel="Trial reel → feed")
-		with patch.object(sp_mod.frappe.db, "get_value", side_effect=_db()):
+		with patch.object(sp_mod.frappe.db, "get_value", side_effect=_db()), patch.object(sp_mod.frappe.db, "exists", return_value=None):
 			sp_mod.SocialPost._studio_prepare(post, before)
 		self.assertEqual(post["graduation_flag"], "Not selected")
 

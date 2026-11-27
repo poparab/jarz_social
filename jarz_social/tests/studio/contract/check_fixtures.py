@@ -208,6 +208,8 @@ channel: Channel?
 slot_time: datetime?
 status: PostStatus
 posting_mode: PostingMode?
+platforms: [str]            # additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
+platform_status: map[str]   # additive: per platform, posted | by hand | failed | planned
 """)
 S("PieceRef", """
 id: str
@@ -529,6 +531,8 @@ channel: Channel?
 slot_time: datetime?
 status: PostStatus
 posting_mode: PostingMode?
+platforms: [str]            # additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
+platform_status: map[str]   # additive: per platform, posted | by hand | failed | planned
 assignee: PersonRef?
 assignee_team: OwnerTeam?
 thumb: Media?

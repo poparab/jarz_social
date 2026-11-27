@@ -365,6 +365,8 @@ TEXT = {
 	"pub.not_current": "فيه نسخة أحدث من القطعة، والنسخة دي ما بقتش الحالية.",
 	"pub.not_approved": "النسخة دي مش معتمدة (الموافقة اتسحبت أو ما اتدّتش).",
 	"pub.changed": "اتغيّر بعد الموافقة. اعتمده تاني.",
+	"approve.goes_to": "بعد ما تعتمده هيتنشر على {platforms}.",
+	"approve.and": " و",
 	# ---- the caption checks (derived.caption_problems)
 	"cap.none": "البوست لسه مفيش له كابشن.",
 	"cap.arabic_first": "الكابشن لازم يبدأ بالعربي.",
