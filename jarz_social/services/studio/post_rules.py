@@ -20,7 +20,9 @@ STORY_MAX_FRAMES = 20
 
 
 def _row(post_type, trial_reel, share_to_feed, post_to_instagram, post_to_tiktok, graduation_flag=""):
+	"""One channel's fields. ``post_to_facebook`` is 0 on every Studio channel: the old system never posted to Facebook."""
 	return {
+		"post_to_facebook": 0,
 		"post_type": post_type,
 		"trial_reel": trial_reel,
 		"share_to_feed": share_to_feed,
@@ -290,3 +292,40 @@ def asset_rows_from_media(medias) -> list[dict]:
 			}
 		)
 	return rows
+
+
+# ------------------------------------------------------------------ story preflight (the old ig_story.py checks)
+
+STORY_RATIO = 9 / 16
+STORY_RATIO_TOL = 0.02
+STORY_MAX_SECONDS = 60.0
+
+
+def story_auto_problems(assets, already_posted: bool = False) -> list[str]:
+	"""Why a story may not be posted by the system (empty = it may). The old story poster refused anything that was not
+	one 9:16 video of 60 s or less, and never posted the same file twice. ``assets``: dicts with ``media_type``, ``width``,
+	``height``, ``duration_s``. The system posts ONE frame; a multi-frame story is refused (posting frame 1 and marking
+	the post Published would drop the rest), so it goes by hand. A missing size or length cannot be confirmed and refuses."""
+	assets = list(assets or [])
+	out = []
+	if len(assets) != 1:
+		out.append(f"A story posted by the system must be one frame; this one has {len(assets)}.")
+	if assets:
+		a = assets[0]
+		is_video = str(a.get("media_type") or "").upper() == "VIDEO"
+		if not is_video:
+			out.append("The system posts story videos only; a photo story is posted by hand.")
+		w, h = float(a.get("width") or 0), float(a.get("height") or 0)
+		if not (w and h):
+			out.append("The story file's size is unknown, so 9:16 cannot be confirmed.")
+		elif abs(w / h - STORY_RATIO) > STORY_RATIO_TOL:
+			out.append(f"The story is {int(w)}x{int(h)}, not 9:16.")
+		d = float(a.get("duration_s") or 0)
+		if is_video:
+			if not d:
+				out.append("The story's length is unknown, so 60 s or less cannot be confirmed.")
+			elif d > STORY_MAX_SECONDS:
+				out.append(f"The story is {d:.0f} s; the limit is {STORY_MAX_SECONDS:.0f} s.")
+	if already_posted:
+		out.append("This file was already posted as a story; the same file is never posted twice.")
+	return out

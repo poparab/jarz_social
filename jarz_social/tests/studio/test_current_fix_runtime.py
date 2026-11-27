@@ -153,7 +153,7 @@ class TestHandCheckBySlotWindow(unittest.TestCase):
 	def test_the_query_is_the_slot_window_from_the_rules_not_modified(self):
 		self.frappe.get_all.return_value = []
 		hand.hand_check(NOW, account_media=[])
-		f = self.frappe.get_all.call_args.kwargs["filters"]
+		f = self.frappe.get_all.call_args_list[0].kwargs["filters"]  # the first query is the hand-post window
 		self.assertNotIn("modified", f)
 		self.assertEqual(f["slot_time"], ["between", [NOW - timedelta(hours=24), NOW + timedelta(hours=2)]])
 

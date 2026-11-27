@@ -352,6 +352,15 @@ def publish_post(name):
 		return
 	if row.status == "Publishing" and not _resumable(name, doc):
 		return
+	if doc.post_type == "Story":
+		reasons = schedule.story_problems([name]).get(name)
+		if reasons:  # the old story poster's checks: one 9:16 video, 60 s or less, never the same file twice
+			schedule.route_story_to_hand(name, reasons)
+			frappe.db.rollback()
+			return
+	if _tiktok_photo_only(doc):  # TikTok photo drafts do not exist: a person posts it (hand.tiktok_photo_reminders)
+		frappe.db.rollback()
+		return
 
 	attempt = cint(doc.attempts) + 1
 	token = f"{str(doc.approval_hash or '')[:12]}:{now_datetime():%Y%m%d%H%M%S}:{attempt}"
@@ -364,9 +373,22 @@ def publish_post(name):
 	try:
 		if cint(doc.post_to_instagram):
 			_publish_instagram(doc, settings, attempt)
-		if cint(doc.post_to_facebook) and doc.post_type != "Story":
+		if cint(doc.post_to_facebook) == 1 and doc.post_type != "Story":  # Facebook only when explicitly 1 on this post
 			_publish_facebook(doc, settings, attempt)
-		_publish_tiktok(doc)
+		tiktok_error = _publish_tiktok(doc)
+		if tiktok_error is not None:
+			if _tiktok_retry(doc, tiktok_error, attempt, settings):
+				text = f"TikTok: {tiktok_error}"[:900]
+				wait = next_backoff(attempt, settings.get("retry_base_min", 2), settings.get("retry_cap_min", 60))
+				_set_status(name, "Scheduled", last_error=text, next_attempt_at=add_to_date(now_datetime(), minutes=wait))
+				return
+			if not cint(doc.post_to_instagram) and not cint(doc.post_to_facebook):  # a TikTok-only post: it did not go out
+				text = f"TikTok publish failed: {tiktok_error}"[:900]
+				_set_status(name, "Failed", last_error=text)
+				tell.failed(name, text)
+				send_alert("TikTok publish failed", f"Post {name} did not go to TikTok: {tiktok_error}", name)
+				return
+			send_alert("TikTok publish failed", f"Instagram/Facebook went out for {name}, TikTok did not: {tiktok_error}", name)
 		_set_status(name, "Published", published_at=now_datetime(), last_error=None, posted_by="claude", posted_how="system")
 		tell.posted(name)
 	except KillSwitchOff:
@@ -639,18 +661,62 @@ def _publish_facebook(doc, settings, attempt):
 # --------------------------------------------------------------------------- TikTok
 
 
-def _publish_tiktok(doc):
-	if not cint(_g(doc, "post_to_tiktok")):
-		return
+def _has_video(doc) -> bool:
+	return any(_g(a, "media_type") == "VIDEO" and _g(a, "url") for a in ordered_assets(doc))
+
+
+def _tiktok_photo_only(doc) -> bool:
+	"""A post that goes to TikTok only and has no video: nothing the system can send."""
+	return bool(cint(_g(doc, "post_to_tiktok")) and not cint(_g(doc, "post_to_instagram")) and ordered_assets(doc) and not _has_video(doc))
+
+
+def _tiktok_transient(err) -> bool:
+	"""A TikTok error worth a retry: network trouble, HTTP 429 or 5xx; a setup problem (off, not connected, no video,
+	wrong length, a refused host guard, a TikTok business error) is not."""
+	if type(err).__name__ != "TikTokError":
+		return True  # a crash or a network error
+	status = getattr(err, "http_status", None)
+	return bool(status and (status >= 500 or status == 429)) or getattr(err, "code", None) in TRANSIENT_NETWORK
+
+
+def _tiktok_retry(doc, err, attempt, settings) -> bool:
+	"""Retry the TikTok part only inside the same grace window a post has (``trial_grace_h``) and the attempt cap."""
+	if not _tiktok_transient(err) or attempt >= settings.get("max_attempts", 5):
+		return False
+	slot = _g(doc, "slot_time")
+	if not slot:
+		return True
 	try:
-		if not cint(frappe.db.get_single_value(SETTINGS, "tiktok_enabled")):
-			return
+		grace = publish_config.grace_hours()
+	except Exception:
+		grace = 3.0
+	return now_datetime() + timedelta(minutes=next_backoff(attempt)) <= get_datetime(slot) + timedelta(hours=grace)
+
+
+def _publish_tiktok(doc):
+	"""The TikTok part of a post. Returns None when it went out (or is a person's job), or the error when it failed;
+	the failure is recorded on the post (``tiktok_status`` Failed, ``tiktok_error``) and in the Publish Log. A post that
+	already has ``tiktok_publish_id`` is never sent twice. A photo is never sent as a video: it goes by hand."""
+	if not cint(_g(doc, "post_to_tiktok")):
+		return None
+	name = doc.name
+	if _g(doc, "tiktok_publish_id"):
+		_set(name, tiktok_status="Sent", tiktok_error="")
+		return None
+	if not _has_video(doc):
+		_set(name, tiktok_status="By hand", tiktok_error="")
+		tell.ready_to_post(name, "TikTok", _g(doc, "assignee"))
+		return None
+	try:
 		from jarz_social.services import tiktok
 
 		tiktok.publish(doc)
 	except Exception as err:
 		meta_client.log_call(
-			social_post=doc.name, channel="TikTok", step="publish", request_path="tiktok.publish",
+			social_post=name, channel="TikTok", step="publish", request_path="tiktok.publish",
 			ok=False, response=str(err)[:1000], error_code="tiktok",
 		)
-		send_alert("TikTok publish failed", f"Instagram/Facebook went out for {doc.name}, TikTok did not: {err}", doc.name)
+		_set(name, tiktok_status="Failed", tiktok_error=str(err)[:900])
+		return err
+	_set(name, tiktok_status="Sent", tiktok_error="")
+	return None

@@ -103,6 +103,21 @@ def reminders(posts, matched, now, late_h, until_h, outcomes=None) -> list[dict]
 	return out
 
 
+def tiktok_photo_reminders(posts, now, late_h, until_h) -> list[dict]:
+	"""TikTok photo posts (a TikTok-channel post whose first file is a photo): the system cannot send them (no photo
+	drafts yet), so the poster is told at the slot (``READY``) and again ``late_h`` after it (``LATE``), nothing after
+	``until_h``. ``posts``: Scheduled TikTok rows already known to be photo posts."""
+	out = []
+	for p in posts or ():
+		if p.get("status") != "Scheduled" or p.get("posted_how") in ("hand", "matched"):
+			continue
+		slot = _dt(p["slot_time"])
+		if now < slot or now > slot + timedelta(hours=until_h):
+			continue
+		out.append({"post": p, "kind": LATE if now >= slot + timedelta(hours=late_h) else READY})
+	return out
+
+
 # ------------------------------------------------------------------ glue
 
 
@@ -173,6 +188,26 @@ def apply_match(match: dict) -> None:
 	tell.posted(name)
 
 
+def _tiktok_photo_asks(now, until_h) -> list[dict]:
+	"""The by-hand TikTok photo posts that are due a ready card or a reminder now."""
+	rows = frappe.get_all(
+		"Social Post",
+		filters={
+			"studio_channel": "TikTok",
+			"status": "Scheduled",
+			"slot_time": ["between", [now - timedelta(hours=until_h), now]],
+		},
+		fields=HAND_FIELDS + ["posted_how"],
+		limit_page_length=100,
+	)
+	rows = [dict(r) for r in rows or ()]
+	from jarz_social.services.studio.publish import schedule
+
+	types = schedule.first_asset_types([r["name"] for r in rows])
+	photos = [r for r in rows if types.get(r["name"]) and str(types[r["name"]]).upper() != "VIDEO"]
+	return tiktok_photo_reminders(photos, now, config.rule_number("hand_late_remind_h"), until_h)
+
+
 HAND_FIELDS = ["name", "status", "studio_channel", "slot_time", "caption", "assignee", "posting_mode", "posted_by", "studio_version"]
 HAND_CHANNELS = list(post_rules.HAND_CHANNELS)
 
@@ -219,6 +254,7 @@ def hand_check(now=None, account_media=None) -> dict:
 		got = frappe.get_all("Studio Version", filters={"name": ["in", versions]}, fields=["name", "review_outcome"], limit_page_length=0)
 		outcomes = {v["name"]: v.get("review_outcome") for v in got or ()}
 	asks = reminders(rows, matched, now, config.rule_number("hand_late_remind_h"), until_h, outcomes)
+	asks += _tiktok_photo_asks(now, until_h)
 	for a in asks:
 		p = a["post"]
 		if a["kind"] == READY:

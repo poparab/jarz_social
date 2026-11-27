@@ -38,7 +38,8 @@ class ChannelMappingTests(unittest.TestCase):
 			with self.subTest(channel=channel):
 				f = r.channel_fields(channel)
 				self.assertEqual(tuple(f[k] for k in keys), vals)
-		self.assertNotIn("post_to_facebook", r.channel_fields("Feed reel"))
+		for channel in expect:  # the old system posted to Instagram only: every Studio channel sets Facebook to 0 explicitly
+			self.assertEqual(r.channel_fields(channel)["post_to_facebook"], 0, channel)
 
 	def test_blank_or_unknown_channel_sets_nothing(self):
 		self.assertIsNone(r.channel_fields(""))

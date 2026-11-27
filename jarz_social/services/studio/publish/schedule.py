@@ -11,6 +11,7 @@ from datetime import timedelta
 
 import frappe
 
+from jarz_social.services.studio import post_rules
 from jarz_social.services.studio.publish import config, resume, tell
 
 SYSTEM_CHANNELS = ("Feed reel", "Trial reel", "Trial reel → feed", "TikTok")  # reels and TikTok videos
@@ -32,12 +33,14 @@ def _dt(value):
 	return get_datetime(value)
 
 
-def posted_by_system(row, first_asset_type=None) -> bool:
+def posted_by_system(row, first_asset_type=None, story_blocked=False) -> bool:
 	"""True when the system posts this slot (C3: reels, story videos and TikTok videos).
 
 	A post with no Studio channel is a pre-Studio post: the system posts it unless it is marked By hand.
 	Statics and carousels are never posted by the system, whatever ``posting_mode`` says. A story is posted by
-	the system only when it is By system and its first frame is a video (story photos go by hand).
+	the system only when it is By system, its first frame is a video and it passed the story preflight (one 9:16 frame of
+	60 s or less, the file not posted before; ``story_blocked`` True otherwise). A TikTok-channel post whose first file
+	is a photo is never sent: TikTok photo drafts are not built, so a person posts it (``hand.tiktok_photo_reminders``).
 	"""
 	channel = _g(row, "studio_channel") or ""
 	mode = _g(row, "posting_mode") or ""
@@ -50,7 +53,9 @@ def posted_by_system(row, first_asset_type=None) -> bool:
 	if mode == "By hand":
 		return False
 	if channel == "Story":
-		return mode == "By system" and str(first_asset_type or "").upper() == "VIDEO"
+		return mode == "By system" and str(first_asset_type or "").upper() == "VIDEO" and not story_blocked
+	if channel == "TikTok" and first_asset_type and str(first_asset_type).upper() != "VIDEO":
+		return False
 	return channel in SYSTEM_CHANNELS
 
 
@@ -88,7 +93,7 @@ def backoff_over(next_attempt_at, now) -> bool:
 	return bool(next_attempt_at) and _dt(next_attempt_at) > _dt(now)
 
 
-def plan_tick(due_rows, stuck, now, grace_h, studio_live=True, asset_types=None) -> dict:
+def plan_tick(due_rows, stuck, now, grace_h, studio_live=True, asset_types=None, story_blocked=()) -> dict:
 	"""Decide the tick. ``due_rows``: Scheduled posts with ``slot_time <= now``. ``stuck``: names (or rows) of
 	Publishing posts stuck past the limit. Returns ``{"post": [(name, approval_hash)], "miss": [names],
 	"hand": [names]}``.
@@ -102,7 +107,7 @@ def plan_tick(due_rows, stuck, now, grace_h, studio_live=True, asset_types=None)
 	out = {"post": [], "miss": [], "hand": []}
 	for r in due_rows or ():
 		name = _g(r, "name")
-		if not posted_by_system(r, asset_types.get(name)):
+		if not posted_by_system(r, asset_types.get(name), name in set(story_blocked or ())):
 			out["hand"].append(name)
 			continue
 		if (_g(r, "studio_channel") or _g(r, "studio_piece") or _g(r, "studio_version")) and not studio_live:
@@ -139,6 +144,64 @@ def first_asset_types(names) -> dict:
 	return out
 
 
+def story_problems(names) -> dict:
+	"""``{story post: [reasons]}`` for the named Story posts the system may NOT post (the old story poster's checks:
+	one 9:16 video, 60 s or less, the file never posted before). Posts that pass are not in the answer."""
+	names = list(names or [])
+	if not names:
+		return {}
+	rows = frappe.get_all(
+		"Post Asset",
+		filters={"parent": ["in", names], "parenttype": "Social Post"},
+		fields=["parent", "url", "media_type", "width", "height", "duration_s", "idx"],
+		order_by="idx asc",
+		limit_page_length=0,
+	)
+	by_post: dict = {}
+	for r in rows or ():
+		by_post.setdefault(r.get("parent"), []).append(dict(r))
+	out = {}
+	for name in names:
+		assets = by_post.get(name, [])
+		reasons = post_rules.story_auto_problems(assets, _file_already_posted(name, [a.get("url") for a in assets]))
+		if reasons:
+			out[name] = reasons
+	return out
+
+
+def _file_already_posted(name, urls) -> bool:
+	urls = [u for u in urls if u]
+	if not urls:
+		return False
+	others = frappe.get_all(
+		"Post Asset",
+		filters={"url": ["in", urls], "parenttype": "Social Post", "parent": ["!=", name]},
+		pluck="parent",
+		limit_page_length=50,
+	)
+	if not others:
+		return False
+	return bool(
+		frappe.get_all(
+			"Social Post",
+			filters={"name": ["in", others], "post_type": "Story", "status": ["in", ["Published", "Publishing"]]},
+			pluck="name",
+			limit_page_length=1,
+		)
+	)
+
+
+def route_story_to_hand(name, reasons) -> None:
+	"""A story the system may not post goes by hand: posting_mode By hand (so the ready card, the reminder and the
+	calendar lists treat it like a story photo), a Publish Log row with the reasons. Idempotent."""
+	text = " ".join(reasons or ())[:900]
+	if frappe.db.get_value("Social Post", name, "posting_mode") == "By hand":
+		return
+	frappe.db.set_value("Social Post", name, {"posting_mode": "By hand", "last_error": None})
+	frappe.db.commit()
+	resume.write_log(name, "Alert", "story_by_hand", False, response=text, error_code="story_preflight")
+
+
 def studio_live() -> bool:
 	try:
 		from jarz_social.services.studio import settings
@@ -152,14 +215,22 @@ def plan_due(due_rows, stuck, now) -> dict:
 	"""``plan_tick`` with the site read for it: grace from the rules, Studio mode, story first-frame types."""
 	rows = list(due_rows or ())
 	studio = any(_g(r, "studio_channel") or _g(r, "studio_piece") or _g(r, "studio_version") for r in rows)
-	stories = [_g(r, "name") for r in rows if _g(r, "studio_channel") == "Story"]
+	stories = [_g(r, "name") for r in rows if _g(r, "studio_channel") == "Story" and (_g(r, "posting_mode") or "") != "By hand"]
+	tiktok = [_g(r, "name") for r in rows if _g(r, "studio_channel") == "TikTok"]
+	blocked = story_problems(stories)
+	for name, reasons in blocked.items():
+		try:
+			route_story_to_hand(name, reasons)
+		except Exception:
+			_log("Studio publisher: story to hand failed")
 	return plan_tick(
 		rows,
 		stuck,
 		now,
 		config.grace_hours(),
 		studio_live=studio_live() if studio else True,
-		asset_types=first_asset_types(stories),
+		asset_types=first_asset_types(stories + tiktok),
+		story_blocked=set(blocked),
 	)
 
 

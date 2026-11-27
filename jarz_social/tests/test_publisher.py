@@ -251,9 +251,11 @@ class PublishPostFlow(PublishPostBase):
 
 			with patch.object(svc, "tiktok", fake, create=True):
 				pub.publish_post("SP-1")
-		self.assertEqual(self.statuses()[-1], "Published")
+		# a transient TikTok failure inside the grace window is retried, with no alert yet and no second Instagram post
+		self.assertEqual(self.statuses()[-1], "Scheduled")
 		self.assertEqual(lc.call_args.kwargs["channel"], "TikTok")
-		self.send_alert.assert_called_once()
+		self.assertIn({"tiktok_status": "Failed", "tiktok_error": "tiktok down"}, self.sets())
+		self.send_alert.assert_not_called()
 
 
 class InstagramSteps(unittest.TestCase):

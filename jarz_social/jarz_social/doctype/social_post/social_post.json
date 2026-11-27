@@ -55,6 +55,8 @@
   "fb_post_id",
   "fb_permalink",
   "tiktok_publish_id",
+  "tiktok_status",
+  "tiktok_error",
   "col_publishing",
   "published_at",
   "attempts",
@@ -251,7 +253,8 @@
    "label": "Post To Instagram"
   },
   {
-   "default": "1",
+   "default": "0",
+   "description": "Off by default: the old system posted to Instagram only. Tick only on purpose.",
    "fieldname": "post_to_facebook",
    "fieldtype": "Check",
    "label": "Post To Facebook"
@@ -444,6 +447,23 @@
    "fieldname": "tiktok_publish_id",
    "fieldtype": "Data",
    "label": "Tiktok Publish Id",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "description": "The TikTok part of this post: Sent, Failed (see TikTok Error) or By hand (a person posts it).",
+   "fieldname": "tiktok_status",
+   "fieldtype": "Select",
+   "label": "TikTok Status",
+   "no_copy": 1,
+   "options": "\nSent\nFailed\nBy hand",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.tiktok_status=='Failed'",
+   "fieldname": "tiktok_error",
+   "fieldtype": "Small Text",
+   "label": "TikTok Error",
    "no_copy": 1,
    "read_only": 1
   },
