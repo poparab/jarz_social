@@ -14402,7 +14402,17 @@
        },
        "route": "/pieces/PF-00007",
        "subtitle": "Shots to film · due Thu 26 Nov",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001070/feed",
+        "height": 1350,
+        "id": "MED-000001070",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001070/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001070/main",
+        "width": 1080
+       },
        "title": "Made-up piece 7"
       },
       {
@@ -14890,7 +14900,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 3 purchases · 100 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001010/feed",
+        "height": 1350,
+        "id": "MED-000001010",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001010/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001010/main",
+        "width": 1080
+       },
        "title": "made-up-ad-1: day 4 read"
       },
       {
@@ -14908,7 +14928,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 9 purchases · 34 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001030/feed",
+        "height": 1350,
+        "id": "MED-000001030",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001030/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001030/main",
+        "width": 1080
+       },
        "title": "made-up-ad-3: day 4 read"
       },
       {
@@ -14926,7 +14956,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 6 purchases · 52 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001050/feed",
+        "height": 1350,
+        "id": "MED-000001050",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001050/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001050/main",
+        "width": 1080
+       },
        "title": "made-up-ad-5: day 4 read"
       },
       {
@@ -14944,7 +14984,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 3 purchases · 106 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001070/feed",
+        "height": 1350,
+        "id": "MED-000001070",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001070/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001070/main",
+        "width": 1080
+       },
        "title": "made-up-ad-7: day 4 read"
       },
       {
@@ -14962,7 +15012,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 9 purchases · 36 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001090/feed",
+        "height": 1350,
+        "id": "MED-000001090",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001090/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001090/main",
+        "width": 1080
+       },
        "title": "made-up-ad-9: day 4 read"
       },
       {
@@ -14980,7 +15040,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 6 purchases · 55 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001110/feed",
+        "height": 1350,
+        "id": "MED-000001110",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001110/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001110/main",
+        "width": 1080
+       },
        "title": "made-up-ad-11: day 4 read"
       },
       {
@@ -15016,7 +15086,17 @@
        },
        "route": "/paid?round=R2b",
        "subtitle": "Testing · 6 purchases · 50 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": 24.0,
+        "feed_url": "https://cdn.example.test/review/MED-000001020/feed",
+        "height": 1920,
+        "id": "MED-000001020",
+        "kind": "video",
+        "poster_url": "https://cdn.example.test/review/MED-000001020/poster.jpg",
+        "thumb_url": "https://cdn.example.test/review/MED-000001020/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001020/main",
+        "width": 1080
+       },
        "title": "made-up-ad-2: day 7 read"
       },
       {
@@ -15034,7 +15114,17 @@
        },
        "route": "/paid?round=R2b",
        "subtitle": "Testing · 3 purchases · 103 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001040/feed",
+        "height": 1350,
+        "id": "MED-000001040",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001040/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001040/main",
+        "width": 1080
+       },
        "title": "made-up-ad-4: day 7 read"
       }
      ],
@@ -15517,7 +15607,17 @@
        },
        "route": "/pieces/PF-00008",
        "subtitle": "Cut to deliver · due Fri 27 Nov",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001080/feed",
+        "height": 1350,
+        "id": "MED-000001080",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001080/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001080/main",
+        "width": 1080
+       },
        "title": "Made-up piece 8"
       },
       {
@@ -15696,7 +15796,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 3 purchases · 100 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001010/feed",
+        "height": 1350,
+        "id": "MED-000001010",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001010/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001010/main",
+        "width": 1080
+       },
        "title": "made-up-ad-1: day 4 read"
       },
       {
@@ -15714,7 +15824,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 9 purchases · 34 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001030/feed",
+        "height": 1350,
+        "id": "MED-000001030",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001030/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001030/main",
+        "width": 1080
+       },
        "title": "made-up-ad-3: day 4 read"
       },
       {
@@ -15732,7 +15852,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 6 purchases · 52 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001050/feed",
+        "height": 1350,
+        "id": "MED-000001050",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001050/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001050/main",
+        "width": 1080
+       },
        "title": "made-up-ad-5: day 4 read"
       },
       {
@@ -15750,7 +15880,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 3 purchases · 106 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001070/feed",
+        "height": 1350,
+        "id": "MED-000001070",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001070/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001070/main",
+        "width": 1080
+       },
        "title": "made-up-ad-7: day 4 read"
       },
       {
@@ -15768,7 +15908,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 9 purchases · 36 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001090/feed",
+        "height": 1350,
+        "id": "MED-000001090",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001090/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001090/main",
+        "width": 1080
+       },
        "title": "made-up-ad-9: day 4 read"
       },
       {
@@ -15786,7 +15936,17 @@
        },
        "route": "/paid?round=R3",
        "subtitle": "Testing · 6 purchases · 55 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001110/feed",
+        "height": 1350,
+        "id": "MED-000001110",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001110/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001110/main",
+        "width": 1080
+       },
        "title": "made-up-ad-11: day 4 read"
       },
       {
@@ -15822,7 +15982,17 @@
        },
        "route": "/paid?round=R2b",
        "subtitle": "Testing · 6 purchases · 50 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": 24.0,
+        "feed_url": "https://cdn.example.test/review/MED-000001020/feed",
+        "height": 1920,
+        "id": "MED-000001020",
+        "kind": "video",
+        "poster_url": "https://cdn.example.test/review/MED-000001020/poster.jpg",
+        "thumb_url": "https://cdn.example.test/review/MED-000001020/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001020/main",
+        "width": 1080
+       },
        "title": "made-up-ad-2: day 7 read"
       },
       {
@@ -15840,7 +16010,17 @@
        },
        "route": "/paid?round=R2b",
        "subtitle": "Testing · 3 purchases · 103 EGP each",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001040/feed",
+        "height": 1350,
+        "id": "MED-000001040",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001040/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001040/main",
+        "width": 1080
+       },
        "title": "made-up-ad-4: day 7 read"
       }
      ],
@@ -15987,7 +16167,17 @@
        },
        "route": "/pieces/PF-00009",
        "subtitle": "Script to write · due Sat 28 Nov",
-       "thumb": null,
+       "thumb": {
+        "duration_s": null,
+        "feed_url": "https://cdn.example.test/review/MED-000001090/feed",
+        "height": 1350,
+        "id": "MED-000001090",
+        "kind": "image",
+        "poster_url": null,
+        "thumb_url": "https://cdn.example.test/review/MED-000001090/thumb.jpg",
+        "url": "https://cdn.example.test/review/MED-000001090/main",
+        "width": 1080
+       },
        "title": "Made-up piece 9"
       },
       {

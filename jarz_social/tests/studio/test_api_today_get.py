@@ -545,9 +545,9 @@ class TestQueryCount(TodayBase):
 
 	def test_no_query_per_line(self):
 		founder = self.count(FOUNDER)
-		self.assertLessEqual(founder, 27, founder)
-		self.assertLessEqual(self.count(LEAD), 27)
-		self.assertLessEqual(self.count(CREATOR), 20)
+		self.assertLessEqual(founder, 35, founder)  # 27 plus the thumbs: one read per kind of row a line points at
+		self.assertLessEqual(self.count(LEAD), 34)
+		self.assertLessEqual(self.count(CREATOR), 25)
 		self.assertLessEqual(self.count(STORY), 18)
 		for i in range(20):  # 20 more waiting versions cost no more queries
 			self.site.add("Studio Piece", name=f"PC-9{i}", title=f"P{i}", format="static", stage="In review", current_version=f"PC-9{i}-v1", archived=0, modified=dt(24, 12))  # fmt: skip

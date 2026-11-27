@@ -126,7 +126,7 @@ class TestListsExcludeHistory(unittest.TestCase):
 			{**actual("instagram:3", at=AFTER), "match": "ignored"},
 			{**actual("facebook:4", "facebook", "4", at=AFTER)},
 		]
-		c = SimpleNamespace(now=NOW, f={"actuals": rows}, rule=lambda k: 14)
+		c = SimpleNamespace(now=NOW, f={"actuals": rows}, rule=lambda k: 14, thumb=lambda d, n: None)
 		lines = list(today_rules._actuals(c))
 		self.assertEqual(len(lines), 1)
 		self.assertIn("instagram:1", repr(lines[0]))
