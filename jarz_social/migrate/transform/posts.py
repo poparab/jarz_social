@@ -269,6 +269,7 @@ def build_posts(src: Export, ctx) -> tuple[list[dict], list[dict]]:
 		d.update(stamps(r))
 		docs.append(d)
 	fold_tiktok_twins(docs, P)
+	backfill_tiktok_part(docs, now, P)
 	return docs, P.items
 
 
@@ -300,6 +301,39 @@ def fold_tiktok_twins(docs: list[dict], P) -> int:
 		t.pop("studio_fail_kind", None)
 		P.add("st_post", twin, "post_tiktok_twin_folded", f"TikTok twin folded into Instagram post {target}; imported Cancelled")
 	return len(folds)
+
+
+def backfill_tiktok_part(docs: list[dict], now: str | None, P) -> int:
+	"""One post, two platforms for the imported plan: the first not-yet-posted, future Instagram post of each piece gets the
+	TikTok part, by the one rule of the live site (``post_rules.plan_tiktok_backfill``; patch ``tiktok_backfill``). Runs after
+	the fold, so a folded twin's target already has it. Needs the export moment; without it nothing is changed."""
+	from jarz_social.services.studio import post_rules
+
+	if not now:
+		return 0
+	rows = [
+		{
+			"name": d["legacy_id"],
+			"studio_piece": getattr(d.get("studio_piece"), "key", None),
+			"studio_channel": d.get("studio_channel"),
+			"status": d.get("status"),
+			"slot_time": d.get("slot_time"),
+			"post_to_tiktok": d.get("post_to_tiktok"),
+			"tiktok_status": d.get("tiktok_status"),
+			"tiktok_publish_id": d.get("tiktok_publish_id"),
+			"ig_media_id": d.get("ig_media_id"),
+			"posted_how": d.get("posted_how"),
+		}
+		for d in docs
+	]
+	by_id = {d["legacy_id"]: d for d in docs}
+	plan = post_rules.plan_tiktok_backfill(rows, now)
+	for name, status in plan:
+		g = by_id[name]
+		g["post_to_tiktok"] = 1
+		g["tiktok_status"] = status
+		P.add("st_post", name, "post_tiktok_part_added", "Instagram post imported with the TikTok part (one post, two platforms)")
+	return len(plan)
 
 
 def build_results(src: Export, ctx) -> tuple[list[dict], list[dict]]:

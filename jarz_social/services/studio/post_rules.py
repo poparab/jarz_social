@@ -416,3 +416,45 @@ def plan_folds(posts) -> tuple[list[tuple[str, str]], list[str]]:
 		else:
 			left.append(p["name"])
 	return folds, left
+
+
+def _slot_key(value) -> str:
+	"""A slot as ``YYYY-MM-DD HH:MM:SS`` text, whether it is a datetime or a string, so slots compare in order."""
+	return str(value or "")[:19].replace("T", " ")
+
+
+def _tiktok_done(p) -> bool:
+	"""This post went to TikTok already (sent, a publish id, or a Published TikTok post: the old ledger sets the id)."""
+	return bool(p.get("tiktok_publish_id") or p.get("tiktok_status") == "Sent" or (p.get("status") == "Published" and p.get("post_to_tiktok")))
+
+
+def _gone_out(p) -> bool:
+	return bool(p.get("status") in ("Published", "Publishing", "Cancelled") or p.get("ig_media_id") or p.get("posted_how"))
+
+
+def plan_tiktok_backfill(posts, now) -> list[tuple[str, str]]:
+	"""The TikTok part for posts that exist already (the old Studio import, which set ``post_to_tiktok`` 0 on every
+	Instagram channel): the same rule as ``tiktok_part_wanted`` (Instagram channel except a story; once per piece).
+
+	``posts``: dicts with ``name``, ``studio_piece``, ``studio_channel``, ``status``, ``slot_time``, ``post_to_tiktok``,
+	``tiktok_status``, ``tiktok_publish_id``, ``ig_media_id``, ``posted_how``. ``now``: naive Cairo time. Returns
+	``[(post name, tiktok_status)]`` for each post that gets the part: the FIRST Instagram post (earliest slot) of a piece,
+	when it has not gone out, its slot is in the future, and no post of the piece carries or did the TikTok part. A static
+	or carousel takes the by-hand mark of ``tiktok_status_for``. Idempotent: a post that has the part is not returned."""
+	now_key = _slot_key(now)
+	by_piece: dict = {}
+	for p in posts or ():
+		if p.get("studio_piece") and p.get("status") != "Cancelled" and p.get("studio_channel") in IG_TIKTOK_CHANNELS:
+			by_piece.setdefault(p["studio_piece"], []).append(p)
+	taken = {p.get("studio_piece") for p in posts or () if p.get("studio_piece") and p.get("status") != "Cancelled" and (p.get("post_to_tiktok") or _tiktok_done(p))}
+	out = []
+	for piece, group in by_piece.items():
+		if piece in taken or any(_tiktok_done(p) for p in group):
+			continue
+		first = min(group, key=lambda p: (_slot_key(p.get("slot_time")), str(p.get("name"))))
+		if _gone_out(first) or not first.get("slot_time") or _slot_key(first["slot_time"]) <= now_key:
+			continue
+		wanted = tiktok_part_wanted(first["studio_channel"], False)
+		if wanted:
+			out.append((first["name"], tiktok_status_for(first["studio_channel"], wanted, first.get("tiktok_status"))))
+	return out
