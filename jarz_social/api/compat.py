@@ -52,6 +52,8 @@ def _ip(request) -> str:
 @frappe.whitelist(allow_guest=True)
 def dispatch(path=None, **params):
 	request = _request()
+	if path is None and request is not None:
+		path = request.args.get("path")  # a POST does not hand the query's path over as an argument
 	source = request.args.items() if request is not None else params.items()
 	query = {k: v for k, v in source if k not in ("path", "cmd")}
 	method = request.method if request is not None else "GET"
