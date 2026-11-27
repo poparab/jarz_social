@@ -334,7 +334,10 @@
       },
       "waiting_since": "2026-11-23T16:12:00+02:00",
       "position": 1,
-      "total": 3
+      "total": 3,
+      "needs_hard_yes": false,
+      "hard_yes_reason": null,
+      "ran_as_trial": true
     },
     {
       "version": {
@@ -656,7 +659,10 @@
       },
       "waiting_since": "2026-11-24T09:30:00+02:00",
       "position": 2,
-      "total": 3
+      "total": 3,
+      "needs_hard_yes": true,
+      "hard_yes_reason": "price_or_box",
+      "ran_as_trial": false
     },
     {
       "version": {
@@ -1025,7 +1031,10 @@
       },
       "waiting_since": "2026-11-24T09:30:00+02:00",
       "position": 3,
-      "total": 3
+      "total": 3,
+      "needs_hard_yes": false,
+      "hard_yes_reason": null,
+      "ran_as_trial": false
     }
   ],
   "next": null

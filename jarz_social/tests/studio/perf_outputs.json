@@ -1570,6 +1570,8 @@
       "ok": false,
       "version_id": "PC-00163-v2"
      },
+     "hard_yes_reason": null,
+     "needs_hard_yes": false,
      "piece": {
       "actions": [
        "edit",
@@ -1693,6 +1695,7 @@
        "waits_on": null
       }
      ],
+     "ran_as_trial": false,
      "total": 6,
      "version": {
       "actions": [
@@ -1919,6 +1922,8 @@
       "ok": false,
       "version_id": "PC-00188-v1"
      },
+     "hard_yes_reason": null,
+     "needs_hard_yes": false,
      "piece": {
       "actions": [
        "edit",
@@ -2034,6 +2039,7 @@
        "waits_on": null
       }
      ],
+     "ran_as_trial": false,
      "total": 6,
      "version": {
       "actions": [
@@ -2244,6 +2250,8 @@
       "ok": false,
       "version_id": "PF-00004-v3"
      },
+     "hard_yes_reason": null,
+     "needs_hard_yes": false,
      "piece": {
       "actions": [
        "edit",
@@ -2367,6 +2375,7 @@
        "waits_on": null
       }
      ],
+     "ran_as_trial": false,
      "total": 6,
      "version": {
       "actions": [
@@ -2637,6 +2646,8 @@
       "ok": false,
       "version_id": "PF-00003-v3"
      },
+     "hard_yes_reason": null,
+     "needs_hard_yes": false,
      "piece": {
       "actions": [
        "edit",
@@ -2760,6 +2771,7 @@
        "waits_on": null
       }
      ],
+     "ran_as_trial": false,
      "total": 6,
      "version": {
       "actions": [
@@ -2980,6 +2992,8 @@
       "ok": false,
       "version_id": "PF-00002-v3"
      },
+     "hard_yes_reason": null,
+     "needs_hard_yes": false,
      "piece": {
       "actions": [
        "edit",
@@ -3103,6 +3117,7 @@
        "waits_on": null
       }
      ],
+     "ran_as_trial": false,
      "total": 6,
      "version": {
       "actions": [
@@ -3324,6 +3339,8 @@
       "ok": false,
       "version_id": "PF-00001-v3"
      },
+     "hard_yes_reason": null,
+     "needs_hard_yes": false,
      "piece": {
       "actions": [
        "edit",
@@ -3450,6 +3467,7 @@
        "waits_on": "abdelrahman"
       }
      ],
+     "ran_as_trial": false,
      "total": 6,
      "version": {
       "actions": [
@@ -3674,6 +3692,8 @@
       "ok": false,
       "version_id": "PC-00163-v2"
      },
+     "hard_yes_reason": null,
+     "needs_hard_yes": false,
      "piece": {
       "actions": [
        "edit",
@@ -3797,6 +3817,7 @@
        "waits_on": null
       }
      ],
+     "ran_as_trial": false,
      "total": 6,
      "version": {
       "actions": [
@@ -4023,6 +4044,8 @@
       "ok": false,
       "version_id": "PC-00188-v1"
      },
+     "hard_yes_reason": null,
+     "needs_hard_yes": false,
      "piece": {
       "actions": [
        "edit",
@@ -4138,6 +4161,7 @@
        "waits_on": null
       }
      ],
+     "ran_as_trial": false,
      "total": 6,
      "version": {
       "actions": [
@@ -4353,6 +4377,8 @@
       "ok": false,
       "version_id": "PF-00004-v3"
      },
+     "hard_yes_reason": null,
+     "needs_hard_yes": false,
      "piece": {
       "actions": [
        "edit",
@@ -4476,6 +4502,7 @@
        "waits_on": null
       }
      ],
+     "ran_as_trial": false,
      "total": 6,
      "version": {
       "actions": [
@@ -4746,6 +4773,8 @@
       "ok": false,
       "version_id": "PF-00003-v3"
      },
+     "hard_yes_reason": null,
+     "needs_hard_yes": false,
      "piece": {
       "actions": [
        "edit",
@@ -4869,6 +4898,7 @@
        "waits_on": null
       }
      ],
+     "ran_as_trial": false,
      "total": 6,
      "version": {
       "actions": [

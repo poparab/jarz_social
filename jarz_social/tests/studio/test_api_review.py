@@ -16,7 +16,7 @@ from unittest import mock
 import frappe
 
 from jarz_social.api.studio import inbox, pieces, versions
-from jarz_social.services.studio import gate, lifecycle, lifecycle_facts
+from jarz_social.services.studio import gate, inbox_api, lifecycle, lifecycle_facts
 from jarz_social.services.studio.errors import StudioValidationError
 from jarz_social.tests.studio._content_world import ROLES, USERS, World
 from jarz_social.tests.studio.contract import assert_error_envelope, assert_matches_shape
@@ -554,6 +554,111 @@ class TestToApprove(ReviewCase):
 			self.piece(p)["stage"] = "To edit"
 		self.assertEqual(self.call(inbox.to_approve), {"items": [], "next": None})
 		self.assertEqual(self.call(inbox.counts)["to_approve"], 0)
+
+
+class TestApprovalsClear(ReviewCase):
+	"""The founder's approvals list: the hard-yes and trial flags, and the ``approved`` scope."""
+
+	NOW = datetime(2026, 11, 27, 9, 0)  # POST188 goes out the same evening, 20:00
+
+	def pin_now(self):
+		p = mock.patch.object(inbox_api, "_now", lambda: self.NOW)
+		p.start()
+		self.addCleanup(p.stop)
+
+	def card(self, out, version=V188):
+		return next(c for c in out["items"] if c["version"]["id"] == version)
+
+	def trial_post(self, status="Published"):
+		self.site.add("Social Post", name="SP-TRIAL", studio_piece=P188, studio_version=V188, studio_channel="Trial reel",
+			status=status, slot_time=datetime(2026, 11, 20), modified=datetime(2026, 11, 20))  # fmt: skip
+
+	def test_a_plain_card_needs_no_hard_yes_and_did_not_run_as_a_trial(self):
+		c = self.card(self.call(inbox.to_approve))
+		self.assertEqual((c["needs_hard_yes"], c["hard_yes_reason"], c["ran_as_trial"]), (False, None, False))
+
+	def test_a_price_or_a_box_in_the_caption_needs_the_hard_yes(self):
+		for words in ("Jarz Gathering Box, 4 جار", "الأوردر بـ 480 EGP بس", "عروض البوكس", "Jarz Sweet Six"):
+			self.post()["caption"] = words + " #JarzEgypt"
+			c = self.card(self.call(inbox.to_approve))
+			self.assertEqual((c["needs_hard_yes"], c["hard_yes_reason"]), (True, "price_or_box"), words)
+			assert_matches_shape(c, "ApproveCard")
+
+	def test_a_launch_piece_needs_the_hard_yes(self):
+		self.piece()["launch"] = "MOM-0001"
+		c = self.card(self.call(inbox.to_approve))
+		self.assertEqual((c["needs_hard_yes"], c["hard_yes_reason"]), (True, "launch"))
+
+	def test_a_piece_that_already_ran_as_a_trial_says_so(self):
+		self.trial_post()
+		self.assertTrue(self.card(self.call(inbox.to_approve))["ran_as_trial"])
+		self.site.row("Social Post", "SP-TRIAL")["status"] = "Scheduled"  # a trial still to go out is not a run
+		self.assertFalse(self.card(self.call(inbox.to_approve))["ran_as_trial"])
+
+	def test_the_trial_post_itself_is_not_flagged(self):
+		self.trial_post()
+		self.post()["studio_channel"] = "Trial reel"
+		self.assertFalse(self.card(self.call(inbox.to_approve))["ran_as_trial"])
+
+	def test_the_verdict_line_is_on_the_card(self):
+		c = self.card(self.call(inbox.to_approve), "PC-00163-v2")
+		self.assertTrue(c["version"]["verdict"]["why"])
+
+	def test_scope_must_be_waiting_or_approved(self):
+		self.refused("VALIDATION", inbox.to_approve, scope="everything")
+
+	def test_the_approved_scope_lists_what_goes_out_in_the_next_7_days(self):
+		self.pin_now()
+		self.assertEqual(self.call(inbox.to_approve, scope="approved"), {"items": [], "next": None})
+		self.approved()
+		out = self.call(inbox.to_approve, scope="approved")
+		assert_matches_shape(out, "inbox.to_approve")
+		self.assertEqual([c["version"]["id"] for c in out["items"]], [V188])
+		c = out["items"][0]
+		self.assertEqual((c["version"]["review_outcome"], c["posts"][0]["id"]), ("Approved", POST188))
+		self.assertIn("clear_review", c["version"]["actions"])
+		self.assertTrue(c["waiting_since"])  # when he approved it
+		self.assertNotIn(V188, [x["version"]["id"] for x in self.call(inbox.to_approve)["items"]])  # no longer waiting
+
+	def test_the_approved_scope_leaves_out_slots_beyond_7_days_and_long_gone(self):
+		self.pin_now()
+		self.approved()
+		self.post()["slot_time"] = datetime(2026, 12, 5, 20)
+		self.assertEqual(self.call(inbox.to_approve, scope="approved")["items"], [])
+		self.post()["slot_time"] = datetime(2026, 11, 25, 20)
+		self.assertEqual(self.call(inbox.to_approve, scope="approved")["items"], [])
+		self.post()["slot_time"] = datetime(2026, 11, 26, 20)  # passed within the last day and still not out: kept
+		self.assertEqual(len(self.call(inbox.to_approve, scope="approved")["items"]), 1)
+
+	def test_a_published_post_is_not_going_out(self):
+		self.pin_now()
+		self.approved()
+		self.post()["status"] = "Published"
+		self.assertEqual(self.call(inbox.to_approve, scope="approved")["items"], [])
+
+	def test_undoing_the_approval_moves_the_card_back_to_waiting(self):
+		self.pin_now()
+		self.approved()
+		self.call(versions.clear_review, version_id=V188, request_id=self.rid())
+		self.assertEqual(self.call(inbox.to_approve, scope="approved")["items"], [])
+		self.assertIn(V188, [c["version"]["id"] for c in self.call(inbox.to_approve)["items"]])
+
+	def test_the_approved_scope_is_ordered_by_slot_and_pages(self):
+		self.pin_now()
+		self.approved()
+		self.version("PC-00163-v2")["review_outcome"] = "Approved"  # as if approved the same way
+		self.piece("PC-00163")["stage"] = "Scheduled"
+		self.site.row("Social Post", "SP-2026-00218")["slot_time"] = datetime(2026, 11, 29, 13)
+		out = self.call(inbox.to_approve, scope="approved")
+		self.assertEqual([c["version"]["id"] for c in out["items"]], [V188, "PC-00163-v2"])
+		one = self.call(inbox.to_approve, scope="approved", limit=1)
+		self.assertEqual(([c["version"]["id"] for c in one["items"]], bool(one["next"])), ([V188], True))
+		two = self.call(inbox.to_approve, scope="approved", limit=1, after=one["next"])
+		self.assertEqual(([c["version"]["id"] for c in two["items"]], two["next"]), (["PC-00163-v2"], None))
+
+	def test_the_approved_scope_is_founder_only(self):
+		self.login("ali")
+		self.refused("NOT_PERMITTED", inbox.to_approve, scope="approved")
 
 
 # ===================================================================== actions agree with the endpoints
