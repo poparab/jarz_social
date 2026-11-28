@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import frappe
 
-HOST_KEY = "studio_publish_host"  # the one site allowed to post (compared with the site's own host name)
+HOST_KEY = "studio_publish_host"  # the one site allowed to post (compared with the site's public host, config ``host_name``)
 GRAPH_BASE_KEY = "studio_publish_graph_base"  # optional: Graph API root, so staging can point the publisher at a stub
 
 def conf_value(key: str):
@@ -17,8 +17,12 @@ def conf_value(key: str):
 
 
 def site_name() -> str | None:
-	local = getattr(frappe, "local", None)
-	return getattr(local, "site", None) if local is not None else None
+	"""The PUBLIC host of this site (site config ``host_name``, e.g. erp.orderjarz.com), normalised.
+
+	Not ``frappe.local.site``: that is ``frontend`` on production AND staging. ``host_name`` is plain site config, so it
+	reads the same in a web request, the scheduler and a background job. Unset gives None (the guard then refuses)."""
+	host = normalize_host(conf_value("host_name"))
+	return host or None
 
 
 def normalize_host(value) -> str:

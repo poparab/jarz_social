@@ -149,3 +149,50 @@ class TestConfig(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+class TestPublicHostGuard(unittest.TestCase):
+	"""The guard compares the PUBLIC host (site config host_name), not frappe.local.site (``frontend`` on every server)."""
+
+	def verdict(self, host_name, studio_publish_host, local_site="frontend"):
+		conf = {"host_name": host_name, "studio_publish_host": studio_publish_host}
+		fake = mock.MagicMock()
+		fake.conf = conf
+		fake.local.site = local_site
+		with mock.patch.object(config, "frappe", fake):
+			return codes(checks.environment_problems(True, config.conf_value(config.HOST_KEY), config.site_name()))
+
+	def test_matching_public_host_passes(self):
+		self.assertEqual(self.verdict("https://erp.orderjarz.com", PROD), [])
+
+	def test_staging_with_the_old_frontend_value_is_refused(self):
+		self.assertEqual(self.verdict("https://erpstg.orderjarz.com", "frontend"), ["wrong_host"])
+
+	def test_the_old_frontend_value_is_refused_on_production_too(self):
+		self.assertEqual(self.verdict("https://erp.orderjarz.com", "frontend"), ["wrong_host"])
+
+	def test_staging_with_the_production_host_is_refused(self):
+		self.assertEqual(self.verdict("https://erpstg.orderjarz.com", PROD), ["wrong_host"])
+
+	def test_unset_is_refused(self):
+		for configured in (None, "", "  "):
+			self.assertEqual(self.verdict("https://erp.orderjarz.com", configured), ["host_not_configured"])
+
+	def test_scheme_port_case_and_path_variants_normalise(self):
+		for host_name, configured in (
+			("https://ERP.OrderJarz.com/", PROD),
+			("erp.orderjarz.com:443", "https://erp.orderjarz.com/"),
+			("HTTP://erp.orderjarz.com:8000/desk", "ERP.orderjarz.com"),
+		):
+			self.assertEqual(self.verdict(host_name, configured), [], (host_name, configured))
+
+	def test_a_missing_host_name_fails_closed(self):
+		self.assertEqual(self.verdict(None, PROD), ["wrong_host"])
+		self.assertEqual(self.verdict(None, "frontend"), ["wrong_host"])
+
+	def test_works_without_a_request_in_a_background_job(self):
+		fake = mock.MagicMock()
+		fake.conf = {"host_name": "https://erp.orderjarz.com"}
+		fake.local = None  # no request, no local site
+		with mock.patch.object(config, "frappe", fake):
+			self.assertEqual(config.site_name(), PROD)

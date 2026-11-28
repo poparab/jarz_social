@@ -19,7 +19,7 @@ A post whose `posted_by` is a person or the account, or whose `posted_how` is `h
 The scheduler tick (`publisher.run_due`, every 5 minutes, never faster) and the job (`publisher.publish_post`) run these in order. The first four are repeated by the job, so a job that was started by hand or by an old tick is checked too.
 
 1. **Kill switch** (`Social Account Settings.publishing_enabled`). Off: the tick and the job do nothing.
-2. **Host guard.** The site's own host name must equal site config `studio_publish_host`. Tick: no job, no log row. Job: refused and logged, the post is left as it is.
+2. **Host guard.** The site's public host (site config `host_name`, e.g. `erp.orderjarz.com`; never `frappe.local.site`, which is `frontend` on every server) must equal site config `studio_publish_host`, both normalised (scheme, port, path, case ignored). Tick: no job, no log row. Job: refused and logged, the post is left as it is.
 3. **Selection (tick only).** Due `Scheduled` posts that the system posts; hand kinds go to hand-post detection. A Studio post is left alone while Studio is in Shadow mode.
 4. **Late slot (tick only).** From the slot to `trial_grace_h` hours after it (inclusive) the post is enqueued. Later it is marked Missed.
 5. **Row lock and status.** Only `Scheduled`, or `Publishing` stuck longer than 15 minutes, goes on.
