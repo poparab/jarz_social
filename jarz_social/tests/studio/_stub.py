@@ -426,7 +426,7 @@ class FakeSite:
 			rows = [c for c in self.tables.get(child, []) if c.get("parent") == row["name"]]
 			row[fieldname] = [dict(c) for c in sorted(rows, key=lambda c: c.get("idx", 0))]
 
-	def get_doc(self, doctype, name=None):
+	def get_doc(self, doctype, name=None, **kw):
 		if isinstance(doctype, dict):
 			data = dict(doctype)
 			return FakeDoc(self, data.pop("doctype"), data, new=True)
@@ -439,6 +439,24 @@ class FakeSite:
 
 	def new_doc(self, doctype, **kw):
 		return FakeDoc(self, doctype, {}, new=True)
+
+	# ---- transactions (opt in with ``site.honour_rollback()``) -------------------------------
+	def honour_rollback(self):
+		"""From now on ``frappe.db.rollback()`` restores the tables as of the last ``frappe.db.commit()`` (or of this call),
+		as a real transaction would; off by default so older tests keep their MagicMock rollback."""
+		import copy
+
+		self._copy = copy.deepcopy
+		self._committed = self._copy(self.tables)
+		return self
+
+	def _commit(self, *a, **k):
+		if getattr(self, "_committed", None) is not None:
+			self._committed = self._copy(self.tables)
+
+	def _rollback(self, *a, **k):
+		if getattr(self, "_committed", None) is not None:
+			self.tables = self._copy(self._committed)
 
 	# ---- install --------------------------------------------------------------------------
 	def start(self):
@@ -459,7 +477,8 @@ class FakeSite:
 		patch(frappe.db, "get_value", self.get_value)
 		patch(frappe.db, "count", self.count)
 		patch(frappe.db, "set_value", self.set_value)
-		patch(frappe.db, "rollback", mock.MagicMock())
+		patch(frappe.db, "rollback", mock.MagicMock(side_effect=self._rollback))
+		patch(frappe.db, "commit", mock.MagicMock(side_effect=self._commit))
 		patch(
 			frappe,
 			"defaults",

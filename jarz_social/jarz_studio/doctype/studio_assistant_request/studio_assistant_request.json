@@ -1,0 +1,188 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "SAR-.YYYY.-.#####",
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "thread",
+  "kind",
+  "status",
+  "input_text",
+  "transcript",
+  "audio_file",
+  "image_file",
+  "answer",
+  "draft_json",
+  "final_json",
+  "view_json",
+  "result_doctype",
+  "result_name",
+  "error",
+  "model",
+  "transcription_model",
+  "latency_ms",
+  "input_tokens",
+  "output_tokens",
+  "batch"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "thread",
+   "fieldtype": "Data",
+   "label": "Conversation",
+   "search_index": 1,
+   "description": "Name of the first request of the conversation."
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "idea\ntask\ntask_done\nshoot\nshot_note\ncomment\nreference\nask\nbriefing\nunsupported",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nPosting\nConfirmed\nAnswered\nFailed\nDiscarded",
+   "default": "Draft",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "input_text",
+   "fieldtype": "Small Text",
+   "label": "Typed text"
+  },
+  {
+   "fieldname": "transcript",
+   "fieldtype": "Small Text",
+   "label": "Voice transcript"
+  },
+  {
+   "fieldname": "audio_file",
+   "fieldtype": "Attach",
+   "label": "Voice note"
+  },
+  {
+   "fieldname": "image_file",
+   "fieldtype": "Attach",
+   "label": "First photo"
+  },
+  {
+   "fieldname": "answer",
+   "fieldtype": "Text",
+   "label": "Answer"
+  },
+  {
+   "fieldname": "draft_json",
+   "fieldtype": "Code",
+   "label": "Draft",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "final_json",
+   "fieldtype": "Code",
+   "label": "Final",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "view_json",
+   "fieldtype": "Code",
+   "label": "View",
+   "options": "JSON",
+   "description": "Warnings, say, ask-back and tool summary needed to show the request again."
+  },
+  {
+   "fieldname": "result_doctype",
+   "fieldtype": "Link",
+   "label": "Result DocType",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "result_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Result",
+   "options": "result_doctype"
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error"
+  },
+  {
+   "fieldname": "model",
+   "fieldtype": "Data",
+   "label": "Model"
+  },
+  {
+   "fieldname": "transcription_model",
+   "fieldtype": "Data",
+   "label": "Transcription model"
+  },
+  {
+   "fieldname": "latency_ms",
+   "fieldtype": "Int",
+   "label": "Latency (ms)"
+  },
+  {
+   "fieldname": "input_tokens",
+   "fieldtype": "Int",
+   "label": "Input tokens"
+  },
+  {
+   "fieldname": "output_tokens",
+   "fieldtype": "Int",
+   "label": "Output tokens"
+  },
+  {
+   "fieldname": "batch",
+   "fieldtype": "Data",
+   "label": "Batch",
+   "search_index": 1,
+   "description": "First request of a multi-action note."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Assistant Request",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "title_field": "kind",
+ "search_fields": "user,kind,status"
+}

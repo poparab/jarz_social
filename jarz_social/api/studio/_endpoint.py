@@ -192,7 +192,8 @@ def _has_var_kw(sig: inspect.Signature) -> bool:
 
 
 def studio_endpoint(
-	roles=(), write=False, idempotent=False, allow_guest=False, aliases=None, personal=False, shadow_ok=False
+	roles=(), write=False, idempotent=False, allow_guest=False, aliases=None, personal=False, shadow_ok=False,
+	methods=None
 ):
 	"""See the module docstring. ``aliases`` maps a wire name that is not a Python name (``from``) to a parameter.
 
@@ -280,6 +281,9 @@ def studio_endpoint(
 		wrapper.studio_write = write
 		wrapper.studio_personal = personal
 		wrapper.studio_shadow_ok = shadow_ok
+		wrapper.studio_methods = list(methods) if methods else None
+		if methods:
+			return frappe.whitelist(allow_guest=allow_guest, methods=list(methods))(wrapper)
 		return frappe.whitelist(allow_guest=allow_guest)(wrapper)
 
 	return decorate
