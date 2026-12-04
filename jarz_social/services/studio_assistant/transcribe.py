@@ -82,14 +82,14 @@ _GEMINI_EXTENSION_MIME = {
 _THREAD = threading.local()
 
 STUDIO_INSTRUCTION = (
-	"This is a short voice note from a member of a small Egyptian dessert brand's social media team, in "
-	"Egyptian Arabic mixed with English words, about content: reel and post ideas, tasks for the team, "
-	"photo or video shoots and their shot lists, comments on a cut, reference links, and questions about "
-	"what is due, what is posting, or how a post did. Transcribe it verbatim, in the original language "
-	"and script: Arabic script for Arabic, Latin letters for English words exactly as spoken. Do not "
-	"translate, summarise or add commentary. Write every number, date, time and quantity as Western "
-	"digits (3, 10:30), never as words. Keep names of people, flavours and pieces as spoken. Output only "
-	"the transcript. If there is no speech, output nothing."
+	"This is a short voice note from a member of a small Egyptian dessert brand's social media team, in Egyptian Arabic "
+	"or in English or a mix of the two, about content: reel and post ideas, tasks for the team, plans and posts on the "
+	"calendar, photo or video shoots and their shot lists, comments on a cut, decisions, captions and scripts, reference "
+	"links, and questions about what is due, what is posting, or how a post did. Write exactly what was said, verbatim, "
+	"in the language it was said in and its own script: Arabic script for Arabic, Latin letters for English and for "
+	"English words inside Arabic. Do not translate, summarise or add commentary. Write every number, date, time and "
+	"quantity as Western digits (3, 10:30), never as words. Keep names of people, flavours and pieces as spoken. "
+	"Output only the transcript. If there is no speech, output nothing."
 )
 
 _KEY_LIKE = re.compile(r"sk-[A-Za-z0-9_\-\*\.]+")

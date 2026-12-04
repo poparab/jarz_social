@@ -12,7 +12,7 @@ from typing import Any
 
 import frappe
 
-from jarz_social.services.studio import actor
+from jarz_social.services.studio import actor, lookups
 
 MAX_PIECES = 120
 MAX_SHOOTS = 15
@@ -21,6 +21,12 @@ MAX_POSTS = 40
 MAX_TASKS = 40
 PIECE_DAYS = 30
 POST_DAYS = 7
+MAX_CLAIMS = 60
+MAX_WAITING = 15
+MAX_DECISIONS = 10
+MAX_IDEAS = 15
+MAX_ADS = 15
+POST_BACK_DAYS = 2  # posts a couple of days back stay listed: "the story is up" is said after the slot
 DONE_STAGES = ("Posted", "Read")
 OPEN_SHOOT = ("Done", "Skipped")
 
@@ -43,7 +49,7 @@ def people() -> list[dict[str, Any]]:
 	rows = frappe.get_all(
 		"Studio Person",
 		filters={"enabled": 1},
-		fields=["name", "person_key", "full_name", "studio_role", "user"],
+		fields=["name", "person_key", "full_name", "studio_role", "user", "studio_lang"],
 		order_by="sort_order asc",
 	)
 	return [
@@ -52,9 +58,19 @@ def people() -> list[dict[str, Any]]:
 			"name": r.get("full_name") or r.get("name"),
 			"role": r.get("studio_role") or "",
 			"user": r.get("user") or "",
+			"lang": r.get("studio_lang") or "",
 		}
 		for r in rows
 	]
+
+
+def person_lang(user: str) -> str:
+	"""The ``studio_lang`` the person chose ("en" / "ar"), "" when none: the assistant then answers in Arabic."""
+	try:
+		value = frappe.db.get_value("Studio Person", {"user": user}, "studio_lang")
+	except Exception:
+		return ""
+	return value if value in ("en", "ar") else ""
 
 
 def flavours() -> list[dict[str, Any]]:
@@ -127,19 +143,120 @@ def shoots(today: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
 	return out, shots
 
 
-def posts(today: str) -> list[dict[str, Any]]:
+def posts(today: str, piece_titles: dict[str, str] | None = None) -> list[dict[str, Any]]:
+	start = (date.fromisoformat(today) - timedelta(days=POST_BACK_DAYS)).isoformat()
 	end = (date.fromisoformat(today) + timedelta(days=POST_DAYS + 1)).isoformat()
 	rows = frappe.get_all(
 		"Social Post",
-		filters=[["slot_time", ">=", today], ["slot_time", "<", end], ["status", "!=", "Cancelled"]],
-		fields=["name", "title", "post_type", "slot_time", "status"],
+		filters=[["slot_time", ">=", start], ["slot_time", "<", end], ["status", "!=", "Cancelled"]],
+		fields=["name", "title", "post_type", "slot_time", "status", "studio_piece", "studio_version", "studio_channel", "caption", "modified"],
 		order_by="slot_time asc",
 		limit_page_length=MAX_POSTS,
 	)
+	titles = piece_titles or {}
 	return [
-		{"id": r["name"], "title": _s(r.get("title"), 80), "type": r.get("post_type") or "", "at": _iso(r.get("slot_time")), "status": r.get("status") or ""}
+		{
+			"id": r["name"],
+			"title": _s(r.get("title"), 80),
+			"type": r.get("post_type") or "",
+			"at": _iso(r.get("slot_time")),
+			"status": r.get("status") or "",
+			"piece": r.get("studio_piece") or "",
+			"piece_title": titles.get(r.get("studio_piece") or "", ""),
+			"version": r.get("studio_version") or "",
+			"channel": r.get("studio_channel") or "",
+			"has_caption": bool(str(r.get("caption") or "").strip()),
+			"modified": _iso_full(r.get("modified")),
+		}
 		for r in rows
 	]
+
+
+def _iso_full(value: Any) -> str:
+	"""A full timestamp (to the second) for ``base_modified``: what the card showed is what the endpoint compares."""
+	if isinstance(value, datetime):
+		return value.replace(microsecond=0).isoformat(sep=" ")
+	return str(value or "")[:19]
+
+
+def claims() -> list[dict[str, Any]]:
+	"""The APPROVED Studio Claims, the only claims a caption may make (HOLD and RETIRED are never read)."""
+	rows = frappe.get_all(
+		"Studio Claim",
+		filters={"status": "APPROVED"},
+		fields=["name", "claim_id", "text_en", "text_ar"],
+		order_by="claim_id asc",
+		limit_page_length=MAX_CLAIMS,
+	)
+	return [
+		{"id": r.get("claim_id") or r.get("name"), "en": _s(r.get("text_en"), 200), "ar": _s(r.get("text_ar"), 200)}
+		for r in rows
+	]
+
+
+def founder_lists() -> dict[str, list[dict[str, Any]]]:
+	"""What waits on the founder: versions to approve, open decisions, new ideas, queued ads. Founder-only context."""
+	out: dict[str, list[dict[str, Any]]] = {"waiting": [], "decisions": [], "ideas": [], "ads": []}
+	versions = frappe.get_all(
+		"Studio Version",
+		filters=[["is_current", "=", 1], ["review_outcome", "is", "not set"]],
+		fields=["name", "piece", "modified", "kind", "version_no"],
+		order_by="modified asc",
+		limit_page_length=MAX_WAITING * 3,
+	)
+	if versions:
+		pieces_by = {
+			r["name"]: r
+			for r in frappe.get_all(
+				"Studio Piece",
+				filters={"name": ["in", sorted({v["piece"] for v in versions})], "stage": "In review", "archived": 0},
+				fields=["name", "title", "title_ar"],
+				limit_page_length=0,
+			)
+		}
+		for v in versions:
+			piece = pieces_by.get(v["piece"])
+			if piece and len(out["waiting"]) < MAX_WAITING:
+				out["waiting"].append(
+					{"id": v["name"], "piece": v["piece"], "title": _s(piece.get("title"), 90), "title_ar": _s(piece.get("title_ar"), 90), "since": _iso(v.get("modified"))}
+				)
+	decisions = frappe.get_all(
+		"Studio Decision",
+		filters={"status": "Open"},
+		fields=["name", "question", "answer_kind", "waiting_since"],
+		order_by="waiting_since asc",
+		limit_page_length=MAX_DECISIONS,
+	)
+	options = lookups.child_rows("Studio Decision Option", "Studio Decision", [d["name"] for d in decisions], ["label", "recommended"])
+	for d in decisions:
+		out["decisions"].append(
+			{
+				"id": d["name"],
+				"question": _s(d.get("question"), 160),
+				"kind": d.get("answer_kind") or "Option",
+				"options": [
+					{"index": i, "label": _s(o.get("label"), 90), "recommended": bool(o.get("recommended"))}
+					for i, o in enumerate(options.get(d["name"], []), 1)
+				],
+			}
+		)
+	for r in frappe.get_all(
+		"Studio Idea",
+		filters={"status": "Open"},
+		fields=["name", "title", "title_ar", "hook"],
+		order_by="creation desc",
+		limit_page_length=MAX_IDEAS,
+	):
+		out["ideas"].append({"id": r["name"], "title": _s(r.get("title"), 90), "title_ar": _s(r.get("title_ar"), 90), "hook": _s(r.get("hook"), 90)})
+	for r in frappe.get_all(
+		"Studio Ad",
+		filters={"state": "Queued", "archived": 0},
+		fields=["name", "ad_name", "piece", "version", "queue_rank"],
+		order_by="queue_rank asc",
+		limit_page_length=MAX_ADS,
+	):
+		out["ads"].append({"id": r["name"], "title": _s(r.get("ad_name"), 90), "piece": r.get("piece") or "", "version": r.get("version") or ""})
+	return out
 
 
 def open_tasks(me_key: str | None, see_all: bool) -> list[dict[str, Any]]:
@@ -167,6 +284,7 @@ def load(user: str, roles: list[str] | None = None) -> dict[str, Any]:
 	people_list = people()
 	me = next((p for p in people_list if p.get("user") and p["user"] == user), None)
 	shoot_list, shot_list = shoots(today)
+	piece_list = pieces(today)
 	see_all = bool(have.intersection({actor.FOUNDER, actor.LEAD, actor.SYSTEM_MANAGER}))
 	return {
 		"today": today,
@@ -174,11 +292,12 @@ def load(user: str, roles: list[str] | None = None) -> dict[str, Any]:
 		"me": me,
 		"people": people_list,
 		"flavours": flavours(),
-		"pieces": pieces(today),
+		"pieces": piece_list,
 		"shoots": shoot_list,
 		"shots": shot_list,
-		"posts": posts(today),
+		"posts": posts(today, {p["id"]: p["title"] for p in piece_list}),
 		"tasks": open_tasks(me["key"] if me else None, see_all),
+		"founder": founder_lists() if actor.is_founder(have) else None,
 	}
 
 
@@ -201,8 +320,11 @@ def shared_text(ctx: dict[str, Any]) -> str:
 	lines += [f"- {s['id']} | {s['title']} | {s['date']} | {s['status']}" for s in ctx["shoots"]]
 	lines.append("Open shots of those shoots (id | shoot | what):")
 	lines += [f"- {s['id']} | {s['shoot']} | {s['what']}" for s in ctx["shots"]]
-	lines.append("Posts in the next 7 days (id | title | type | when | status):")
-	lines += [f"- {p['id']} | {p['title']} | {p['type']} | {p['at']} | {p['status']}" for p in ctx["posts"]]
+	lines.append("Posts from 2 days ago to 7 days ahead (id | title | piece | channel | when | status):")
+	lines += [
+		f"- {p['id']} | {p['title']} | {p['piece'] or '-'} | {p['channel'] or p['type']} | {p['at']} | {p['status']}"
+		for p in ctx["posts"]
+	]
 	return "\n".join(lines)
 
 
@@ -210,8 +332,22 @@ def personal_text(ctx: dict[str, Any]) -> str:
 	"""Per-call lines about the caller (never in the cached block)."""
 	me = ctx.get("me")
 	lines = [f"Today is {ctx['weekday']} {ctx['today']}."]
+	if ctx.get("lang"):
+		lines.append(f"Reply language (say, ask_back, note): {'English' if ctx['lang'] == 'en' else 'Egyptian Arabic'}.")
 	lines.append(f"The speaker is {me['name']} ({me['key']}, {me['role']})." if me else "The speaker has no Studio person.")
 	if ctx.get("tasks"):
 		lines.append("Open tasks the speaker may tick (id | text | assignee | due):")
 		lines += [f"- {t['id']} | {t['text']} | {t['assignee'] or '-'} | {t['due'] or '-'}" for t in ctx["tasks"]]
+	f = ctx.get("founder")
+	if f:
+		lines.append("FOUNDER ONLY. Versions waiting for approval (version id | piece id | title | since):")
+		lines += [f"- {v['id']} | {v['piece']} | {v['title']}" + (f" / {v['title_ar']}" if v["title_ar"] else "") + f" | {v['since']}" for v in f["waiting"]]
+		lines.append("Open decisions (id | question | options: n=label, * = recommended):")
+		for d in f["decisions"]:
+			opts = "; ".join(f"{o['index']}={o['label']}{'*' if o['recommended'] else ''}" for o in d["options"]) or "(answered in words)"
+			lines.append(f"- {d['id']} | {d['question']} | {opts}")
+		lines.append("Open ideas (id | title | hook):")
+		lines += [f"- {i['id']} | {i['title']}" + (f" / {i['title_ar']}" if i["title_ar"] else "") + f" | {i['hook']}" for i in f["ideas"]]
+		lines.append("Paid queue (ad id | name | piece):")
+		lines += [f"- {a['id']} | {a['title']} | {a['piece']}" for a in f["ads"]]
 	return "\n".join(lines)

@@ -12,6 +12,8 @@ import json
 import time
 from typing import Any
 
+from jarz_social.services.studio_assistant.lines import T
+
 MAX_ROUNDS = 5
 MAX_CALLS_PER_ROUND = 4
 WALL_CLOCK_SECONDS = 50.0
@@ -72,6 +74,9 @@ TOOL_DEFS: dict[str, dict[str, Any]] = {
 		"Results per piece between two dates. sort is views, hold3 or recent. Best post of a week: sort views, limit 3.",
 		{"from_date": _DATE, "to_date": _DATE, "sort": {"type": "string", "enum": ["views", "hold3", "recent"]}, "limit": _INT},
 	),
+	"results_scorecard": _tool(
+		"results.scorecard", "The weekly scorecard (the week's lines and their verdicts); week_start is a Monday.", {"week_start": _DATE}
+	),
 	"inbox_counts": _tool("inbox.counts", "How many things wait on the speaker: to approve, decisions, ideas, to rate, notifications.", {}),
 }
 
@@ -131,16 +136,27 @@ def summarize_call(name: str, args: Any, outcome: dict[str, Any]) -> str:
 # ---- the loop ------------------------------------------------------------------------------
 
 
-def system_prompt(ctx: dict[str, Any], names: list[str]) -> str:
+STUDY_PROMPT = (
+	"This is a STUDY: the person wants to know what worked. Read the results for the period they name (default: the last "
+	"30 days; weeks start on Monday) with results_summary grouped by format, persona and flavour, results_by_piece sorted "
+	"by views and by hold3, and results_scorecard when it helps. Give at most 3 findings, each with its numbers and the "
+	"pieces behind it, then ONE suggestion for what to make next. Never claim a cause you cannot see in the numbers; say "
+	"when there is too little data."
+)
+
+
+def system_prompt(ctx: dict[str, Any], names: list[str], study: bool = False) -> str:
 	me = ctx.get("me")
+	language = "English" if ctx.get("lang") == "en" else "short, plain Egyptian Arabic"
 	return (
 		"You answer questions of a member of Jarz Studio (the content team of an Egyptian dessert brand) about their "
 		"content calendar, tasks, shoots and results. Use the tools to read the real data; never guess a number, a date "
 		"or a name. You only read: you cannot change anything, and you never claim to have done something.\n"
-		f"Today is {ctx['weekday']} {ctx['today']}. The speaker is "
+		+ (STUDY_PROMPT if study else "")
+		+ f"Today is {ctx['weekday']} {ctx['today']}. The speaker is "
 		+ (f"{me['name']} ({me['key']}, {me['role']})" if me else "not linked to a Studio person")
-		+ ". Resolve relative dates ('بكرة', 'الأسبوع ده', 'الأسبوع اللي فات') from today; weeks start on Monday.\n"
-		"Answer in short, plain Egyptian Arabic (the language of the question if it is English), numbers as digits, "
+		+ ". Resolve relative dates ('tomorrow', 'بكرة', 'الأسبوع ده', 'الأسبوع اللي فات') from today; weeks start on Monday.\n"
+		f"Answer in {language}, numbers as digits, "
 		"at most 6 short lines or bullets, naming pieces by their titles. If a tool says it is not allowed, say that this "
 		"is not available to the speaker's role. If the data has no answer, say so.\n"
 		"Tools available to this person: " + ", ".join(names) + "."
@@ -186,6 +202,7 @@ def answer(
 	model: str,
 	history: str | None = None,
 	budget: float | None = None,
+	study: bool = False,
 ) -> dict[str, Any]:
 	"""Answer one question with the tools the person's role allows. Never raises; a failure is a polite answer."""
 	wall = min(WALL_CLOCK_SECONDS, budget) if budget is not None else WALL_CLOCK_SECONDS
@@ -193,7 +210,7 @@ def answer(
 		return failed()
 	names = allowed_tools(registry)
 	if not names:
-		return failed("السؤال ده مش متاح لحسابك.")
+		return failed(T("ask_not_available"))
 	try:
 		client = _client(api_key)
 	except Exception:
@@ -203,7 +220,7 @@ def answer(
 	if history:
 		user_text = f"[earlier in this conversation]\n{str(history)[:2500]}\n\n[new question]\n{question}"
 	messages: list[dict[str, Any]] = [{"role": "user", "content": user_text}]
-	system = system_prompt(ctx, names)
+	system = system_prompt(ctx, names, study)
 	started = time.monotonic()
 	used: list[dict[str, str]] = []
 	tokens = {"in": 0, "out": 0}
@@ -274,7 +291,7 @@ def answer(
 			state["text"] = texts(resp) or state["text"]
 	text = state["text"].strip()
 	if not text:
-		return {**failed("مقدرتش أوصل لإجابة من البيانات المتاحة، جرب تسأل بشكل تاني."), "tools": used}
+		return {**failed(T("ask_no_answer")), "tools": used}
 	return {
 		"answer": text,
 		"say": first_sentence(text),
@@ -285,5 +302,6 @@ def answer(
 	}
 
 
-def failed(text: str = "مقدرتش أجاوب على السؤال ده دلوقتي، جرب تاني بعد شوية.") -> dict[str, Any]:
+def failed(text: str | None = None) -> dict[str, Any]:
+	text = text or T("ask_failed")
 	return {"answer": text, "say": text, "rows": [], "tools": [], "input_tokens": 0, "output_tokens": 0}

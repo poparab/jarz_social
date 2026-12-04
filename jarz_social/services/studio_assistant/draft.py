@@ -15,7 +15,9 @@ from urllib.parse import urlparse
 
 import frappe
 
+from jarz_social.services.studio_assistant import lines
 from jarz_social.services.studio_assistant import schema as sc
+from jarz_social.services.studio_assistant.lines import T
 
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 _MARKS = re.compile("[ً-ْٰـ]")
@@ -40,9 +42,10 @@ PERSON_ALIASES: dict[str, tuple[str, ...]] = {
 class DraftInvalid(Exception):
 	"""The edited draft is incomplete or wrong; nothing was posted and the request stays a Draft."""
 
-	def __init__(self, message: str, field: str | None = None):
+	def __init__(self, message: str, field: str | None = None, permission: bool = False):
 		super().__init__(message)
 		self.field = field
+		self.permission = permission  # True: not allowed for this role (NOT_PERMITTED), not a bad value
 
 
 # ---- text helpers --------------------------------------------------------------------------
@@ -69,21 +72,22 @@ def long_text_of(value: Any, limit: int = 1500) -> str | None:
 	return out[:limit] or None
 
 
-def parse_date(value: Any, today: str, warnings: list[str] | None = None, what: str = "التاريخ") -> str | None:
+def parse_date(value: Any, today: str, warnings: list[str] | None = None, what: str | None = None) -> str | None:
 	"""``YYYY-MM-DD`` when it is a real date within a day before today and a year after, else None (with a warning)."""
 	raw = str(value or "").translate(_DIGITS).strip()
 	if not raw:
 		return None
+	what = what or T("w_date")
 	try:
 		day = date.fromisoformat(raw[:10])
 		base = date.fromisoformat(today)
 	except ValueError:
 		if warnings is not None:
-			warnings.append(f"{what} مش واضح، اختاره بنفسك")
+			warnings.append(T("date_unclear", what=what))
 		return None
 	if day < base - timedelta(days=1) or day > base + timedelta(days=400):
 		if warnings is not None:
-			warnings.append(f"{what} ({day.isoformat()}) بعيد عن النهارده، راجعه")
+			warnings.append(T("date_far", what=what, day=day.isoformat()))
 		return None
 	return day.isoformat()
 
@@ -178,7 +182,7 @@ def match_flavours(said: list[Any], ctx: dict[str, Any], warnings: list[str]) ->
 			if hit not in out:
 				out.append(hit)
 		else:
-			warnings.append(f"النكهة «{raw}» مش في القايمة، ضيفها بنفسك")
+			warnings.append(T("flavour_unknown", raw=raw))
 	return out
 
 
@@ -201,9 +205,9 @@ def _pick(
 	if found:
 		return next(i for i in items if i["id"] == found)
 	if candidates:
-		asks.append(f"تقصد أنهي {what}: " + " ولا ".join(f"«{_name_of(c)}»" for c in candidates) + "؟")
+		asks.append(T("which_one", what=what, options=T("or").join(f"«{_name_of(c)}»" for c in candidates)))
 	else:
-		warnings.append(f"مالقيتش {what} «{str(said).strip()[:60]}» في القايمة")
+		warnings.append(T("not_found_item", what=what, said=str(said).strip()[:60]))
 	return None
 
 
@@ -213,9 +217,9 @@ def _person(said: Any, ctx: dict[str, Any], warnings: list[str], asks: list[str]
 	if said and not key:
 		names = [p["name"] for p in ctx.get("people") or [] if p["key"] in cands]
 		if names:
-			asks.append(f"{where}: تقصد مين: " + " ولا ".join(names) + "؟")
+			asks.append(T("person_which", where=where, names=T("or").join(names)))
 		else:
-			warnings.append(f"{where}: مالقيتش «{said[:40]}» في الفريق")
+			warnings.append(T("person_none", where=where, said=said[:40]))
 	return key
 
 
@@ -251,7 +255,7 @@ def build_idea(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -> dic
 		"source_reference_id": None,
 	}
 	if not draft["title"] and not draft["title_ar"]:
-		asks.append("إيه فكرة الريلز بالظبط؟")
+		asks.append(T("ask_idea"))
 	elif not draft["title"]:
 		draft["title"] = draft["title_ar"]
 	return _out("idea", draft, warnings, asks, act)
@@ -273,27 +277,27 @@ def build_task(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -> dic
 			}
 		]
 	if len(raw) > sc.MAX_TASKS:
-		warnings.append(f"أول {sc.MAX_TASKS} مهام بس اتحطوا، ابعت الباقي في رسالة تانية")
+		warnings.append(T("tasks_cut", n=sc.MAX_TASKS))
 		raw = raw[: sc.MAX_TASKS]
 	tasks = []
 	for n, t in enumerate(raw, 1):
 		text = long_text_of(t.get("text"), 400)
 		if not text:
 			continue
-		piece = _pick(t.get("piece"), ctx.get("pieces") or [], ("title", "title_ar"), warnings, asks, "البيس")
-		shoot = _pick(t.get("shoot"), ctx.get("shoots") or [], ("title",), warnings, asks, "التصوير")
+		piece = _pick(t.get("piece"), ctx.get("pieces") or [], ("title", "title_ar"), warnings, asks, T("w_piece"))
+		shoot = _pick(t.get("shoot"), ctx.get("shoots") or [], ("title",), warnings, asks, T("w_shoot"))
 		tasks.append(
 			{
 				"text": text,
-				"assignee": _person(t.get("assignee"), ctx, warnings, asks, f"المهمة {n}"),
-				"due": parse_date(t.get("due"), ctx["today"], warnings, f"ميعاد المهمة {n}"),
+				"assignee": _person(t.get("assignee"), ctx, warnings, asks, T("where_task", n=n)),
+				"due": parse_date(t.get("due"), ctx["today"], warnings, T("due_task", n=n)),
 				"due_time": parse_time(t.get("due_time")),
 				"piece_id": piece["id"] if piece else None,
 				"shoot_id": shoot["id"] if shoot else None,
 			}
 		)
 	if not tasks:
-		asks.append("إيه المهمة بالظبط؟")
+		asks.append(T("ask_task_text"))
 	return _out("task", {"tasks": tasks}, warnings, asks, act)
 
 
@@ -301,9 +305,9 @@ def build_task_done(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -
 	warnings: list[str] = []
 	asks: list[str] = []
 	said = act.get("task") or act.get("title") or act.get("body")
-	task = _pick(said, ctx.get("tasks") or [], ("text",), warnings, asks, "المهمة")
+	task = _pick(said, ctx.get("tasks") or [], ("text",), warnings, asks, T("w_task"))
 	if not task and not asks and not warnings:
-		asks.append("أنهي مهمة خلصتها؟")
+		asks.append(T("ask_task_done"))
 	draft = {
 		"task_id": task["id"] if task else None,
 		"task_text": task["text"] if task else None,
@@ -315,10 +319,10 @@ def build_task_done(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -
 def build_shoot(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -> dict[str, Any]:
 	warnings: list[str] = []
 	asks: list[str] = []
-	assignee = _person(act.get("person"), ctx, warnings, asks, "التصوير")
+	assignee = _person(act.get("person"), ctx, warnings, asks, T("w_shoot"))
 	raw = [s for s in act.get("shots") or [] if isinstance(s, dict)]
 	if len(raw) > sc.MAX_SHOTS:
-		warnings.append(f"أول {sc.MAX_SHOTS} لقطة بس اتحطوا")
+		warnings.append(T("shots_cut", n=sc.MAX_SHOTS))
 		raw = raw[: sc.MAX_SHOTS]
 	shots = []
 	for s in raw:
@@ -332,7 +336,7 @@ def build_shoot(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -> di
 		shots.append({"what": what, "setup": text_of(s.get("setup"), 60), "len_s": secs if 0 < secs <= 600 else None})
 	draft = {
 		"title": text_of(act.get("title"), 200),
-		"shoot_date": parse_date(act.get("date"), ctx["today"], warnings, "ميعاد التصوير"),
+		"shoot_date": parse_date(act.get("date"), ctx["today"], warnings, T("w_shoot_date")),
 		"shoot_time": parse_time(act.get("time")),
 		"place": long_text_of(act.get("place"), 300),
 		"people": long_text_of(act.get("people"), 300),
@@ -342,20 +346,20 @@ def build_shoot(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -> di
 		"shots": shots,
 	}
 	if not draft["title"]:
-		asks.append("اسم التصوير إيه؟")
+		asks.append(T("ask_shoot_name"))
 	return _out("shoot", draft, warnings, asks, act)
 
 
 def build_shot_note(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -> dict[str, Any]:
 	warnings: list[str] = []
 	asks: list[str] = []
-	shot = _pick(act.get("shot"), ctx.get("shots") or [], ("what", "setup"), warnings, asks, "اللقطة")
+	shot = _pick(act.get("shot"), ctx.get("shots") or [], ("what", "setup"), warnings, asks, T("w_shot"))
 	note = long_text_of(act.get("body") or act.get("notes"), 1500)
 	shoot = next((s for s in ctx.get("shoots") or [] if shot and s["id"] == shot["shoot"]), None)
 	if not shot and not asks and not warnings:
-		asks.append("الملاحظة على أنهي لقطة؟")
+		asks.append(T("ask_shot_note_where"))
 	if not note:
-		asks.append("الملاحظة نفسها إيه؟")
+		asks.append(T("ask_note_text"))
 	draft = {
 		"shot_id": shot["id"] if shot else None,
 		"shot_label": shot["what"] if shot else None,
@@ -368,12 +372,12 @@ def build_shot_note(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -
 def build_comment(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -> dict[str, Any]:
 	warnings: list[str] = []
 	asks: list[str] = []
-	piece = _pick(act.get("piece"), ctx.get("pieces") or [], ("title", "title_ar"), warnings, asks, "البيس")
+	piece = _pick(act.get("piece"), ctx.get("pieces") or [], ("title", "title_ar"), warnings, asks, T("w_piece"))
 	body = long_text_of(act.get("body"), 1500)
 	if not piece and not asks and not warnings:
-		asks.append("التعليق على أنهي بيس؟")
+		asks.append(T("ask_comment_piece"))
 	if not body:
-		asks.append("التعليق نفسه إيه؟")
+		asks.append(T("ask_comment_text"))
 	try:
 		frame = int(float(act.get("frame") or 0))
 	except (TypeError, ValueError):
@@ -386,7 +390,7 @@ def build_comment(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -> 
 		"frame": frame if frame > 0 else None,
 	}
 	if piece and not draft["version_id"]:
-		warnings.append("البيس ده لسه ملوش نسخة نعلّق عليها")
+		warnings.append(T("piece_no_version"))
 	return _out("comment", draft, warnings, asks, act)
 
 
@@ -431,11 +435,12 @@ def build_reference(act: dict[str, Any], ctx: dict[str, Any], has_image: bool) -
 		"has_screenshot": bool(has_image),
 	}
 	if not (url or body or has_image):
-		asks.append("ابعت اللينك أو الصورة اللي عايز تحفظها.")
+		asks.append(T("ask_ref"))
 	return _out("reference", draft, warnings, asks, act)
 
 
-BUILDERS = {
+PLANS: dict[str, Any] = {}  # kind -> plan(data, allowed); filled by draft_work / draft_founder / draft_creative below
+BUILDERS: dict[str, Any] = {
 	"idea": build_idea,
 	"task": build_task,
 	"task_done": build_task_done,
@@ -445,16 +450,12 @@ BUILDERS = {
 	"reference": build_reference,
 }
 
-NEEDS_REVIEW_AR = "فيه حاجات محتاجة تراجعها قبل التأكيد"
-DEFAULT_SAY = {
-	"idea": "جهزت الفكرة، راجعها وأكد",
-	"task": "جهزت المهام، راجعها وأكد",
-	"task_done": "جهزت إنك خلصت المهمة، أكد",
-	"shoot": "جهزت التصوير، راجعه وأكد",
-	"shot_note": "جهزت الملاحظة على اللقطة، أكد",
-	"comment": "جهزت التعليق، راجعه وأكد",
-	"reference": "جهزت المرجع، راجعه وأكد",
-}
+NEEDS_REVIEW_AR = "فيه حاجات محتاجة تراجعها قبل التأكيد"  # the Arabic line of ``lines.t("needs_review")``
+
+
+def default_say(kind: str) -> str | None:
+	"""The spoken line of a ready draft of this kind, in the reply language (None for a kind with no line)."""
+	return T(f"say_{kind}") if kind in sc.ACTION_KINDS else None
 
 
 def honest_say(out: dict[str, Any]) -> str | None:
@@ -462,13 +463,31 @@ def honest_say(out: dict[str, Any]) -> str | None:
 	if out.get("ask_back"):
 		return out["ask_back"]
 	if out.get("warnings"):
-		return NEEDS_REVIEW_AR
-	return out.get("say") or DEFAULT_SAY.get(out["kind"])
+		return T("needs_review")
+	return out.get("say") or default_say(out["kind"])
 
 
 def unsupported(act: dict[str, Any], reason: str | None = None) -> dict[str, Any]:
-	line = reason or text_of(act.get("say"), 300) or "ده مش حاجة المساعد بيعملها دلوقتي، اعملها من التطبيق."
+	line = reason or text_of(act.get("say"), 300) or T("unsupported_default")
 	return {**_out("unsupported", None, [], [], act), "answer": line, "say": line}
+
+
+def only_the_slot_changes(act: dict[str, Any], ctx: dict[str, Any] | None = None) -> bool:
+	"""A ``post_plan`` that names an existing post (``target``, or a ``piece`` that is one calendar post's title), says a
+	day and/or time and nothing else about it. ``act`` gets that post as its ``target``."""
+	said = lambda key: bool(str(act.get(key) or "").strip())  # noqa: E731
+	if not (said("date") or said("time")) or any(said(key) for key in ("to", "body", "person")):
+		return False
+	if not said("target"):
+		words = str(act.get("piece") or "").strip().lower()
+		hits = [p for p in (ctx or {}).get("posts") or [] if words and words in f"{p.get('title') or ''} {p.get('piece_title') or ''}".lower()]
+		if len(hits) != 1:
+			return False
+		act["target"] = hits[0].get("id") or hits[0].get("title")
+		act["piece"] = ""
+	elif said("piece"):
+		return False
+	return not any(str(f.get("value") or "").strip() for f in act.get("fields") or [] if isinstance(f, dict))
 
 
 def postprocess_all(
@@ -482,23 +501,26 @@ def postprocess_all(
 
 	An ``ask`` output carries ``ask_question``; ``core`` answers it through the read-only tool loop.
 	"""
+	lines.use(ctx.get("lang"))
 	acts = sc.action_items(raw)[: sc.MAX_ACTIONS]
 	if not acts:
-		return [unsupported({}, "مفهمتش المطلوب، قولها تاني بشكل تاني.")]
+		return [unsupported({}, T("not_understood"))]
 	outs: list[dict[str, Any]] = []
 	for act in acts:
 		kind = forced_kind or str(act.get("kind") or "unsupported")
 		if kind not in sc.ALL_KINDS:
 			kind = "unsupported"
+		if kind == "post_plan" and only_the_slot_changes(act, ctx):
+			kind = "post_move"  # a post that exists and only gets a new day / time is a move, not a plan
 		if kind != "unsupported" and not allowed.get(kind):
-			outs.append(unsupported(act, "ده مش متاح لحسابك."))
+			outs.append(unsupported(act, T("not_yours")))
 		elif kind in BUILDERS:
 			out = BUILDERS[kind](act, ctx, has_image)
 			out["say"] = honest_say(out)
 			outs.append(out)
-		elif kind == "ask":
+		elif kind in ("ask", "study"):
 			question = text_of(act.get("question"), 600) or text_of(ctx.get("input_text"), 600)
-			outs.append({**_out("ask", None, [], [], act), "ask_question": question})
+			outs.append({**_out(kind, None, [], [], act), "ask_question": question})
 		elif kind == "briefing":
 			outs.append(_out("briefing", None, [], [], act))
 		else:
@@ -518,14 +540,14 @@ def _person_ok(key: Any, field: str = "assignee") -> str | None:
 	if not key:
 		return None
 	if not frappe.db.exists("Studio Person", key) or not frappe.db.get_value("Studio Person", key, "enabled"):
-		raise DraftInvalid("الشخص ده مش في الفريق أو متوقف.", field)
+		raise DraftInvalid(T("person_off"), field)
 	return key
 
 
 def _clean(value: Any, limit: int, field: str, need: bool = False, long: bool = False) -> str | None:
 	out = (long_text_of if long else text_of)(value, limit)
 	if need and not out:
-		raise DraftInvalid("املا الخانة دي قبل التأكيد.", field)
+		raise DraftInvalid(T("fill_field"), field)
 	return out
 
 
@@ -537,9 +559,9 @@ def _date_ok(value: Any, field: str) -> str | None:
 		day = date.fromisoformat(raw[:10])
 		base = date.fromisoformat(str(frappe.utils.nowdate())[:10])
 	except ValueError:
-		raise DraftInvalid("التاريخ مش صح.", field) from None
+		raise DraftInvalid(T("date_bad"), field) from None
 	if day < base - timedelta(days=1) or day > base + timedelta(days=400):
-		raise DraftInvalid("التاريخ بعيد عن النهارده (من امبارح لحد 400 يوم قدام).", field)
+		raise DraftInvalid(T("date_range"), field)
 	return day.isoformat()
 
 
@@ -549,7 +571,7 @@ def _time_ok(value: Any, field: str) -> str | None:
 		return None
 	got = parse_time(raw)
 	if not got:
-		raise DraftInvalid("الوقت مش صح (مثلا 14:30).", field)
+		raise DraftInvalid(T("time_bad"), field)
 	return got
 
 
@@ -557,26 +579,28 @@ def step(endpoint: str, label: str, **kwargs: Any) -> dict[str, Any]:
 	return {"endpoint": endpoint, "label": label, "kwargs": kwargs, "bind": {}}
 
 
-def plan(kind: str, data: Any) -> list[dict[str, Any]]:
+def plan(kind: str, data: Any, lang: str | None = None, allowed: Any = None) -> list[dict[str, Any]]:
 	"""The ordered Studio calls that post this draft, every id re-checked against the database.
 
 	A step may carry ``bind={"shoot_id": 0}``: the id of step 0's result is put into that argument when it runs.
-	Raises :class:`DraftInvalid` (nothing was posted) when the draft is incomplete.
+	Raises :class:`DraftInvalid` (nothing was posted) when the draft is incomplete. ``allowed(endpoint)`` is the
+	registry's role check, for a kind whose operations have different gates.
 	"""
+	lines.use(lang)
 	if not isinstance(data, dict):
-		raise DraftInvalid("المسودة مش صحيحة.")
+		raise DraftInvalid(T("draft_bad"))
 	if kind == "idea":
 		title = _clean(data.get("title") or data.get("title_ar"), 200, "title", need=True)
 		fmt = str(data.get("format") or "").strip().lower() or None
 		if fmt and fmt not in sc.FORMATS:
-			raise DraftInvalid("نوع الفكرة مش صح.", "format")
+			raise DraftInvalid(T("idea_format"), "format")
 		flavours = [str(f) for f in data.get("flavour_ids") or [] if f]
 		bad = [f for f in flavours if not _exists("Studio Flavour", f)]
 		if bad:
-			raise DraftInvalid("نكهة مش موجودة: " + ", ".join(bad), "flavour_ids")
+			raise DraftInvalid(T("flavour_missing", names=", ".join(bad)), "flavour_ids")
 		ref = str(data.get("source_reference_id") or "").strip() or None
 		if ref and not _exists("Studio Reference", ref):
-			raise DraftInvalid("المرجع ده مش موجود.", "source_reference_id")
+			raise DraftInvalid(T("ref_missing"), "source_reference_id")
 		return [
 			step(
 				"ideas.propose",
@@ -593,18 +617,18 @@ def plan(kind: str, data: Any) -> list[dict[str, Any]]:
 	if kind == "task":
 		tasks = [t for t in data.get("tasks") or [] if isinstance(t, dict)]
 		if not tasks:
-			raise DraftInvalid("مفيش مهام تتبعت.", "tasks")
+			raise DraftInvalid(T("no_tasks"), "tasks")
 		if len(tasks) > sc.MAX_TASKS:
-			raise DraftInvalid(f"أقصى عدد مهام {sc.MAX_TASKS} في المرة.", "tasks")
+			raise DraftInvalid(T("tasks_max", n=sc.MAX_TASKS), "tasks")
 		out = []
 		for t in tasks:
 			text = _clean(t.get("text"), 400, "tasks", need=True, long=True)
 			piece = str(t.get("piece_id") or "").strip() or None
 			shoot = str(t.get("shoot_id") or "").strip() or None
 			if piece and not _exists("Studio Piece", piece):
-				raise DraftInvalid("البيس ده مش موجود.", "tasks")
+				raise DraftInvalid(T("piece_missing"), "tasks")
 			if shoot and not _exists("Studio Shoot", shoot):
-				raise DraftInvalid("التصوير ده مش موجود.", "tasks")
+				raise DraftInvalid(T("shoot_missing"), "tasks")
 			out.append(
 				step(
 					"today.task_create",
@@ -621,14 +645,14 @@ def plan(kind: str, data: Any) -> list[dict[str, Any]]:
 	if kind == "task_done":
 		task = str(data.get("task_id") or "").strip()
 		if not task or not _exists("Studio Task", task):
-			raise DraftInvalid("اختار المهمة اللي خلصتها.", "task_id")
+			raise DraftInvalid(T("pick_task"), "task_id")
 		skipped = bool(data.get("skipped"))
 		return [step("today.task_tick", task, task_id=task, done=None if skipped else True, skipped=True if skipped else None)]
 	if kind == "shoot":
 		title = _clean(data.get("title"), 200, "title", need=True)
 		shots = [s for s in data.get("shots") or [] if isinstance(s, dict)]
 		if len(shots) > sc.MAX_SHOTS:
-			raise DraftInvalid(f"أقصى عدد لقطات {sc.MAX_SHOTS} في المرة.", "shots")
+			raise DraftInvalid(T("shots_max", n=sc.MAX_SHOTS), "shots")
 		steps = [
 			step(
 				"shoots.create",
@@ -648,7 +672,7 @@ def plan(kind: str, data: Any) -> list[dict[str, Any]]:
 			try:
 				secs = float(s.get("len_s") or 0)
 			except (TypeError, ValueError):
-				raise DraftInvalid("طول اللقطة لازم يكون رقم.", "shots") from None
+				raise DraftInvalid(T("shot_len"), "shots") from None
 			kw: dict[str, Any] = {"what": what, "setup": _clean(s.get("setup"), 60, "shots"), "sort_order": float(i)}
 			if secs > 0:
 				kw["len_s"] = secs
@@ -659,37 +683,37 @@ def plan(kind: str, data: Any) -> list[dict[str, Any]]:
 	if kind == "shot_note":
 		shot = str(data.get("shot_id") or "").strip()
 		if not shot or not _exists("Studio Shot", shot):
-			raise DraftInvalid("اختار اللقطة.", "shot_id")
+			raise DraftInvalid(T("pick_shot"), "shot_id")
 		note = _clean(data.get("note"), 1500, "note", need=True, long=True)
 		return [step("shoots.shot_note", note, shot_id=shot, note=note)]
 	if kind == "comment":
 		piece = str(data.get("piece_id") or "").strip()
 		if not piece or not _exists("Studio Piece", piece):
-			raise DraftInvalid("اختار البيس.", "piece_id")
+			raise DraftInvalid(T("pick_piece"), "piece_id")
 		version = frappe.db.get_value("Studio Piece", piece, "current_version")
 		if not version:
-			raise DraftInvalid("البيس ده لسه ملوش نسخة نعلّق عليها.", "piece_id")
+			raise DraftInvalid(T("piece_no_version"), "piece_id")
 		body = _clean(data.get("body"), 1500, "body", need=True, long=True)
 		try:
 			frame = int(float(data.get("frame") or 0))
 		except (TypeError, ValueError):
-			raise DraftInvalid("رقم الفريم لازم يكون رقم.", "frame") from None
+			raise DraftInvalid(T("frame_num"), "frame") from None
 		return [step("versions.comment", body, version_id=version, body=body, frame=frame if frame > 0 else None)]
 	if kind == "reference":
 		url = str(data.get("url") or "").strip() or None
 		if url and not re.match(r"^https?://\S+$", url, re.I):
-			raise DraftInvalid("اللينك لازم يبدأ بـ http.", "url")
+			raise DraftInvalid(T("url_http"), "url")
 		image = str(data.get("image_media_id") or "").strip() or None
 		text = _clean(data.get("text"), 1500, "text", long=True)
 		if not (url or image or text):
-			raise DraftInvalid("حط لينك أو صورة أو نص للمرجع.", "url")
+			raise DraftInvalid(T("ref_need"), "url")
 		title = _clean(data.get("title"), 200, "title", need=True)
 		mtype = str(data.get("media_type") or "").strip().lower() or None
 		if mtype and mtype not in sc.MEDIA_TYPES:
-			raise DraftInvalid("نوع الميديا مش صح.", "media_type")
+			raise DraftInvalid(T("media_bad"), "media_type")
 		stype = str(data.get("src_type") or "").strip().lower() or src_type_for(url)
 		if stype not in sc.SRC_TYPES:
-			raise DraftInvalid("مصدر المرجع مش صح.", "src_type")
+			raise DraftInvalid(T("src_bad"), "src_type")
 		return [
 			step(
 				"references.create",
@@ -705,7 +729,11 @@ def plan(kind: str, data: Any) -> list[dict[str, Any]]:
 				take=_clean(data.get("take"), 500, "take", long=True),
 			)
 		]
-	raise DraftInvalid("مفيش حاجة تتأكد في الطلب ده.")
+	if kind in PLANS:
+		if allowed is None:  # no role check handed in: nothing of phases 2 to 5 posts (deny by default)
+			raise DraftInvalid(T("not_allowed"), permission=True)
+		return PLANS[kind](data, allowed)
+	raise DraftInvalid(T("nothing_to_confirm"))
 
 
 def result_id(res: Any) -> str | None:
@@ -721,3 +749,11 @@ def result_id(res: Any) -> str | None:
 		if isinstance(value, dict) and value.get("id"):
 			return str(value["id"])
 	return None
+
+
+# The kinds of phases 2 to 4 live in their own modules; they register their builders and plans here.
+from jarz_social.services.studio_assistant import draft_creative, draft_founder, draft_work
+
+for _module in (draft_work, draft_founder, draft_creative):
+	BUILDERS.update(_module.BUILDERS)
+	PLANS.update(_module.PLANS)

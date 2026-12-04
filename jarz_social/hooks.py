@@ -77,6 +77,8 @@ scheduler_events = {
 		"*/30 * * * *": [
 			"jarz_social.services.insights.pull_due",
 			"jarz_social.services.studio.jobs.health.run",
+			# Studio assistant nudges (phase 5): light, bounded queries, skipped in Shadow; services/studio_assistant/nudges.py
+			"jarz_social.services.studio_assistant.nudges.run",
 		],
 		"0 6 * * *": ["jarz_social.services.health.daily_check"],
 		"*/10 * * * *": [

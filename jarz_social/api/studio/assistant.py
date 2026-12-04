@@ -1,4 +1,4 @@
-"""Studio assistant endpoints (an extension of API_CONTRACT: ``assistant.*``; phase 1 of the Studio voice assistant).
+"""Studio assistant endpoints (an extension of API_CONTRACT: ``assistant.*``; the Studio voice assistant, phases 1 to 5).
 
 ``bootstrap``, ``interpret``, ``get_request``, ``threads``, ``get_thread``, ``briefing`` and ``discard`` touch only the
 caller's own assistant requests and read the Studio, so they are personal reads (they work in Shadow mode, the script
@@ -15,8 +15,10 @@ import frappe
 
 from jarz_social.api.studio import (
 	calendar,
+	decisions,
 	ideas,
 	inbox,
+	paid,
 	pieces,
 	references,
 	results,
@@ -32,8 +34,10 @@ from jarz_social.services.studio_assistant import threads as threads_service
 
 _GROUPS = {
 	"calendar": calendar,
+	"decisions": decisions,
 	"ideas": ideas,
 	"inbox": inbox,
+	"paid": paid,
 	"pieces": pieces,
 	"references": references,
 	"results": results,
@@ -81,8 +85,8 @@ PEOPLE = roles.PEOPLE
 
 
 @studio_endpoint(roles=PEOPLE, personal=True)
-def bootstrap():
-	return core.bootstrap(frappe.session.user, REGISTRY)
+def bootstrap(lang: str | None = None):
+	return core.bootstrap(frappe.session.user, REGISTRY, lang)
 
 
 @studio_endpoint(roles=PEOPLE, personal=True)
@@ -94,8 +98,9 @@ def interpret(
 	kind: str | None = None,
 	thread: str | None = None,
 	follow_up_of: str | None = None,
+	lang: str | None = None,
 ):
-	return core.interpret(frappe.session.user, REGISTRY, text, audio_data, audio_mime, images, kind, thread, follow_up_of)
+	return core.interpret(frappe.session.user, REGISTRY, text, audio_data, audio_mime, images, kind, thread, follow_up_of, lang)
 
 
 @studio_endpoint(roles=PEOPLE, write=True, methods=["POST"])
@@ -124,5 +129,5 @@ def get_thread(thread: str | None = None):
 
 
 @studio_endpoint(roles=PEOPLE, personal=True)
-def briefing(date: str | None = None):
-	return core.run_briefing(frappe.session.user, REGISTRY, date)
+def briefing(date: str | None = None, lang: str | None = None, kind: str | None = None):
+	return core.run_briefing(frappe.session.user, REGISTRY, date, lang, kind)

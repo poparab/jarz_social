@@ -20,7 +20,7 @@ import frappe
 from jarz_social.api.studio import assistant as api
 from jarz_social.services.studio_assistant import ask as ask_mod
 from jarz_social.services.studio_assistant import briefing as briefing_mod
-from jarz_social.services.studio_assistant import catalog, core, draft, threads, transcribe
+from jarz_social.services.studio_assistant import catalog, core, draft, lines, threads, transcribe
 from jarz_social.services.studio_assistant import schema as sc
 from jarz_social.tests.studio import _stub
 from jarz_social.tests.studio._seed_shoots import CREATOR, FOUNDER, LEAD, SERVICE, STORY, UPLOADER
@@ -118,11 +118,15 @@ class TestSchema(unittest.TestCase):
 
 # ---- who may use which kind ----------------------------------------------------------------
 
+PHASE1 = {"idea", "task", "task_done", "shoot", "shot_note", "comment", "reference", "ask", "briefing"}
+WORK = {"piece_new", "piece_edit", "piece_move", "post_plan", "post_move", "post_wont", "post_posted", "results_read", "shoot_edit"}
+FOUNDER_ONLY = {"approve", "send_back", "decide", "idea_keep", "idea_drop", "paid"}
+CREATIVE = {"caption", "script", "shot_list_from_ref"}
 EXPECTED = {
-	FOUNDER: {"idea", "task", "task_done", "shoot", "shot_note", "comment", "reference", "ask", "briefing"},
-	LEAD: {"idea", "task", "task_done", "shoot", "shot_note", "comment", "reference", "ask", "briefing"},
-	CREATOR: {"idea", "task_done", "shot_note", "comment", "ask", "briefing"},
-	STORY: {"idea", "task_done", "comment", "ask", "briefing"},
+	FOUNDER: PHASE1 | WORK | FOUNDER_ONLY | CREATIVE | {"study"},
+	LEAD: PHASE1 | WORK | CREATIVE | {"study"},
+	CREATOR: {"idea", "task_done", "shot_note", "comment", "ask", "briefing", "piece_new", "piece_edit", "piece_move", "results_read", "caption", "script"},
+	STORY: {"idea", "task_done", "comment", "ask", "briefing", "post_plan", "post_wont", "post_posted", "caption"},
 }
 
 
@@ -138,10 +142,12 @@ class TestRoleGates(AssistantBase):
 		for kind, endpoints in sc.KIND_ENDPOINTS.items():
 			for role in (FOUNDER, LEAD, CREATOR, STORY):
 				self.as_(role)
-				want = all(
-					not getattr(api.REGISTRY.function(ep), "studio_roles", ())
-					or role in api.REGISTRY.function(ep).studio_roles
-					for ep in endpoints
+				want = any(
+					all(
+						not getattr(api.REGISTRY.function(ep), "studio_roles", ()) or role in api.REGISTRY.function(ep).studio_roles
+						for ep in eps
+					)
+					for eps in (endpoints, *sc.KIND_ALTERNATIVES.get(kind, ()))
 				)
 				self.assertEqual(core.kinds_for(api.REGISTRY)[kind], want, (kind, role))
 
@@ -636,7 +642,7 @@ class TestConfirmSteps(AssistantBase):
 		with mock.patch.object(core, "_posting_is_live", return_value=True):
 			with self.assertRaises(Exception) as ctx:
 				core.confirm("abdelrahman@example.test", name, {"title": "x"}, reg)
-		self.assertIn("being posted", str(ctx.exception))
+		self.assertEqual(str(ctx.exception), lines.t("e_posting_now_wait", "ar"))
 		self.assertEqual(reg.calls, [])
 		out = core.confirm("abdelrahman@example.test", name, {"title": "x"}, reg)  # stale: a crashed attempt
 		self.assertEqual(out["status"], "Confirmed")
@@ -951,7 +957,7 @@ class TestBriefing(unittest.TestCase):
 		by = dict(reg.calls)
 		self.assertEqual((by["results.by_piece"]["from_date"], by["results.by_piece"]["to_date"]), ("2026-11-16", "2026-11-22"))
 		self.assertEqual(by["today.tasks"]["assignee"], "ali")
-		self.assertEqual(by["today.tasks"]["due_before"], "2026-11-25")
+		self.assertEqual(by["today.tasks"]["due_before"], "2026-11-26", "one read: overdue and due-today are split from it")
 
 	def test_an_endpoint_refusal_leaves_the_section_out(self):
 		reg = FakeRegistry(script={**BRIEF, "shoots.list": (None, {"code": "NOT_PERMITTED", "message": "no"})})
@@ -1096,12 +1102,12 @@ class TestReviewFixes(AssistantBase):
 		# discard would hide posted work
 		with self.assertRaises(Exception) as ctx:
 			core.discard("abdelrahman@example.test", name)
-		self.assertIn("already posted", str(ctx.exception))
+		self.assertIn("T, A", str(ctx.exception))
 		# editing a posted step is refused and posts nothing
 		before = len(reg.calls)
 		with self.assertRaises(Exception) as ctx:
 			core.confirm("abdelrahman@example.test", name, {"title": "T", "shots": [{"what": "A edited"}, {"what": "B"}]}, reg)
-		self.assertIn("cannot be changed", str(ctx.exception))
+		self.assertEqual(str(ctx.exception), lines.t("e_already_posted_steps", "ar", steps="A"))
 		self.assertEqual(len(reg.calls), before)
 		# reordering the unposted tail is fine: only B and C are posted, A and the shoot are not repeated
 		reg.script = {}
@@ -1138,7 +1144,7 @@ class TestReviewFixes(AssistantBase):
 		big = __import__("base64").b64encode(JPEG + b"0" * (5 * 1024 * 1024)).decode()
 		self.assertIsNone(api.interpret(text="x", images=[{"data": big}]))
 		self.assertEqual(self.error_code(), "VALIDATION")
-		self.assertIn("الصورة كبيرة", self.site.error["error"]["message"])
+		self.assertEqual(self.site.error["error"]["message"], lines.t("e_photo_big", "en"), "typed English: answered in English")
 
 	def test_the_model_call_gets_a_bounded_timeout_and_a_timeout_ends_the_row_failed(self):
 		self.as_(CREATOR)

@@ -37,9 +37,10 @@ from jarz_social.services.studio.errors import (
 )
 from jarz_social.services.studio_assistant import ask as ask_mod
 from jarz_social.services.studio_assistant import briefing as briefing_mod
-from jarz_social.services.studio_assistant import catalog, threads, transcribe
+from jarz_social.services.studio_assistant import catalog, creative, lines, nudges, threads, transcribe
 from jarz_social.services.studio_assistant import draft as drafts
 from jarz_social.services.studio_assistant import schema as sc
+from jarz_social.services.studio_assistant.lines import T
 
 REQUEST = "Studio Assistant Request"
 SETTINGS_DOCTYPE = "Jarz Chat Settings"
@@ -84,24 +85,40 @@ def read_settings() -> dict[str, Any]:
 
 
 def kinds_for(registry: Any) -> dict[str, bool]:
-	"""Which kinds this person may use: a kind is on when EVERY endpoint it posts through accepts their role."""
-	return {k: all(registry.allowed(ep) for ep in eps) for k, eps in sc.KIND_ENDPOINTS.items()}
+	"""Which kinds this person may use: a kind is on when EVERY endpoint it posts through accepts their role (or, for a kind
+	with alternative operations such as ``piece_edit``, when every endpoint of ANY of its sets does; the operation drafted
+	is re-gated on its own endpoint at confirm)."""
+
+	def on(kind: str) -> bool:
+		sets = (sc.KIND_ENDPOINTS[kind], *sc.KIND_ALTERNATIVES.get(kind, ()))
+		return any(all(registry.allowed(ep) for ep in eps) for eps in sets)
+
+	return {kind: on(kind) for kind in sc.KIND_ENDPOINTS}
 
 
-def bootstrap(user: str, registry: Any) -> dict[str, Any]:
+def bootstrap(user: str, registry: Any, lang: str | None = None) -> dict[str, Any]:
 	people = catalog.people()
 	me = next((p for p in people if p.get("user") == user), None)
 	kinds = kinds_for(registry)
+	person = (me or {}).get("lang") or ""
+	reply = lines.resolve(None, lang, person)
+	today = catalog.today_str()
 	return {
 		"kinds": kinds,
 		"shadow": not studio_settings.is_live(),
-		"today": catalog.today_str(),
+		"today": today,
+		"lang": reply,
 		"me": {"key": me["key"], "name": me["name"], "role": me["role"]} if me else None,
 		"people": [{"key": p["key"], "name": p["name"]} for p in people],
-		"flavours": [{"id": f["id"], "name": f["name"]} for f in catalog.flavours()] if kinds.get("idea") else [],
+		"flavours": [{"id": f["id"], "name": f["name"]} for f in catalog.flavours()] if (kinds.get("idea") or kinds.get("piece_new")) else [],
 		"max_audio_seconds": sc.MAX_AUDIO_SECONDS,
 		"max_photos": sc.MAX_PHOTOS,
 		"configured": bool(read_settings().get("anthropic_api_key")),
+		# phase 5: the spoken brief is deterministic (no model), ready whenever the person may ask for a briefing
+		"brief_ready": bool(kinds.get("briefing")),
+		"brief_week_ready": bool(kinds.get("briefing")) and date.fromisoformat(today).weekday() == 6,
+		"second_confirm_kinds": list(sc.SECOND_CONFIRM_KINDS) if any(kinds.get(k) for k in sc.SECOND_CONFIRM_KINDS) else [],
+		"nudges": nudges.pending(user, reply),
 	}
 
 
@@ -351,6 +368,7 @@ def view_meta(out: dict[str, Any], images: int = 0) -> str:
 			"ask_back": out.get("ask_back"),
 			"tools": out.get("tools"),
 			"images": images,
+			"lang": out.get("lang") or lines.current(),
 		}
 	)
 
@@ -394,6 +412,7 @@ def request_view(doc: Any) -> dict[str, Any]:
 		"tools": view.get("tools"),
 		"batch": doc.get("batch") or doc.get("name"),
 		"more": [],
+		"lang": view.get("lang") or lines.DEFAULT,
 		**conversation_fields(doc),
 	}
 	if status == CONFIRMED:
@@ -460,6 +479,7 @@ def action_view(doc: Any, out: dict[str, Any]) -> dict[str, Any]:
 		"tools": out.get("tools"),
 		"batch": doc.get("batch") or doc.get("name"),
 		"more": [],
+		"lang": out.get("lang") or lines.current(),
 		**conversation_fields(doc),
 	}
 
@@ -476,13 +496,13 @@ def _answer_outputs(
 ) -> None:
 	"""Fill ``ask`` and ``briefing`` outputs (read-only; one failing answer never fails the note)."""
 	for out in outs:
-		if out["kind"] == "ask":
+		if out["kind"] in ("ask", "study"):
 			question = out.pop("ask_question", None)
 			if not question:
-				res = ask_mod.failed("اكتب أو قول السؤال بالتفصيل.")
+				res = ask_mod.failed(T("ask_empty_question"))
 			else:
 				try:
-					res = ask_mod.answer(registry, ctx, question, settings.get("anthropic_api_key") or "", model, history, None if deadline is None else deadline - time.monotonic())
+					res = ask_mod.answer(registry, ctx, question, settings.get("anthropic_api_key") or "", model, history, None if deadline is None else deadline - time.monotonic(), out["kind"] == "study")
 				except Exception as exc:
 					frappe.log_error(title="studio assistant: ask failed", message=_redact(f"{type(exc).__name__}: {exc}")[:500])
 					res = ask_mod.failed()
@@ -494,7 +514,7 @@ def _answer_outputs(
 				tokens=(res.get("input_tokens", 0), res.get("output_tokens", 0)),
 			)
 		elif out["kind"] == "briefing":
-			brief = briefing_mod.build(registry, ctx["today"], (ctx.get("me") or {}).get("key"))
+			brief = briefing_mod.build(registry, ctx["today"], (ctx.get("me") or {}).get("key"), ctx.get("lang"))
 			text, rows = briefing_mod.as_answer(brief)
 			out.update(answer=text, say=brief["say"], rows=rows)
 
@@ -512,12 +532,13 @@ def interpret(
 	kind: str | None = None,
 	thread: str | None = None,
 	follow_up_of: str | None = None,
+	lang: str | None = None,
 ) -> dict[str, Any]:
 	"""``_interpret`` with a safety net: whatever goes wrong after the row exists, a new request ends Failed, never a
 	half-filled Draft (a lost lock, a save that raised, a worker error)."""
 	holder: dict[str, Any] = {}
 	try:
-		return _interpret(holder, user, registry, text, audio_data, audio_mime, images, kind, thread, follow_up_of)
+		return _interpret(holder, user, registry, text, audio_data, audio_mime, images, kind, thread, follow_up_of, lang)
 	except Exception as exc:
 		name = holder.get("name")
 		if name:
@@ -545,6 +566,7 @@ def _interpret(
 	kind: str | None = None,
 	thread: str | None = None,
 	follow_up_of: str | None = None,
+	lang: str | None = None,
 ) -> dict[str, Any]:
 	"""Turn one input into a draft (or an answer). Creates the request row first and fills it as it goes.
 
@@ -554,27 +576,32 @@ def _interpret(
 	"""
 	t_start = time.monotonic()
 	text = (text or "").strip()[: sc.MAX_TEXT_CHARS] or None
+	person_lang = catalog.person_lang(user)
+	lang = lines.norm(lang)
+	reply = lines.use(lines.resolve(text, lang, person_lang))  # typed words decide now; a voice note decides once it is read
 	photo_data = photo_inputs(images)
 	if not (text or audio_data or photo_data):
-		raise StudioValidationError("Send a voice note, a photo or some text.")
+		raise StudioValidationError(T("e_empty_input"))
 	if kind and kind not in (*sc.ACTION_KINDS, *sc.QUESTION_KINDS):
-		raise StudioValidationError("Unknown kind.", field="kind")
+		raise StudioValidationError(T("e_unknown_kind"), field="kind")
 	allowed = kinds_for(registry)
 	if not any(allowed.values()):
-		raise StudioNotPermittedError("The assistant is not available for your account.")
+		raise StudioNotPermittedError(T("e_not_available"))
 	if kind and not allowed.get(kind):
-		raise StudioNotPermittedError("You are not allowed to use this assistant function.")
+		raise StudioNotPermittedError(T("e_not_allowed_fn"))
 	prior = None
 	conversation: str | None = None
 	if follow_up_of:
 		prior = load_request(follow_up_of, user)
 		if prior.get("status") not in ("Draft", "Failed") or prior.get("kind") not in sc.ACTION_KINDS:
-			raise StudioValidationError("Only an open draft can be revised.", field="follow_up_of")
+			raise StudioValidationError(T("e_only_open_draft"), field="follow_up_of")
 		if photo_data:
-			raise StudioValidationError("A correction is spoken or typed.", field="images")
+			raise StudioValidationError(T("e_correction_typed"), field="images")
 		kind = prior.get("kind")
 		if not allowed.get(kind):  # a correction is re-gated by the draft's own kind, with a plain refusal
-			raise StudioNotPermittedError("You are not allowed to use this assistant function.")
+			raise StudioNotPermittedError(T("e_not_allowed_fn"))
+		if not text and not lang:  # a spoken correction keeps the language of the draft it corrects
+			reply = lines.use(lines.norm(loads(prior.get("view_json")).get("lang")) or reply)
 		conversation = prior.get("thread") or prior.get("name")
 	elif thread:
 		conversation = threads.require_conversation(user, thread)
@@ -582,19 +609,19 @@ def _interpret(
 	photos: list[tuple[bytes, str]] = []
 	total = 0
 	for raw_photo in photo_data:
-		picture = decode(raw_photo, sc.MAX_IMAGE_BYTES, "photo", "الصورة كبيرة (الحد 5 ميجا)، صغّرها وابعتها تاني.")
+		picture = decode(raw_photo, sc.MAX_IMAGE_BYTES, "photo", T("e_photo_big"))
 		total += len(picture)
 		if total > sc.MAX_PHOTO_TOTAL_BYTES:
-			raise StudioValidationError("The photos are too big.", field="images")
+			raise StudioValidationError(T("e_photos_big"), field="images")
 		mime = sniff_mime(picture)
 		if not mime:
-			raise StudioValidationError("The photo must be a JPEG, PNG, GIF or WebP image.", field="images")
+			raise StudioValidationError(T("e_photo_type"), field="images")
 		photos.append((picture, mime))
 
 	settings = read_settings()
 	api_key, model = settings.get("anthropic_api_key"), settings.get("draft_model") or DEFAULT_MODEL
 	if not api_key:
-		raise StudioValidationError("The assistant is not configured yet (no AI key).")
+		raise StudioValidationError(T("e_not_configured"))
 
 	# Transcription is pure HTTP: start it now and read the catalog meanwhile.
 	transcribing = transcribe.Transcription(settings, audio, audio_mime, f"voice.{audio_ext(audio_mime)}") if audio else None
@@ -640,7 +667,7 @@ def _interpret(
 		frappe.db.commit()  # the row and its files are durable before any model or tool call (a refused read rolls back)
 	except Exception as exc:
 		frappe.log_error(title="studio assistant: attaching input failed", message=f"{doc.get('name')} {type(exc).__name__}")
-		fail(doc, f"Saving the input failed: {type(exc).__name__}", "Could not save your input, try again.")
+		fail(doc, f"Saving the input failed: {type(exc).__name__}", T("e_save_failed"))
 
 	transcript = None
 	if transcribing is not None:
@@ -652,13 +679,17 @@ def _interpret(
 			fail(
 				doc,
 				f"Transcription failed: {type(exc).__name__}: {_redact(exc)[:300]}",
-				"Could not understand the voice note, please try again or type it.",
+				T("e_transcribe_failed"),
 			)
 		if not prior:
 			doc.transcript = (transcript or "")[:1000]
 		if not (transcript or "").strip() and not (text or photos):
-			fail(doc, "Empty transcript", "The voice note was silent or unclear, please try again.")
+			fail(doc, "Empty transcript", T("e_silent"))
 	ctx["input_text"] = " ".join(x for x in (transcript, text) if x) or None
+	if not prior or text or transcript:  # the words decide the language (a voice note only now, once it is read)
+		prior_lang = loads(prior.get("view_json")).get("lang") if prior else None  # a typed correction keeps the draft's language
+		reply = lines.use(lines.resolve(ctx["input_text"], lang, prior_lang or person_lang, keep=prior_lang))
+	ctx["lang"] = reply
 
 	revision = None
 	if prior:
@@ -666,9 +697,9 @@ def _interpret(
 		revision = {"draft": stored if isinstance(stored, dict) else None, "ask_back": loads(prior.get("view_json")).get("ask_back")}
 	result = {"data": {}, "input_tokens": 0, "output_tokens": 0}
 	try:
-		if kind == "ask" and not prior:
+		if kind in ("ask", "study") and not prior:
 			# a forced question needs no classifying call: straight to the tool loop
-			outs = [{**drafts._out("ask", None, [], [], {}), "ask_question": ctx["input_text"]}]
+			outs = [{**drafts._out(kind, None, [], [], {}), "ask_question": ctx["input_text"]}]
 		else:
 			left = INTERPRET_BUDGET_SECONDS - (time.monotonic() - t_start)
 			if left < 12:
@@ -682,10 +713,11 @@ def _interpret(
 				timeout=max(8.0, min(45.0, (left - 5) / 2)),
 			)
 			outs = drafts.postprocess_all(result["data"], ctx, allowed, kind, bool(photos))
+			creative.fill(outs, ctx, registry, api_key, model, t_start + INTERPRET_BUDGET_SECONDS)
 		_answer_outputs(outs, registry, ctx, settings, model, user, history, t_start + INTERPRET_BUDGET_SECONDS)
 	except Exception as exc:
 		frappe.log_error(title="studio assistant: model call failed", message=_redact(f"{doc.get('name')} {type(exc).__name__}: {str(exc)[:500]}"))
-		fail(doc, f"{type(exc).__name__}: {_redact(exc)[:500]}", "The assistant could not read this, please try again.")
+		fail(doc, f"{type(exc).__name__}: {_redact(exc)[:500]}", T("e_could_not_read"))
 
 	was_failed = False
 	if prior:
@@ -693,9 +725,11 @@ def _interpret(
 		outs = outs[:1]
 		doc = load_request(follow_up_of, user, lock=True)
 		if doc.get("status") not in ("Draft", "Failed") or doc.get("kind") not in sc.ACTION_KINDS:
-			raise StudioValidationError("Only an open draft can be revised.", field="follow_up_of")
+			raise StudioValidationError(T("e_only_open_draft"), field="follow_up_of")
 		was_failed = doc.get("status") == "Failed"
 		doc.transcript = f"{doc.get('transcript') or doc.get('input_text') or ''}\n{transcript or text or ''}".strip()[:2000]
+	for o in outs:
+		o["lang"] = reply
 	out = outs[0]
 	doc.kind = out["kind"]
 	doc.status = "Answered" if is_answered(out) else ("Failed" if was_failed else "Draft")
@@ -752,15 +786,19 @@ def _load_draft(draft: Any) -> dict[str, Any]:
 		try:
 			draft = json.loads(draft)
 		except ValueError:
-			raise StudioValidationError("The draft is not valid.", field="draft") from None
+			raise StudioValidationError(T("draft_bad"), field="draft") from None
 	if not isinstance(draft, dict):
-		raise StudioValidationError("The draft is not valid.", field="draft")
+		raise StudioValidationError(T("draft_bad"), field="draft")
 	return {k: v for k, v in draft.items() if not str(k).startswith("_")}
 
 
 def _failed(doc: Any, data: dict[str, Any], done: list[dict[str, Any]], error: dict[str, Any]) -> dict[str, Any]:
 	"""The endpoint refused: keep the (edited) draft and the steps that went through, store the envelope's message."""
-	message = str(error.get("message") or error.get("code") or "The Studio refused this.")
+	message = str(error.get("message") or error.get("code") or T("e_refused"))
+	if error.get("code") == "STALE":  # the version / piece / post changed after the card was made: say it plainly
+		message = T("stale")
+	if doc.get("kind") in sc.SECOND_CONFIRM_KINDS:  # the re-rendered card asks for both taps again
+		data = {**data, "confirmed_twice": False}
 	doc.status = "Failed"
 	doc.error = message[:1000]
 	doc.draft_json = dumps(data)
@@ -776,21 +814,24 @@ def _failed(doc: Any, data: dict[str, Any], done: list[dict[str, Any]], error: d
 def confirm(user: str, request: str, draft: Any, registry: Any) -> dict[str, Any]:
 	"""Post the (edited) draft through the existing endpoint(s) as ``user``; never twice."""
 	doc = load_request(request, user, lock=True)
+	lang = lines.use(loads(doc.get("view_json")).get("lang") or catalog.person_lang(user))
 	if doc.get("status") == CONFIRMED:
 		return request_view(doc)
 	if doc.get("status") == "Discarded":
-		raise StudioValidationError("This request was discarded.")
+		raise StudioValidationError(T("e_discarded"))
 	kind = doc.get("kind")
 	if kind not in sc.ACTION_KINDS:
-		raise StudioValidationError("Nothing to confirm for this request.")
+		raise StudioValidationError(T("e_nothing_to_confirm"))
 	if not kinds_for(registry).get(kind):
-		raise StudioNotPermittedError("You are not allowed to do this.")
+		raise StudioNotPermittedError(T("e_not_allowed"))
 	if doc.get("status") == "Posting" and _posting_is_live(doc):
-		raise StudioValidationError("This request is being posted right now. Wait a minute, then refresh.")
+		raise StudioValidationError(T("e_posting_now_wait"))
 	data = _load_draft(draft)
 	try:
-		steps = drafts.plan(kind, data)
+		steps = drafts.plan(kind, data, lang, registry.allowed)
 	except drafts.DraftInvalid as exc:
+		if exc.permission:
+			raise StudioNotPermittedError(str(exc)) from None
 		raise StudioValidationError(str(exc), field=exc.field) from None
 	earlier = loads(doc.get("final_json")).get("done")
 	done: list[dict[str, Any]] = [d for d in earlier if isinstance(d, dict)] if isinstance(earlier, list) else []
@@ -804,9 +845,7 @@ def confirm(user: str, request: str, draft: Any, registry: Any) -> dict[str, Any
 	posted = {d["sig"]: d for d in done if d.get("sig")}
 	lost = [d.get("label") or d.get("endpoint") for d in done if d.get("sig") not in {s_["sig"] for s_ in steps}]
 	if lost:
-		raise StudioValidationError(
-			"Already posted and cannot be changed or removed: " + ", ".join(str(x) for x in lost), field="draft"
-		)
+		raise StudioValidationError(T("e_already_posted_steps", steps=", ".join(str(x) for x in lost)), field="draft")
 	by_index: dict[int, dict[str, Any]] = {}
 
 	# Mark Posting (committed) first: a failed endpoint rolls back whatever is uncommitted, and a second tap is refused.
@@ -851,31 +890,34 @@ def confirm(user: str, request: str, draft: Any, registry: Any) -> dict[str, Any
 
 def discard(user: str, request: str) -> dict[str, Any]:
 	doc = load_request(request, user, lock=True)
+	lines.use(loads(doc.get("view_json")).get("lang") or catalog.person_lang(user))
 	if doc.get("status") == CONFIRMED:
-		raise StudioValidationError("This was already posted.")
+		raise StudioValidationError(T("e_already_posted"))
 	if doc.get("status") == "Posting" and _posting_is_live(doc):
-		raise StudioValidationError("This request is being posted right now.")
+		raise StudioValidationError(T("e_posting_now"))
 	posted = [d for d in (loads(doc.get("final_json")).get("done") or []) if isinstance(d, dict)]
 	if posted:
-		raise StudioValidationError(
-			"Some steps were already posted and stay posted (" + ", ".join(str(d.get("label") or d.get("endpoint")) for d in posted) + "). Fix the rest or leave it."
-		)
+		raise StudioValidationError(T("e_discard_partial", steps=", ".join(str(d.get("label") or d.get("endpoint")) for d in posted)))
 	doc.status = "Discarded"
 	doc.save(ignore_permissions=True)
 	frappe.db.commit()
 	return request_view(doc)
 
 
-def run_briefing(user: str, registry: Any, day: str | None = None) -> dict[str, Any]:
-	"""The briefing as sections plus the same answer/rows shape (no request row, no model)."""
+def run_briefing(user: str, registry: Any, day: str | None = None, lang: str | None = None, kind: str | None = None) -> dict[str, Any]:
+	"""The briefing as sections plus the same answer/rows shape (no request row, no model). ``kind`` is ``day`` (the
+	morning brief, the default) or ``week`` (the Sunday review); ``lang`` is the reply language when the person has none."""
+	me = next((p for p in catalog.people() if p.get("user") == user), None)
+	reply = lines.use(lines.resolve(None, lang, (me or {}).get("lang")))
+	kind = str(kind or "day").strip().lower()
+	if kind not in briefing_mod.KINDS:
+		raise StudioValidationError(T("e_briefing_kind"), field="kind")
 	today = day or catalog.today_str()
 	try:
 		date.fromisoformat(str(today)[:10])
 	except ValueError:
-		raise StudioValidationError("date must be a date like 2026-12-04.", field="date") from None
+		raise StudioValidationError(T("e_briefing_date"), field="date") from None
 	today = str(today)[:10]
-	me = next((p for p in catalog.people() if p.get("user") == user), None)
-	brief = briefing_mod.build(registry, today, me["key"] if me else None)
+	brief = briefing_mod.build(registry, today, me["key"] if me else None, reply, kind)
 	text, rows = briefing_mod.as_answer(brief)
-	return {**brief, "kind": "briefing", "answer": text, "rows": rows}
-
+	return {**brief, "kind": "briefing", "briefing_kind": kind, "answer": text, "rows": rows}
