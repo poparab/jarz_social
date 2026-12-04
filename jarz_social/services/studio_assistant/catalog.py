@@ -328,10 +328,17 @@ def shared_text(ctx: dict[str, Any]) -> str:
 	return "\n".join(lines)
 
 
+def calendar_line(today: str) -> str:
+	"""The next 7 days with their dates: a weekday name means its NEXT occurrence below, never a past date."""
+	base = date.fromisoformat(today)
+	days = "; ".join(f"{(base + timedelta(days=n)).strftime('%a')} {(base + timedelta(days=n)).isoformat()}" for n in range(1, 8))
+	return f"Calendar (today {base.strftime('%a')} {today}): {days}. A weekday name (Thursday, الخميس, يوم الخميس الجاي) is its NEXT occurrence in this list, never a date before today."
+
+
 def personal_text(ctx: dict[str, Any]) -> str:
 	"""Per-call lines about the caller (never in the cached block)."""
 	me = ctx.get("me")
-	lines = [f"Today is {ctx['weekday']} {ctx['today']}."]
+	lines = [f"Today is {ctx['weekday']} {ctx['today']}.", calendar_line(ctx["today"])]
 	if ctx.get("lang"):
 		lines.append(f"Reply language (say, ask_back, note): {'English' if ctx['lang'] == 'en' else 'Egyptian Arabic'}.")
 	lines.append(f"The speaker is {me['name']} ({me['key']}, {me['role']})." if me else "The speaker has no Studio person.")

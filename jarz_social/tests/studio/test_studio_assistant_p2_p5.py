@@ -229,6 +229,48 @@ class TestLanguage(P25Base):
 # ---- the schema ----------------------------------------------------------------------------
 
 
+class TestDatesAndDocType(P25Base):
+	def test_the_request_doctype_lists_every_kind_and_status_the_code_writes(self):
+		doc = json.loads((APP / "jarz_studio" / "doctype" / "studio_assistant_request" / "studio_assistant_request.json").read_text(encoding="utf8"))
+		options = {f["fieldname"]: f["options"].split(chr(10)) for f in doc["fields"] if f["fieldtype"] == "Select"}
+		self.assertEqual(options["kind"], list(sc.ALL_KINDS))
+		for status in ("Draft", "Posting", "Confirmed", "Answered", "Failed", "Discarded"):
+			self.assertIn(status, options["status"])
+		src = "".join(p.read_text(encoding="utf8") for p in (APP / "services" / "studio_assistant").glob("*.py"))
+		for written in set(re.findall(r"status = \"([A-Z][a-z]+)\"", src)):
+			self.assertIn(written, options["status"])
+
+	def test_the_per_call_text_has_a_dated_calendar_of_the_next_seven_days(self):
+		line = catalog.calendar_line("2026-12-04")
+		self.assertIn("Sat 2026-12-05", line)
+		self.assertIn("Thu 2026-12-10", line)
+		self.assertIn("NEXT occurrence", line)
+
+	def test_a_weekday_named_in_english_or_arabic_never_lands_in_the_past(self):
+		for text, expected in (
+			("Make tasks for Kareem for Thursday", "2026-11-26"),
+			("اعمل مهمة لكريم يوم الخميس", "2026-11-26"),
+			("اعمل مهمة لكريم الخميس الجاي", "2026-11-26"),
+			("خلي المهمة السبت", "2026-11-28"),
+		):
+			task = {"text": "x", "assignee": "kareem", "due": "2026-11-24", "due_time": "", "piece": "", "shoot": ""}
+			out = self.draft_of(LEAD, act("task", tasks=[task]), text=text)
+			self.assertEqual(out["draft"]["tasks"][0]["due"], expected, text)
+
+	def test_a_past_date_without_a_weekday_stays_and_warns_and_a_future_one_is_left_alone(self):
+		task = {"text": "x", "assignee": "kareem", "due": "2026-11-23", "due_time": "", "piece": "", "shoot": ""}
+		out = self.draft_of(LEAD, act("task", tasks=[task]), text="اعمل مهمة لكريم")
+		self.assertIn(lines.t("date_past", "ar", day="2026-11-23"), out["warnings"])
+		ok = self.draft_of(LEAD, act("task", tasks=[{**task, "due": "2026-11-27"}]), text="اعمل مهمة لكريم بكرة")
+		self.assertEqual(ok["draft"]["tasks"][0]["due"], "2026-11-27")
+		self.assertFalse([w for w in ok["warnings"] if "فات" in w])
+
+	def test_named_weekday_needs_exactly_one(self):
+		self.assertEqual(draft.named_weekday("Thursday or Friday"), None)
+		self.assertEqual(draft.named_weekday("يوم الاربعاء"), 2)
+		self.assertEqual(draft.next_weekday("2026-12-04", 4), "2026-12-11", "the same weekday is next week")
+
+
 class TestSchemaStaysSmall(unittest.TestCase):
 	def test_still_one_flat_schema_no_unions_and_small(self):
 		text = json.dumps(sc.ASSISTANT_SCHEMA)

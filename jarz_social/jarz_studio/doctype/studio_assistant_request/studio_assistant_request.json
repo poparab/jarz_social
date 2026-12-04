@@ -49,7 +49,7 @@
    "fieldname": "kind",
    "fieldtype": "Select",
    "label": "Kind",
-   "options": "idea\ntask\ntask_done\nshoot\nshot_note\ncomment\nreference\nask\nbriefing\nunsupported",
+   "options": "idea\ntask\ntask_done\nshoot\nshot_note\ncomment\nreference\npiece_new\npiece_edit\npiece_move\npost_plan\npost_move\npost_wont\npost_posted\nresults_read\nshoot_edit\napprove\nsend_back\ndecide\nidea_keep\nidea_drop\npaid\ncaption\nscript\nshot_list_from_ref\nask\nbriefing\nstudy\nunsupported",
    "in_list_view": 1,
    "search_index": 1
   },
@@ -158,7 +158,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-04 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Studio",
  "name": "Studio Assistant Request",

@@ -490,6 +490,65 @@ def only_the_slot_changes(act: dict[str, Any], ctx: dict[str, Any] | None = None
 	return not any(str(f.get("value") or "").strip() for f in act.get("fields") or [] if isinstance(f, dict))
 
 
+WEEKDAYS = {
+	0: ("monday", "mon", "الاثنين", "الاتنين", "اثنين", "اتنين"),
+	1: ("tuesday", "tue", "tues", "الثلاثاء", "التلات", "ثلاثاء", "تلات"),
+	2: ("wednesday", "wed", "الاربعاء", "الاربع", "اربعاء", "اربع"),
+	3: ("thursday", "thu", "thur", "thurs", "الخميس", "خميس"),
+	4: ("friday", "fri", "الجمعه", "جمعه"),
+	5: ("saturday", "sat", "السبت", "سبت"),
+	6: ("sunday", "sun", "الاحد", "احد"),
+}
+
+
+def named_weekday(text: Any) -> int | None:
+	"""The one weekday (Monday 0) a message names, in English or Arabic ("يوم الخميس الجاي"); None for none or several."""
+	words = set(fold(text).split())
+	found = {n for n, names in WEEKDAYS.items() if words & {fold(x) for x in names}}
+	return found.pop() if len(found) == 1 else None
+
+
+def next_weekday(today: str, weekday: int) -> str:
+	"""The next such day AFTER today (never a past date)."""
+	base = date.fromisoformat(today)
+	return (base + timedelta(days=(weekday - base.weekday() - 1) % 7 + 1)).isoformat()
+
+
+def fix_past_dates(act: dict[str, Any], ctx: dict[str, Any]) -> list[str]:
+	"""A model-proposed date (``date``, a task's ``due``, a ``due_date`` / ``shoot_date`` field) before today: when the
+	message names a weekday it becomes that weekday's next occurrence, otherwise it stays and the card gets a warning."""
+	today = str(ctx.get("today") or "")
+	try:
+		date.fromisoformat(today)
+	except ValueError:
+		return []
+	weekday = named_weekday(ctx.get("input_text"))
+	warnings: list[str] = []
+
+	def fixed(value: Any) -> Any:
+		raw = str(value or "").translate(_DIGITS).strip()[:10]
+		try:
+			day = date.fromisoformat(raw)
+		except ValueError:
+			return value
+		if day.isoformat() >= today:
+			return value
+		if weekday is not None:
+			return next_weekday(today, weekday)
+		warnings.append(T("date_past", day=day.isoformat()))
+		return value
+
+	if act.get("date"):
+		act["date"] = fixed(act["date"])
+	for t in act.get("tasks") or []:
+		if isinstance(t, dict) and t.get("due"):
+			t["due"] = fixed(t["due"])
+	for f in act.get("fields") or []:
+		if isinstance(f, dict) and f.get("name") in ("due_date", "shoot_date") and f.get("value"):
+			f["value"] = fixed(f["value"])
+	return warnings
+
+
 def postprocess_all(
 	raw: Any,
 	ctx: dict[str, Any],
@@ -515,7 +574,9 @@ def postprocess_all(
 		if kind != "unsupported" and not allowed.get(kind):
 			outs.append(unsupported(act, T("not_yours")))
 		elif kind in BUILDERS:
+			past = fix_past_dates(act, ctx)
 			out = BUILDERS[kind](act, ctx, has_image)
+			out["warnings"] = [*out.get("warnings", []), *dict.fromkeys(past)]
 			out["say"] = honest_say(out)
 			outs.append(out)
 		elif kind in ("ask", "study"):

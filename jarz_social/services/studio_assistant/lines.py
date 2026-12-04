@@ -222,6 +222,7 @@ TABLE: dict[str, tuple[str, str]] = {
 	"date_bad": ("التاريخ مش صح.", "The date is not valid."),
 	"date_range": ("التاريخ بعيد عن النهارده (من امبارح لحد 400 يوم قدام).", "The date is too far from today (from yesterday up to 400 days ahead)."),
 	"time_bad": ("الوقت مش صح (مثلا 14:30).", "The time is not valid (for example 14:30)."),
+	"date_past": ("التاريخ {day} فات، راجعه قبل ما تأكد.", "The date {day} is in the past, check it before you confirm."),
 	"slot_past": ("الميعاد ده فات، قول يوم وساعة جاية.", "That time has already passed, give a day and time ahead."),
 	"watch_over_len": ("متوسط المشاهدة أطول من طول الفيديو، راجع الأرقام.", "The average watch time is longer than the video, check the numbers."),
 	"slot_bad": ("اليوم والساعة مش صح (مثلا 2026-12-05 14:30).", "The day and time are not valid (for example 2026-12-05 14:30)."),
