@@ -299,6 +299,43 @@ def asset_rows_from_media(medias) -> list[dict]:
 	return rows
 
 
+POST_LANGS = ("ar", "en")
+DEFAULT_POST_LANG = "ar"  # a bilingual feed post goes out in Arabic unless the post names English
+
+
+def media_for_lang(rows, lang: str | None = None) -> list[str]:
+	"""The media of a version that a post sends, in version order.
+
+	``rows``: dicts with ``media`` and ``lang`` (``en``, ``ar`` or blank), one per Studio Version Media row. A version
+	can hold the same static (or carousel) in English and in Arabic (``versions.add`` ``langs``); the post sends one
+	language: its own ``studio_lang``, Arabic when it names none. Rows with no language are kept (a slide both
+	languages share). A version with files in one language only, or none marked, is sent whole, as it is.
+	"""
+	rows = [r for r in rows or [] if r.get("media")]
+	have = {(r.get("lang") or "").strip().lower() for r in rows} & set(POST_LANGS)
+	if len(have) < 2:
+		return [r["media"] for r in rows]
+	want = (lang or "").strip().lower()
+	if want not in POST_LANGS:
+		want = DEFAULT_POST_LANG
+	return [r["media"] for r in rows if (r.get("lang") or "").strip().lower() in ("", want)]
+
+
+LABEL_FIELDS = ("persona", "situation")
+
+
+def labels_from_piece(post, piece) -> dict:
+	"""Persona and situation a post takes from its piece: only the ones the post has empty and the piece has set.
+	A post's own value is never overwritten (DATA_MODEL 5.1: the post copies them from the piece)."""
+	out = {}
+	for f in LABEL_FIELDS:
+		mine = str((post or {}).get(f) or "").strip()
+		theirs = str((piece or {}).get(f) or "").strip()
+		if not mine and theirs:
+			out[f] = theirs
+	return out
+
+
 # ------------------------------------------------------------------ story preflight (the old ig_story.py checks)
 
 STORY_RATIO = 9 / 16

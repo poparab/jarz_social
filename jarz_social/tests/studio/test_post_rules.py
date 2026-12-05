@@ -225,5 +225,31 @@ class PostAssetRowsTests(unittest.TestCase):
 		self.assertEqual(r.asset_rows_from_media(None), [])
 
 
+class MediaForLangTests(unittest.TestCase):
+	def test_bilingual_keeps_one_language_and_shared_rows(self):
+		rows = [{"media": "E1", "lang": "en"}, {"media": "S", "lang": ""}, {"media": "A1", "lang": "ar"}]
+		self.assertEqual(r.media_for_lang(rows), ["S", "A1"])
+		self.assertEqual(r.media_for_lang(rows, "en"), ["E1", "S"])
+		self.assertEqual(r.media_for_lang(rows, "fr"), ["S", "A1"])  # anything else reads as the default, Arabic
+
+	def test_bilingual_carousel_keeps_slide_order(self):
+		rows = [{"media": f"E{i}", "lang": "en"} for i in range(3)] + [{"media": f"A{i}", "lang": "ar"} for i in range(3)]
+		self.assertEqual(r.media_for_lang(rows), ["A0", "A1", "A2"])
+
+	def test_single_language_or_unmarked_is_whole(self):
+		self.assertEqual(r.media_for_lang([{"media": "A", "lang": "en"}, {"media": "B", "lang": "en"}], "ar"), ["A", "B"])
+		self.assertEqual(r.media_for_lang([{"media": "A", "lang": None}, {"media": "B"}]), ["A", "B"])
+		self.assertEqual(r.media_for_lang([{"media": None, "lang": "ar"}]), [])
+		self.assertEqual(r.media_for_lang(None), [])
+
+
+class LabelsFromPieceTests(unittest.TestCase):
+	def test_fills_only_empty_fields_from_set_piece_fields(self):
+		self.assertEqual(r.labels_from_piece({"persona": "", "situation": " "}, {"persona": "self", "situation": "desk"}), {"persona": "self", "situation": "desk"})
+		self.assertEqual(r.labels_from_piece({"persona": "household", "situation": None}, {"persona": "self", "situation": "desk"}), {"situation": "desk"})
+		self.assertEqual(r.labels_from_piece({}, {"persona": "", "situation": None}), {})
+		self.assertEqual(r.labels_from_piece({}, None), {})
+
+
 if __name__ == "__main__":
 	unittest.main()

@@ -106,6 +106,7 @@
   "studio_version",
   "studio_channel",
   "posting_mode",
+  "studio_lang",
   "post_how",
   "assignee",
   "assignee_team",
@@ -804,6 +805,13 @@
    "options": "By system\nBy hand"
   },
   {
+   "description": "A static or carousel made in English and Arabic sends one language. Blank = Arabic.",
+   "fieldname": "studio_lang",
+   "fieldtype": "Select",
+   "label": "Language",
+   "options": "\nar\nen"
+  },
+  {
    "fieldname": "post_how",
    "fieldtype": "Small Text",
    "label": "Posting instructions"
@@ -879,7 +887,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-25 14:00:00.000000",
+ "modified": "2026-12-05 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Social Post",

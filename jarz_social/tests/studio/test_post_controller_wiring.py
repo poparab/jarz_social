@@ -44,6 +44,7 @@ def _post(**over):
 	base.update(over)
 	post = _Post(base)
 	post["_rebuild_assets_from_version"] = lambda: None
+	post["_labels_from_piece"] = lambda: None  # its own tests below
 	post["_what_it_is_changed"] = lambda before, old, new: sp_mod.SocialPost._what_it_is_changed(post, before, old, new)
 	return post
 
@@ -136,6 +137,75 @@ class SocialPostPrepareTests(unittest.TestCase):
 		with patch.object(sp_mod.frappe.db, "get_value", return_value="PC-7"):
 			sp_mod.SocialPost._studio_prepare(post, None)
 		self.assertEqual(post["studio_piece"], "PC-7")
+
+
+class SocialPostLabelsAndLanguageTests(unittest.TestCase):
+	"""A post takes persona and situation from its piece when empty; a bilingual version sends one language."""
+
+	def _labels(self, post, piece, importing=False):
+		with patch.object(sp_mod.frappe.db, "get_value", return_value=piece) as gv, patch.object(
+			sp_mod.flags, "importing", return_value=importing
+		):
+			sp_mod.SocialPost._labels_from_piece(post)
+		return gv
+
+	def test_empty_labels_come_from_the_piece(self):
+		post = _post(channel="Story", persona="", situation=None)
+		self._labels(post, {"persona": "household", "situation": "family evening"})
+		self.assertEqual((post["persona"], post["situation"]), ("household", "family evening"))
+
+	def test_a_post_keeps_its_own_labels(self):
+		post = _post(persona="self", situation="")
+		self._labels(post, {"persona": "household", "situation": "guests"})
+		self.assertEqual((post["persona"], post["situation"]), ("self", "guests"))
+
+	def test_full_labels_do_not_read_the_piece_and_import_is_left_alone(self):
+		post = _post(persona="self", situation="desk")
+		self.assertFalse(self._labels(post, {"persona": "household"}).called)
+		post = _post(persona="", situation="")
+		self._labels(post, {"persona": "household", "situation": "x"}, importing=True)
+		self.assertEqual((post["persona"], post["situation"]), ("", ""))
+
+	def test_a_piece_with_no_labels_leaves_the_post_empty(self):
+		post = _post(persona="", situation="")
+		self._labels(post, {"persona": "", "situation": None})
+		self.assertEqual((post["persona"], post["situation"]), ("", ""))
+
+	def _rebuild(self, lang, version_rows, media_lang=None):
+		post = _post(studio_channel="Feed static", studio_lang=lang, assets=[{"url": "old"}])
+		post["append"] = lambda field, row: post[field].append(row)
+		media = {
+			n: {"name": n, "kind": "image", "feed_url": "", "cdn_url": f"https://c/{n}.jpg"}
+			for n in [r["media"] for r in version_rows]
+		}
+
+		def get_value(doctype, name, fields=None, as_dict=False):
+			if doctype == "Studio Media" and fields == "lang":
+				return (media_lang or {}).get(name)
+			return media.get(name)
+
+		with patch.object(sp_mod.frappe, "get_all", return_value=[sp_mod.frappe._dict(r) for r in version_rows]), patch.object(
+			sp_mod.frappe.db, "get_value", side_effect=get_value
+		):
+			sp_mod.SocialPost._rebuild_assets_from_version(post)
+		return [a["studio_media"] for a in post["assets"]]
+
+	def test_bilingual_static_sends_arabic_by_default(self):
+		rows = [{"media": "M-EN", "lang": "en"}, {"media": "M-AR", "lang": "ar"}]
+		self.assertEqual(self._rebuild(None, rows), ["M-AR"])
+		self.assertEqual(self._rebuild("", rows), ["M-AR"])
+
+	def test_the_post_can_name_english(self):
+		rows = [{"media": "M-EN", "lang": "en"}, {"media": "M-AR", "lang": "ar"}]
+		self.assertEqual(self._rebuild("en", rows), ["M-EN"])
+
+	def test_language_falls_back_to_the_media_row(self):
+		rows = [{"media": "M-EN", "lang": ""}, {"media": "M-AR", "lang": None}]
+		self.assertEqual(self._rebuild(None, rows, media_lang={"M-EN": "en", "M-AR": "ar"}), ["M-AR"])
+
+	def test_one_language_version_is_sent_whole(self):
+		rows = [{"media": "M-1", "lang": "ar"}, {"media": "M-2", "lang": "ar"}, {"media": "M-3", "lang": "ar"}]
+		self.assertEqual(self._rebuild("en", rows), ["M-1", "M-2", "M-3"])
 
 
 class StudioActualTests(unittest.TestCase):

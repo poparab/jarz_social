@@ -138,14 +138,38 @@ class SocialPost(Document):
 			_apply_tiktok_part(self, before, given_tiktok)
 		if self.get("studio_version"):
 			old_version = before.get("studio_version") if before else None
-			if self.is_new() or old_version != self.get("studio_version") or not self.get("assets"):
+			old_lang = (before.get("studio_lang") or "") if before else ""
+			if (
+				self.is_new()
+				or old_version != self.get("studio_version")
+				or not self.get("assets")
+				or old_lang != (self.get("studio_lang") or "")
+			):
 				self._rebuild_assets_from_version()
+		if self.get("studio_piece"):
+			self._labels_from_piece()
+
+	def _labels_from_piece(self):
+		"""Persona and situation come from the piece when the post has them empty (a story post made before its piece
+		was labelled kept them empty and failed pre-flight). Imported history is left as it came."""
+		if not self.get("studio_piece") or flags.importing():
+			return
+		if all(str(self.get(f) or "").strip() for f in post_rules.LABEL_FIELDS):
+			return
+		piece = frappe.db.get_value("Studio Piece", self.get("studio_piece"), list(post_rules.LABEL_FIELDS), as_dict=True)
+		for field, value in post_rules.labels_from_piece({f: self.get(f) for f in post_rules.LABEL_FIELDS}, piece).items():
+			self.set(field, value)
 
 	def _rebuild_assets_from_version(self):
-		"""Post Asset rows from the version's media in order; a story post takes the frames' media."""
-		media_names = frappe.get_all(
-			"Studio Version Media", filters={"parent": self.get("studio_version")}, pluck="media", order_by="idx"
+		"""Post Asset rows from the version's media in order; a story post takes the frames' media. A version holding
+		the static in English and Arabic sends one language: the post's ``studio_lang``, Arabic when blank."""
+		version_rows = frappe.get_all(
+			"Studio Version Media", filters={"parent": self.get("studio_version")}, fields=["media", "lang"], order_by="idx"
 		)
+		for row in version_rows:
+			if row.get("media") and not row.get("lang"):
+				row["lang"] = frappe.db.get_value("Studio Media", row["media"], "lang")  # the row copy may be blank
+		media_names = post_rules.media_for_lang(version_rows, self.get("studio_lang"))
 		if not media_names:
 			asset_names = frappe.get_all(
 				"Studio Version Frame", filters={"parent": self.get("studio_version")}, pluck="asset", order_by="idx"
@@ -276,6 +300,7 @@ class SocialPost(Document):
 		"""Call W3's run_preflight(doc); it fills asset probe fields, we store the verdict."""
 		from jarz_social.services.preflight import run_preflight
 
+		self._labels_from_piece()  # scheduling.advance runs the checks on the stored post before any save
 		try:
 			ok, report = run_preflight(self)
 		except Exception as exc:  # network / probe crash must not look like a pass

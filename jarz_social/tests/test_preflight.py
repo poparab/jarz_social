@@ -167,6 +167,14 @@ class TestAssetRules(Base):
 		ok, rep = self.run_pf(post(post_type="Image", assets=[asset(), asset()]))
 		self.assertIn("exactly 1", rep)
 
+	def test_story_takes_1_to_20_frames(self):
+		jpg = lambda i: asset(f"https://c/{i}.jpg", "IMAGE")  # noqa: E731
+		for n in (1, 2, 3, 20):
+			rep = self.run_pf(post(post_type="Story", assets=[jpg(i) for i in range(n)]))[1]
+			self.assertNotIn("A story needs", rep, n)
+		self.assertIn("A story needs 1 to 20 files; there are 0", self.run_pf(post(post_type="Story", assets=[]))[1])
+		self.assertIn("A story needs 1 to 20 files; there are 21", self.run_pf(post(post_type="Story", assets=[jpg(i) for i in range(21)]))[1])
+
 	def test_reel_needs_video(self):
 		ok, rep = self.run_pf(post(assets=[asset("https://c/a.jpg", "IMAGE")]))
 		self.assertIn("needs a video", rep)

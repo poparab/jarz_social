@@ -42,6 +42,7 @@ REEL_MAX_BYTES = 300 * 1024 * 1024  # MED: reels 300 MB max
 STORY_MIN_S = 3  # MED: story video 3 to 60 seconds
 STORY_MAX_S = 60
 STORY_MAX_BYTES = 100 * 1024 * 1024  # MED: story video 100 MB max
+STORY_MIN_FILES, STORY_MAX_FILES = 1, 20  # one story slot = 1 to 20 frames (the post's 20-file cap)
 VIDEO_MAX_WIDTH = 1920  # MED: max width 1920 px
 FPS_MIN, FPS_MAX = 23, 60  # MED: frame rate 23-60 FPS
 CAROUSEL_MIN, CAROUSEL_MAX = 2, 20  # CP: carousels up to 20 items
@@ -277,8 +278,12 @@ def _check_assets(doc: Any, rep: _Report) -> None:
 	post_type = _g(doc, "post_type", "")
 	assets = list(_g(doc, "assets", []) or [])
 	n = len(assets)
-	if post_type in ("Reel", "Story", "Image") and n != 1:
+	if post_type in ("Reel", "Image") and n != 1:
 		rep.error(f"A {post_type.lower()} needs exactly 1 file; there are {n}", "keep one file in the Assets table")
+	elif post_type == "Story" and not STORY_MIN_FILES <= n <= STORY_MAX_FILES:
+		# One story slot carries several frames (DATA_MODEL 5.1); the system itself posts only a one-frame story
+		# (post_rules.story_auto_problems), a longer set goes by hand.
+		rep.error(f"A story needs {STORY_MIN_FILES} to {STORY_MAX_FILES} files; there are {n}", "add or remove frames in the story")
 	elif post_type == "Carousel" and not CAROUSEL_MIN <= n <= CAROUSEL_MAX:
 		rep.error(f"A carousel needs {CAROUSEL_MIN} to {CAROUSEL_MAX} files; there are {n}", "add or remove files in the Assets table")
 	elif not post_type:
