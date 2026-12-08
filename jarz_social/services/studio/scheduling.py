@@ -110,9 +110,30 @@ def advance(post_name: str) -> str:
 		except frappe.ValidationError as exc:
 			frappe.db.rollback()
 			return _failed(doc, [str(exc)])
-	approver = frappe.db.get_value(VERSION, post["studio_version"], "reviewed_by") if post.get("studio_version") else None
-	approval.schedule_post(post_name, approver)
+	approval.schedule_post(post_name, _approver(post))
 	return SCHEDULED
+
+
+SYSTEM_APPROVER = "Administrator"
+
+
+def _approver(post: dict) -> str:
+	"""Who the schedule step stamps as ``approved_by``. ``_review_ok`` has already found the founder's Approve on the
+	version (or a hand-posted story, which needs none), and that is what stands in for the Social Approver check: never
+	the user whose change enqueued this job, who is often the Studio service user and has no approver role (8 Dec 2026:
+	every post the service moved stayed a Draft, the job refused with "Only a Social Approver can approve or schedule a
+	post"). The version's reviewer; else the Studio Person the old Studio recorded as reviewer (an approval brought by
+	the import has no reviewer); else the system, never the founder's name on an approval he did not give."""
+	vname = post.get("studio_version")
+	if vname:
+		ver = frappe.db.get_value(VERSION, vname, ["reviewed_by", "legacy_reviewed_by"], as_dict=True) or {}
+		if ver.get("reviewed_by"):
+			return ver["reviewed_by"]
+		key = ver.get("legacy_reviewed_by")
+		user = frappe.db.get_value("Studio Person", {"person_key": key}, "user") if key else None
+		if user:
+			return user
+	return SYSTEM_APPROVER
 
 
 def _failed(doc, problems: list[str]) -> str:

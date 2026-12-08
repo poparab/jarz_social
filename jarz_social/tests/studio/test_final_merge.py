@@ -104,10 +104,33 @@ class TestAdvance(Base):
 
 	def test_a_hand_posted_story_needs_no_review(self):
 		self.site.row("Studio Version", "PC-1-v1")["review_outcome"] = None
+		self.site.row("Studio Version", "PC-1-v1")["reviewed_by"] = None
 		row = self.site.row("Social Post", "SP-1")
 		row.update(studio_channel="Story", posting_mode="By hand")
 		out, sched = self.run_advance(FakePost(ok=True))
 		self.assertEqual(out, scheduling.SCHEDULED)
+		sched.assert_called_once_with("SP-1", scheduling.SYSTEM_APPROVER)  # never empty: the approver check needs one
+
+	def test_the_service_user_moving_an_approved_post_still_schedules_it(self):
+		# 8 Dec 2026: the job ran as the service user, the approval came from the import with no reviewer, the
+		# controller refused "Only a Social Approver can approve or schedule a post", and the post stayed a Draft.
+		self.site.login("studio-bot@jarz.test", ["Studio Service"])
+		self.site.row("Studio Version", "PC-1-v1").update(reviewed_by=None, legacy_reviewed_by=None)
+		out, sched = self.run_advance(FakePost(ok=True))
+		self.assertEqual(out, scheduling.SCHEDULED)
+		sched.assert_called_once_with("SP-1", scheduling.SYSTEM_APPROVER)
+
+	def test_an_imported_approval_is_stamped_with_the_old_reviewer_person(self):
+		self.site.row("Studio Version", "PC-1-v1").update(reviewed_by=None, legacy_reviewed_by="abdelrahman")
+		self.site.add("Studio Person", name="abdelrahman", person_key="abdelrahman", user="abdelrahman@jarz.test")
+		out, sched = self.run_advance(FakePost(ok=True))
+		sched.assert_called_once_with("SP-1", "abdelrahman@jarz.test")
+
+	def test_an_old_reviewer_with_no_login_falls_back_to_the_system_not_the_service_user(self):
+		self.site.login("studio-bot@jarz.test", ["Studio Service"])
+		self.site.row("Studio Version", "PC-1-v1").update(reviewed_by=None, legacy_reviewed_by="claude")
+		out, sched = self.run_advance(FakePost(ok=True))
+		sched.assert_called_once_with("SP-1", scheduling.SYSTEM_APPROVER)
 
 	def test_a_scheduled_or_undated_post_is_left_alone(self):
 		for patch in ({"status": "Scheduled"}, {"slot_time": None}, {"status": "Published"}):
