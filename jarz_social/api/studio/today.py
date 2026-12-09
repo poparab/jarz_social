@@ -11,8 +11,8 @@ from jarz_social.services.studio import today_api
 
 
 @studio_endpoint(roles=roles.PEOPLE, personal=True, aliases={"as": "as_"})
-def get(date: date | None = None, as_: str | None = None):
-	return today_api.get(date, as_)
+def get(date: date | None = None, as_: str | None = None, exclude_format: str | None = None):
+	return today_api.get(date, as_, exclude_format)
 
 
 @studio_endpoint(roles=roles.PEOPLE, personal=True)

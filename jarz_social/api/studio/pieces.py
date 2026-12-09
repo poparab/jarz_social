@@ -30,10 +30,11 @@ def board(
 	ready_for_ads: bool | None = None,
 	needs_verdict: bool | None = None,
 	sort: str | None = None,
+	exclude_format: str | None = None,
 ):
 	return service.board(
 		assignee, format, persona, situation, layer, flavour_id, q, include_parked, limit_per_stage,
-		batch, week, verdict, route, ready_for_ads, needs_verdict, sort,
+		batch, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format,
 	)  # fmt: skip
 
 
@@ -55,16 +56,22 @@ def list(
 	ready_for_ads: bool | None = None,
 	needs_verdict: bool | None = None,
 	sort: str | None = None,
+	exclude_format: str | None = None,
 ):
 	return service.list_(
 		stage, assignee, format, q, parked, due_before, limit, after,
-		batch, situation, week, verdict, route, ready_for_ads, needs_verdict, sort,
+		batch, situation, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format,
 	)  # fmt: skip
 
 
 @studio_endpoint(roles=roles.PEOPLE)
-def this_week(week_start: date | None = None):
-	return service.this_week(week_start)
+def this_week(week_start: date | None = None, exclude_format: str | None = None):
+	return service.this_week(week_start, exclude_format)
+
+
+@studio_endpoint(roles=roles.PEOPLE)
+def ready(exclude_format: str | None = None, counts_only: bool | None = None):
+	return service.ready(exclude_format, bool(counts_only))
 
 
 @studio_endpoint(roles=roles.PEOPLE_AND_BOT)

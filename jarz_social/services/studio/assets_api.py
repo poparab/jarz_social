@@ -10,7 +10,7 @@ from collections import defaultdict
 
 import frappe
 
-from jarz_social.services.studio import actor, paging, ratings
+from jarz_social.services.studio import actor, hide, paging, ratings
 from jarz_social.services.studio import assets as asset_rules
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import (
@@ -119,6 +119,17 @@ def _one(asset_id) -> dict:
 	return hydrate([_row(asset_id)])[0]
 
 
+def _listed(value, allowed, field) -> list[str]:
+	"""A comma-separated (or JSON list) ask for several values of one enum, each checked against ``allowed``."""
+	if blank(value):
+		return []
+	items = value if isinstance(value, (list, tuple)) else str(value).strip().strip("[]").split(",")
+	out = [str(i).strip().strip('"') for i in items if str(i).strip().strip('"')]
+	for item in out:
+		_oneof(item, allowed, field)
+	return out
+
+
 def _flavour_name(flavour_id) -> str:
 	"""The Studio Flavour name for a flavour_id slug; VALIDATION when there is none."""
 	name = frappe.db.get_value("Studio Flavour", {"flavour_id": str(flavour_id).strip()}, "name")
@@ -156,7 +167,8 @@ def _media_row(media_id, field="media_id") -> dict:
 
 
 def list_assets(kind=None, category=None, flavour_id=None, status=None, uploaded_by=None, consent=None, q=None,
-                include_hidden=False, limit=None, after=None) -> dict:  # fmt: skip
+                include_hidden=False, limit=None, after=None, exclude_kind=None, exclude_status=None,
+                exclude_format=None, used=None) -> dict:  # fmt: skip
 	filters: dict = {"archived": 0}
 	if not include_hidden:
 		filters["hidden"] = 0
@@ -168,6 +180,18 @@ def list_assets(kind=None, category=None, flavour_id=None, status=None, uploaded
 		filters["status"] = _oneof(status, STATUSES, "status")
 	if not blank(consent):
 		filters["consent_status"] = _oneof(consent, asset_rules.CONSENT_STATUSES, "consent")
+	skip_kinds = _listed(exclude_kind, KINDS, "exclude_kind") + hide.asset_kinds(hide.parse(exclude_format))
+	if skip_kinds and blank(kind):  # a kind asked for by name wins over the hide switches
+		filters["kind"] = ["not in", sorted(set(skip_kinds))]
+	skip_status = _listed(exclude_status, STATUSES, "exclude_status")
+	if used not in (None, ""):  # Used / Not used: has the file gone into something (status Used)
+		if used in (True, 1, "1", "true", "True"):
+			if blank(status):
+				filters["status"] = "Used"
+		else:
+			skip_status = sorted({*skip_status, "Used"})
+	if skip_status and blank(status):
+		filters["status"] = ["not in", skip_status]
 	if not blank(flavour_id):
 		filters["flavour"] = frappe.db.get_value("Studio Flavour", {"flavour_id": str(flavour_id).strip()}, "name") or str(flavour_id)
 	if not blank(uploaded_by):

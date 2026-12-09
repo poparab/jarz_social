@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.5, frozen). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.7). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.5"
+CONTRACT_VERSION = "1.7"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -489,6 +489,22 @@ pieces: [PieceSummary]
 posts: [PostSummary]
 tasks: [Task]
 shots: [ShotBrief]
+""")
+S("ReadyPieces", """
+count: int              # the full number, whatever the items list holds (at most 200)
+items: [PieceSummary]
+""")
+S("ReadyPosts", """
+count: int
+items: [PostSummary]
+""")
+S("ReadyView", """
+ready: ReadyPieces      # stage Approved, not parked, not archived
+waiting: ReadyPieces    # stage In review, not parked, not archived
+next14: ReadyPosts      # posts Scheduled in the next 14 days (today included)
+exclude_format: [str]   # the formats left out (what was asked)
+from: date
+to: date
 """)
 S("ThisWeek", """
 week_start: date
@@ -1450,6 +1466,7 @@ ENDPOINTS = {
     "pieces.board": "Board",
     "pieces.list": "Page<PieceSummary>",
     "pieces.this_week": "ThisWeek",
+    "pieces.ready": "ReadyView",
     "pieces.get": "Piece",
     "pieces.create": "Piece",
     "pieces.update": "Piece",

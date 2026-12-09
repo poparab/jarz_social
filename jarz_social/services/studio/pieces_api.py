@@ -22,6 +22,7 @@ from jarz_social.services.studio import (
 	words,
 )
 from jarz_social.services.studio import gate as gate_rules
+from jarz_social.services.studio import hide
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio.common import blank, to_date
 from jarz_social.services.studio.errors import (
@@ -384,7 +385,8 @@ def _people_filter(assignee) -> dict:
 
 
 def _filters(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None,
-             include_parked=True, parked_only=False, due_before=None, stage=None, batch=None, route=None):  # fmt: skip
+             include_parked=True, parked_only=False, due_before=None, stage=None, batch=None, route=None,
+             exclude_format=None):  # fmt: skip
 	"""Plain ``Studio Piece`` filters as a dict (used for lists, counts and the board)."""
 	f: dict = {"archived": ["!=", 1]}
 	f.update(_people_filter(assignee))
@@ -394,6 +396,8 @@ def _filters(assignee=None, format=None, persona=None, situation=None, layer=Non
 	):  # fmt: skip
 		if value:
 			f[key] = _choice(value, allowed, key)
+	if exclude_format and "format" not in f:  # an explicit format wins over the hide switch
+		f["format"] = ["not in", list(exclude_format)]
 	if not blank(batch):
 		f["batch"] = str(batch).strip()
 	if stage:
@@ -526,7 +530,8 @@ class Derived:
 
 def board(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None, q=None,
           include_parked=False, limit_per_stage=None, batch=None, week=None, verdict=None, route=None,
-          ready_for_ads=None, needs_verdict=None, sort=None) -> dict:  # fmt: skip
+          ready_for_ads=None, needs_verdict=None, sort=None, exclude_format=None) -> dict:  # fmt: skip
+	hidden = hide.parse(exclude_format)
 	n = DEFAULT_PER_STAGE if limit_per_stage in (None, "") else int(limit_per_stage)
 	if not 1 <= n <= MAX_PER_STAGE:
 		raise StudioValidationError(
@@ -544,6 +549,7 @@ def board(assignee=None, format=None, persona=None, situation=None, layer=None, 
 		flavour_id=flavour_id,
 		batch=batch,
 		route=route,
+		exclude_format=hidden,
 	)
 	# one light read of every matching piece (stage, parked, modified), counted and cut into pages here, then one read of the
 	# few columns' worth of rows the pages show: the same answer as a count and a page per stage, in two queries
@@ -596,10 +602,11 @@ def _board_cursor(ask, items) -> str:
 def list_(
 	stage=None, assignee=None, format=None, q=None, parked=None, due_before=None, limit=None, after=None,
 	batch=None, situation=None, week=None, verdict=None, route=None, ready_for_ads=None, needs_verdict=None, sort=None,
+	exclude_format=None,
 ) -> dict:  # fmt: skip
 	filters = _filters(
 		assignee=assignee, format=format, stage=stage, parked_only=bool(parked), due_before=due_before,
-		situation=situation, batch=batch, route=route,
+		situation=situation, batch=batch, route=route, exclude_format=hide.parse(exclude_format),
 	)  # fmt: skip
 	ask = Derived(verdict, needs_verdict, ready_for_ads, week, sort)
 	if not ask.active:
@@ -638,7 +645,8 @@ def _derived_page(filters, q, ask, limit, after) -> dict:
 	return {"items": Loader().piece_summaries([full[name] for name in page if name in full]), "next": nxt}
 
 
-def this_week(week_start=None) -> dict:
+def this_week(week_start=None, exclude_format=None) -> dict:
+	hidden = hide.parse(exclude_format)
 	loader = Loader()
 	start = derived.week_start(week_start) if week_start else derived.week_start(today_cairo())
 	end = start + timedelta(days=6)
@@ -650,12 +658,14 @@ def this_week(week_start=None) -> dict:
 		fields=piece_wire.PIECE_FIELDS,
 		order_by="due_date asc",
 	)
+	piece_rows = hide.keep_pieces(piece_rows, hidden)
 	post_rows = get_all(
 		"Social Post",
 		filters=[["studio_channel", "is", "set"], ["slot_time", ">=", lo], ["slot_time", "<", nxt]],
 		fields=post_wire.POST_FIELDS,
 		order_by="slot_time asc",
 	)
+	post_rows = hide.keep_posts(post_rows, hidden)
 	task_rows = get_all(
 		"Studio Task",
 		filters={"archived": ["!=", 1], "kind": "todo", "due": ["between", [lo, hi]]},
@@ -718,6 +728,53 @@ def this_week(week_start=None) -> dict:
 			}
 		)
 	return {"week_start": lo, "week_end": hi, "groups": out}
+
+
+READY_CAP = 200  # rows each section of the Ready view lists; its count is always the full number
+NEXT_DAYS = 14
+
+
+def ready(exclude_format=None, counts_only=False) -> dict:
+	"""The Ready view (API_CONTRACT 1.7): what is ready to use (stage Approved), what waits for the founder's tap
+	(stage In review), both without parked or archived pieces, and the posts Scheduled in the next 14 days. Each section
+	is ``{"count", "items"}``; ``counts_only`` leaves the items out (the one-line card on Today)."""
+	hidden = hide.parse(exclude_format)
+	loader = Loader(memo=True)
+
+	def pieces(stage):
+		rows = get_all(
+			PIECE,
+			filters={"stage": stage, "archived": ["!=", 1], "parked": ["is", "not set"]},
+			fields=piece_wire.PIECE_FIELDS,
+			order_by="modified desc",
+		)
+		return hide.keep_pieces(rows, hidden)
+
+	ready_rows, waiting_rows = pieces("Approved"), pieces("In review")
+	start = today_cairo()
+	end = start + timedelta(days=NEXT_DAYS + 1)
+	post_rows = get_all(
+		"Social Post",
+		filters=[
+			["studio_channel", "is", "set"], ["status", "=", "Scheduled"],
+			["slot_time", ">=", start.isoformat()], ["slot_time", "<", end.isoformat()],
+		],
+		fields=post_wire.POST_FIELDS,
+		order_by="slot_time asc",
+	)  # fmt: skip
+	post_rows = hide.keep_posts(post_rows, hidden)
+
+	def section(rows, wire):
+		return {"count": len(rows), "items": [] if counts_only else wire(rows[:READY_CAP])}
+
+	return {
+		"ready": section(ready_rows, loader.piece_summaries),
+		"waiting": section(waiting_rows, loader.piece_summaries),
+		"next14": section(post_rows, loader.post_summaries),
+		"exclude_format": hidden,
+		"from": start.isoformat(),
+		"to": (end - timedelta(days=1)).isoformat(),
+	}
 
 
 # ---- writes ----------------------------------------------------------------------------------

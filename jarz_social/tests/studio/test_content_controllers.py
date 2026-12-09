@@ -424,6 +424,34 @@ class TestAssetController(_Base):
 		self.roles("Studio Creator")
 		self.asset(consent_status="Asked").validate()
 
+	def as_user(self, user, *roles):
+		self.roles(*roles)
+		old = getattr(frappe, "session", None)
+		frappe.session = SimpleNamespace(user=user)
+		self.addCleanup(lambda: setattr(frappe, "session", old))
+
+	def test_bot_cannot_file_a_finished_creative_as_a_library_file(self):
+		for login, roles in (("studio-bot@jarz.test", ("Studio Service",)), ("marketing-claude@jarz.test", ("Studio Creator",))):
+			self.as_user(login, *roles)
+			for kind in ("Photo", "Template", "Old creative"):
+				with self.assertRaises(frappe.ValidationError):
+					self.asset(kind=kind, tags="spoon").validate()
+
+	def test_bot_may_file_raw_material_and_other_kinds(self):
+		self.as_user("marketing-claude@jarz.test", "Studio Creator")
+		self.asset(kind="Photo", tags="spoon,raw").validate()
+		self.asset(kind="Clip", tags="").validate()
+
+	def test_people_in_the_app_are_not_affected(self):
+		self.as_user("reem@jarz.test", "Studio Creator")
+		self.asset(kind="Photo", tags="").validate()
+		self.asset(kind="Old creative", tags="").validate()
+
+	def test_the_importer_is_not_affected(self):
+		self.as_user("studio-bot@jarz.test", "Studio Service")
+		frappe.flags.in_import_studio = True
+		self.asset(kind="Old creative", tags="").validate()
+
 
 if __name__ == "__main__":
 	unittest.main()

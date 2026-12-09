@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import frappe
 
-from jarz_social.services.studio import actor, today_day, today_facts, today_rules
+from jarz_social.services.studio import actor, hide, inbox_api, today_day, today_facts, today_rules
 from jarz_social.services.studio.errors import StudioNotFoundError, StudioNotPermittedError, StudioValidationError
 from jarz_social.services.studio.load import Loader
 from jarz_social.services.studio.wire import today as wire
@@ -69,7 +69,8 @@ def _no_actions(blocks: list[dict]) -> list[dict]:
 	return blocks
 
 
-def get(day=None, as_person=None) -> dict:
+def get(day=None, as_person=None, exclude_format=None) -> dict:
+	hidden = hide.parse(exclude_format)
 	caller = Loader()
 	now = caller.now
 	viewing = None
@@ -86,6 +87,12 @@ def get(day=None, as_person=None) -> dict:
 		)
 	facts = today_facts.load(loader, person, now)
 	lines = today_rules.today_lines(person, facts, now)
+	if hidden:  # the Hide stories switch: the lines and the numbers on them leave the hidden formats out
+		lines, lost = hide.filter_lines(lines, hidden)
+		n = facts["counts"]
+		n["to_approve"] = max(0, n["to_approve"] - lost.get("to_approve", 0))
+		n["to_rate"] = len(inbox_api.rate_candidates(loader, "all", hidden))
+		n["total"] = n["to_approve"] + n["decisions"] + n["ideas"]
 	cap = int(today_rules.rule_value(facts["rules"], "today_line_cap"))
 	blocks = today_rules.blocks(person, lines, facts["counts"], cap)
 	if viewing:

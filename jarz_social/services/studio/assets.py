@@ -19,6 +19,41 @@ CONSENT_FIELDS = (
 FRAME_KINDS = ("Story frame", "Story photo", "Clip", "Photo", "Kitchen shot")
 
 
+# The logins Claude works through: the studio-bot API user (role Studio Service) and the marketing login
+# (marketing-claude, role Studio Creator). A login counts by its name (the part before any @) or by the Service role.
+BOT_LOGINS = ("studio-bot", "marketing-claude")
+BOT_ROLES = ("Studio Service",)
+# Kinds a finished static or carousel used to be filed under. A bot may file them only as raw material (tag raw).
+FINISHED_KINDS = ("Photo", "Template", "Old creative")
+RAW_TAG = "raw"
+FINISHED_MESSAGE = (
+	"A finished static or carousel goes in as a piece version (pieces.add then versions.add), not as a Library file. "
+	"For a raw photo, add the tag raw."
+)
+
+
+def is_bot(user: str | None, roles=()) -> bool:
+	"""True for the Claude/bot logins (by name, or by the Studio Service role); people using the app are not."""
+	name = str(user or "").strip().lower()
+	if name.split("@")[0] in BOT_LOGINS or name in BOT_LOGINS:
+		return True
+	return bool(set(roles or ()).intersection(BOT_ROLES))
+
+
+def has_raw_tag(tags) -> bool:
+	"""``tags`` is the stored text (one tag per line) or a list."""
+	parts = tags if isinstance(tags, (list, tuple)) else str(tags or "").replace(",", chr(10)).splitlines()
+	return any(str(t).strip().lower() == RAW_TAG for t in parts)
+
+
+def bot_finished_errors(doc: Mapping[str, Any], user: str | None, roles=()) -> list[str]:
+	"""A bot may not file Photo, Template or Old creative unless the asset is tagged raw (finished creatives belong in
+	a piece version). Checked when the asset is created."""
+	if doc.get("kind") in FINISHED_KINDS and is_bot(user, roles) and not has_raw_tag(doc.get("tags")):
+		return [FINISHED_MESSAGE]
+	return []
+
+
 def consent_errors(doc: Mapping[str, Any]) -> list[str]:
 	"""Customer content needs a consent status; Given needs who, date, scope and proof."""
 	out: list[str] = []

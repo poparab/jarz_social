@@ -76,5 +76,12 @@ def list(
 	include_hidden: bool | None = None,
 	limit: int | None = None,
 	after: str | None = None,
+	exclude_kind: str | None = None,
+	exclude_status: str | None = None,
+	exclude_format: str | None = None,
+	used: bool | None = None,
 ):
-	return service.list_assets(kind, category, flavour_id, status, uploaded_by, consent, q, bool(include_hidden), limit, after)
+	return service.list_assets(
+		kind, category, flavour_id, status, uploaded_by, consent, q, bool(include_hidden), limit, after,
+		exclude_kind, exclude_status, exclude_format, used,
+	)  # fmt: skip

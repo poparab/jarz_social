@@ -24,8 +24,9 @@ def range(
 	status: str | None = None,
 	assignee: str | None = None,
 	modified_since: datetime | None = None,
+	exclude_format: str | None = None,
 ):
-	return service.range_(from_date, to_date, channel, status, assignee, modified_since)
+	return service.range_(from_date, to_date, channel, status, assignee, modified_since, exclude_format)
 
 
 @studio_endpoint(roles=roles.PEOPLE)

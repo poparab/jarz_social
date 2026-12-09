@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import frappe
 
 from jarz_social.services.studio import rules as rule_service
-from jarz_social.services.studio import actor, approval_flags, assets_api, derived, lifecycle_facts, paging, pieces_api
+from jarz_social.services.studio import actor, approval_flags, assets_api, derived, hide, lifecycle_facts, paging, pieces_api
 from jarz_social.services.studio import gate as gate_rules
 from jarz_social.services.studio.wire import assets as asset_wire
 from jarz_social.services.studio.errors import StudioValidationError
@@ -42,14 +42,14 @@ def _rated_by(person) -> dict[str, set[str]]:
 	return out
 
 
-def awaiting_versions(pieces_out: dict | None = None) -> list[dict]:
+def awaiting_versions(pieces_out: dict | None = None, hidden=()) -> list[dict]:
 	"""Current versions of pieces In review with no review outcome yet (``versions.awaiting_review``), as Studio
 	Version rows (``version_wire.VERSION_FIELDS``). The one query behind ``counts.to_approve`` and
 	``inbox.to_approve``. With ``pieces_out`` the piece rows are read whole (``piece_wire.PIECE_FIELDS``) and put there
-	by name, so a caller that shows them needs no second read."""
+	by name, so a caller that shows them needs no second read. ``hidden``: piece formats to leave out."""
 	pieces = get_all(
 		"Studio Piece",
-		filters={"stage": "In review", "archived": ["!=", 1]},
+		filters={"stage": "In review", "archived": ["!=", 1], **_not_in(hidden)},
 		fields=piece_wire.PIECE_FIELDS if pieces_out is not None else ["name", "current_version"],
 	)
 	if pieces_out is not None:
@@ -59,6 +59,10 @@ def awaiting_versions(pieces_out: dict | None = None) -> list[dict]:
 		v for v in bulk("Studio Version", names, version_wire.VERSION_FIELDS).values()
 		if v.get("is_current") and not v.get("review_outcome")
 	]  # fmt: skip
+
+
+def _not_in(hidden) -> dict:
+	return {"format": ["not in", list(hidden)]} if hidden else {}
 
 
 def _waiting_since(pieces: list[str], versions: dict[str, dict]) -> dict[str, object]:
@@ -86,9 +90,9 @@ class _NoPeople:
 		return None
 
 
-def approve_queue(pieces_out: dict | None = None) -> list[dict]:
+def approve_queue(pieces_out: dict | None = None, hidden=()) -> list[dict]:
 	"""``[{"version": row, "since": iso datetime}]``: what waits for the founder, the longest wait first."""
-	rows = awaiting_versions(pieces_out)
+	rows = awaiting_versions(pieces_out, hidden)
 	by_piece = {r["piece"]: r for r in rows}
 	since = _waiting_since(list(by_piece), by_piece) if rows else {}
 	queue = [{"version": r, "since": since[r["piece"]]} for r in rows]
@@ -101,7 +105,7 @@ def _now() -> datetime:
 	return parse_dt(frappe.utils.now_datetime())
 
 
-def approved_queue(pieces_out: dict | None = None, now: datetime | None = None) -> list[dict]:
+def approved_queue(pieces_out: dict | None = None, now: datetime | None = None, hidden=()) -> list[dict]:
 	"""``[{"version": row, "since": iso datetime, "slot": naive datetime}]``: current versions the founder approved
 	that still have a dated open post from the last 24 hours to 7 days ahead, the earliest slot first. ``since`` is when
 	he approved it."""
@@ -109,7 +113,7 @@ def approved_queue(pieces_out: dict | None = None, now: datetime | None = None) 
 	lo, hi = now - APPROVED_GRACE, now + timedelta(days=APPROVED_DAYS)
 	pieces = get_all(
 		"Studio Piece",
-		filters={"stage": ["in", list(APPROVED_STAGES)], "archived": ["!=", 1]},
+		filters={"stage": ["in", list(APPROVED_STAGES)], "archived": ["!=", 1], **_not_in(hidden)},
 		fields=piece_wire.PIECE_FIELDS,
 	)
 	by_piece = {p["name"]: p for p in pieces}
@@ -153,7 +157,7 @@ def _cursor_key(scope: str, q: dict) -> tuple:
 _RATE_RANK_VERSION, _RATE_RANK_ASSET, _RATE_RANK_OLD = "2", "1", "0"
 
 
-def rate_candidates(loader: Loader, kind="all") -> list[dict]:
+def rate_candidates(loader: Loader, kind="all", hidden=()) -> list[dict]:
 	"""Rows the caller has not rated yet, versions first, then assets, old creatives last, newest first within each:
 	``{"target_type", "name", "key"}``; ``key`` sorts and is the cursor (``rank|creation|name``). An asset with no file
 	has nothing to look at and is left out."""
@@ -167,8 +171,8 @@ def rate_candidates(loader: Loader, kind="all") -> list[dict]:
 		)
 		stages = {
 			p["name"]: p.get("stage")
-			for p in bulk("Studio Piece", [v["piece"] for v in versions], ["stage", "archived"]).values()
-			if not p.get("archived")
+			for p in bulk("Studio Piece", [v["piece"] for v in versions], ["stage", "archived", "format"]).values()
+			if not p.get("archived") and p.get("format") not in hidden
 		}
 		rateable = [
 			v for v in versions if v["piece"] in stages and derived.is_rateable_version(v, stages[v["piece"]])
@@ -189,7 +193,8 @@ def rate_candidates(loader: Loader, kind="all") -> list[dict]:
 			filters={"rating_open": 1, "hidden": ["!=", 1], "archived": ["!=", 1]},
 			fields=["name", "kind", "media", "rating_open", "hidden", "archived", "creation"],
 		)
-		rateable = [a for a in assets if a.get("media") and derived.is_rateable_asset(a, "all")]
+		skip = hide.asset_kinds(hidden)
+		rateable = [a for a in assets if a.get("media") and a.get("kind") not in skip and derived.is_rateable_asset(a, "all")]
 		mine = rated["asset"]
 		for name in derived.waiting_for_rating([a["name"] for a in rateable], mine):
 			a = next(x for x in rateable if x["name"] == name)
@@ -199,10 +204,11 @@ def rate_candidates(loader: Loader, kind="all") -> list[dict]:
 	return out
 
 
-def counts() -> dict:
+def counts(exclude_format=None) -> dict:
+	hidden = hide.parse(exclude_format)
 	loader = Loader()
 	founder = actor.is_founder(loader.roles)
-	to_approve = len(awaiting_versions()) if founder else 0  # the same query as the to_approve list
+	to_approve = len(awaiting_versions(hidden=hidden)) if founder else 0  # the same query as the to_approve list
 	decisions = frappe.db.count("Studio Decision", {"status": "Open"}) if founder else 0
 	ideas = frappe.db.count("Studio Idea", {"status": "Open"}) if founder else 0
 	unread = frappe.db.count(
@@ -212,19 +218,20 @@ def counts() -> dict:
 		"to_approve": int(to_approve),
 		"decisions": int(decisions or 0),
 		"ideas": int(ideas or 0),
-		"to_rate": len(rate_candidates(loader)),
+		"to_rate": len(rate_candidates(loader, "all", hidden)),
 		"unread_notifications": int(unread or 0),
 		"total": int(to_approve) + int(decisions or 0) + int(ideas or 0),
 	}
 
 
-def to_rate(limit=None, after=None, kind=None) -> dict:
+def to_rate(limit=None, after=None, kind=None, exclude_format=None) -> dict:
+	hidden = hide.parse(exclude_format)
 	kind = kind or "all"
 	if kind not in KINDS:
 		raise StudioValidationError("kind must be version, asset or all.", field="kind")
 	loader = Loader()
 	n = paging.clamp_limit(limit)
-	cands = rate_candidates(loader, kind)
+	cands = rate_candidates(loader, kind, hidden)
 	if after:
 		_, last = paging.decode_cursor(after)
 		cands = [c for c in cands if c["key"] < last]
@@ -272,10 +279,11 @@ def to_rate(limit=None, after=None, kind=None) -> dict:
 	return {"items": items, "next": nxt}
 
 
-def to_approve(limit=None, after=None, scope=None) -> dict:
+def to_approve(limit=None, after=None, scope=None, exclude_format=None) -> dict:
 	"""``Page<ApproveCard>``: one card per version. ``scope`` ``waiting`` (the default): versions waiting for the
 	founder's yes, oldest wait first. ``approved``: versions he approved that go out in the next 7 days, earliest slot
 	first. The cursor is the last card's sort key plus its version id."""
+	hidden = hide.parse(exclude_format)
 	scope = (scope or "waiting").strip().lower()
 	if scope not in SCOPES:
 		raise StudioValidationError("scope must be waiting or approved.", field="scope")
@@ -283,7 +291,7 @@ def to_approve(limit=None, after=None, scope=None) -> dict:
 	rule_service.preload()
 	loader = Loader(memo=True)
 	pieces_in_scope: dict[str, dict] = {}
-	queue = approve_queue(pieces_in_scope) if scope == "waiting" else approved_queue(pieces_in_scope)
+	queue = approve_queue(pieces_in_scope, hidden) if scope == "waiting" else approved_queue(pieces_in_scope, hidden=hidden)
 	total = len(queue)
 	start = 0
 	if after:

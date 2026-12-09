@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 
 import frappe
 
-from jarz_social.services.studio import approval, calendar_facts, derived, lifecycle_facts, paging, settings_api, tasks_api
+from jarz_social.services.studio import approval, calendar_facts, derived, hide, lifecycle_facts, paging, settings_api, tasks_api
 from jarz_social.services.studio.errors import StudioNotFoundError, StudioValidationError
 from jarz_social.services.studio.load import Loader, get_all
 from jarz_social.services.studio import rules as rule_service
@@ -41,7 +41,8 @@ def _changed(doctype, since, filters, fields, archived_field=None):
 	return got["items"], got["deleted"]
 
 
-def range_(from_date, to_date, channel=None, status=None, assignee=None, modified_since=None) -> dict:
+def range_(from_date, to_date, channel=None, status=None, assignee=None, modified_since=None, exclude_format=None) -> dict:
+	hidden = hide.parse(exclude_format)
 	start, end = _day(from_date, "from"), _day(to_date, "to")
 	if end < start:
 		raise StudioValidationError("to must not be before from.", field="to")
@@ -61,6 +62,7 @@ def range_(from_date, to_date, channel=None, status=None, assignee=None, modifie
 		post_filters.append(["assignee_team" if assignee in TEAM_KEYS else "assignee", "=", assignee])
 	post_rows, gone = _changed("Social Post", modified_since, post_filters, post_wire.POST_FIELDS)
 	deleted.update(gone)
+	post_rows = hide.keep_posts(post_rows, hidden)  # a hidden format's post is left out, never reported as deleted
 	post_rows.sort(key=lambda r: (str(r.get("slot_time") or ""), r["name"]))
 
 	moment_rows, gone = _changed(
