@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import frappe
 
-from jarz_social.services.studio import gate, gate_checks, lifecycle, lifecycle_facts, lookups
+from jarz_social.services.studio import actor, gate, gate_checks, lifecycle, lifecycle_facts, lookups
 from jarz_social.services.studio import ideas as idea_service
 from jarz_social.services.studio import pieces_api, readings, verdicts, versions_api
 from jarz_social.services.studio.common import blank
@@ -37,7 +37,7 @@ GATE_KEYS = gate_checks.ATTEST_KEYS
 def _piece(piece_id) -> dict:
 	name = need(piece_id, "piece_id")
 	rows = frappe.get_all(
-		PIECE, filters={"name": name}, fields=["name", "archived", "current_version", "format", "stage"], limit_page_length=1
+		PIECE, filters={"name": name}, fields=["name", "archived", "current_version", "format", "stage", "parked"], limit_page_length=1
 	)
 	if not rows or rows[0].get("archived"):
 		raise StudioNotFoundError()
@@ -315,6 +315,23 @@ def _same_files(piece: str, kind: str, media_ids: list, frames: list) -> str | N
 	return name if media == list(media_ids) and assets == list(frames) else None
 
 
+FINISHED_FORMATS = ("static", "carousel")  # a finished file needs no shoot
+
+
+def _advance_finished_file(piece: dict, media_list: list) -> None:
+	"""The bot files a finished static or carousel on a piece that is still an Idea or a Script: the piece goes to To
+	edit first, through the lifecycle's own move (history, notifications and ``skip_shoot_reason`` as a person's
+	move writes them, the actor the bot), so the version can follow. Reels, trials, stories, the uploader, a call
+	with no files and a parked piece are left to the usual refusal in ``versions_api.add``."""
+	if piece.get("stage") not in ("Idea", "Script") or piece.get("format") not in FINISHED_FORMATS:
+		return
+	if not media_list or piece.get("parked") or not actor.is_service(actor.user_roles()):
+		return
+	lifecycle.advance_finished_file(
+		piece["name"], reason=f"Finished {piece['format']} filed by Claude (studio-bot)"
+	)
+
+
 def version_add(piece_id, kind, media_ids, langs, frames, title, verdict, gates, reading, caption) -> dict:
 	"""Add a cut. The bot may bring its verdict, gate attestations and the reading of the file with it; the
 	uploader may only add the files. The caption (when given) is only what the attestations are tied to."""
@@ -339,6 +356,7 @@ def version_add(piece_id, kind, media_ids, langs, frames, title, verdict, gates,
 	frame_list = as_list(frames, "frames")
 	version = _same_files(piece["name"], kind, media_list, frame_list)
 	if version is None:
+		_advance_finished_file(piece, media_list)
 		wire = versions_api.add(piece["name"], kind, media_list, as_list(langs, "langs"), frame_list, title)
 		version = wire["id"]
 	if reading not in (None, "", {}):

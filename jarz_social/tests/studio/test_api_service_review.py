@@ -113,6 +113,101 @@ class TestVersionAdd(ServiceBase):
 		self.assertFails("NOT_FOUND", 404)
 
 
+class TestFinishedFileAdvance(ServiceBase):
+	"""The bot files a finished static or carousel on an Idea or a Script: the piece goes to To edit first."""
+
+	def piece(self, name, fmt, stage, **kw):
+		self.site.add("Studio Piece", name=name, title="Filed by the bot", format=fmt, stage=stage, archived=0, assignee=None,
+			assignee_team="claude", **kw)  # fmt: skip
+
+	def add(self, piece, kind="static", **kw):
+		kw.setdefault("media_ids", [M(121)])
+		return self.call(service.version_add, piece_id=piece, kind=kind, **kw)
+
+	def spy(self):
+		from unittest import mock
+
+		from jarz_social.services.studio import lifecycle
+
+		return mock.patch.object(lifecycle, "_write_piece", wraps=lifecycle._write_piece)
+
+	def test_a_static_idea_goes_to_to_edit_and_takes_the_version(self):
+		self.piece("PC-00901", "static", "Idea")
+		with self.spy() as write:
+			out = self.add("PC-00901", title="Cut 1")
+		assert_matches_shape(out, "service.version_add")
+		self.assertEqual(out["id"], "PC-00901-v1")
+		row = self.site.row("Studio Piece", "PC-00901")
+		self.assertEqual(row["stage"], "To edit")
+		self.assertEqual(row["skip_shoot_reason"], "Finished static filed by Claude (studio-bot)")
+		# one save through the lifecycle's own writer, stage and reason together, so the piece's history shows one line
+		writes = [c.args for c in write.call_args_list if c.args[1].get("stage")]
+		self.assertEqual(writes, [("PC-00901", {"stage": "To edit", "skip_shoot_reason": "Finished static filed by Claude (studio-bot)"})])
+		self.assertEqual(len(self.rows("Studio Version", piece="PC-00901")), 1)
+
+	def test_a_carousel_script_goes_to_to_edit_and_takes_the_version(self):
+		self.piece("PC-00902", "carousel", "Script")
+		self.site.add("Studio Media", name=M(122), kind="image", lang=None)
+		out = self.add("PC-00902", kind="carousel", media_ids=[M(121), M(122)])
+		self.assertEqual(out["id"], "PC-00902-v1")
+		row = self.site.row("Studio Piece", "PC-00902")
+		self.assertEqual((row["stage"], row["skip_shoot_reason"]), ("To edit", "Finished carousel filed by Claude (studio-bot)"))
+
+	def test_the_same_files_again_do_not_advance_or_add_twice(self):
+		self.piece("PC-00903", "static", "Idea")
+		first = self.add("PC-00903")
+		with self.spy() as write:
+			again = self.add("PC-00903")
+		self.assertEqual(again["id"], first["id"])
+		self.assertEqual([c for c in write.call_args_list if c.args[1].get("stage")], [])
+
+	def test_a_reel_is_still_refused_and_stays_where_it_was(self):
+		self.piece("PC-00904", "reel", "Idea")
+		self.assertIsNone(self.add("PC-00904", kind="video"))
+		self.assertFails("VALIDATION", 422, "piece_id")
+		self.assertEqual(self.site.row("Studio Piece", "PC-00904")["stage"], "Idea")
+		self.assertEqual(self.rows("Studio Version", piece="PC-00904"), [])
+
+	def test_a_trial_and_a_story_are_still_refused(self):
+		for name, fmt, kind in (("PC-00905", "trial", "video"), ("PC-00906", "story", "story")):
+			with self.subTest(fmt=fmt):
+				self.piece(name, fmt, "Script")
+				self.site.response.clear()
+				self.assertIsNone(self.add(name, kind=kind, media_ids=[] if kind == "story" else [M(121)]))
+				self.assertEqual(self.site.row("Studio Piece", name)["stage"], "Script")
+				self.assertEqual(self.rows("Studio Version", piece=name), [])
+
+	def test_a_parked_piece_is_still_refused(self):
+		self.assertIsNone(self.add("PC-00002"))  # a parked static Script
+		self.assertFails("VALIDATION", 422, "piece_id")
+		row = self.site.row("Studio Piece", "PC-00002")
+		self.assertEqual((row["stage"], row.get("skip_shoot_reason")), ("Script", None))
+
+	def test_a_call_with_no_files_does_not_advance(self):
+		self.piece("PC-00907", "static", "Idea")
+		self.assertIsNone(self.add("PC-00907", media_ids=[]))
+		self.assertEqual(self.site.row("Studio Piece", "PC-00907")["stage"], "Idea")
+
+	def test_a_real_shoot_route_is_refused(self):
+		self.piece("PC-00908", "static", "Script", route="Real shoot")
+		self.assertIsNone(self.add("PC-00908"))
+		self.assertEqual(self.site.row("Studio Piece", "PC-00908")["stage"], "Script")
+
+	def test_the_uploader_does_not_advance_a_piece(self):
+		self.piece("PC-00909", "static", "Idea")
+		self.robot()
+		self.assertIsNone(self.add("PC-00909"))
+		self.assertEqual(self.site.row("Studio Piece", "PC-00909")["stage"], "Idea")
+		self.assertEqual(self.rows("Studio Version", piece="PC-00909"), [])
+
+	def test_a_person_cannot_use_the_service_call_at_all(self):
+		self.piece("PC-00910", "static", "Idea")
+		self.person("ali")
+		self.assertIsNone(self.add("PC-00910"))
+		self.assertFails("NOT_PERMITTED", 403)
+		self.assertEqual(self.site.row("Studio Piece", "PC-00910")["stage"], "Idea")
+
+
 class TestVerdictAdd(ServiceBase):
 	def add(self, **kw):
 		base = {"piece_id": "PC-00163", "version_id": "PC-00163-v2", "phase": "final", "verdict": "FIX", "sell": 3.1, "pct": 58,

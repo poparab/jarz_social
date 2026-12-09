@@ -436,6 +436,36 @@ def move(piece_name: str, to_stage: str, actor=None, reason: str | None = None) 
 	return frappe.db.get_value(PIECE, piece_name, "stage")
 
 
+def advance_finished_file(piece_name: str, actor=None, reason: str | None = None) -> str:
+	"""A finished static or carousel the service files on an Idea or a Script goes straight to To edit: there is no
+	shoot to wait for. It is the Script to To edit move written the way ``move`` writes it (``_apply_stage``: the
+	stage and ``skip_shoot_reason`` in one save, so the piece's history and the notifications are the same), for
+	the service only. The sell verdict is not asked here: it comes with the version, and the To edit to In review
+	rule asks for it. A parked or archived piece, a Real shoot route and a piece with shots stay refused."""
+	actor = actor if actor is not None else make_actor()
+	if not actors.is_service(_roles(actor)):
+		raise StudioNotPermittedError()
+	if blank(reason):
+		raise StudioValidationError("Say why the shoot is skipped.", field="reason")
+	piece = lifecycle_facts.piece_dict(piece_name)
+	facts = lifecycle_facts.load_facts(piece_name, piece)
+	if piece.get("stage") not in ("Idea", "Script") or piece.get("format") not in ("static", "carousel"):
+		raise StudioValidationError("Only a static or a carousel on an idea or a script goes to To edit this way.", field="piece_id")
+	if piece.get("archived"):
+		problems = [gate.problem("archived", words.line("gate.archived_move"))]
+	elif piece.get("parked"):
+		problems = [gate.problem("parked", words.line("gate.parked"))]
+	elif piece.get("route") == "Real shoot" or any(not s.get("archived") for s in facts.get("shots") or ()):
+		problems = [gate.problem("needs_shoot", words.line("gate.needs_shoot", a=words.term("stage", "To shoot"), b=words.term("stage", "To edit")))]
+	else:
+		problems = []
+	if problems:
+		raise StudioGateError(problems, message=problems[0]["message"])
+	_apply_stage(piece, facts, "To edit", {"skip_shoot_reason": reason})
+	restage(piece_name)
+	return frappe.db.get_value(PIECE, piece_name, "stage")
+
+
 def park(piece_name: str, reason: str, actor=None) -> None:
 	"""Take the piece off the path without deleting it (a reason is required)."""
 	actor = actor if actor is not None else make_actor()
