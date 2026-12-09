@@ -117,7 +117,7 @@ def bootstrap(user: str, registry: Any, lang: str | None = None) -> dict[str, An
 		# phase 5: the spoken brief is deterministic (no model), ready whenever the person may ask for a briefing
 		"brief_ready": bool(kinds.get("briefing")),
 		"brief_week_ready": bool(kinds.get("briefing")) and date.fromisoformat(today).weekday() == 6,
-		"second_confirm_kinds": list(sc.SECOND_CONFIRM_KINDS) if any(kinds.get(k) for k in sc.SECOND_CONFIRM_KINDS) else [],
+		"second_confirm_kinds": [k for k in sc.SECOND_CONFIRM_KINDS if kinds.get(k)],
 		"nudges": nudges.pending(user, reply),
 	}
 

@@ -63,7 +63,7 @@ class TestThumbs(TodayBase):
 		self.assertIsNone(self.thumb(out, "due_today", "PC-00120"))  # a script: no version yet
 
 	def test_ads_use_the_ads_version_and_none_without_a_creative(self):
-		out = self.get()
+		out = self.get(LEAD)
 		self.assertEqual(self.thumb(out, "ads_due", "AD-00013:d7")["thumb_url"], URL % 2)
 		self.assertIsNone(self.thumb(out, "ads_due", "AD-00015:d4"))
 

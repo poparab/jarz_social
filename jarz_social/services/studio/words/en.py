@@ -126,7 +126,7 @@ TEXT = {
 	"audience.post_published": "Founder, Lead",
 	"audience.post_failed": "Founder, Lead",
 	"audience.job_failed": "Founder, Lead",
-	"audience.paid_due": "Founder",
+	"audience.paid_due": "Lead",
 	"audience.read_due": "Founder",
 	"audience.waited_too_long": "Whoever holds it",
 	"audience.scorecard_ready": "Founder, Lead",

@@ -176,61 +176,6 @@
       ]
     },
     {
-      "key": "ads_due",
-      "title": "Paid reads due",
-      "count": 2,
-      "level": "warn",
-      "more_route": null,
-      "lines": [
-        {
-          "id": "AD-00013:d7",
-          "kind": "ad",
-          "title": "reel-p18-v7: day 7 read",
-          "subtitle": "Testing · 6 purchases · 168 EGP each",
-          "level": "warn",
-          "due": "2026-11-25T00:00:00+02:00",
-          "route": "/paid?round=R2b",
-          "thumb": {
-            "id": "MED-000000128",
-            "kind": "video",
-            "thumb_url": "https://cdn.example.test/review/MED-000000128/thumb.jpg",
-            "poster_url": "https://cdn.example.test/review/MED-000000128/poster.jpg",
-            "feed_url": "https://cdn.example.test/review/MED-000000128/feed.mp4",
-            "url": "https://cdn.example.test/review/MED-000000128/main.mp4",
-            "width": 1080,
-            "height": 1920,
-            "duration_s": 24.0
-          },
-          "ref": {
-            "doctype": "Studio Ad",
-            "name": "AD-00013"
-          },
-          "badge": "d7",
-          "actions": [
-            "open"
-          ]
-        },
-        {
-          "id": "AD-00015:d4",
-          "kind": "ad",
-          "title": "static-flavors-reviews: day 4 read",
-          "subtitle": "Testing · 2 purchases · 231 EGP each",
-          "level": "warn",
-          "due": "2026-11-24T00:00:00+02:00",
-          "route": "/paid?round=R3",
-          "thumb": null,
-          "ref": {
-            "doctype": "Studio Ad",
-            "name": "AD-00015"
-          },
-          "badge": "d4",
-          "actions": [
-            "open"
-          ]
-        }
-      ]
-    },
-    {
       "key": "reads_missing",
       "title": "72-hour reads missing",
       "count": 1,

@@ -44,7 +44,7 @@ class TestRoundGet(PaidCase):
 			 "purchases": 6, "purchase_value": 1800, "cpa": 168, "ctr": 2.1, "frequency": 1.25, "hold3": 19.5},
 		)  # fmt: skip
 		self.assertEqual(ad["windows"], {"d4": "2026-11-21", "d7": "2026-11-25"})
-		self.assertEqual((ad["read_due"], ad["social_ad_id"], ad["actions"]), ("d7", "S13", ["set_state"]))
+		self.assertEqual((ad["read_due"], ad["social_ad_id"], ad["actions"]), ("d7", "S13", []))  # the founder reads: no actions (1.8)
 		self.assertTrue(ad["hint"]["text"].startswith("AGAIN:"))
 		self.assertEqual(ad["hint"]["level"], "warn")
 
@@ -68,8 +68,12 @@ class TestRoundGet(PaidCase):
 		ad = next(a for a in out["ads"] if a["id"] == "AD-V")
 		self.assertEqual((ad["piece"]["id"], ad["version"]["id"]), ("PC-90001", v))
 
-	def test_the_lead_reads_with_no_actions_and_others_are_refused(self):
+	def test_the_lead_acts_the_founder_reads_and_others_are_refused(self):
 		self.login("ali")
+		out = self.call(api.round_get, round_code="R2b")
+		self.assertEqual(out["actions"], ["edit"])
+		self.assertTrue(all(a["actions"] == ["set_state"] for a in out["ads"]))
+		self.login("abdelrahman")
 		out = self.call(api.round_get, round_code="R2b")
 		self.assertEqual(out["actions"], [])
 		self.assertTrue(all(a["actions"] == [] for a in out["ads"]))
@@ -116,7 +120,7 @@ class TestRoundSet(PaidCase):
 		out = self.set(title="Round 5", note="Hero window")
 		assert_matches_shape(out, "paid.round_set")
 		self.assertEqual((out["code"], out["launch_date"], out["d4_date"], out["d7_date"]), ("R5", "2026-12-05", "2026-12-08", "2026-12-12"))
-		self.assertEqual((out["title"], out["note"], out["ads"], out["actions"]), ("Round 5", "Hero window", [], ["edit"]))
+		self.assertEqual((out["title"], out["note"], out["ads"], out["actions"]), ("Round 5", "Hero window", [], []))
 
 	def test_moves_a_round_and_keeps_what_was_not_sent(self):
 		out = self.set(round_code="R3", launch_date="2026-11-22")
@@ -138,8 +142,13 @@ class TestRoundSet(PaidCase):
 		self.refused("VALIDATION", api.round_set, round_code="R5", launch_date="2026-12-06", request_id="rs-1")
 		self.assertEqual(self.site.error["error"]["field"], "request_id")
 
-	def test_roles_and_shadow(self):
+	def test_the_lead_runs_the_rounds_too(self):  # contract 1.8: paid action is the lead's (and still the founder's)
 		self.login("ali")
+		out = self.set(round_code="R5", launch_date="2026-12-05", request_id="lead-1")
+		self.assertEqual(out["launch_date"], "2026-12-05")
+
+	def test_roles_and_shadow(self):
+		self.login("kareem")
 		self.refused("NOT_PERMITTED", api.round_set, round_code="R5", launch_date="2026-12-05", request_id="x")
 		self.login("abdelrahman", "Shadow")
 		self.refused("SHADOW_MODE", api.round_set, round_code="R5", launch_date="2026-12-05", request_id="y")
@@ -180,7 +189,7 @@ class TestAdSetState(PaidCase):
 
 	def test_a_round_alone_moves_a_queued_ad_in_with_the_reads_still_due(self):
 		out = self.set(self.q1, round_code="R4")
-		self.assertEqual((out["round_code"], out["state"], out["state_set_at"], out["actions"]), ("R4", None, None, ["set_state"]))
+		self.assertEqual((out["round_code"], out["state"], out["state_set_at"], out["actions"]), ("R4", None, None, []))
 
 	def test_a_queued_ad_needs_a_round_to_leave(self):
 		self.refused("VALIDATION", api.ad_set_state, ad_id=self.q1, state="Testing", request_id="n1")
@@ -223,7 +232,7 @@ class TestAdSetState(PaidCase):
 		a = self.call(api.ad_set_state, ad_id="AD-00013", state="Testing", request_id="same")
 		self.assertEqual(self.call(api.ad_set_state, ad_id="AD-00013", state="Testing", request_id="same"), a)
 		self.refused("VALIDATION", api.ad_set_state, ad_id="AD-00013", state="Off", request_id="same")
-		self.login("ali")
+		self.login("kareem")
 		self.refused("NOT_PERMITTED", api.ad_set_state, ad_id="AD-00013", state="Off", request_id="r2")
 		self.login("abdelrahman", "Shadow")
 		self.refused("SHADOW_MODE", api.ad_set_state, ad_id="AD-00013", state="Off", request_id="r3")
@@ -244,7 +253,7 @@ class TestQueue(PaidCase):
 		item = out["items"][0]
 		self.assertEqual((item["version"]["id"], item["piece"]["id"], item["queue_note"], item["ready_for_ads"]), (first, "PC-90001", "Hero window ends Friday", True))
 		self.assertEqual(item["queued_by"], {"key": "abdelrahman", "full_name": "Abdelrahman"})
-		self.assertEqual(item["actions"], ["remove", "move"])
+		self.assertEqual(item["actions"], [])  # the founder reads the queue; the lead moves it (1.8)
 		ad = self.site.rows("Studio Ad")[0]
 		self.assertEqual((ad["state"], ad["version"], ad["piece"], ad.get("round")), ("Queued", first, "PC-90001", None))
 
@@ -286,7 +295,7 @@ class TestQueue(PaidCase):
 
 	def test_roles_and_shadow(self):
 		v = self.piece_version(1)
-		self.login("ali")
+		self.login("kareem")
 		self.refused("NOT_PERMITTED", api.queue_add, version_id=v, request_id="r1")
 		self.login("abdelrahman", "Shadow")
 		self.refused("SHADOW_MODE", api.queue_add, version_id=v, request_id="r2")
@@ -310,7 +319,7 @@ class TestQueue(PaidCase):
 		first = self.call(api.queue_remove, ad_id=a, request_id="rm4")
 		self.assertEqual(self.call(api.queue_remove, ad_id=a, request_id="rm4"), first)
 		b = self.queued(2, 1)
-		self.login("ali")
+		self.login("kareem")
 		self.refused("NOT_PERMITTED", api.queue_remove, ad_id=b, request_id="rm5")
 		self.login("abdelrahman", "Shadow")
 		self.refused("SHADOW_MODE", api.queue_remove, ad_id=b, request_id="rm6")
@@ -335,7 +344,7 @@ class TestQueue(PaidCase):
 		a, b = self.queued(1, 1), self.queued(2, 2)
 		first = self.call(api.queue_reorder, ad_ids=[b, a], request_id="ro2")
 		self.assertEqual(self.call(api.queue_reorder, ad_ids=[b, a], request_id="ro2"), first)
-		self.login("ali")
+		self.login("kareem")
 		self.refused("NOT_PERMITTED", api.queue_reorder, ad_ids=[a, b], request_id="ro3")
 		self.login("abdelrahman", "Shadow")
 		self.refused("SHADOW_MODE", api.queue_reorder, ad_ids=[a, b], request_id="ro4")
@@ -381,12 +390,16 @@ class TestOverview(PaidCase):
 		self.assertNotIn(("round_launch", "R3"), due)  # launched on the 21st
 		self.assertNotIn(("read_d7", "AD-RET"), due)
 
-	def test_the_lead_sees_the_same_without_actions(self):
+	def test_the_lead_has_the_actions_and_the_founder_sees_the_same_without(self):
 		self.login("ali")
 		out = self.call(api.overview)
 		assert_matches_shape(out, "paid.overview")
+		self.assertEqual(out["queue"][0]["actions"], ["remove", "move"])
+		self.assertEqual(out["stop_signs"][0]["actions"], ["resolve"])
+		self.login("abdelrahman")
+		out = self.call(api.overview)
 		self.assertEqual(out["queue"][0]["actions"], [])
-		self.assertEqual(out["stop_signs"][0]["actions"], [])
+		self.assertEqual(out["stop_signs"][0]["actions"], ["resolve"])  # a data-check signal, not a paid-job one
 
 	def test_others_are_refused_and_an_empty_site_works(self):
 		self.login("kareem")

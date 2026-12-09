@@ -139,7 +139,7 @@ TEXT = {
 	"audience.post_published": "المؤسس ومسؤول التسويق",
 	"audience.post_failed": "المؤسس ومسؤول التسويق",
 	"audience.job_failed": "المؤسس ومسؤول التسويق",
-	"audience.paid_due": "المؤسس",
+	"audience.paid_due": "مسؤول التسويق",
 	"audience.read_due": "المؤسس",
 	"audience.waited_too_long": "اللي معاه الشغل",
 	"audience.scorecard_ready": "المؤسس ومسؤول التسويق",

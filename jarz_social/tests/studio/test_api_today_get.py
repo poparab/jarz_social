@@ -40,7 +40,7 @@ class TestShapes(TodayBase):
 
 	def test_each_role_matches_the_contract_and_gets_its_block_order(self):
 		order = {
-			FOUNDER: ["to_approve", "decisions", "ready_to_post", "due_today", "ads_due", "reads_missing", "didnt_go_out", "unplanned", "unconfirmed", "shoot_tomorrow", "ideas", "advice", "warnings"],
+			FOUNDER: ["to_approve", "decisions", "ready_to_post", "due_today", "reads_missing", "didnt_go_out", "unplanned", "unconfirmed", "shoot_tomorrow", "ideas", "advice", "warnings"],
 			LEAD: ["blocked", "didnt_go_out", "due_today", "ready_to_post", "reads_missing", "unconfirmed", "shoot_tomorrow", "ads_due", "advice", "warnings"],
 			CREATOR: ["sent_back", "due_today", "shoot_tomorrow", "reads_missing", "didnt_go_out"],
 			STORY: ["stories", "due_today", "didnt_go_out"],
@@ -156,18 +156,21 @@ class TestFounder(TodayBase):
 		l = self.line("unplanned", "instagram:1801")
 		self.assertEqual((l["route"], l["actions"], l["title"]), ("/calendar?actual=instagram:1801", ["match", "ignore"], "Instagram reel posted Mon 23 Nov, 19:42"))  # fmt: skip
 
-	def test_ads_due_day7_before_day4_with_numbers_and_the_round_launch(self):
-		self.assertEqual(self.ids(self.out, "ads_due"), ["AD-00015:d4", "AD-00013:d7", "round:2026-11-25"])
-		d7 = self.line("ads_due", "AD-00013:d7")
-		self.assertEqual(
-			(d7["route"], d7["badge"], d7["title"]), ("/paid?round=R2b", "d7", "reel-p18-v7: day 7 read")
-		)
-		self.assertEqual(d7["subtitle"], "Testing · 6 purchases · 168 EGP each")
-		self.assertEqual(
-			self.line("ads_due", "AD-00015:d4")["subtitle"], "Testing · 2 purchases · 231 EGP each"
-		)
-		self.assertNotIn("AD-00016:d7", self.ids(self.out, "ads_due"))  # already a Winner
-		self.assertEqual(self.line("ads_due", "round:2026-11-25")["subtitle"], "1 ad in the queue")
+	def test_the_founder_has_no_paid_action_on_today(self):  # contract 1.8: paid action is the lead's; he reads results
+		self.assertIsNone(self.block(self.out, "ads_due"))
+		self.assertEqual(self.out["counts"]["total"], self.out["counts"]["to_approve"] + self.out["counts"]["decisions"] + self.out["counts"]["ideas"])
+		for b in self.out["blocks"]:
+			self.assertFalse([l for l in b["lines"] if l["route"].startswith("/paid")], b["key"])
+
+	def test_the_founder_does_not_see_the_paid_job_signals(self):
+		self.site.add("Studio Signal", name="sig-paid-pause", signal_date=date(2026, 11, 25), section="paid", src="jobs-paid",
+			level="warn", text="Pause T5a", owner_name="Abdelrahman", resolved=0, ids_json="{}")  # fmt: skip
+		self.as_(FOUNDER)
+		founder = api.get()
+		self.assertNotIn("sig-paid-pause", self.ids(founder, "advice") + self.ids(founder, "warnings"))
+		self.as_(LEAD)
+		lead = api.get()
+		self.assertIn("sig-paid-pause", self.ids(lead, "advice") + self.ids(lead, "warnings"))
 
 	def test_not_confirmed_tasks_of_ali_are_hers_and_the_old_shoot_is_shown(self):
 		self.assertEqual(self.ids(self.out, "unconfirmed"), ["SHOOT-0004"])
@@ -247,8 +250,21 @@ class TestLead(TodayBase):
 			{"to_approve": 0, "decisions": 0, "ideas": 0, "total": 0},
 		)
 
-	def test_ads_reads_without_the_launch_step(self):
-		self.assertEqual(self.ids(self.out, "ads_due"), ["AD-00015:d4", "AD-00013:d7"])
+	def line(self, key, id):
+		return next(l for l in self.block(self.out, key)["lines"] if l["id"] == id)
+
+	def test_ads_due_day7_before_day4_with_numbers_and_the_round_launch(self):
+		self.assertEqual(self.ids(self.out, "ads_due"), ["AD-00015:d4", "AD-00013:d7", "round:2026-11-25"])
+		d7 = self.line("ads_due", "AD-00013:d7")
+		self.assertEqual(
+			(d7["route"], d7["badge"], d7["title"]), ("/paid?round=R2b", "d7", "reel-p18-v7: day 7 read")
+		)
+		self.assertEqual(d7["subtitle"], "Testing · 6 purchases · 168 EGP each")
+		self.assertEqual(
+			self.line("ads_due", "AD-00015:d4")["subtitle"], "Testing · 2 purchases · 231 EGP each"
+		)
+		self.assertNotIn("AD-00016:d7", self.ids(self.out, "ads_due"))  # already a Winner
+		self.assertEqual(self.line("ads_due", "round:2026-11-25")["subtitle"], "1 ad in the queue")
 
 
 class TestCreator(TodayBase):
@@ -370,23 +386,23 @@ class TestTimingAndRules(TodayBase):
 		self.assertIsNone(self.block(self.lines(today_reads_days=2), "reads_missing"))
 
 	def test_ad_reads_follow_the_round_offsets(self):
-		out = self.lines(read_d7_offset=8)
+		out = self.lines(LEAD, read_d7_offset=8)
 		self.assertNotIn("AD-00013:d7", self.ids(out, "ads_due"))
 		self.assertIn("AD-00013:d4", self.ids(out, "ads_due"))  # day 4 was 21 Nov and nobody set a state
 
 	def test_an_ad_with_a_state_set_after_day4_has_no_day4_line(self):
 		self.site.row("Studio Ad", "AD-00015")["state_set_at"] = dt(24, 10)
-		self.assertNotIn("AD-00015:d4", self.ids(self.lines(), "ads_due"))
+		self.assertNotIn("AD-00015:d4", self.ids(self.lines(LEAD), "ads_due"))
 
-	def test_launch_step_only_on_the_rule_weekdays_and_only_the_founder(self):
+	def test_launch_step_only_on_the_rule_weekdays_and_only_the_lead(self):
 		thursday = datetime(2026, 11, 26, 9, 0)
-		self.assertNotIn("round:2026-11-26", self.ids(self.lines(now=thursday), "ads_due"))
+		self.assertNotIn("round:2026-11-26", self.ids(self.lines(LEAD, now=thursday), "ads_due"))
 		saturday = datetime(2026, 11, 28, 9, 0)
-		self.assertIn("round:2026-11-28", self.ids(self.lines(now=saturday), "ads_due"))
-		self.assertNotIn("round:2026-11-28", self.ids(self.lines(LEAD, now=saturday), "ads_due"))
+		self.assertIn("round:2026-11-28", self.ids(self.lines(LEAD, now=saturday), "ads_due"))
+		self.assertIsNone(self.block(self.lines(FOUNDER, now=saturday), "ads_due"))
 		self.site.add("Studio Round", name="R4", round_code="R4", launch_date=date(2026, 11, 28), archived=0)
 		self.assertNotIn(
-			"round:2026-11-28", self.ids(self.lines(now=saturday), "ads_due")
+			"round:2026-11-28", self.ids(self.lines(LEAD, now=saturday), "ads_due")
 		)  # already launched
 
 	def test_tasks_show_from_the_rule_days_before(self):

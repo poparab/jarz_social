@@ -120,11 +120,12 @@ class TestSchema(unittest.TestCase):
 
 PHASE1 = {"idea", "task", "task_done", "shoot", "shot_note", "comment", "reference", "ask", "briefing"}
 WORK = {"piece_new", "piece_edit", "piece_move", "post_plan", "post_move", "post_wont", "post_posted", "results_read", "shoot_edit"}
-FOUNDER_ONLY = {"approve", "send_back", "decide", "idea_keep", "idea_drop", "paid"}
+FOUNDER_ONLY = {"approve", "send_back", "decide", "idea_keep", "idea_drop"}
+PAID = {"paid"}  # the lead runs the buying (contract 1.8); the founder may still act
 CREATIVE = {"caption", "script", "shot_list_from_ref"}
 EXPECTED = {
-	FOUNDER: PHASE1 | WORK | FOUNDER_ONLY | CREATIVE | {"study"},
-	LEAD: PHASE1 | WORK | CREATIVE | {"study"},
+	FOUNDER: PHASE1 | WORK | FOUNDER_ONLY | PAID | CREATIVE | {"study"},
+	LEAD: PHASE1 | WORK | PAID | CREATIVE | {"study"},
 	CREATOR: {"idea", "task_done", "shot_note", "comment", "ask", "briefing", "piece_new", "piece_edit", "piece_move", "results_read", "caption", "script"},
 	STORY: {"idea", "task_done", "comment", "ask", "briefing", "post_plan", "post_wont", "post_posted", "caption"},
 }

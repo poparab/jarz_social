@@ -1,5 +1,5 @@
 """Studio ``paid`` endpoints (API_CONTRACT 3.12): overview, round_get, round_set, ad_set_state, queue_add,
-queue_remove, queue_reorder. The Founder runs paid and writes; the Marketing Lead reads."""
+queue_remove, queue_reorder. The Marketing Lead runs paid (contract 1.8; the Founder may still write but reads results in the app)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def round_get(round_code: str | None = None):
 	return service.round_get(round_code)
 
 
-@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
 def round_set(
 	round_code: str | None = None,
 	launch_date: date | None = None,
@@ -31,7 +31,7 @@ def round_set(
 	return service.round_set(round_code, launch_date, provided(title=title, note=note))
 
 
-@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
 def ad_set_state(
 	ad_id: str | None = None,
 	round_code: str | None = UNSET,
@@ -43,16 +43,16 @@ def ad_set_state(
 	return service.ad_set_state(ad_id, provided(round_code=round_code, state=state, note=note), base_modified)
 
 
-@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
 def queue_add(version_id: str | None = None, note: str | None = None, request_id: str = ""):
 	return service.queue_add(version_id, note)
 
 
-@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
 def queue_remove(ad_id: str | None = None, request_id: str = ""):
 	return service.queue_remove(ad_id)
 
 
-@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
 def queue_reorder(ad_ids: Json = None, request_id: str = ""):
 	return service.queue_reorder(ad_ids)

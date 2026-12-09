@@ -24,7 +24,7 @@ FOUNDER, LEAD, CREATOR, STORY = "Founder", "Marketing Lead", "Creator", "Story L
 # own jobs need that the contract's list leaves out (BlockKey allows them): Founder due_today.
 ROLE_ORDER = {
 	FOUNDER: (
-		"to_approve", "decisions", "ready_to_post", "due_today", "ads_due", "reads_missing", "didnt_go_out",
+		"to_approve", "decisions", "ready_to_post", "due_today", "reads_missing", "didnt_go_out",
 		"unplanned", "unconfirmed", "shoot_tomorrow", "ideas", "rules_changed", "advice", "warnings",
 	),
 	LEAD: (
@@ -59,9 +59,11 @@ SIGNAL_LEVEL = {
 }
 FORMATS = ("reel", "trial", "static", "carousel", "story")  # the words for them: ``fmt.<format>`` in words/
 STAGE_WORK = ("Script", "To shoot", "To edit")  # the words for the work at each: ``work.<stage>``
-# Signals of the paid jobs are for the founder AND the lead whatever owner they name (the founder runs the buying, the lead
-# assigns the week): the paid rulebook and the ad-match job (the ad in no plan).
-BOTH_MANAGERS_SRC = ("jobs-paid", "jobs-paid-budget", "jobs-ads-match")
+# Paid ACTION is the lead's (contract 1.8; Ali runs the buying): the paid rulebook and ad-match signals, the day-4 and
+# day-7 ad reads and the weekly "launch the round" line show on the lead's Today whatever owner they name, never on the
+# founder's, who reads paid results in More > Paid and the Today "Paid results" card instead.
+PAID_SIGNAL_SRC = ("jobs-paid", "jobs-paid-budget", "jobs-ads-match")
+BOTH_MANAGERS_SRC = PAID_SIGNAL_SRC  # kept for callers that import the old name
 SECTION_ROUTE = {"paid": "/paid", "budget": "/paid", "signals": "/calendar", "ai": "/today"}
 
 
@@ -412,6 +414,8 @@ def _actuals(c: _Ctx):
 
 
 def _ads(c: _Ctx):
+	if c.role != LEAD:  # paid action is the lead's; the founder reads results only (contract 1.8)
+		return
 	d4, d7 = c.rule("read_d4_offset"), c.rule("read_d7_offset")
 	rounds = c.f.get("rounds") or {}
 	totals = c.f.get("ad_totals") or {}
@@ -447,7 +451,7 @@ def _ads(c: _Ctx):
 			f"/paid?round={code}", subtitle=words.joined(parts), level="warn", due=_midnight(due),
 			rank=_rank(_midnight(due), c.now, False), thumb=c.thumb("Studio Ad", ad["name"]), ref=wire.ref("Studio Ad", ad["name"]), badge=f"d{which}",
 		)  # fmt: skip
-	if c.role == FOUNDER and c.today.weekday() in (
+	if c.role == LEAD and c.today.weekday() in (
 		c.rule("test_round_weekday"),
 		c.rule("test_round_weekday_2"),
 	):
@@ -622,7 +626,10 @@ def _signals(c: _Ctx):
 		if s.get("resolved"):
 			continue
 		owner = (s.get("owner_name") or "").strip()
-		if c.role != FOUNDER and owner and owner.lower() not in me and s.get("src") not in BOTH_MANAGERS_SRC:
+		is_paid = s.get("src") in PAID_SIGNAL_SRC
+		if is_paid and c.role != LEAD:  # paid action lines are the lead's only
+			continue
+		if c.role != FOUNDER and owner and owner.lower() not in me and not is_paid:
 			continue
 		level = SIGNAL_LEVEL.get(s.get("level"), "info")
 		is_warning = s.get("section") != "ai" and signals.is_stop_sign(s.get("level"))

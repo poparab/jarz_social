@@ -315,8 +315,8 @@ class TestGates(P25Base):
 			self.as_(role)
 			kinds = api.bootstrap()["kinds"]
 			for kind in sc.FOUNDER_KINDS:
-				self.assertFalse(kinds[kind], (role, kind))
-			self.assertEqual(api.bootstrap()["second_confirm_kinds"], [])
+				self.assertEqual(kinds[kind], role == LEAD and kind == "paid", (role, kind))  # paid is the lead's too (1.8)
+			self.assertEqual(api.bootstrap()["second_confirm_kinds"], ["paid"] if role == LEAD else [])
 		self.as_(FOUNDER)
 		self.assertTrue(all(api.bootstrap()["kinds"][k] for k in sc.FOUNDER_KINDS))
 		self.assertEqual(api.bootstrap()["second_confirm_kinds"], list(sc.FOUNDER_KINDS))
@@ -324,6 +324,8 @@ class TestGates(P25Base):
 	def test_a_forced_phase_3_kind_is_refused_to_everyone_but_the_founder_before_any_model_call(self):
 		for role in (LEAD, CREATOR, STORY):
 			for kind in sc.FOUNDER_KINDS:
+				if role == LEAD and kind == "paid":
+					continue
 				self.as_(role)
 				self.assertIsNone(api.interpret(text="approve it", kind=kind), (role, kind))
 				self.assertEqual(self.error_code(), "NOT_PERMITTED")

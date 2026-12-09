@@ -242,11 +242,11 @@ class TestTodayLines(Seeded):
 		c = today_rules._Ctx(person, facts, NOW)
 		return sorted(l["id"] for l in today_rules._signals(c))
 
-	def test_the_founder_and_the_lead_both_see_the_paid_lines(self):
+	def test_only_the_lead_sees_the_paid_lines(self):  # contract 1.8: paid action is the lead's; the founder reads results
 		founder = self.shown(self.person("abdelrahman", FOUNDER, "Abdelrahman"))
 		lead = self.shown(self.person("ali", LEAD, "Ali"))
-		self.assertTrue(founder)
-		self.assertEqual(founder, lead)
+		self.assertEqual(founder, [])
+		self.assertTrue(lead)
 		self.assertIn("2026-11-25:paid:jobs-paid:pause:T5a", lead)
 		self.assertIn("2026-11-25:budget:jobs-paid-budget:budget:cbo", lead)
 

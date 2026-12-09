@@ -152,26 +152,36 @@ def _post(roles, obj):
 	return out
 
 
-# ---- paid group: Round, Ad, QueueItem, Signal (the Founder runs paid; the Lead only reads) ---------------------
+# ---- paid group: Round, Ad, QueueItem, Signal (the Lead runs paid; the Founder reads results, contract 1.8) -------
+
+PAID_SRC = ("jobs-paid", "jobs-paid-budget", "jobs-ads-match")  # signals that ask for a paid action
+
+
+def _runs_paid(roles) -> bool:
+	return actor.LEAD in roles
 
 
 @register("Round")
 def _round(roles, obj):
-	return ["edit"] if actor.is_founder(roles) else []
+	return ["edit"] if _runs_paid(roles) else []
 
 
 @register("Ad")
 def _ad(roles, obj):
-	if not actor.is_founder(roles):
+	if not _runs_paid(roles):
 		return []
 	return ["set_state", "queue_remove"] if obj.get("state") == "Queued" else ["set_state"]
 
 
 @register("QueueItem")
 def _queue_item(roles, obj):
-	return ["remove", "move"] if actor.is_founder(roles) else []
+	return ["remove", "move"] if _runs_paid(roles) else []
 
 
 @register("Signal")
 def _signal(roles, obj):
-	return ["resolve"] if actor.is_founder(roles) and not obj.get("resolved") else []
+	if obj.get("resolved"):
+		return []
+	if obj.get("src") in PAID_SRC:
+		return ["resolve"] if _runs_paid(roles) else []
+	return ["resolve"] if actor.can_review(roles) else []
