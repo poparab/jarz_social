@@ -118,8 +118,8 @@ def add(
 		raise StudioValidationError(
 			err, field="frames" if "frame" in low else "media_ids" if "file" in low else "kind"
 		)
-	if kind in ("video", "static") and len(media_ids) != 1:
-		raise StudioValidationError(f"A {kind} version is one file.", field="media_ids")
+	for err in version_rules.file_count_errors(kind, len(media_ids), langs):
+		raise StudioValidationError(err, field="media_ids")
 	if piece.get("stage") in ("Idea", "Script"):
 		raise StudioValidationError(
 			"A version can be added from To shoot on, not while the piece is still an idea or a script.",

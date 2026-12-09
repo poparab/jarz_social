@@ -67,6 +67,19 @@ def kind_errors(piece_format: str | None, kind: str | None, n_media: int, n_fram
 	return out
 
 
+def file_count_errors(kind: str | None, n_media: int, langs=None) -> list[str]:
+	"""A video is one file. A static is one file, or the same static twice: one English and one Arabic file
+	(``langs`` exactly en + ar), the shape every bilingual static board has and that posting already reads
+	(``post_rules.media_for_lang`` sends the post's own language)."""
+	if kind == "video" and n_media != 1:
+		return ["A video version is one file."]
+	if kind == "static" and n_media != 1:
+		marked = sorted((x or "").strip().lower() for x in (langs or ()))
+		if not (n_media == 2 and marked == ["ar", "en"]):
+			return ["A static version is one file, or two: the same static in English and in Arabic (langs en and ar)."]
+	return []
+
+
 def scope_errors(roles: Iterable[str], piece_format: str | None) -> list[str]:
 	"""Story Lead may write versions of story pieces only (4.4 permissions). Holding any broader
 	content role lifts the limit."""

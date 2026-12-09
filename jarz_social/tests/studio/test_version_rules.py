@@ -9,6 +9,32 @@ _frappe_stub.install()
 from jarz_social.services.studio import versions as v
 
 
+class TestFileCount(unittest.TestCase):
+	def test_a_static_is_one_file(self):
+		self.assertEqual(v.file_count_errors("static", 1), [])
+		self.assertEqual(v.file_count_errors("static", 1, ["ar"]), [])
+
+	def test_a_bilingual_static_is_one_english_and_one_arabic_file(self):
+		# 9 Dec 2026: a Speculoos swap of four bilingual bundle statics was refused as "one file".
+		self.assertEqual(v.file_count_errors("static", 2, ["en", "ar"]), [])
+		self.assertEqual(v.file_count_errors("static", 2, ["AR", "en "]), [])
+
+	def test_two_statics_in_one_language_or_unmarked_are_refused(self):
+		self.assertTrue(v.file_count_errors("static", 2, ["en", "en"]))
+		self.assertTrue(v.file_count_errors("static", 2, None))
+		self.assertTrue(v.file_count_errors("static", 2, ["en", None]))
+		self.assertTrue(v.file_count_errors("static", 3, ["en", "ar", "ar"]))
+		self.assertTrue(v.file_count_errors("static", 0))
+
+	def test_a_video_stays_one_file(self):
+		self.assertEqual(v.file_count_errors("video", 1), [])
+		self.assertTrue(v.file_count_errors("video", 2, ["en", "ar"]))
+
+	def test_carousel_and_story_counts_are_not_this_rule(self):
+		self.assertEqual(v.file_count_errors("carousel", 5), [])
+		self.assertEqual(v.file_count_errors("story", 0), [])
+
+
 class TestNaming(unittest.TestCase):
 	def test_name(self):
 		self.assertEqual(v.version_name("PC-00012", 3), "PC-00012-v3")
