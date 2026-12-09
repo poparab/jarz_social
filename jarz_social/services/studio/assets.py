@@ -35,6 +35,9 @@ FINISHED_MESSAGE = (
 def is_bot(user: str | None, roles=()) -> bool:
 	"""True for the Claude/bot logins (by name, or by the Studio Service role); people using the app are not."""
 	name = str(user or "").strip().lower()
+	if name == "administrator":
+		# Administrator holds every role, Studio Service included; it is the admin and importer account, not a bot.
+		return False
 	if name.split("@")[0] in BOT_LOGINS or name in BOT_LOGINS:
 		return True
 	return bool(set(roles or ()).intersection(BOT_ROLES))

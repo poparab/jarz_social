@@ -199,6 +199,7 @@ class TestBotLibraryGuard(unittest.TestCase):
 		self.assertTrue(asset_rules.is_bot("whoever@x.test", ["Studio Service"]))
 		self.assertFalse(asset_rules.is_bot("reem@x.test", ["Studio Creator"]))
 		self.assertFalse(asset_rules.is_bot("founder@x.test", ["Studio Founder", "System Manager"]))
+		self.assertFalse(asset_rules.is_bot("Administrator", ["Studio Service", "System Manager"]))
 
 	def test_a_bot_may_not_file_a_finished_creative(self):
 		for kind in ("Photo", "Template", "Old creative"):
