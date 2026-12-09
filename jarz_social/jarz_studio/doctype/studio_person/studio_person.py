@@ -12,9 +12,22 @@ from jarz_social.services.studio.settings_checks import (
 	check_person_json,
 	check_person_key,
 	default_digest_time,
+	ROLE_MAP,
 	founder_remains,
+	profile_changes,
 	role_changes,
 )
+
+
+def _ensure_studio_profile(name: str, roles) -> None:
+	"""Make the one Studio Role Profile ``name`` with exactly the role map's roles, when it is missing."""
+	if frappe.db.exists("Role Profile", name):
+		return
+	doc = frappe.new_doc("Role Profile")
+	doc.role_profile = name
+	for role in roles:
+		doc.append("roles", {"role": role})
+	doc.insert(ignore_permissions=True)
 
 
 def _throw(errors):
@@ -70,15 +83,35 @@ class StudioPerson(Document):
 		"""
 		if flags.importing() or not frappe.db.exists("User", user):
 			return
-		current = [r.role for r in frappe.get_doc("User", user).get("roles")]
+		u = frappe.get_doc("User", user)
+		if u.get("role_profiles") or u.get("role_profile_name"):
+			self._sync_profiles(u, studio_role)
+			return
+		current = [r.role for r in u.get("roles")]
 		add, remove = role_changes(studio_role, current)
 		if not add and not remove:
 			return
-		u = frappe.get_doc("User", user)
 		if add:
 			u.add_roles(*add)
 		if remove:
 			u.remove_roles(*remove)
+
+	def _sync_profiles(self, u, studio_role):
+		"""A login whose roles come from role profiles gets the Studio role through a ``Studio <role>`` profile beside
+		its own (``settings_checks.profile_changes``); the profile is made from the role map when it is missing. When
+		no profile is left, Frappe stops rebuilding the roles, so leftover Studio roles are stripped directly."""
+		add, remove = profile_changes(studio_role, [r.role_profile for r in u.get("role_profiles") or []])
+		for name in add:
+			_ensure_studio_profile(name, ROLE_MAP[studio_role])
+		if add or remove:
+			u.set("role_profiles", [r for r in u.get("role_profiles") or [] if r.role_profile not in remove])
+			for name in add:
+				u.append("role_profiles", {"role_profile": name})
+			u.save(ignore_permissions=True)
+		if not u.get("role_profiles"):
+			_, leftover = role_changes(studio_role, [r.role for r in u.get("roles")])
+			if leftover:
+				u.remove_roles(*leftover)
 
 	def on_trash(self):
 		if not founder_remains(self._other_enabled_founders(), False):

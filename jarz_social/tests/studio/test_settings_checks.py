@@ -26,6 +26,25 @@ class TestPerson(unittest.TestCase):
 	def test_role_changes_none_strips_all(self):
 		self.assertEqual(c.role_changes(None, ["Studio Story Lead"]), ([], ["Studio Story Lead"]))
 
+	def test_profile_changes_adds_the_studio_profile_beside_the_logins_own(self):
+		# 8 Dec 2026: a login on "Jarz POS Manager" lost every role added straight to it.
+		self.assertEqual(c.profile_changes("Story Lead", ["Jarz POS Manager"]), (["Studio Story Lead"], []))
+
+	def test_profile_changes_swaps_the_studio_profile_and_never_touches_the_others(self):
+		self.assertEqual(
+			c.profile_changes("Marketing Lead", ["Jarz POS Manager", "Studio Creator"]),
+			(["Studio Marketing Lead"], ["Studio Creator"]),
+		)
+
+	def test_profile_changes_nothing_to_do_when_already_right(self):
+		self.assertEqual(c.profile_changes("Founder", ["Studio Founder", "Accounts"]), ([], []))
+
+	def test_profile_changes_unlink_removes_only_studio_profiles(self):
+		self.assertEqual(c.profile_changes(None, ["Jarz POS Manager", "Studio Story Lead"]), ([], ["Studio Story Lead"]))
+
+	def test_every_studio_role_has_a_profile_name(self):
+		self.assertEqual(sorted(c.STUDIO_PROFILES), sorted(f"Studio {r}" for r in c.ROLE_MAP))
+
 	def test_founder_remains(self):
 		self.assertTrue(c.founder_remains(0, True))
 		self.assertTrue(c.founder_remains(1, False))

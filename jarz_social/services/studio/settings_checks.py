@@ -50,6 +50,29 @@ def role_changes(studio_role, current_roles) -> tuple[list[str], list[str]]:
 	return sorted(want - have), sorted(studio_have - want)
 
 
+def studio_profile_name(studio_role) -> str | None:
+	"""The Role Profile that carries a Studio role for a login whose roles come from role profiles."""
+	return f"Studio {studio_role}" if studio_role in ROLE_MAP else None
+
+
+STUDIO_PROFILES = frozenset(studio_profile_name(r) for r in ROLE_MAP)
+
+
+def profile_changes(studio_role, current_profiles) -> tuple[list[str], list[str]]:
+	"""(to_add, to_remove) Role Profiles for a login that has role profiles and whose person has ``studio_role``.
+
+	Frappe rebuilds such a login's roles from its profiles on every save, so a role added straight to it is wiped
+	(8 Dec 2026: a login on the "Jarz POS Manager" profile never kept its Studio role). The Studio role rides on one
+	``Studio <role>`` profile beside the login's own profiles; every other Studio profile is removed, the others are
+	never touched.
+	"""
+	want = studio_profile_name(studio_role)
+	have = set(current_profiles or ())
+	add = [want] if want and want not in have else []
+	remove = sorted((have & STUDIO_PROFILES) - ({want} if want else set()))
+	return add, remove
+
+
 def founder_remains(other_enabled_founders: int, this_is_enabled_founder: bool) -> bool:
 	return bool(this_is_enabled_founder) or other_enabled_founders > 0
 
