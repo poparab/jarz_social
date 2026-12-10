@@ -218,8 +218,8 @@ status: PostStatus
 posting_mode: PostingMode?
 platforms: [str]            # additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
 platform_status: map[str]   # additive: per platform, posted | by hand | failed | planned
-post_state: PostState        # additive 1.12: the one status people read, derived on the server (never Draft or Checked)
-post_reason: str             # additive 1.12: one short line under the chip, in the reader's language
+post_state: PostState?       # additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+post_reason: str?            # additive 1.12: one short line under the chip, in the reader's language; absent from an older server
 post_stage: Stage?           # additive 1.12: the piece stage while the post is being made, else null
 where: PostWhere?            # additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
 """)
@@ -561,8 +561,8 @@ status: PostStatus
 posting_mode: PostingMode?
 platforms: [str]            # additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
 platform_status: map[str]   # additive: per platform, posted | by hand | failed | planned
-post_state: PostState        # additive 1.12: the one status people read, derived on the server (never Draft or Checked)
-post_reason: str             # additive 1.12: one short line under the chip, in the reader's language
+post_state: PostState?       # additive 1.12: the one status people read, derived on the server (never Draft or Checked); absent from an older server
+post_reason: str?            # additive 1.12: one short line under the chip, in the reader's language; absent from an older server
 post_stage: Stage?           # additive 1.12: the piece stage while the post is being made, else null
 where: PostWhere?            # additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
 assignee: PersonRef?
