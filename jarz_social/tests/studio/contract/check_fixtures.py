@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.9). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.10). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.9"
+CONTRACT_VERSION = "1.10"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -116,7 +116,7 @@ ENUMS = {
     "AdOutcome": ["scaled", "running", "stopped", "no_purchases"],
     "CppLine": ["within", "above"],
     "ThumbSource": ["studio", "meta", "none"],
-    "PieceMatch": ["post", "plan", "media", "none"],
+    "PieceMatch": ["post", "plan", "media", "map", "name", "creative", "none"],
     "ScoreSource": ["system", "person", "missing"],
     "UploadMode": ["single", "multipart"],
     "UploadPurpose": ["version_file", "story_frame", "asset", "consent_proof", "reference_image"],
@@ -1119,7 +1119,7 @@ roas: float?            # purchase value / spend, null with 0 spend
 """)
 S("PaidCreative", """
 piece: PieceRef?        # the Studio piece this ad is; null when none matched
-matched_by: PieceMatch  # post = Social Post link, plan = Studio Ad link, media = same Instagram media, none
+matched_by: PieceMatch  # post = Social Post link, plan = Studio Ad link, media = same Instagram media, map = the reviewed evidence map, name = cx-/PC- id in the ad name, creative = same Meta creative as a linked ad, none
 thumb_url: str?         # the piece's picture, else the Meta ad's thumbnail, else null
 thumb_source: ThumbSource
 """)

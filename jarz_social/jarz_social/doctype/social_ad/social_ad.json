@@ -13,6 +13,8 @@
   "col_ad",
   "social_post",
   "match_method",
+  "studio_piece",
+  "piece_match",
   "created_time",
   "first_spend_date",
   "last_spend_date",
@@ -116,6 +118,24 @@
    "fieldtype": "Select",
    "label": "Match Method",
    "options": "\ninstagram_media_id\nfb_post_id\nmanual"
+  },
+  {
+   "description": "The Studio piece this Meta ad is. Set by the ads match job or the 2026-12 map patch, never by hand.",
+   "fieldname": "studio_piece",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Studio Piece",
+   "options": "Studio Piece",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "description": "How the piece was found: Map (the 2026-12 evidence map), Name (cx- or PC- id in the ad name), Creative (same Meta creative as a linked ad), Post (Social Post), Studio Ad (the plan).",
+   "fieldname": "piece_match",
+   "fieldtype": "Select",
+   "label": "Piece Match",
+   "options": "\nMap\nName\nCreative\nPost\nStudio Ad",
+   "read_only": 1
   },
   {
    "fieldname": "created_time",
@@ -423,7 +443,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-25 12:00:00.000000",
+ "modified": "2026-12-10 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Social Ad",

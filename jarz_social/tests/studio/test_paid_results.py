@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import unittest
-from datetime import date
+from datetime import date, datetime
 from unittest import mock
 
 from jarz_social.api.studio import paid as api
@@ -215,6 +215,32 @@ class TestCreatives(ResultsCase):
 		self.site.row("Social Ad", "W1")["social_post"] = "SP-1"
 		self.assertEqual(self.found(self.run_call(), "T2")["outcome"], "scaled")
 
+	def test_the_piece_stored_on_the_ad_comes_first_and_says_how_it_was_found(self):
+		for how, wire in (("Map", "map"), ("Name", "name"), ("Creative", "creative"), ("Post", "post"), ("Studio Ad", "plan")):
+			self.site.row("Social Ad", "T2").update(studio_piece="PC-90002", piece_match=how, social_post="SP-1")  # the post says PC-90001
+			c = self.found(self.run_call(), "T2")["creative"]
+			self.assertEqual((c["matched_by"], c["piece"]["id"], c["thumb_source"]), (wire, "PC-90002", "studio"), how)
+			self.assertTrue(c["thumb_url"].endswith("/MED-000000902/thumb.jpg"))
+
+	def test_a_stored_piece_uses_the_plan_version_when_the_plan_is_the_same_piece(self):
+		self.site.add("Studio Version", name="PC-90002-v2", piece="PC-90002", version_no=2, kind="static", is_current=0, hidden=0, creation=datetime(2026, 11, 23), modified=datetime(2026, 11, 24))
+		self.site.add("Studio Media", **media_row(903, "image"))
+		self.site.add("Studio Version Media", parent="PC-90002-v2", parenttype="Studio Version", media="MED-000000903", lang=None, idx=1)
+		self.ad("AD-V", state="Testing", social_ad="T4", piece="PC-90002", version="PC-90002-v2")
+		self.site.row("Social Ad", "T4").update(studio_piece="PC-90002", piece_match="Map")
+		c = self.found(self.run_call(), "T4")["creative"]
+		self.assertEqual((c["matched_by"], c["piece"]["id"]), ("map", "PC-90002"))
+		self.assertTrue(c["thumb_url"].endswith("/MED-000000903/thumb.jpg"))
+
+	def test_a_stored_piece_makes_a_test_ad_scaled_when_the_same_piece_runs_in_win(self):
+		self.site.row("Social Ad", "T2").update(studio_piece="PC-90001", piece_match="Name")
+		self.site.row("Social Ad", "W1").update(studio_piece="PC-90001", piece_match="Map")
+		self.assertEqual(self.found(self.run_call(), "T2")["outcome"], "scaled")
+
+	def test_an_ad_with_no_stored_piece_still_uses_the_older_routes(self):
+		self.site.row("Social Ad", "T2")["social_post"] = "SP-1"
+		self.assertEqual(self.found(self.run_call(), "T2")["creative"]["matched_by"], "post")
+
 
 class TestAccessAndCost(ResultsCase):
 	def test_founder_and_lead_may_read_and_others_are_refused(self):
@@ -236,7 +262,7 @@ class TestAccessAndCost(ResultsCase):
 		small = count()
 		for i in range(40):
 			n = f"X{i}"
-			self.sad(n, TEST if i % 2 else WIN, ad_name=f"x{i}", last_spend_date=date(2026, 11, 24), instagram_media_id=f"IGX{i}", social_post=None)
+			self.sad(n, TEST if i % 2 else WIN, ad_name=f"x{i}", last_spend_date=date(2026, 11, 24), instagram_media_id=f"IGX{i}", social_post=None, studio_piece="PC-90001" if i % 3 else None, piece_match="Map" if i % 3 else None)
 			self.daily(n, date(2026, 11, 23), 50 + i, i % 3)
 		self.assertLessEqual(count(), small + 1)
 		self.assertLessEqual(small, 16)

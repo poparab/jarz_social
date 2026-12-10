@@ -1,0 +1,110 @@
+{
+	"120253060767100131": {
+		"piece": "PC-00104",
+		"ad_name": "E08_first_spoon_changed_it",
+		"evidence": "Studio Ad AD-00001: social_ad = this ad, ad_name reel-e08-v3, version PC-00104-v2 (Studio Version.legacy_id reel-e08-v3, piece PC-00104)",
+		"confidence": "exact"
+	},
+	"120253275233760131": {
+		"piece": "PC-00238",
+		"ad_name": "X14_first_time_opening",
+		"evidence": "Studio Ad AD-00004 = this ad (reel-x14-v3, no piece set); Studio Versions PC-00238-v1/v2 legacy_group reel-x14 (v4, v5), title 'X14 First time opening'; the ad is the older v3 cut of the same reel",
+		"confidence": "strong"
+	},
+	"120253275233820131": {
+		"piece": "PC-00279",
+		"ad_name": "X13_forgot_i_was_filming",
+		"evidence": "Studio Ad AD-00008: social_ad = this ad, ad_name reel-x13-v3, version PC-00279-v1 (Studio Version.legacy_id reel-x13-v3, piece PC-00279)",
+		"confidence": "exact"
+	},
+	"120253468870040131": {
+		"piece": "PC-00025",
+		"ad_name": "P18-v7",
+		"evidence": "Studio Ad AD-00013: social_ad = this ad, ad_name reel-p18-v7, piece PC-00025, version PC-00025-v1 (legacy_id reel-p18-v7)",
+		"confidence": "exact"
+	},
+	"120253471737620131": {
+		"piece": "PC-00019",
+		"ad_name": "Y06-v4",
+		"evidence": "Studio Ad AD-00016: social_ad = this ad, ad_name reel-y06-v4, piece PC-00019, version PC-00019-v1 (legacy_id reel-y06-v4)",
+		"confidence": "exact"
+	},
+	"120253472282400131": {
+		"piece": "PC-00256",
+		"ad_name": "ad-rv-23-raw",
+		"evidence": "ad name ad-rv-23-raw = Studio Version PC-00256-v1.legacy_group ad-rv-23-raw (legacy_id ad-rv-23-raw-v2), title 'Review ad RAW ... (23)'",
+		"confidence": "strong"
+	},
+	"120253586553830131": {
+		"piece": "PC-00019",
+		"ad_name": "Y06-v4",
+		"evidence": "Studio Ad AD-00025: social_ad = this ad, ad_name reel-y06-v5, piece PC-00019, version PC-00019-v2 (legacy_id reel-y06-v5)",
+		"confidence": "exact"
+	},
+	"120253586554400131": {
+		"piece": "PC-00025",
+		"ad_name": "P18-v7",
+		"evidence": "Studio Ad AD-00024: social_ad = this ad, ad_name reel-p18-v9, piece PC-00025, version PC-00025-v3 (legacy_id reel-p18-v9)",
+		"confidence": "exact"
+	},
+	"120253586557490131": {
+		"piece": "PC-00256",
+		"ad_name": "ad-rv-23-raw",
+		"evidence": "ad name ad-rv-23-raw = Studio Version PC-00256-v1.legacy_group ad-rv-23-raw (legacy_id ad-rv-23-raw-v2), title 'Review ad RAW ... (23)'",
+		"confidence": "strong"
+	},
+	"120253787615540131": {
+		"piece": "PC-00104",
+		"ad_name": "reel-e08-h3-45-v4",
+		"evidence": "4:5 cut of E08 hook H3: ads/rounds/TEST_R2b_2026-11-18_ad_copy.md:98-99 lists reel-e08-h3-45 under 'Studio cx-239' (= PC-00104.legacy_id); Studio Version PC-00104-v1.legacy_group reel-e08-h3",
+		"confidence": "strong"
+	},
+	"120253788369760131": {
+		"piece": "PC-00262",
+		"ad_name": "reel-a16-v4",
+		"evidence": "Studio Version PC-00262-v1: legacy_group reel-a16 (legacy_id reel-a16-v3), title 'A16 - Mariam'; the ad is the v4 cut of the same reel",
+		"confidence": "strong"
+	},
+	"120253788369770131": {
+		"piece": "PC-00014",
+		"ad_name": "reel-aes-shoot-11-v6_2",
+		"evidence": "ad name reel-aes-shoot-11-v6_2 = Studio Version PC-00014-v1.legacy_id reel-aes-shoot-11-v6 plus the _2 copy suffix; piece title 'Reel 11 - Spoon through (reel-aes-shoot-11-v6)'; scripts/team-review/reference/our_ad_formats.json says spoon-through close-up",
+		"confidence": "strong"
+	},
+	"120253789627490131": {
+		"piece": "PC-00045",
+		"ad_name": "st-ugc-s1-duvet-call",
+		"evidence": "ad name st-ugc-s1-duvet-call = Studio Versions PC-00045-v1..v4 legacy_group st-ugc-s1-duvet-call-(ar|en); title 'Duvet call, Chocolate Hazelnut'",
+		"confidence": "strong"
+	},
+	"120253789627500131": {
+		"piece": "PC-00257",
+		"ad_name": "st-ugc-g4-focus-mode",
+		"evidence": "ad name st-ugc-g4-focus-mode = Studio Version PC-00257-v1.legacy_group st-ugc-g4-focus-mode-en; title 'G4 Focus mode, Tiramisu'",
+		"confidence": "strong"
+	},
+	"120253789627520131": {
+		"piece": "PC-00232",
+		"ad_name": "cx-372-delivery",
+		"evidence": "ad name starts cx-372 = Studio Piece PC-00232.legacy_id cx-372 (Studio Version PC-00232-v1.legacy_id cx-372)",
+		"confidence": "exact"
+	},
+	"120253957553500131": {
+		"piece": "PC-00045",
+		"ad_name": "st-ugc-s1-duvet-call",
+		"evidence": "ad name st-ugc-s1-duvet-call = Studio Versions PC-00045-v1..v4 legacy_group st-ugc-s1-duvet-call-(ar|en); title 'Duvet call, Chocolate Hazelnut'",
+		"confidence": "strong"
+	},
+	"120253957553510131": {
+		"piece": "PC-00257",
+		"ad_name": "st-ugc-g4-focus-mode",
+		"evidence": "ad name st-ugc-g4-focus-mode = Studio Version PC-00257-v1.legacy_group st-ugc-g4-focus-mode-en; title 'G4 Focus mode, Tiramisu'",
+		"confidence": "strong"
+	},
+	"120253957553540131": {
+		"piece": "PC-00232",
+		"ad_name": "cx-372-delivery",
+		"evidence": "ad name starts cx-372 = Studio Piece PC-00232.legacy_id cx-372 (Studio Version PC-00232-v1.legacy_id cx-372)",
+		"confidence": "exact"
+	}
+}

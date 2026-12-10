@@ -16,10 +16,17 @@ the two fields ``social_ad`` and ``meta_ad_id`` (no controller, no notification)
 It also lists the Meta ads that run but are in no plan (``unplanned:{ad_id}``, see ``unplanned``): active, created within
 the rule ``drift_days`` and with no Studio Ad by link, Meta id or name. The line goes to the founder and the lead and is
 resolved on the next run once the ad is planned, linked, paused or older than the window.
+
+The same job also keeps ``Social Ad.studio_piece`` (the Studio piece an ad is; ``piece_match`` says how it was found), see
+``decide_pieces``. Only an empty link is filled, in this order: ``Studio Ad`` (the plan ad linked to this Meta ad), ``Name``
+(the ad name starts with a piece's ``cx-NNN`` legacy id or ``PC-NNNNN`` name, whole token), ``Creative`` (the same Meta
+creative, or the same Instagram or Facebook post, as an ad that already has a piece, when those ads agree) and ``Post``
+(the ad boosts a Social Post that has a piece). A set link is never changed.
 """
 
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 from typing import Any, Iterable, Mapping
 
@@ -29,6 +36,9 @@ from jarz_social.services.studio import words
 from jarz_social.services.studio.jobs import base
 
 SRC = "jobs-ads-match"
+
+
+PIECE_TOKEN = re.compile(r"^(cx-\d+|pc-\d+)(?![0-9a-z])", re.I)
 
 
 def norm(name) -> str:
@@ -74,6 +84,112 @@ def decide(studio_ads: Iterable[Mapping[str, Any]], social_ads: Iterable[Mapping
 			for a in group:
 				ambiguous.append({"ad": a["name"], "ad_name": a.get("ad_name"), "n": len(cands)})
 	return {"link": out_link, "ambiguous": sorted(ambiguous, key=lambda r: r["ad"])}
+
+
+def name_token(ad_name) -> str | None:
+	"""The ``cx-NNN`` or ``PC-NNNNN`` an ad name starts with, lower case, or None (``cx-372-delivery`` is ``cx-372``, never
+	``cx-3``; ``cx-3721`` is its own token)."""
+	m = PIECE_TOKEN.match(str(ad_name or "").strip())
+	return m.group(1).casefold() if m else None
+
+
+def _tail(post_id) -> str:
+	return str(post_id or "").split("_")[-1]
+
+
+def decide_pieces(
+	social_ads: Iterable[Mapping[str, Any]],
+	studio_ads: Iterable[Mapping[str, Any]],
+	pieces: Iterable[Mapping[str, Any]],
+	posts: Iterable[Mapping[str, Any]],
+	version_piece: Mapping[str, str] | None = None,
+) -> list[dict]:
+	"""``[{ad, piece, how}]`` for each Social Ad that has no ``studio_piece`` yet and whose piece is found; ``how`` is a
+	``piece_match`` value (``Studio Ad``, ``Name``, ``Creative``, ``Post``). Never overwrites a set link.
+
+	``social_ads``: ``name, ad_name, studio_piece, creative_id, instagram_media_id, fb_post_id, social_post``;
+	``studio_ads``: ``social_ad, piece, version, archived``; ``pieces``: ``name, legacy_id``; ``posts``: ``name,
+	studio_piece, ig_media_id, fb_post_id``; ``version_piece``: ``{Studio Version name: piece}`` for plan ads with only a
+	version. Several pieces behind one legacy id, one creative or one post are never guessed."""
+	social_ads = [dict(s) for s in social_ads]
+	version_piece = version_piece or {}
+	known = {p["name"] for p in pieces}
+	by_legacy: dict[str, set] = {}
+	for p in pieces:
+		if p.get("legacy_id"):
+			by_legacy.setdefault(str(p["legacy_id"]).strip().casefold(), set()).add(p["name"])
+	plan: dict[str, set] = {}
+	for a in studio_ads:
+		if a.get("archived") or not a.get("social_ad"):
+			continue
+		piece = a.get("piece") or version_piece.get(a.get("version") or "")
+		if piece in known:
+			plan.setdefault(a["social_ad"], set()).add(piece)
+	post_by_ig: dict[str, set] = {}
+	post_by_fb: dict[str, set] = {}
+	post_by_name: dict[str, set] = {}
+	for p in posts:
+		if p.get("studio_piece") not in known:
+			continue
+		post_by_name.setdefault(p["name"], set()).add(p["studio_piece"])
+		if p.get("ig_media_id"):
+			post_by_ig.setdefault(str(p["ig_media_id"]), set()).add(p["studio_piece"])
+		if p.get("fb_post_id"):
+			post_by_fb.setdefault(_tail(p["fb_post_id"]), set()).add(p["studio_piece"])
+
+	out: dict[str, dict] = {}
+	todo = [s for s in social_ads if not s.get("studio_piece")]
+
+	def one(found):
+		return next(iter(found)) if found and len(found) == 1 else None
+
+	for s in todo:
+		piece, how = one(plan.get(s["name"])), "Studio Ad"
+		if piece is None:
+			token = name_token(s.get("ad_name"))
+			if token:
+				piece, how = one(by_legacy.get(token) or ({token.upper()} & known)), "Name"
+		if piece:
+			out[s["name"]] = {"ad": s["name"], "piece": piece, "how": how}
+
+	# the same creative as an ad that has a piece (set before, or found above), when those ads agree
+	linked: dict[str, set] = {}
+	for s in social_ads:
+		piece = s.get("studio_piece") or (out.get(s["name"]) or {}).get("piece")
+		if piece in known:
+			for key in _creative_keys(s):
+				linked.setdefault(key, set()).add(piece)
+	for s in todo:
+		if s["name"] in out:
+			continue
+		found = set()
+		for key in _creative_keys(s):
+			found |= linked.get(key, set())
+		piece = one(found)
+		if piece:
+			out[s["name"]] = {"ad": s["name"], "piece": piece, "how": "Creative"}
+
+	for s in todo:
+		if s["name"] in out:
+			continue
+		found = set(post_by_name.get(s.get("social_post") or "", set()))
+		if not found and s.get("instagram_media_id"):
+			found = set(post_by_ig.get(str(s["instagram_media_id"]), set()))
+		if not found and s.get("fb_post_id"):
+			found = set(post_by_fb.get(_tail(s["fb_post_id"]), set()))
+		piece = one(found)
+		if piece:
+			out[s["name"]] = {"ad": s["name"], "piece": piece, "how": "Post"}
+	return sorted(out.values(), key=lambda r: r["ad"])
+
+
+def _creative_keys(s: Mapping[str, Any]) -> list[str]:
+	keys = []
+	for field in ("creative_id", "instagram_media_id", "fb_post_id"):
+		v = str(s.get(field) or "").strip()
+		if v:
+			keys.append(f"{field}:{_tail(v) if field == 'fb_post_id' else v}")
+	return keys
 
 
 def unplanned(studio_ads: Iterable[Mapping[str, Any]], social_ads: Iterable[Mapping[str, Any]], today: date, window_days: int) -> list[dict]:
@@ -125,6 +241,29 @@ def load() -> tuple[list[dict], list[dict]]:
 	return studio, social
 
 
+def load_piece_inputs() -> tuple[list[dict], list[dict], list[dict], list[dict], dict]:
+	social = [
+		dict(r)
+		for r in frappe.get_all(
+			"Social Ad",
+			fields=["name", "ad_name", "studio_piece", "creative_id", "instagram_media_id", "fb_post_id", "social_post"],
+			limit_page_length=0,
+		)
+	]
+	plans = [dict(r) for r in frappe.get_all("Studio Ad", fields=["social_ad", "piece", "version", "archived"], limit_page_length=0)]
+	pieces = [dict(r) for r in frappe.get_all("Studio Piece", fields=["name", "legacy_id"], limit_page_length=0)]
+	posts = [dict(r) for r in frappe.get_all("Social Post", filters={"studio_piece": ["is", "set"]}, fields=["name", "studio_piece", "ig_media_id", "fb_post_id"], limit_page_length=0)]
+	versions = {a["version"] for a in plans if a.get("version") and not a.get("piece")}
+	vmap = {}
+	if versions:
+		vmap = {r["name"]: r["piece"] for r in frappe.get_all("Studio Version", filters={"name": ["in", sorted(versions)]}, fields=["name", "piece"], limit_page_length=0)}
+	return social, plans, pieces, posts, vmap
+
+
+def _apply_piece(link: Mapping[str, Any]) -> None:
+	frappe.db.set_value("Social Ad", link["ad"], {"studio_piece": link["piece"], "piece_match": link["how"]}, update_modified=False)
+
+
 def _apply(link: Mapping[str, Any]) -> None:
 	values = {"social_ad": link["social_ad"]}
 	if not frappe.db.get_value("Studio Ad", link["ad"], "meta_ad_id"):
@@ -154,6 +293,10 @@ def _run(ctx: base.Ctx) -> None:
 		ctx.count("linked")
 		ctx.count(f"by_{link['how']}")
 	ctx.count("ambiguous", len(found["ambiguous"]))
+	for link in decide_pieces(*load_piece_inputs()):
+		ctx.item(f"piece {link['ad']}", _apply_piece, link)
+		ctx.count("piece_linked")
+		ctx.count(f"piece_{link['how'].replace(' ', '_').lower()}")
 	# the plan as it stands after the links above: a freshly linked ad is planned
 	linked_now = {link["social_ad"] for link in found["link"]}
 	loose = unplanned(studio, [s for s in social if s["name"] not in linked_now], ctx.today, base.rule("drift_days", ctx.today))

@@ -99,6 +99,118 @@ class TestUnplanned(unittest.TestCase):
 		self.assertIn("اتعمل 23 نوفمبر", words.render(rows[0]["text"], "ar"))
 
 
+def sad(name, ad_name="x", studio_piece=None, **kw):
+	row = {"name": name, "ad_name": ad_name, "studio_piece": studio_piece, "creative_id": "", "instagram_media_id": "", "fb_post_id": "", "social_post": None}
+	row.update(kw)
+	return row
+
+
+def pieces(*pairs):
+	return [{"name": n, "legacy_id": lid} for n, lid in pairs]
+
+
+PIECES = pieces(("PC-00003", "cx-3"), ("PC-00232", "cx-372"), ("PC-00300", "cx-3721"), ("PC-00500", None))
+
+
+class TestNameToken(unittest.TestCase):
+	def test_whole_token_only(self):
+		self.assertEqual(am.name_token("cx-372-delivery"), "cx-372")
+		self.assertEqual(am.name_token("  CX-372"), "cx-372")
+		self.assertEqual(am.name_token("PC-00232 v2"), "pc-00232")
+		self.assertEqual(am.name_token("cx-3721-x"), "cx-3721")
+		for bad in ("cx-372a", "xcx-372", "st-007-pick-one", "cx-", "", None, "Fixable image"):
+			self.assertIsNone(am.name_token(bad), bad)
+
+
+class TestDecidePieces(unittest.TestCase):
+	def run_it(self, ads, plans=(), posts=(), pcs=PIECES, vmap=None):
+		return {r["ad"]: (r["piece"], r["how"]) for r in am.decide_pieces(ads, plans, pcs, posts, vmap)}
+
+	def test_name_route_keeps_cx_3_apart_from_cx_372(self):
+		out = self.run_it([sad("1", "cx-372-delivery"), sad("2", "cx-3-menu"), sad("3", "cx-3721"), sad("4", "cx-37")])
+		self.assertEqual(out, {"1": ("PC-00232", "Name"), "2": ("PC-00003", "Name"), "3": ("PC-00300", "Name")})
+
+	def test_name_route_by_piece_name_and_ignores_unknown_pieces(self):
+		out = self.run_it([sad("1", "pc-00232-v2"), sad("2", "PC-99999"), sad("3", "cx-999")])
+		self.assertEqual(out, {"1": ("PC-00232", "Name")})
+
+	def test_a_legacy_id_held_by_two_pieces_is_not_guessed(self):
+		out = self.run_it([sad("1", "cx-5")], pcs=pieces(("PC-1", "cx-5"), ("PC-2", "CX-5")))
+		self.assertEqual(out, {})
+
+	def test_studio_ad_route_by_piece_or_by_version_and_it_beats_the_name(self):
+		plans = [
+			{"social_ad": "1", "piece": "PC-00500", "version": None, "archived": 0},
+			{"social_ad": "2", "piece": None, "version": "PC-00232-v1", "archived": 0},
+			{"social_ad": "3", "piece": "PC-00500", "version": None, "archived": 1},
+		]
+		out = self.run_it([sad("1", "cx-372-x"), sad("2", "none"), sad("3", "none")], plans, vmap={"PC-00232-v1": "PC-00232"})
+		self.assertEqual(out, {"1": ("PC-00500", "Studio Ad"), "2": ("PC-00232", "Studio Ad")})
+
+	def test_creative_route_covers_an_ad_copied_into_another_campaign(self):
+		ads = [
+			sad("1", "cx-372-x", creative_id="C1", instagram_media_id="IG1"),
+			sad("2", "copy", creative_id="C1"),
+			sad("3", "same media", creative_id="C9", instagram_media_id="IG1"),
+			sad("4", "other", creative_id="C4"),
+		]
+		out = self.run_it(ads)
+		self.assertEqual(out, {"1": ("PC-00232", "Name"), "2": ("PC-00232", "Creative"), "3": ("PC-00232", "Creative")})
+
+	def test_creative_route_uses_a_link_that_was_already_set_and_stays_quiet_when_ads_disagree(self):
+		ads = [
+			sad("1", "a", studio_piece="PC-00232", creative_id="C1"),
+			sad("2", "b", studio_piece="PC-00003", creative_id="C2"),
+			sad("3", "copy of 1", creative_id="C1"),
+			sad("4", "mixed", creative_id="C1", instagram_media_id="IG2"),
+			sad("5", "carrier of 2", instagram_media_id="IG2", studio_piece="PC-00003"),
+		]
+		out = self.run_it(ads)
+		self.assertEqual(out["3"], ("PC-00232", "Creative"))
+		self.assertNotIn("4", out)  # C1 says PC-00232, IG2 says PC-00003: never a guess
+
+	def test_post_route_by_social_post_instagram_media_and_facebook_story(self):
+		posts = [
+			{"name": "SP-1", "studio_piece": "PC-00232", "ig_media_id": "IGM", "fb_post_id": None},
+			{"name": "SP-2", "studio_piece": "PC-00003", "ig_media_id": None, "fb_post_id": "9_555"},
+			{"name": "SP-3", "studio_piece": "PC-GONE", "ig_media_id": "IGX", "fb_post_id": None},
+		]
+		ads = [sad("1", social_post="SP-1"), sad("2", instagram_media_id="IGM"), sad("3", fb_post_id="106_555"), sad("4", instagram_media_id="IGX")]
+		out = self.run_it(ads, posts=posts)
+		self.assertEqual(out, {"1": ("PC-00232", "Post"), "2": ("PC-00232", "Post"), "3": ("PC-00003", "Post")})
+
+	def test_a_set_link_is_never_changed_and_nothing_found_stays_empty(self):
+		out = self.run_it([sad("1", "cx-372", studio_piece="PC-00500"), sad("2", "no code")])
+		self.assertEqual(out, {})
+
+
+class TestRunPieces(World):
+	def seed(self):
+		self.site.add("Studio Piece", name="PC-00232", title="At your door", legacy_id="cx-372", archived=0)
+		self.site.add("Studio Piece", name="PC-00003", title="Menu", legacy_id="cx-3", archived=0)
+		self.site.add("Social Ad", name="10", ad_id="10", ad_name="cx-372-delivery", creative_id="C1")
+		self.site.add("Social Ad", name="11", ad_id="11", ad_name="copy in WIN", creative_id="C1")
+		self.site.add("Social Ad", name="12", ad_id="12", ad_name="cx-3-menu")
+		self.site.add("Social Ad", name="13", ad_id="13", ad_name="kept", studio_piece="PC-00003", piece_match="Map")
+
+	def test_it_stores_the_piece_and_how_and_a_second_run_does_nothing(self):
+		self.seed()
+		out = am.run(NOW)
+		self.assertEqual((out["status"], out["counts"]["piece_linked"], out["counts"]["piece_name"], out["counts"]["piece_creative"]), ("ok", 3, 2, 1))
+		rows = {n: (self.site.row("Social Ad", n).get("studio_piece"), self.site.row("Social Ad", n).get("piece_match")) for n in "10 11 12 13".split()}
+		self.assertEqual(rows, {"10": ("PC-00232", "Name"), "11": ("PC-00232", "Creative"), "12": ("PC-00003", "Name"), "13": ("PC-00003", "Map")})
+		self.assertEqual(am.run(NOW)["counts"].get("piece_linked", 0), 0)
+
+	def test_a_plan_ad_with_only_a_version_links_its_synced_ad(self):
+		self.site.add("Studio Piece", name="PC-00019", title="Every spoon", legacy_id="cx-58", archived=0)
+		self.site.add("Studio Version", name="PC-00019-v1", piece="PC-00019")
+		self.site.add("Social Ad", name="20", ad_id="20", ad_name="Y06-v4")
+		self.site.add("Studio Ad", name="AD-1", ad_name="reel-y06-v4", meta_ad_id="20", social_ad="20", piece=None, version="PC-00019-v1", archived=0)
+		am.run(NOW)
+		row = self.site.row("Social Ad", "20")
+		self.assertEqual((row["studio_piece"], row["piece_match"]), ("PC-00019", "Studio Ad"))
+
+
 class TestRun(World):
 	def test_it_links_and_fills_the_meta_id_and_a_second_run_does_nothing(self):
 		self.site.add("Studio Ad", name="AD-1", ad_name="Mango Reel", meta_ad_id="", social_ad=None, archived=0)

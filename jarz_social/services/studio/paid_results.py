@@ -4,9 +4,11 @@ The ads come from the Meta sync (``Social Ad``, one row per ad, and ``Social Ad 
 from the plan (``Studio Round`` / ``Studio Ad``). Period figures are summed from the daily rows; an ad with no daily
 row at all falls back to its lifetime totals and says so (``from_lifetime``).
 
-Creative of an ad (``PaidCreative``): the Studio piece it is, found through, in this order, the Social Post link
-(``social_post.studio_piece``), the plan (a ``Studio Ad`` whose ``social_ad`` is this ad) and the same Instagram media
-on a Social Post (``instagram_media_id`` = ``ig_media_id``); then the piece's picture, else the Meta thumbnail.
+Creative of an ad (``PaidCreative``): the Studio piece it is, found through, in this order, the piece stored on the ad
+(``Social Ad.studio_piece``, kept by the ads match job and the 2026-12 map patch; ``matched_by`` is how it was found:
+``map``, ``name``, ``creative``, ``post`` or ``plan``), the Social Post link (``social_post.studio_piece``), the plan (a
+``Studio Ad`` whose ``social_ad`` is this ad) and the same Instagram media on a Social Post (``instagram_media_id`` =
+``ig_media_id``); then the piece's picture, else the Meta thumbnail.
 
 Outcome: Scaled when the same creative also has an ad in the WIN campaign (same piece, same Social Post, or the same
 ad name, which is what Meta keeps when an ad is copied into WIN); else Stopped; else No purchases yet; else Running.
@@ -37,11 +39,12 @@ DEFAULT_SINCE = date(2026, 11, 1)
 WEEK_DAYS = 7
 RUNNING_STATUSES = ("ACTIVE", "WITH_ISSUES", "IN_PROCESS", "PENDING_REVIEW")
 NO_CAMPAIGN = "No campaign"
+STORED_HOW = {"Map": "map", "Name": "name", "Creative": "creative", "Post": "post", "Studio Ad": "plan"}  # Social Ad.piece_match -> matched_by
 
 AD_FIELDS = [
 	"name", "ad_name", "effective_status", "status", "social_post", "instagram_media_id", "first_spend_date",
 	"last_spend_date", "campaign_name", "campaign_status", "creative_type", "thumbnail_url", "spend", "purchases",
-	"purchase_value", "hook_rate", "hold_rate",
+	"purchase_value", "hook_rate", "hold_rate", "studio_piece", "piece_match",
 ]  # fmt: skip
 DAILY_FIELDS = ["social_ad", "date", "spend", "impressions", "video_plays_3s", "thruplays", "purchases", "purchase_value"]
 SUMS = ("spend", "impressions", "plays", "thru", "purchases", "value")
@@ -176,7 +179,11 @@ class _Creatives:
 			post = posts.get(r.get("social_post")) or {}
 			pa = plan.get(r["name"]) or {}
 			ig = by_ig.get(r.get("instagram_media_id")) or {}
+			stored = r.get("studio_piece")
+			planned_v = pa.get("version") if pa.get("piece") == stored else None
+			posted_v = post.get("studio_version") if post.get("studio_piece") == stored else None
 			picks[r["name"]] = (
+				(STORED_HOW.get(r.get("piece_match"), "map"), stored, posted_v or planned_v),
 				("post", post.get("studio_piece"), post.get("studio_version")),
 				("plan", pa.get("piece"), pa.get("version")),
 				("media", ig.get("studio_piece"), ig.get("studio_version")),
