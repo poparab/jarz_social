@@ -70,6 +70,7 @@ class FakeS3:
 
 	def get_object(self, key, max_bytes):
 		self.calls.append(("get_object", key, max_bytes))
+		self.ensure_configured()
 		if key not in self.bodies:
 			raise s3.S3Error("NoSuchKey")
 		body, ctype = self.bodies[key]
@@ -461,6 +462,53 @@ class TestFile(Base):
 	def test_a_plain_http_review_server_url_is_refused(self):
 		share.file(media_id="MED-000000108")
 		self.assertFails("VALIDATION", 422, "media_id")
+
+	def _fake_get(self, answers):
+		"""requests.get answering each URL from ``answers``: (status, headers, body)."""
+		calls = []
+
+		class Resp:
+			def __init__(self, status, headers, body):
+				self.status_code, self.headers, self._body = status, headers, body
+
+			def iter_content(self, n):
+				yield self._body
+
+			def close(self):
+				pass
+
+		def get(url, **kw):
+			calls.append(url)
+			return Resp(*answers[url])
+
+		return get, calls
+
+	def test_an_old_review_url_redirected_to_the_cdn_is_followed(self):
+		self.site.add("Studio Media", name="MED-000000109", kind="image", storage="review_server", s3_key=None,
+			cdn_url="https://erp.example.test/review/media/a.jpg")  # fmt: skip
+		get, calls = self._fake_get({
+			"https://erp.example.test/review/media/a.jpg": (301, {"Location": f"{CDN}/review/legacy/a.jpg"}, b""),
+			f"{CDN}/review/legacy/a.jpg": (200, {"Content-Type": "image/jpeg"}, b"OLD"),
+		})  # fmt: skip
+		with mock.patch("requests.get", get):
+			share.file(media_id="MED-000000109")
+		self.assertEqual(self.site.response["filecontent"], b"OLD")
+		self.assertEqual(calls[-1], f"{CDN}/review/legacy/a.jpg")
+
+	def test_a_redirect_to_another_host_is_refused(self):
+		self.site.add("Studio Media", name="MED-000000110", kind="image", storage="review_server", s3_key=None,
+			cdn_url="https://erp.example.test/review/media/b.jpg")  # fmt: skip
+		get, _calls = self._fake_get({"https://erp.example.test/review/media/b.jpg": (302, {"Location": "https://evil.example/b.jpg"}, b"")})
+		with mock.patch("requests.get", get):
+			share.file(media_id="MED-000000110")
+		self.assertFails("VALIDATION", 422, "media_id")
+
+	def test_a_site_without_s3_keys_reads_the_file_by_its_cdn_url(self):
+		self.s3.config_error = s3.S3ConfigError("Site config is missing studio_s3_access_key_id.")
+		get, _calls = self._fake_get({f"{CDN}/{self.KEY}": (200, {"Content-Type": "image/jpeg"}, b"VIACDN")})
+		with mock.patch("requests.get", get):
+			share.file(media_id="MED-000000107")
+		self.assertEqual(self.site.response["filecontent"], b"VIACDN")
 
 	def test_roles_match_download_link(self):
 		for role in (FOUNDER, LEAD, CREATOR, STORY, SERVICE):

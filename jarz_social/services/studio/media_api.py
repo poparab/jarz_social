@@ -380,13 +380,38 @@ _GUESS = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".we
 	".mp4": "video/mp4", ".mov": "video/quicktime", ".m4v": "video/x-m4v", ".webm": "video/webm"}  # fmt: skip
 
 
+def _allowed_hosts(url: str) -> set[str]:
+	"""Hosts a stored file may be fetched from: the file's own host and the Media CDN Base host (the review server
+	now answers its old ``/review/media/`` URLs with a redirect to CloudFront)."""
+	from urllib.parse import urlsplit
+
+	hosts = {urlsplit(str(url)).hostname or ""}
+	cdn = str(get_settings().get("media_cdn_base") or "").strip()
+	if cdn:
+		hosts.add(urlsplit(cdn).hostname or "")
+	return {h.lower() for h in hosts if h}
+
+
 def _review_server_file(url: str) -> dict:
-	"""A file still on the review server: fetched by its own https URL, capped, never followed to another host."""
+	"""A file fetched by its own https URL (a file still on the review server, or an S3 file by its CDN URL when this
+	site has no S3 keys). Capped; at most 3 redirects, each to https on an allowed host, never to anywhere else."""
+	from urllib.parse import urljoin, urlsplit
+
 	import requests
 
-	if not str(url).lower().startswith("https://"):
-		raise StudioValidationError("This file cannot be sent from here. Save it from its link.", field="media_id")
-	resp = requests.get(url, timeout=60, stream=True, allow_redirects=False)
+	allowed = _allowed_hosts(url)
+	for _hop in range(4):
+		parts = urlsplit(str(url))
+		if parts.scheme.lower() != "https" or (parts.hostname or "").lower() not in allowed:
+			raise StudioValidationError("This file cannot be sent from here. Save it from its link.", field="media_id")
+		resp = requests.get(url, timeout=60, stream=True, allow_redirects=False)
+		if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("Location"):
+			url = urljoin(url, resp.headers["Location"])
+			resp.close()
+			continue
+		break
+	else:
+		raise StudioNotFoundError("This file is no longer there.")
 	if resp.status_code != 200:
 		raise StudioNotFoundError("This file is no longer there.")
 	body, size = [], 0
@@ -412,7 +437,10 @@ def serve_file(media_id, purpose=None) -> None:
 	filename = download_name(row)
 	try:
 		if row.get("storage") == "s3" and row.get("s3_key"):
-			got = s3.get_object(row["s3_key"], MAX_FILE_BYTES)
+			try:
+				got = s3.get_object(row["s3_key"], MAX_FILE_BYTES)
+			except s3.S3ConfigError:
+				got = _review_server_file(row.get("cdn_url") or "")  # a site without S3 keys reads it by its CDN URL
 		else:
 			got = _review_server_file(row.get("cdn_url") or "")
 	except s3.S3Error as exc:
