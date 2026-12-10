@@ -22,6 +22,10 @@ The same job also keeps ``Social Ad.studio_piece`` (the Studio piece an ad is; `
 (the ad name starts with a piece's ``cx-NNN`` legacy id or ``PC-NNNNN`` name, whole token), ``Creative`` (the same Meta
 creative, or the same Instagram or Facebook post, as an ad that already has a piece, when those ads agree) and ``Post``
 (the ad boosts a Social Post that has a piece). A set link is never changed.
+
+When no piece route finds anything, ``Social Ad.studio_asset`` (the Library file, ``Studio Asset``) is the fallback, see
+``decide_assets``: the plan ad's ``legacy_media_id`` equal to a file's legacy id, then the same Meta creative or post as
+an ad that already has a file. Never guessed from names.
 """
 
 from __future__ import annotations
@@ -192,6 +196,59 @@ def _creative_keys(s: Mapping[str, Any]) -> list[str]:
 	return keys
 
 
+def decide_assets(
+	social_ads: Iterable[Mapping[str, Any]],
+	studio_ads: Iterable[Mapping[str, Any]],
+	assets: Iterable[Mapping[str, Any]],
+) -> list[dict]:
+	"""``[{ad, asset, how}]`` for each Social Ad that has neither a ``studio_piece`` nor a ``studio_asset`` and whose Library
+	file is found. The fallback after every piece route: ``Studio Ad`` (the plan ad linked to this Meta ad holds the file's
+	legacy id in ``legacy_media_id``) and ``Creative`` (the same Meta creative or post as an ad that already has a file and
+	no piece, when those ads agree). Never guessed from names; never overwrites a set link.
+
+	``social_ads``: ``name, studio_piece, studio_asset, creative_id, instagram_media_id, fb_post_id``; ``studio_ads``:
+	``social_ad, legacy_media_id, archived``; ``assets``: ``name, legacy_id``."""
+	social_ads = [dict(s) for s in social_ads]
+	assets = [dict(a) for a in assets]
+	known = {a["name"] for a in assets}
+	by_legacy: dict[str, set] = {}
+	for a in assets:
+		if a.get("legacy_id"):
+			by_legacy.setdefault(str(a["legacy_id"]).strip().casefold(), set()).add(a["name"])
+	plan: dict[str, set] = {}
+	for p in studio_ads:
+		key = str(p.get("legacy_media_id") or "").strip().casefold()
+		if p.get("archived") or not p.get("social_ad") or not key:
+			continue
+		plan.setdefault(p["social_ad"], set()).update(by_legacy.get(key, set()))
+	todo = [s for s in social_ads if not s.get("studio_piece") and not s.get("studio_asset")]
+	out: dict[str, dict] = {}
+
+	def one(found):
+		return next(iter(found)) if found and len(found) == 1 else None
+
+	for s in todo:
+		asset = one(plan.get(s["name"]))
+		if asset:
+			out[s["name"]] = {"ad": s["name"], "asset": asset, "how": "Studio Ad"}
+	linked: dict[str, set] = {}
+	for s in social_ads:
+		asset = s.get("studio_asset") or (out.get(s["name"]) or {}).get("asset")
+		if asset in known and not s.get("studio_piece"):
+			for key in _creative_keys(s):
+				linked.setdefault(key, set()).add(asset)
+	for s in todo:
+		if s["name"] in out:
+			continue
+		found = set()
+		for key in _creative_keys(s):
+			found |= linked.get(key, set())
+		asset = one(found)
+		if asset:
+			out[s["name"]] = {"ad": s["name"], "asset": asset, "how": "Creative"}
+	return sorted(out.values(), key=lambda r: r["ad"])
+
+
 def unplanned(studio_ads: Iterable[Mapping[str, Any]], social_ads: Iterable[Mapping[str, Any]], today: date, window_days: int) -> list[dict]:
 	"""The Meta ads that run but are in no plan (the old drift list's "unplanned" ad): ``Social Ad`` rows that are active,
 	were created within ``window_days`` (the rule ``drift_days``, the window the old drift used) and have no Studio Ad, by
@@ -260,6 +317,24 @@ def load_piece_inputs() -> tuple[list[dict], list[dict], list[dict], list[dict],
 	return social, plans, pieces, posts, vmap
 
 
+def load_asset_inputs() -> tuple[list[dict], list[dict], list[dict]]:
+	social = [
+		dict(r)
+		for r in frappe.get_all(
+			"Social Ad",
+			fields=["name", "studio_piece", "studio_asset", "creative_id", "instagram_media_id", "fb_post_id"],
+			limit_page_length=0,
+		)
+	]
+	plans = [dict(r) for r in frappe.get_all("Studio Ad", fields=["social_ad", "legacy_media_id", "archived"], limit_page_length=0)]
+	assets = [dict(r) for r in frappe.get_all("Studio Asset", filters={"legacy_id": ["is", "set"]}, fields=["name", "legacy_id"], limit_page_length=0)]
+	return social, plans, assets
+
+
+def _apply_asset(link: Mapping[str, Any]) -> None:
+	frappe.db.set_value("Social Ad", link["ad"], "studio_asset", link["asset"], update_modified=False)
+
+
 def _apply_piece(link: Mapping[str, Any]) -> None:
 	frappe.db.set_value("Social Ad", link["ad"], {"studio_piece": link["piece"], "piece_match": link["how"]}, update_modified=False)
 
@@ -297,6 +372,10 @@ def _run(ctx: base.Ctx) -> None:
 		ctx.item(f"piece {link['ad']}", _apply_piece, link)
 		ctx.count("piece_linked")
 		ctx.count(f"piece_{link['how'].replace(' ', '_').lower()}")
+	for link in decide_assets(*load_asset_inputs()):  # after the piece links are stored: a file is only the fallback
+		ctx.item(f"asset {link['ad']}", _apply_asset, link)
+		ctx.count("asset_linked")
+		ctx.count(f"asset_{link['how'].replace(' ', '_').lower()}")
 	# the plan as it stands after the links above: a freshly linked ad is planned
 	linked_now = {link["social_ad"] for link in found["link"]}
 	loose = unplanned(studio, [s for s in social if s["name"] not in linked_now], ctx.today, base.rule("drift_days", ctx.today))

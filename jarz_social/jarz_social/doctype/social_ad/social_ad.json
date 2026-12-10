@@ -15,6 +15,7 @@
   "match_method",
   "studio_piece",
   "piece_match",
+  "studio_asset",
   "created_time",
   "first_spend_date",
   "last_spend_date",
@@ -136,6 +137,16 @@
    "label": "Piece Match",
    "options": "\nMap\nName\nCreative\nPost\nStudio Ad",
    "read_only": 1
+  },
+  {
+   "description": "The Library file (Studio Asset) this Meta ad is, only when the ad has no Studio piece. Set by the ads match job or the 2026-12 asset map patch, never by hand.",
+   "fieldname": "studio_asset",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Studio Asset",
+   "options": "Studio Asset",
+   "read_only": 1,
+   "search_index": 1
   },
   {
    "fieldname": "created_time",
@@ -443,7 +454,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-10 12:00:00.000000",
+ "modified": "2026-12-11 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Social",
  "name": "Social Ad",

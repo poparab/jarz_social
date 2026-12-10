@@ -10,6 +10,10 @@ Creative of an ad (``PaidCreative``): the Studio piece it is, found through, in 
 ``Studio Ad`` whose ``social_ad`` is this ad) and the same Instagram media on a Social Post (``instagram_media_id`` =
 ``ig_media_id``); then the piece's picture, else the Meta thumbnail.
 
+An ad with no piece but a Library file (``Social Ad.studio_asset``) gets ``asset`` (id, title, kind, picture) and
+``matched_by`` ``asset``; the picture order is the piece version, the file's picture (``thumb_source`` ``asset``), then
+the Meta thumbnail.
+
 Outcome: Scaled when the same creative also has an ad in the WIN campaign (same piece, same Social Post, or the same
 ad name, which is what Meta keeps when an ad is copied into WIN); else Stopped; else No purchases yet; else Running.
 Each call reads a fixed handful of tables: no query per ad.
@@ -34,6 +38,8 @@ POST = "Social Post"
 STUDIO_AD = "Studio Ad"
 PIECE = "Studio Piece"
 VERSION = "Studio Version"
+ASSET = "Studio Asset"
+ASSET_FIELDS = ["title", "kind", "media"]
 
 DEFAULT_SINCE = date(2026, 11, 1)
 WEEK_DAYS = 7
@@ -44,7 +50,7 @@ STORED_HOW = {"Map": "map", "Name": "name", "Creative": "creative", "Post": "pos
 AD_FIELDS = [
 	"name", "ad_name", "effective_status", "status", "social_post", "instagram_media_id", "first_spend_date",
 	"last_spend_date", "campaign_name", "campaign_status", "creative_type", "thumbnail_url", "spend", "purchases",
-	"purchase_value", "hook_rate", "hold_rate", "studio_piece", "piece_match",
+	"purchase_value", "hook_rate", "hold_rate", "studio_piece", "piece_match", "studio_asset",
 ]  # fmt: skip
 DAILY_FIELDS = ["social_ad", "date", "spend", "impressions", "video_plays_3s", "thruplays", "purchases", "purchase_value"]
 SUMS = ("spend", "impressions", "plays", "thru", "purchases", "value")
@@ -65,11 +71,13 @@ def is_running(effective_status) -> bool:
 	return (effective_status or "").upper() in RUNNING_STATUSES
 
 
-def creative_key_set(ad_name, post, piece) -> set[str]:
+def creative_key_set(ad_name, post, piece, asset=None) -> set[str]:
 	"""Everything that says two ads carry the same creative."""
 	keys = set()
 	if piece:
 		keys.add(f"piece:{piece}")
+	if asset:
+		keys.add(f"asset:{asset}")
 	if post:
 		keys.add(f"post:{post}")
 	name = (ad_name or "").strip().lower()
@@ -209,27 +217,44 @@ class _Creatives:
 		self.ran = ran
 		shown = [self.versions[v] for v in dict.fromkeys(ran.values()) if v in self.versions]
 		self.thumbs = loader.thumbs(shown) if shown else {}
+		# the Library file of an ad that has no piece (Social Ad.studio_asset): its row and its picture
+		wanted = {r["name"]: r["studio_asset"] for r in rows if r.get("studio_asset") and self.pieces.get(self.match[r["name"]][1]) is None}
+		self.asset_of = wanted
+		self.assets = loader.bulk(ASSET, list(wanted.values()), ASSET_FIELDS) if wanted else {}
+		self.asset_media = loader.media([a.get("media") for a in self.assets.values()]) if self.assets else {}
 
 	def piece_of(self, ad_name):
 		piece = self.match.get(ad_name, ("none", None, None))[1]
 		return piece if piece in self.pieces else None
 
+	def asset_id_of(self, ad_name):
+		asset = self.asset_of.get(ad_name)
+		return asset if asset in self.assets else None
+
 	def creative(self, row) -> dict:
 		how, piece, _v = self.match.get(row["name"], ("none", None, None))
 		prow = self.pieces.get(piece)
+		arow = None if prow is not None else self.assets.get(self.asset_of.get(row["name"]))
 		thumb_url = None
 		if prow is not None:
 			media = self.thumbs.get(self.ran.get(row["name"])) or {}
 			thumb_url = media.get("thumb_url") or media.get("poster_url")
+		asset_thumb = None
+		if arow is not None:
+			media = self.asset_media.get(arow.get("media")) or {}
+			asset_thumb = media.get("thumb_url") or media.get("poster_url")
 		if prow is not None and thumb_url:
 			source = "studio"
+		elif arow is not None and asset_thumb:
+			thumb_url, source = asset_thumb, "asset"
 		elif not blank(row.get("thumbnail_url")):
 			thumb_url, source = row["thumbnail_url"], "meta"
 		else:
 			thumb_url, source = None, "none"
 		return {
 			"piece": version_wire.piece_ref(prow) if prow is not None else None,
-			"matched_by": how if prow is not None else "none",
+			"asset": {"id": arow["name"], "title": arow.get("title") or "", "kind": arow.get("kind"), "thumb_url": asset_thumb} if arow is not None else None,
+			"matched_by": how if prow is not None else ("asset" if arow is not None else "none"),
 			"thumb_url": thumb_url,
 			"thumb_source": source,
 		}
@@ -256,7 +281,7 @@ def results(since=None, campaign=None) -> dict:
 	creatives = _Creatives(loader, list({**{r["name"]: r for r in win_rows}, **rows}.values()))
 	win_keys = set()
 	for r in win_rows:
-		win_keys |= creative_key_set(r.get("ad_name"), r.get("social_post"), creatives.piece_of(r["name"]))
+		win_keys |= creative_key_set(r.get("ad_name"), r.get("social_post"), creatives.piece_of(r["name"]), creatives.asset_id_of(r["name"]))
 
 	by_campaign: dict[str, list] = {}
 	total_p, total_w = _blank_sums(), _blank_sums()
@@ -280,7 +305,7 @@ def results(since=None, campaign=None) -> dict:
 		for r, e, lifetime in items:
 			p = e["period"]
 			fig = figures(p["spend"], p["purchases"], p["value"])
-			own = creative_key_set(r.get("ad_name"), r.get("social_post"), creatives.piece_of(r["name"]))
+			own = creative_key_set(r.get("ad_name"), r.get("social_post"), creatives.piece_of(r["name"]), creatives.asset_id_of(r["name"]))
 			scaled = campaign_kind(cname) == "winners" or bool(own & win_keys)
 			running = is_running(r.get("effective_status"))
 			hook = _pct(p["plays"], p["impressions"]) if not lifetime else _life(r.get("hook_rate"))

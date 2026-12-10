@@ -211,6 +211,66 @@ class TestRunPieces(World):
 		self.assertEqual((row["studio_piece"], row["piece_match"]), ("PC-00019", "Studio Ad"))
 
 
+class TestDecideAssets(unittest.TestCase):
+	ASSETS = [{"name": "AST-1", "legacy_id": "reel-e01-v3"}, {"name": "AST-2", "legacy_id": "reel-x16-v3"}, {"name": "AST-3", "legacy_id": "dup"}, {"name": "AST-4", "legacy_id": "DUP"}]
+
+	def run_it(self, ads, plans=()):
+		return {r["ad"]: (r["asset"], r["how"]) for r in am.decide_assets(ads, plans, self.ASSETS)}
+
+	def test_the_plan_ads_legacy_media_id_names_the_file(self):
+		plans = [
+			{"social_ad": "1", "legacy_media_id": "REEL-E01-v3", "archived": 0},
+			{"social_ad": "2", "legacy_media_id": "dup", "archived": 0},
+			{"social_ad": "3", "legacy_media_id": "reel-x16-v3", "archived": 1},
+			{"social_ad": "4", "legacy_media_id": "nothing-like-it", "archived": 0},
+		]
+		out = self.run_it([sad("1"), sad("2"), sad("3"), sad("4")], plans)
+		self.assertEqual(out, {"1": ("AST-1", "Studio Ad")})  # two files behind one id, an archived plan and an unknown id: no guess
+
+	def test_a_name_alone_never_finds_a_file(self):
+		self.assertEqual(self.run_it([sad("1", "E01_the_spoon"), sad("2", "reel-e01-v3")]), {})
+
+	def test_the_same_creative_as_a_file_linked_ad_and_only_when_they_agree(self):
+		ads = [
+			sad("1", studio_asset="AST-1", creative_id="C1"),
+			sad("2", creative_id="C1"),
+			sad("3", instagram_media_id="IG9"),
+			sad("4", studio_asset="AST-2", instagram_media_id="IG9"),
+			sad("5", creative_id="C1", instagram_media_id="IG9"),
+		]
+		ads[0]["studio_asset"] = "AST-1"
+		out = self.run_it(ads)
+		self.assertEqual(out["2"], ("AST-1", "Creative"))
+		self.assertEqual(out["3"], ("AST-2", "Creative"))
+		self.assertNotIn("5", out)  # C1 says AST-1, IG9 says AST-2
+
+	def test_an_ad_with_a_piece_or_a_file_is_left_alone_and_a_piece_ad_is_no_source(self):
+		ads = [sad("1", studio_piece="PC-1", creative_id="C1"), sad("2", creative_id="C1"), sad("3", studio_asset="AST-2", creative_id="C3")]
+		self.assertEqual(self.run_it(ads, [{"social_ad": "3", "legacy_media_id": "reel-e01-v3", "archived": 0}]), {})
+
+
+class TestRunAssets(World):
+	def test_a_piece_comes_first_the_file_is_the_fallback_and_a_second_run_does_nothing(self):
+		self.site.add("Studio Piece", name="PC-00232", title="At your door", legacy_id="cx-372", archived=0)
+		self.site.add("Studio Asset", name="AST-1", legacy_id="reel-e01-v3", title="E01", kind="Old creative")
+		self.site.add("Social Ad", name="10", ad_id="10", ad_name="cx-372-delivery", creative_id="C1")
+		self.site.add("Social Ad", name="11", ad_id="11", ad_name="E01_the_spoon", creative_id="C2")
+		self.site.add("Social Ad", name="12", ad_id="12", ad_name="E01 copy", creative_id="C2")
+		self.site.add("Studio Ad", name="AD-1", ad_name="reel-e01-v3", meta_ad_id="11", social_ad="11", legacy_media_id="reel-e01-v3", archived=0)
+		out = am.run(NOW)
+		self.assertEqual((out["counts"]["piece_linked"], out["counts"]["asset_linked"], out["counts"]["asset_studio_ad"], out["counts"]["asset_creative"]), (1, 2, 1, 1))
+		row = lambda n: (self.site.row("Social Ad", n).get("studio_piece"), self.site.row("Social Ad", n).get("studio_asset"))  # noqa: E731
+		self.assertEqual((row("10"), row("11"), row("12")), (("PC-00232", None), (None, "AST-1"), (None, "AST-1")))
+		self.assertEqual(am.run(NOW)["counts"].get("asset_linked", 0), 0)
+
+	def test_a_piece_ad_never_gets_a_file(self):
+		self.site.add("Studio Asset", name="AST-1", legacy_id="reel-e01-v3", title="E01", kind="Old creative")
+		self.site.add("Social Ad", name="11", ad_id="11", ad_name="x", studio_piece="PC-1", piece_match="Map")
+		self.site.add("Studio Ad", name="AD-1", ad_name="reel-e01-v3", meta_ad_id="11", social_ad="11", legacy_media_id="reel-e01-v3", archived=0)
+		am.run(NOW)
+		self.assertIsNone(self.site.row("Social Ad", "11").get("studio_asset"))
+
+
 class TestRun(World):
 	def test_it_links_and_fills_the_meta_id_and_a_second_run_does_nothing(self):
 		self.site.add("Studio Ad", name="AD-1", ad_name="Mango Reel", meta_ad_id="", social_ad=None, archived=0)

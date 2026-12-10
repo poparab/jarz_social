@@ -1,0 +1,182 @@
+{
+	"120253060767110131": {
+		"asset": "AST-0000463",
+		"ad_name": "E06_last_spoon_review",
+		"evidence": "Studio Ad AD-00002: legacy_media_id reel-e06-v3 = Studio Asset AST-0000463.legacy_id reel-e06-v3 (the same cut the ad runs)",
+		"confidence": "exact"
+	},
+	"120253060767160131": {
+		"asset": "AST-0000484",
+		"ad_name": "X16_morning_to_evening",
+		"evidence": "Studio Ad AD-00003: legacy_media_id reel-x16-v3 = Studio Asset AST-0000484.legacy_id reel-x16-v3 (the same cut the ad runs)",
+		"confidence": "exact"
+	},
+	"120253275233780131": {
+		"asset": "AST-0000486",
+		"ad_name": "X18_strawberry_from_scratch",
+		"evidence": "Studio Ad AD-00005: legacy_media_id reel-x18-v3 = Studio Asset AST-0000486.legacy_id reel-x18-v3 (the same cut the ad runs)",
+		"confidence": "exact"
+	},
+	"120253275233790131": {
+		"asset": "AST-0000487",
+		"ad_name": "X19_the_cheesecake_guy",
+		"evidence": "Studio Ad AD-00006: legacy_media_id reel-x19-v3 = Studio Asset AST-0000487.legacy_id reel-x19-v3 (the same cut the ad runs)",
+		"confidence": "exact"
+	},
+	"120253275233810131": {
+		"asset": "AST-0000461",
+		"ad_name": "E03_pick_yours",
+		"evidence": "Studio Ad AD-00007: legacy_media_id reel-e03-v3 = Studio Asset AST-0000461.legacy_id reel-e03-v3 (the same cut the ad runs)",
+		"confidence": "exact"
+	},
+	"120253275233830131": {
+		"asset": "AST-0000466",
+		"ad_name": "E10_ready_when_you_are",
+		"evidence": "Studio Ad AD-00009: legacy_media_id reel-e10-v3 = Studio Asset AST-0000466.legacy_id reel-e10-v3 (the same cut the ad runs)",
+		"confidence": "exact"
+	},
+	"120253275233840131": {
+		"asset": "AST-0000473",
+		"ad_name": "X01_which_one_first",
+		"evidence": "Studio Ad AD-00010: legacy_media_id reel-x01-v3 = Studio Asset AST-0000473.legacy_id reel-x01-v3 (the same cut the ad runs)",
+		"confidence": "exact"
+	},
+	"120253275233850131": {
+		"asset": "AST-0000459",
+		"ad_name": "E01_the_spoon",
+		"evidence": "Studio Ad AD-00011: legacy_media_id reel-e01-v3 = Studio Asset AST-0000459.legacy_id reel-e01-v3 (the same cut the ad runs)",
+		"confidence": "exact"
+	},
+	"120253275233860131": {
+		"asset": "AST-0000464",
+		"ad_name": "E07_not_just_any_cheesecake",
+		"evidence": "Studio Ad AD-00012: legacy_media_id reel-e07-v3 = Studio Asset AST-0000464.legacy_id reel-e07-v3 (the same cut the ad runs)",
+		"confidence": "exact"
+	},
+	"120253464874090131": {
+		"asset": "AST-0001609",
+		"ad_name": "ad-rv-23",
+		"evidence": "ad name ad-rv-23 = Studio Asset AST-0001609 legacy_id ad-rv-23, title 'Review ad: Self-treater - One jar for me'",
+		"confidence": "exact"
+	},
+	"120253471726430131": {
+		"asset": "AST-0000869",
+		"ad_name": "P03S",
+		"evidence": "ad name P03S = Studio Asset AST-0000869 legacy_id reel-p03s, title 'P03 Heba: every layer (spoon-pull opening)'; Studio Ad AD-00014 legacy_media_id reel-p03s",
+		"confidence": "exact"
+	},
+	"120253471733660131": {
+		"asset": "AST-0002103",
+		"ad_name": "T08a-v4",
+		"evidence": "ad name T08a-v4 = Studio Asset AST-0002103 legacy_id reel-t08a-v4, title 'T08A - v4 - Message: taste and layers'; Studio Ad AD-00015 legacy_media_id reel-t08a-v4",
+		"confidence": "exact"
+	},
+	"120253471740160131": {
+		"asset": "AST-0002108",
+		"ad_name": "P16-v8",
+		"evidence": "ad name P16-v8 = Studio Asset AST-0002108 legacy_id reel-p16-v8, title 'P16 - v8 - Customer: forgot I was filming'; Studio Ad AD-00017 legacy_media_id reel-p16-v8",
+		"confidence": "exact"
+	},
+	"120253472273530131": {
+		"asset": "AST-0001610",
+		"ad_name": "ad-rv-01",
+		"evidence": "ad name ad-rv-01 = Studio Asset AST-0001610 legacy_id ad-rv-01 (v1; a v2 AST-0002381 exists)",
+		"confidence": "exact"
+	},
+	"120253472288920131": {
+		"asset": "AST-0002098",
+		"ad_name": "ad-rv-01-raw",
+		"evidence": "ad name ad-rv-01-raw = Studio Asset AST-0002098 legacy_id ad-rv-01-raw",
+		"confidence": "exact"
+	},
+	"120253472295640131": {
+		"asset": "AST-0001971",
+		"ad_name": "st-073-v5",
+		"evidence": "ad name st-073-v5 = Studio Asset AST-0001971 legacy_id st-073-v5, title '#73 Nothing starts before'",
+		"confidence": "exact"
+	},
+	"120253472299770131": {
+		"asset": "AST-0001977",
+		"ad_name": "st-236-v2",
+		"evidence": "ad name st-236-v2 = Studio Asset AST-0001977 legacy_id st-236-v2, title 'Blueberry + Strawberry, lunch is done'",
+		"confidence": "exact"
+	},
+	"120253584547210131": {
+		"asset": "AST-0002103",
+		"ad_name": "T08a-v4",
+		"evidence": "ad name T08a-v4 = Studio Asset AST-0002103 legacy_id reel-t08a-v4, title 'T08A - v4 - Message: taste and layers'; Studio Ad AD-00015 legacy_media_id reel-t08a-v4",
+		"confidence": "exact"
+	},
+	"120253584547960131": {
+		"asset": "AST-0001977",
+		"ad_name": "st-236-v2",
+		"evidence": "ad name st-236-v2 = Studio Asset AST-0001977 legacy_id st-236-v2, title 'Blueberry + Strawberry, lunch is done'",
+		"confidence": "exact"
+	},
+	"120253586551870131": {
+		"asset": "AST-0001609",
+		"ad_name": "ad-rv-23",
+		"evidence": "ad name ad-rv-23 = Studio Asset AST-0001609 legacy_id ad-rv-23, title 'Review ad: Self-treater - One jar for me'",
+		"confidence": "exact"
+	},
+	"120253586552740131": {
+		"asset": "AST-0001971",
+		"ad_name": "st-073-v5",
+		"evidence": "ad name st-073-v5 = Studio Asset AST-0001971 legacy_id st-073-v5, title '#73 Nothing starts before'",
+		"confidence": "exact"
+	},
+	"120253586555620131": {
+		"asset": "AST-0002108",
+		"ad_name": "P16-v8",
+		"evidence": "ad name P16-v8 = Studio Asset AST-0002108 legacy_id reel-p16-v8, title 'P16 - v8 - Customer: forgot I was filming'; Studio Ad AD-00017 legacy_media_id reel-p16-v8",
+		"confidence": "exact"
+	},
+	"120253586556300131": {
+		"asset": "AST-0000869",
+		"ad_name": "P03S",
+		"evidence": "ad name P03S = Studio Asset AST-0000869 legacy_id reel-p03s, title 'P03 Heba: every layer (spoon-pull opening)'; Studio Ad AD-00014 legacy_media_id reel-p03s",
+		"confidence": "exact"
+	},
+	"120253586558110131": {
+		"asset": "AST-0001610",
+		"ad_name": "ad-rv-01",
+		"evidence": "ad name ad-rv-01 = Studio Asset AST-0001610 legacy_id ad-rv-01 (v1; a v2 AST-0002381 exists)",
+		"confidence": "exact"
+	},
+	"120253788369820131": {
+		"asset": "AST-0002682",
+		"ad_name": "reel-a35-v4",
+		"evidence": "ad name reel-a35-v4 = Studio Asset AST-0002682 legacy_id reel-a35-v4, title 'A35 - Mariam - v4'",
+		"confidence": "exact"
+	},
+	"120253789558060131": {
+		"asset": "AST-0000873",
+		"ad_name": "st-036-staying-in-tonight",
+		"evidence": "ad name slug = Studio Asset AST-0000873 title '#36 Staying in tonight' legacy_id st-036-v3; scripts/team-review/reference/our_ad_formats.json names the ad as st-036-v3; a later cut st-036-v5 (AST-0002559) has the same title",
+		"confidence": "strong"
+	},
+	"120253789627480131": {
+		"asset": "AST-0000633",
+		"ad_name": "st-040-close-your-eyes",
+		"evidence": "ad name has no version: st-040-v3 'Close your eyes' is the cut the R3 copy lists (ads/rounds/TEST_R3_2026-11-21_ad_copy_stills.md:20 and :122) = Studio Asset AST-0000633 legacy_id st-040-v3; v1 (AST-0000077) and v2 (AST-0000544) also exist",
+		"confidence": "strong"
+	},
+	"120253789627510131": {
+		"asset": "AST-0000696",
+		"ad_name": "st-007-pick-one",
+		"evidence": "ad name slug = '#7 Pick one'; the cut the R3 library lists is st-007-v2 (ads/research/r3-2026-11-21/02_library.md:178) = Studio Asset AST-0000696; v1 (AST-0000047) and v4 (AST-0002555) also exist",
+		"confidence": "strong"
+	},
+	"120253957553490131": {
+		"asset": "AST-0000873",
+		"ad_name": "st-036-staying-in-tonight",
+		"evidence": "ad name slug = Studio Asset AST-0000873 title '#36 Staying in tonight' legacy_id st-036-v3; scripts/team-review/reference/our_ad_formats.json names the ad as st-036-v3; a later cut st-036-v5 (AST-0002559) has the same title",
+		"confidence": "strong"
+	},
+	"120253957553530131": {
+		"asset": "AST-0000696",
+		"ad_name": "st-007-pick-one",
+		"evidence": "ad name slug = '#7 Pick one'; the cut the R3 library lists is st-007-v2 (ads/research/r3-2026-11-21/02_library.md:178) = Studio Asset AST-0000696; v1 (AST-0000047) and v4 (AST-0002555) also exist",
+		"confidence": "strong"
+	}
+}

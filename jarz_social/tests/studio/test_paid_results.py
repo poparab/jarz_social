@@ -202,8 +202,8 @@ class TestCreatives(ResultsCase):
 
 	def test_no_match_falls_back_to_the_meta_thumbnail_then_to_none(self):
 		out = self.run_call()
-		self.assertEqual(self.found(out, "T2")["creative"], {"piece": None, "matched_by": "none", "thumb_url": "https://meta.example/T2.jpg", "thumb_source": "meta"})
-		self.assertEqual(self.found(out, "O1")["creative"], {"piece": None, "matched_by": "none", "thumb_url": None, "thumb_source": "none"})
+		self.assertEqual(self.found(out, "T2")["creative"], {"piece": None, "asset": None, "matched_by": "none", "thumb_url": "https://meta.example/T2.jpg", "thumb_source": "meta"})
+		self.assertEqual(self.found(out, "O1")["creative"], {"piece": None, "asset": None, "matched_by": "none", "thumb_url": None, "thumb_source": "none"})
 
 	def test_a_piece_without_a_picture_keeps_the_piece_and_uses_the_meta_thumbnail(self):
 		self.ad("AD-Q", state="Testing", social_ad="T2", piece="PC-90003")
@@ -241,6 +241,38 @@ class TestCreatives(ResultsCase):
 		self.site.row("Social Ad", "T2")["social_post"] = "SP-1"
 		self.assertEqual(self.found(self.run_call(), "T2")["creative"]["matched_by"], "post")
 
+	def asset(self, n=1, media=True):
+		if media:
+			self.site.add("Studio Media", **media_row(950 + n, "image"))
+		self.site.add("Studio Asset", name=f"AST-{n}", title=f"Old reel {n}", kind="Old creative", media=f"MED-{950 + n:09d}" if media else None)
+		return f"AST-{n}"
+
+	def test_an_ad_with_only_a_library_file_shows_the_file_and_its_picture(self):
+		self.site.row("Social Ad", "T3")["studio_asset"] = self.asset(1)
+		c = self.found(self.run_call(), "T3")["creative"]
+		self.assertEqual((c["piece"], c["matched_by"], c["thumb_source"]), (None, "asset", "asset"))
+		self.assertEqual({k: c["asset"][k] for k in ("id", "title", "kind")}, {"id": "AST-1", "title": "Old reel 1", "kind": "Old creative"})
+		self.assertTrue(c["thumb_url"].endswith("/MED-000000951/thumb.jpg") and c["asset"]["thumb_url"] == c["thumb_url"])
+
+	def test_a_file_without_a_picture_keeps_the_file_and_uses_the_meta_thumbnail(self):
+		self.site.row("Social Ad", "T3")["studio_asset"] = self.asset(2, media=False)
+		c = self.found(self.run_call(), "T3")["creative"]
+		self.assertEqual((c["matched_by"], c["asset"]["id"], c["asset"]["thumb_url"], c["thumb_source"], c["thumb_url"]), ("asset", "AST-2", None, "meta", "https://meta.example/T3.jpg"))
+
+	def test_a_piece_beats_the_file(self):
+		self.site.row("Social Ad", "T2").update(studio_asset=self.asset(3), studio_piece="PC-90001", piece_match="Map")
+		c = self.found(self.run_call(), "T2")["creative"]
+		self.assertEqual((c["matched_by"], c["piece"]["id"], c["asset"], c["thumb_source"]), ("map", "PC-90001", None, "studio"))
+
+	def test_the_same_file_in_win_makes_a_test_ad_scaled_whatever_its_name(self):
+		a = self.asset(4)
+		self.site.row("Social Ad", "T2")["studio_asset"] = a
+		self.site.row("Social Ad", "W1")["studio_asset"] = a
+		self.assertEqual(self.found(self.run_call(), "T2")["outcome"], "scaled")
+
+	def test_an_ad_with_nothing_has_no_asset(self):
+		self.assertIsNone(self.found(self.run_call(), "T3")["creative"]["asset"])
+
 
 class TestAccessAndCost(ResultsCase):
 	def test_founder_and_lead_may_read_and_others_are_refused(self):
@@ -259,10 +291,13 @@ class TestAccessAndCost(ResultsCase):
 				self.call(api.results)
 			return q.n
 
+		self.site.add("Studio Media", **media_row(990, "image"))
+		self.site.add("Studio Asset", name="AST-9", title="Old", kind="Old creative", media="MED-000000990")
+		self.site.row("Social Ad", "T3")["studio_asset"] = "AST-9"
 		small = count()
 		for i in range(40):
 			n = f"X{i}"
-			self.sad(n, TEST if i % 2 else WIN, ad_name=f"x{i}", last_spend_date=date(2026, 11, 24), instagram_media_id=f"IGX{i}", social_post=None, studio_piece="PC-90001" if i % 3 else None, piece_match="Map" if i % 3 else None)
+			self.sad(n, TEST if i % 2 else WIN, ad_name=f"x{i}", last_spend_date=date(2026, 11, 24), instagram_media_id=f"IGX{i}", social_post=None, studio_piece="PC-90001" if i % 3 else None, piece_match="Map" if i % 3 else None, studio_asset="AST-9" if i % 3 == 0 else None)
 			self.daily(n, date(2026, 11, 23), 50 + i, i % 3)
 		self.assertLessEqual(count(), small + 1)
 		self.assertLessEqual(small, 16)
