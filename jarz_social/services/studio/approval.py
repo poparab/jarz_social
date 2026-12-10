@@ -226,14 +226,11 @@ def stamp_posts(version_name: str, approver: str | None = None) -> dict:
 	return out
 
 
-def withdraw_posts(version_name: str) -> dict:
-	"""The approval was withdrawn: every not-yet-published post of the version stops being publishable now.
-	Checked, Scheduled and Failed posts go back to Draft with the approval cleared; a Publishing post is already
-	in flight and is only reported. Published and Cancelled posts are never touched."""
+def _withdraw(filters: dict) -> dict:
 	out = {"withdrawn": [], "in_flight": []}
 	rows = frappe.get_all(
 		POST,
-		filters={"studio_version": version_name, "status": ["in", list(WITHDRAW_STATUSES) + ["Publishing", "Draft"]]},
+		filters={**filters, "status": ["in", list(WITHDRAW_STATUSES) + ["Publishing", "Draft"]]},
 		fields=["name", "status", "approval_hash", "approved_by"],
 		limit_page_length=0,
 	)
@@ -258,6 +255,19 @@ def withdraw_posts(version_name: str) -> dict:
 		)
 		out["withdrawn"].append(r["name"])
 	return out
+
+
+def withdraw_posts(version_name: str) -> dict:
+	"""The approval was withdrawn: every not-yet-published post of the version stops being publishable now.
+	Checked, Scheduled and Failed posts go back to Draft with the approval cleared; a Publishing post is already
+	in flight and is only reported. Published and Cancelled posts are never touched."""
+	return _withdraw({"studio_version": version_name})
+
+
+def withdraw_piece_posts(piece_name: str) -> dict:
+	"""The piece went back below Approved (sent back to To edit, or back to review): every not-yet-published post of
+	the piece, whatever its version, is no longer approved (API_CONTRACT 1.12). Same rules as ``withdraw_posts``."""
+	return _withdraw({"studio_piece": piece_name})
 
 
 def reset_review(version: Mapping[str, Any] | str | None) -> None:

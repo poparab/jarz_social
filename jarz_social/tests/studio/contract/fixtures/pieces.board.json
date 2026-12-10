@@ -272,7 +272,11 @@
             "status": "Draft",
             "posting_mode": "By hand",
             "platforms": [],
-            "platform_status": {}
+            "platform_status": {},
+            "post_state": "needs_approval",
+            "post_reason": "Waiting for Approve on the post",
+            "post_stage": null,
+            "where": "Feed"
           },
           "paid_state": null,
           "blocked": null,
@@ -357,7 +361,11 @@
             "status": "Draft",
             "posting_mode": "By system",
             "platforms": [],
-            "platform_status": {}
+            "platform_status": {},
+            "post_state": "needs_approval",
+            "post_reason": "Waiting for Approve on the post",
+            "post_stage": null,
+            "where": "Feed"
           },
           "paid_state": null,
           "blocked": null,
@@ -438,7 +446,11 @@
             "status": "Draft",
             "posting_mode": "By hand",
             "platforms": [],
-            "platform_status": {}
+            "platform_status": {},
+            "post_state": "needs_approval",
+            "post_reason": "Waiting for Approve on the post",
+            "post_stage": null,
+            "where": "Feed"
           },
           "paid_state": null,
           "blocked": null,
@@ -530,7 +542,11 @@
             "status": "Scheduled",
             "posting_mode": "By hand",
             "platforms": [],
-            "platform_status": {}
+            "platform_status": {},
+            "post_state": "scheduled",
+            "post_reason": "Approved. It goes out at its slot.",
+            "post_stage": null,
+            "where": "Feed"
           },
           "paid_state": null,
           "blocked": null,
@@ -611,7 +627,11 @@
             "status": "Scheduled",
             "posting_mode": "By system",
             "platforms": [],
-            "platform_status": {}
+            "platform_status": {},
+            "post_state": "scheduled",
+            "post_reason": "Approved. It goes out at its slot.",
+            "post_stage": null,
+            "where": "Feed"
           },
           "paid_state": null,
           "blocked": null,
@@ -684,7 +704,11 @@
             "status": "Scheduled",
             "posting_mode": "By hand",
             "platforms": [],
-            "platform_status": {}
+            "platform_status": {},
+            "post_state": "scheduled",
+            "post_reason": "Approved. It goes out at its slot.",
+            "post_stage": null,
+            "where": "Story"
           },
           "paid_state": null,
           "blocked": null,
@@ -772,7 +796,11 @@
             "status": "Published",
             "posting_mode": "By system",
             "platforms": [],
-            "platform_status": {}
+            "platform_status": {},
+            "post_state": "posted",
+            "post_reason": "It went out.",
+            "post_stage": null,
+            "where": "Trial reel"
           },
           "paid_state": null,
           "blocked": null,

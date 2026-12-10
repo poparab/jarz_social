@@ -44,7 +44,11 @@
           "badge": "Fix",
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -72,7 +76,11 @@
           "actions": [
             "tick",
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -99,7 +107,11 @@
           "badge": null,
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     }

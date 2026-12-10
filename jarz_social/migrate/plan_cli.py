@@ -138,6 +138,7 @@ def derived_stages(kept: dict[str, list[dict]], ctx) -> dict:
 				for p in posts.get(pid, [])
 			],
 			"shots": shots.get(pid, []),
+			"lenient_hand": True,  # the importer's plan: a hand post with a slot counts in Draft (it is stamped after the load)
 		}  # fmt: skip
 		checked += 1
 		new = stage_rules.derive_stage({**pc, "stage": pc["stage"]}, facts)

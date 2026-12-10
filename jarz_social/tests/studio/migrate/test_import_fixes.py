@@ -148,8 +148,8 @@ class TestStageRule(unittest.TestCase):
 		base.update(kw)
 		return base
 
-	def derive(self, posts, outcome="Approved", stage="Approved", **piece):
-		facts = {"version": {"name": "v1", "review_outcome": outcome}, "posts": posts, "any_approved": outcome == "Approved", "shots": []}
+	def derive(self, posts, outcome="Approved", stage="Approved", lenient=False, **piece):
+		facts = {"version": {"name": "v1", "review_outcome": outcome}, "posts": posts, "any_approved": outcome == "Approved", "shots": [], "lenient_hand": lenient}
 		return stage_rules.derive_stage({"stage": stage, "legacy_gate_waived": 1, **piece}, facts)
 
 	def test_a_system_post_in_draft_leaves_the_piece_approved(self):
@@ -163,8 +163,10 @@ class TestStageRule(unittest.TestCase):
 	def test_a_checked_post_has_not_been_scheduled_yet(self):
 		self.assertEqual(self.derive([self.post(status="Checked")]), "Approved")
 
-	def test_a_hand_post_with_a_slot_is_live_even_in_draft(self):
-		self.assertEqual(self.derive([self.post(posting_mode="By hand")]), "Scheduled")
+	def test_a_hand_post_with_a_slot_is_live_in_draft_only_in_the_import_plan(self):
+		self.assertEqual(self.derive([self.post(posting_mode="By hand")], lenient=True), "Scheduled")
+		self.assertEqual(self.derive([self.post(posting_mode="By hand")]), "Approved")  # 1.12: a post that is not approved is no live plan
+		self.assertEqual(self.derive([self.post(posting_mode="By hand", status="Scheduled")]), "Scheduled")
 
 	def test_a_cancelled_or_undated_post_never_counts(self):
 		self.assertEqual(self.derive([self.post(posting_mode="By hand", status="Cancelled")]), "Approved")
@@ -186,7 +188,7 @@ class TestStageRule(unittest.TestCase):
 		self.assertFalse(gate.dated_open_post([self.post()], "v1"))
 
 	def test_a_story_that_is_approved_by_its_own_rule_follows_the_same_rule(self):
-		facts = {"version": None, "posts": [self.post(posting_mode="By hand", studio_version=None)], "any_approved": False, "shots": []}
+		facts = {"version": None, "posts": [self.post(posting_mode="By hand", studio_version=None)], "any_approved": False, "shots": [], "lenient_hand": True}
 		piece = {"stage": "Approved", "format": "story", "use": "Stories only", "legacy_gate_waived": 1}
 		self.assertEqual(stage_rules.derive_stage(piece, facts), "Scheduled")
 		facts["posts"] = [self.post(posting_mode="By system", studio_version=None)]

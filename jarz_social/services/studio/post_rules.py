@@ -514,3 +514,32 @@ def plan_tiktok_backfill(posts, now) -> list[tuple[str, str]]:
 		if wanted:
 			out.append((first["name"], tiktok_status_for(first["studio_channel"], wanted, first.get("tiktok_status"))))
 	return out
+
+
+def plan_feed_tiktok(posts) -> list[tuple[str, str]]:
+	"""Every feed post goes everywhere (API_CONTRACT 1.12): the posts of a feed channel (``FEED_CHANNELS``) that have not
+	gone out and are not cancelled get the TikTok part, once per piece. Unlike ``plan_tiktok_backfill`` the slot may be in
+	the past (a missed post is still planned) and the post need not be the piece's first Instagram post.
+
+	``posts``: dicts with ``name``, ``studio_piece``, ``studio_channel``, ``status``, ``slot_time``, ``post_to_tiktok``,
+	``tiktok_status``, ``tiktok_publish_id``. A piece whose other live post already carries the part, or whose TikTok part went
+	out, is left alone (one TikTok per piece). A post with no piece has nothing to share the part with. Returns
+	``[(post name, tiktok_status)]``; idempotent: a post that has the part is not returned. ``post_to_tiktok`` is not in the
+	content hash, so no approval changes."""
+	taken = {
+		p.get("studio_piece")
+		for p in posts or ()
+		if p.get("studio_piece") and p.get("status") != "Cancelled" and (p.get("post_to_tiktok") or _tiktok_done(p))
+	}
+	todo: dict = {}
+	out = []
+	for p in sorted(posts or (), key=lambda p: (_slot_key(p.get("slot_time")), str(p.get("name")))):
+		if p.get("studio_channel") not in FEED_CHANNELS or p.get("status") in ("Published", "Publishing", "Cancelled") or p.get("post_to_tiktok"):
+			continue
+		piece = p.get("studio_piece")
+		if piece and (piece in taken or piece in todo):
+			continue
+		if piece:
+			todo[piece] = p["name"]
+		out.append((p["name"], tiktok_status_for(p["studio_channel"], 1, p.get("tiktok_status"))))
+	return out

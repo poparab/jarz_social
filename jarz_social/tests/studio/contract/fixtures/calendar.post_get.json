@@ -119,5 +119,9 @@
     "mark_posted"
   ],
   "platforms": [],
-  "platform_status": {}
+  "platform_status": {},
+  "post_state": "scheduled",
+  "post_reason": "Approved. It goes out at its slot.",
+  "post_stage": null,
+  "where": "Feed"
 }

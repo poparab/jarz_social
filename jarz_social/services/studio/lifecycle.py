@@ -241,6 +241,10 @@ def _apply_stage(piece: dict, facts: dict, new: str, extra: Mapping[str, Any] | 
 		values["legacy_gate_waived"] = 0  # the founder's send-back is a move
 	values.update(extra or {})
 	_write_piece(piece["name"], values)
+	if old in ("Approved", "Scheduled") and new in STAGES and STAGES.index(new) < STAGES.index("Approved"):
+		from jarz_social.services.studio import approval
+
+		_safe(approval.withdraw_piece_posts, piece["name"])  # an approved post of a piece that is not approved any more goes back to Draft
 	_safe(_notify_stage_change, piece, old, new, facts)
 
 

@@ -85,6 +85,18 @@ TEXT = {
 	"work.Script": "سكريبت يتكتب",
 	"work.To shoot": "شوتس تتصوّر",
 	"work.To edit": "مونتاج يتسلّم",
+	# ---- the one status of a post (post_state.py): the reason line under the chip
+	"pstate.posted": "اتنشر.",
+	"pstate.wont_post": "مش هينزل.",
+	"pstate.sending": "بينزل دلوقتي.",
+	"pstate.missed": "الميعاد عدّى والبوست ما نزلش. اختار ميعاد جديد.",
+	"pstate.failed": "النزول فشل. جرّب تاني أو غيّر الميعاد.",
+	"pstate.being_made": "لسه بيتعمل · {stage}",
+	"pstate.needs_piece": "مستني موافقة على القطعة",
+	"pstate.needs_post": "مستني موافقة على البوست",
+	"pstate.needs_post_alone": "مستني موافقة على البوست",
+	"pstate.scheduled": "معتمد. هينزل في ميعاده.",
+	"pstate.scheduled_by_hand": "معتمد. مستني اللي هينشره بإيده.",
 	# ---- why a post is held back (Blocked.reason)
 	"blocker.failed": "البوست ما نزلش.",
 	"blocker.no_piece": "مفيش قطعة مربوطة بالميعاد ده. مسؤول التسويق بيخطط الأسبوع.",

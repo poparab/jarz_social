@@ -44,7 +44,11 @@
           "badge": null,
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         },
         {
           "id": "SP-2026-00230",
@@ -62,7 +66,11 @@
           "badge": null,
           "actions": [
             "open"
-          ]
+          ],
+          "post_stage": null,
+          "where": null,
+          "post_state": "needs_approval",
+          "post_reason": "Waiting for Approve on the post"
         }
       ]
     },
@@ -90,7 +98,11 @@
           "actions": [
             "wont_post",
             "open"
-          ]
+          ],
+          "post_stage": null,
+          "where": null,
+          "post_state": "missed",
+          "post_reason": "The slot passed and it did not go out. Pick a new time."
         }
       ]
     },
@@ -118,7 +130,11 @@
           "actions": [
             "tick",
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -145,7 +161,11 @@
           "badge": null,
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -182,7 +202,11 @@
           "badge": "d7",
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         },
         {
           "id": "AD-00015:d4",
@@ -200,7 +224,11 @@
           "badge": "d4",
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -227,7 +255,11 @@
           "badge": null,
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     }

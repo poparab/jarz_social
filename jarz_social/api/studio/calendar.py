@@ -14,6 +14,7 @@ from jarz_social.services.studio import calendar_changes as changes_service
 from jarz_social.services.studio import calendar_drift as drift_service
 from jarz_social.services.studio import calendar_posting as posting
 from jarz_social.services.studio import calendar_report as report
+from jarz_social.services.studio import post_approval
 
 
 @studio_endpoint(roles=roles.PEOPLE, aliases={"from": "from_date", "to": "to_date"})
@@ -86,6 +87,11 @@ def post_mark_posted(post_id: str | None = None, link: str | None = None, reques
 @studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
 def post_retry(post_id: str | None = None, request_id: str = ""):
 	return posting.post_retry(post_id)
+
+
+@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+def post_approve_all(post_id: str | None = None, base_modified: datetime | None = None, request_id: str = ""):
+	return post_approval.post_approve_all(post_id, base_modified)
 
 
 @studio_endpoint(roles=(roles.F, roles.L, roles.S), write=True, idempotent=True)

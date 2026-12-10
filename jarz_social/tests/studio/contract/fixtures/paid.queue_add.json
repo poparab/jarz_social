@@ -200,7 +200,11 @@
           "status": "Draft",
           "posting_mode": "By system",
           "platforms": [],
-          "platform_status": {}
+          "platform_status": {},
+          "post_state": "needs_approval",
+          "post_reason": "Waiting for Approve on the post",
+          "post_stage": null,
+          "where": "Feed"
         },
         "paid_state": null,
         "blocked": null,

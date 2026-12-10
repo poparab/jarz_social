@@ -120,7 +120,11 @@
       "mark_posted"
     ],
     "platforms": [],
-    "platform_status": {}
+    "platform_status": {},
+    "post_state": "needs_approval",
+    "post_reason": "Waiting for Approve on the piece",
+    "post_stage": null,
+    "where": "Feed"
   },
   "warnings": []
 }

@@ -14,7 +14,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from jarz_social.services.studio import today_rules, words
-from jarz_social.services.studio.load import get_all
+from jarz_social.services.studio.load import cairo_now, get_all
+from jarz_social.services.studio.rules import get_rule
 from jarz_social.services.studio.lookups import bulk
 from jarz_social.services.studio.timefmt import hhmm, parse_dt
 from jarz_social.services.studio.today_rules import STORY, _Ctx
@@ -24,7 +25,7 @@ from jarz_social.services.studio.wire import today as wire
 ZERO_COUNTS = {"to_approve": 0, "decisions": 0, "ideas": 0, "to_rate": 0, "unread_notifications": 0, "total": 0}
 TASK_FIELDS = ["name", "kind", "text", "assignee", "assignee_team", "due", "due_time", "done", "skipped", "shoot", "piece", "post"]
 SHOOT_FIELDS = ["name", "title", "shoot_date", "shoot_time", "status"]
-PIECE_FIELDS = ["name", "title", "format", "assignee", "assignee_team", "current_version"]
+PIECE_FIELDS = ["name", "title", "format", "stage", "assignee", "assignee_team", "current_version"]
 
 
 def _midnight(day) -> datetime:
@@ -57,6 +58,7 @@ def lines(person: dict, day) -> list[dict]:
 	)
 	ctx = _Ctx(person, {"pieces": pieces, "versions": {}}, hi)
 	out: list[dict] = []
+	grace_h, clock_now = float(get_rule("trial_grace_h")), cairo_now()
 	for post in posts:
 		if not ctx.post_visible(post):
 			continue
@@ -68,6 +70,7 @@ def lines(person: dict, day) -> list[dict]:
 				"day_posts", post["name"], "post", title, f"/calendar/post/{post['name']}", subtitle=sub, due=slot,
 				level="warn" if post.get("status") == "Failed" else "info",
 				ref=wire.ref("Social Post", post["name"]), actions=(),
+				state=post_wire.state_fields(post, (pieces.get(post.get("studio_piece")) or {}).get("stage"), clock_now, grace_h),
 			)  # fmt: skip
 		)
 	for t in tasks:

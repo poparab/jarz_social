@@ -3,8 +3,9 @@
 ``lifecycle.derive_stage`` is this function; ``lifecycle.restage`` writes what it says.
 
 A piece is Scheduled only while its plan is live: an Approved current version and a dated post of that version that
-will go out (``gate.live_dated_post``: a hand-posted post with a slot that is not Cancelled, or a system-posted post
-from Scheduled on). A dated post still in Draft, or Cancelled, leaves it Approved.
+will go out (``gate.live_dated_post``: an approved post, that is Scheduled, in flight or waiting for a retry). A dated post
+still in Draft or Checked, or Cancelled, leaves it Approved (API_CONTRACT 1.12). ``facts["lenient_hand"]`` is the importer's
+plan only: a hand post with a slot still counts in Draft there.
 """
 
 from __future__ import annotations
@@ -39,11 +40,11 @@ def _step(piece: Mapping[str, Any], facts: Mapping[str, Any], cur: str) -> str:
 		if outcome == "Fix":
 			return "To edit"
 		if outcome == "Approved" or (not outcome and (waived or story_skip or not ver or facts.get("any_approved"))):
-			return "Scheduled" if gate.live_dated_post(posts, vname if outcome == "Approved" else None) else "Approved"
+			return "Scheduled" if gate.live_dated_post(posts, vname if outcome == "Approved" else None, bool(facts.get("lenient_hand"))) else "Approved"
 		return "In review"  # the approval was cleared and no version is approved
 	if cur in ("To edit", "In review"):
 		if outcome == "Approved":
-			return "Scheduled" if gate.live_dated_post(posts, vname) else "Approved"
+			return "Scheduled" if gate.live_dated_post(posts, vname, bool(facts.get("lenient_hand"))) else "Approved"
 		if outcome == "Fix":
 			return "To edit"
 		if cur == "To edit" and ver and not waived and not gate.gate_problems(piece, "In review", facts):
@@ -65,3 +66,30 @@ def derive_stage(piece: Mapping[str, Any], facts: Mapping[str, Any]) -> str:
 			break
 		cur = nxt
 	return cur
+
+
+FOLLOW_STAGES = ("Approved", "Scheduled", "Posted")
+
+
+def follow_posts(stage: str | None, posts, version_name: str | None = None, outcome: str | None = None) -> str | None:
+	"""The stage a piece at Approved, Scheduled or Posted follows from its posts alone (API_CONTRACT 1.12), or None when
+	it stays. The one-time cleanup patch uses it; ``derive_stage`` is the same rule inside the full lifecycle.
+
+	* any Published post: Approved or Scheduled become Posted (Posted and Read stay; a piece at Read never moves back);
+	* Scheduled with no approved post that will go out, and none published: Approved;
+	* Approved with an approved post that will go out, on an Approved current version: Scheduled;
+	* Posted with no Published post at all: Scheduled or Approved by the same two rules.
+
+	``posts``: dicts with ``status``, ``slot_time``, ``studio_version``, ``studio_fail_kind``; ``outcome`` is the review
+	outcome of the piece's current version, ``version_name`` its name."""
+	if stage not in FOLLOW_STAGES:
+		return None
+	if any(p.get("status") == "Published" for p in posts or ()):
+		return "Posted" if stage in ("Approved", "Scheduled") else None
+	approved = outcome == "Approved"
+	live = gate.live_dated_post(posts, version_name if approved else None)
+	if stage == "Scheduled":
+		return None if live else "Approved"
+	if stage == "Approved":
+		return "Scheduled" if live and approved else None
+	return "Scheduled" if live and approved else "Approved"  # Posted with nothing published

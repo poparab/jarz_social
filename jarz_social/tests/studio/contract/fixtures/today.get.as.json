@@ -42,7 +42,11 @@
             "name": "PC-00112"
           },
           "badge": "Fix",
-          "actions": []
+          "actions": [],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -67,7 +71,11 @@
             "name": "TASK-000191"
           },
           "badge": null,
-          "actions": []
+          "actions": [],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -92,7 +100,11 @@
             "name": "SHOOT-0006"
           },
           "badge": null,
-          "actions": []
+          "actions": [],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     }

@@ -46,7 +46,11 @@
             "approve",
             "fix",
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         },
         {
           "id": "PC-00188-v1",
@@ -76,7 +80,11 @@
             "approve",
             "fix",
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         },
         {
           "id": "PC-00147-v1",
@@ -106,7 +114,11 @@
             "approve",
             "fix",
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -133,7 +145,11 @@
           "badge": null,
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -171,7 +187,11 @@
           "actions": [
             "mark_posted",
             "open"
-          ]
+          ],
+          "post_stage": null,
+          "where": null,
+          "post_state": "scheduled",
+          "post_reason": "Approved. It goes out at its slot."
         }
       ]
     },
@@ -208,7 +228,11 @@
           "badge": "72h",
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -246,7 +270,11 @@
           "actions": [
             "wont_post",
             "open"
-          ]
+          ],
+          "post_stage": null,
+          "where": null,
+          "post_state": "missed",
+          "post_reason": "The slot passed and it did not go out. Pick a new time."
         }
       ]
     },
@@ -274,7 +302,11 @@
           "actions": [
             "match",
             "ignore"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -301,7 +333,11 @@
           "badge": null,
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -325,7 +361,11 @@
           "badge": null,
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -353,7 +393,11 @@
           "actions": [
             "open",
             "resolve"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         },
         {
           "id": "2026-11-25:ai:daily-run:ai2",
@@ -371,7 +415,11 @@
           "badge": null,
           "actions": [
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -399,7 +447,11 @@
           "actions": [
             "open",
             "resolve"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     }

@@ -37,6 +37,9 @@ BLOCKS = {
 }
 
 
+NO_STATE = {"post_state": None, "post_reason": None, "post_stage": None, "where": None}  # a line that is not a post
+
+
 def line(
 	block,
 	id,
@@ -52,6 +55,7 @@ def line(
 	ref=None,
 	badge=None,
 	actions=("open",),
+	state=None,
 ) -> dict:
 	"""One line. ``due`` is a naive Cairo datetime (or a date) or None; ``rank`` orders it inside the block:
 	0 overdue, 1 due today, 2 waiting."""
@@ -70,6 +74,7 @@ def line(
 		"_block": block,
 		"_rank": rank,
 		"_due": due,
+		**(state or NO_STATE),
 	}
 
 

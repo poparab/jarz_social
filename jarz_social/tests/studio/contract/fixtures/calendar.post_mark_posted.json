@@ -114,5 +114,9 @@
   "reads": [],
   "actions": [],
   "platforms": [],
-  "platform_status": {}
+  "platform_status": {},
+  "post_state": "posted",
+  "post_reason": "It went out.",
+  "post_stage": null,
+  "where": "Feed"
 }

@@ -61,7 +61,7 @@ ROW_FIELDS = [
 			"name", "title", "studio_piece", "studio_version", "studio_channel", "slot_time", "status", "workflow_state", "posting_mode",
 			"assignee", "assignee_team", "moment", "moment_offset_days", "caption", "caption_ready", "post_how", "studio_note",
 			"skip_reason", "posted_by", "posted_how", "published_at", "ig_permalink", "fb_permalink", "approval_hash", "content_hash",
-			"approved_by", "last_error", "attempts", "modified",
+			"approved_by", "last_error", "attempts", "studio_fail_kind", "modified",
 		]
 	)
 ]  # fmt: skip
@@ -394,8 +394,13 @@ def _plan(post_id, given: dict, base_modified, *, move: bool, bot: bool = False)
 		values["persona"], values["situation"] = doc_piece.get("persona"), doc_piece.get("situation")
 	if reopen:
 		values["skip_reason"] = None
+	# A post the publisher marked Missed, given a new slot in the future, is a new plan: it goes back to Draft (its slot is
+	# part of the content hash, so the old approval no longer holds) and waits for Approve again (API_CONTRACT 1.12).
+	revive = bool(row) and state == "Failed" and row.get("studio_fail_kind") == "Missed" and slot != cur_slot and slot > load_mod.cairo_now()
+	if revive:
+		values["last_error"] = None
 
-	proposed = {**(row or {}), **values, "name": post_id or NEW, "status": "Draft" if reopen else state}
+	proposed = {**(row or {}), **values, "name": post_id or NEW, "status": "Draft" if (reopen or revive) else state}
 	warnings = _guard(post_id or NEW, proposed, changed, day)
 
 	if creating:
@@ -404,7 +409,7 @@ def _plan(post_id, given: dict, base_modified, *, move: bool, bot: bool = False)
 		name = doc.name
 	else:
 		name = post_id
-		_save(name, values, state="Draft" if reopen else None)
+		_save(name, values, state="Draft" if (reopen or revive) else None)
 	if assignee and assignee != (row or {}).get("assignee"):
 		_tell_assigned(assignee, name, title)
 	return _result(name, warnings)

@@ -38,7 +38,7 @@ def build(src, ctx) -> tuple[list[dict], list[dict]]:
 			P.add("st_task", tid, "owner_unknown", problem)
 		st = slot(t.get("due"), t.get("time"))
 		mode = "By system" if (cint(t.get("auto_post")) or team == "claude") else "By hand"
-		if stage == "Approved" and gate.live_dated_post([{"status": "Draft", "slot_time": st, "posting_mode": mode}]):
+		if stage == "Approved" and gate.live_dated_post([{"status": "Draft", "slot_time": st, "posting_mode": mode}], lenient_hand=True):
 			stage = "Scheduled"  # the story is Approved by its own rule and its hand-posted slot is live in the plan
 		title = text(t.get("text")) or lid
 		piece = {

@@ -66,7 +66,11 @@
     "status": "Draft",
     "posting_mode": "By hand",
     "platforms": [],
-    "platform_status": {}
+    "platform_status": {},
+    "post_state": "needs_approval",
+    "post_reason": "Waiting for Approve on the post",
+    "post_stage": null,
+    "where": "Feed"
   },
   "paid_state": null,
   "blocked": null,
@@ -313,7 +317,11 @@
         "status": "Draft",
         "posting_mode": "By hand",
         "platforms": [],
-        "platform_status": {}
+        "platform_status": {},
+        "post_state": "needs_approval",
+        "post_reason": "Waiting for Approve on the post",
+        "post_stage": null,
+        "where": "Feed"
       },
       "caption": "اتعاملي مع نفسك بلطف. برطمان Red Velvet Cheesecake، 7 layers، وإنتي بس.\n#JarzEgypt #Jarz #JarzMoment",
       "actions": [
@@ -364,7 +372,11 @@
       "level": null,
       "modified": "2026-11-24T18:30:00+02:00",
       "platforms": [],
-      "platform_status": {}
+      "platform_status": {},
+      "post_state": "needs_approval",
+      "post_reason": "Waiting for Approve on the piece",
+      "post_stage": null,
+      "where": "Feed"
     }
   ],
   "reads": [],

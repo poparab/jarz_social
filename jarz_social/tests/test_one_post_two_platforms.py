@@ -123,7 +123,7 @@ class Wire(unittest.TestCase):
 
 	def test_brief_and_summary_carry_it(self):
 		row = {"name": "SP-1", "status": "Scheduled", "post_to_instagram": 1, "post_to_tiktok": 1, "slot_time": datetime(2026, 12, 1, 20)}
-		self.assertEqual(wire.post_brief(row)["platforms"], ["Instagram", "TikTok"])
+		self.assertEqual(wire.post_brief(row, wire.state_fields(row, "Approved", __import__("datetime").datetime(2026, 1, 1)))["platforms"], ["Instagram", "TikTok"])
 
 	def test_after_approve_words(self):
 		self.assertEqual(r.platforms_line(["Instagram", "TikTok"], words.line), "After you approve, it goes out on Instagram and TikTok.")

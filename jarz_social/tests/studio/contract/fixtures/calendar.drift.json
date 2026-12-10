@@ -37,7 +37,11 @@
         "level": "stop",
         "modified": "2026-11-24T18:30:00+02:00",
         "platforms": [],
-        "platform_status": {}
+        "platform_status": {},
+        "post_state": "scheduled",
+        "post_reason": "Approved. It goes out at its slot.",
+        "post_stage": null,
+        "where": "Feed"
       },
       "actual": null,
       "minutes_late": null
@@ -107,7 +111,11 @@
         "level": null,
         "modified": "2026-11-24T18:30:00+02:00",
         "platforms": [],
-        "platform_status": {}
+        "platform_status": {},
+        "post_state": "posted",
+        "post_reason": "It went out.",
+        "post_stage": null,
+        "where": "Trial reel"
       },
       "actual": {
         "id": "instagram:17999999999999999",

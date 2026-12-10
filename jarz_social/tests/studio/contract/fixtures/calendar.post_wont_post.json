@@ -80,5 +80,9 @@
     "reopen"
   ],
   "platforms": [],
-  "platform_status": {}
+  "platform_status": {},
+  "post_state": "wont_post",
+  "post_reason": "It will not go out.",
+  "post_stage": null,
+  "where": "Feed"
 }

@@ -32,7 +32,11 @@
             "name": "SHOOT-0006"
           },
           "badge": null,
-          "actions": []
+          "actions": [],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -57,7 +61,11 @@
             "name": "SP-2026-00230"
           },
           "badge": null,
-          "actions": []
+          "actions": [],
+          "post_stage": null,
+          "where": null,
+          "post_state": "scheduled",
+          "post_reason": "Approved. It goes out at its slot."
         }
       ]
     }

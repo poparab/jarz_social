@@ -66,6 +66,10 @@ class TestShapes(TodayBase):
 			"ref",
 			"badge",
 			"actions",
+			"post_state",
+			"post_reason",
+			"post_stage",
+			"where",
 		}
 		for role in (FOUNDER, LEAD, CREATOR, STORY):
 			for b in self.get(role)["blocks"]:

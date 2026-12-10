@@ -292,8 +292,9 @@ class TestVersionAndPostWire(unittest.TestCase):
 		row = {"name": "SP-1", "title": "", "studio_piece": "PC-1", "studio_version": "PC-1-v1", "studio_channel": "Feed reel",
 			"slot_time": datetime(2026, 11, 27, 20), "status": "Draft", "posting_mode": "By system", "modified": datetime(2026, 11, 24),
 			"caption": "x", "moment": None, "moment_offset_days": 3, "ig_permalink": "", "fb_permalink": "https://fb.test/1"}  # fmt: skip
-		assert_matches_shape(post_wire.post_brief(row), "PostBrief")
-		summary = post_wire.post_summary(row, piece={"id": "PC-1", "title": "Piece", "format": "reel", "stage": "Script"}, thumb=None,
+		state = post_wire.state_fields(row, "Script", datetime(2026, 11, 25, 12))
+		assert_matches_shape(post_wire.post_brief(row, state), "PostBrief")
+		summary = post_wire.post_summary(row, state=state, piece={"id": "PC-1", "title": "Piece", "format": "reel", "stage": "Script"}, thumb=None,
 			moment=None, blocker={"waits_on": "ali", "reason": "r", "level": "warn"}, people=PEOPLE)  # fmt: skip
 		assert_matches_shape(summary, "PostSummary")
 		self.assertEqual(

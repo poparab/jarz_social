@@ -9,3 +9,5 @@ jarz_social.patches.fold_tiktok_twins
 jarz_social.patches.tiktok_backfill
 jarz_social.patches.link_ads_to_pieces
 jarz_social.patches.link_ads_to_assets
+jarz_social.patches.feed_everywhere
+jarz_social.patches.restage_pieces_by_posts

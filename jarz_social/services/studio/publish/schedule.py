@@ -252,7 +252,23 @@ def mark_missed(name: str, grace_h=None) -> bool:
 	frappe.db.commit()
 	resume.write_log(name, "Alert", "missed", False, response=text, error_code="missed")
 	tell.missed(name, float(grace_h))
+	_restage_piece(name)
 	return True
+
+
+def _restage_piece(name: str) -> None:
+	"""A missed post is no longer a live plan: a Scheduled piece with no other approved post goes back to Approved
+	(API_CONTRACT 1.12). Never lets a failure here stop the tick."""
+	try:
+		from jarz_social.services.studio import lifecycle
+
+		piece = frappe.db.get_value("Social Post", name, "studio_piece")
+		if piece:
+			lifecycle.restage(piece)
+			frappe.db.commit()
+	except Exception:
+		frappe.db.rollback()
+		_log("Studio publisher: restage after missed failed")
 
 
 def run_side_jobs(plan: dict, now, hand=None) -> dict:

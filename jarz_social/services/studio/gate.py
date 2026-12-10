@@ -194,11 +194,16 @@ def has_dated_post(posts) -> bool:
 LIVE_SYSTEM_STATUSES = ("Scheduled", "Publishing", "Failed")
 
 
-def live_dated_post(posts, version_name: str | None = None) -> bool:
-	"""Is the piece's plan live: an Approved version AND a dated post of that version (or of no version yet) that
-	will go out? A hand-posted post counts while its slot is not Cancelled; a system-posted post only from Scheduled
-	on. A Published post is not asked here (the piece is Posted already); a Cancelled one never counts, and neither
-	does a post that Failed as Missed (``studio_fail_kind``: its slot passed; moving the slot makes it Scheduled again)."""
+def live_dated_post(posts, version_name: str | None = None, lenient_hand: bool = False) -> bool:
+	"""Is the piece's plan live: an Approved version AND a dated post of that version (or of no version yet) that is
+	approved and will go out? Approved means the post itself is Scheduled (or in flight, or Failed and waiting for a
+	retry): a Draft or Checked post, hand-posted or not, is still waiting for its approval and does not make the piece
+	Scheduled (API_CONTRACT 1.12). A Published post is not asked here (the piece is Posted already); a Cancelled one never
+	counts, and neither does a post that Failed as Missed (``studio_fail_kind``: its slot passed; moving the slot makes it
+	Scheduled again).
+
+	``lenient_hand`` is the importer's plan only: a hand-posted post with a slot still counts in Draft (the import stamps it
+	after the load), as it did before 1.12."""
 	for p in posts or ():
 		status = p.get("status")
 		if status in ("Cancelled", "Published") or blank(p.get("slot_time")):
@@ -208,7 +213,7 @@ def live_dated_post(posts, version_name: str | None = None) -> bool:
 		pv = p.get("studio_version")
 		if not (blank(pv) or blank(version_name) or pv == version_name):
 			continue
-		if p.get("posting_mode") == "By hand" or status in LIVE_SYSTEM_STATUSES:
+		if status in LIVE_SYSTEM_STATUSES or (lenient_hand and p.get("posting_mode") == "By hand"):
 			return True
 	return False
 

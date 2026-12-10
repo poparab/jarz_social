@@ -45,7 +45,11 @@
           "actions": [
             "frame_set",
             "open"
-          ]
+          ],
+          "post_stage": null,
+          "where": null,
+          "post_state": "scheduled",
+          "post_reason": "Approved. It goes out at its slot."
         }
       ]
     },
@@ -73,7 +77,11 @@
           "actions": [
             "tick",
             "open"
-          ]
+          ],
+          "post_state": null,
+          "post_reason": null,
+          "post_stage": null,
+          "where": null
         }
       ]
     },
@@ -101,7 +109,11 @@
           "actions": [
             "wont_post",
             "open"
-          ]
+          ],
+          "post_stage": null,
+          "where": null,
+          "post_state": "missed",
+          "post_reason": "The slot passed and it did not go out. Pick a new time."
         }
       ]
     }

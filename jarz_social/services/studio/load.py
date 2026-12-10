@@ -374,7 +374,7 @@ class Loader:
 					my_rating=rating_wire.rating(mine, self.people) if mine else None,
 					comments_count=count.get(r["name"], 0),
 					verdict=final_wire.get(r["name"]),
-					post=post_wire.post_brief(post) if post else None,
+					post=post_wire.post_brief(post, self.post_state_of(post, piece.get("stage") if piece else None)) if post else None,
 					caption=(post or {}).get("caption"),
 					people=self.people,
 					awaiting_review=awaiting,
@@ -490,15 +490,26 @@ class Loader:
 					else None,
 					blocker=blocker,
 					people=self.people,
+					state=self.post_state_of(r, (piece or {}).get("stage")),
 				)
 			)
 		return out
+
+	def post_state_of(self, row, piece_stage) -> dict:
+		"""``post_wire.state_fields`` of a post: its piece's stage, the clock of this loader and the missed grace rule."""
+		if getattr(self, "_grace_h", None) is None:
+			self._grace_h = float(get_rule("trial_grace_h"))  # read once per loader, not once per post
+		return post_wire.state_fields(row, piece_stage, self.now, self._grace_h)
 
 	def post_briefs_of_pieces(self, piece_rows) -> dict[str, dict | None]:
 		"""``PostBrief`` of each piece's ``next_post``."""
 		posts = self.bulk("Social Post", [p.get("next_post") for p in piece_rows], post_wire.POST_FIELDS)
 		return {
-			p["name"]: (post_wire.post_brief(posts[p["next_post"]]) if p.get("next_post") in posts else None)
+			p["name"]: (
+				post_wire.post_brief(posts[p["next_post"]], self.post_state_of(posts[p["next_post"]], p.get("stage")))
+				if p.get("next_post") in posts
+				else None
+			)
 			for p in piece_rows
 		}
 
@@ -554,7 +565,7 @@ class Loader:
 					picture=(brief or {}).get("thumb"),
 					verdict=verdict_wire.verdict_brief(newest.get(r["name"])),
 					current_version=brief,
-					next_post=post_wire.post_brief(post) if post else None,
+					next_post=post_wire.post_brief(post, self.post_state_of(post, r.get("stage"))) if post else None,
 					blocked=derived.piece_blocked(blocker),
 					roles=self.roles,
 					action_state={

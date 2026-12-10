@@ -16,6 +16,7 @@ from datetime import date, datetime, timedelta
 
 from jarz_social.services.studio import actual_rules, derived, post_rules, rule_changes, signals, stored_lines, words
 from jarz_social.services.studio.timefmt import hhmm, parse_dt
+from jarz_social.services.studio.wire import post as post_wire
 from jarz_social.services.studio.wire import today as wire
 
 FOUNDER, LEAD, CREATOR, STORY = "Founder", "Marketing Lead", "Creator", "Story Lead"
@@ -157,6 +158,10 @@ class _Ctx:
 	def person_name(self, user_or_key):
 		people = self.f.get("people") or {}
 		return (people.get(user_or_key) or {}).get("full_name") or user_or_key or ""
+
+	def state_of(self, post) -> dict:
+		"""The one status of a post line (``post_state``): the piece stage, the clock, the missed grace rule."""
+		return post_wire.state_fields(post, (self.piece_of_post(post) or {}).get("stage"), self.now, float(self.rule("trial_grace_h")))
 
 	def piece_of_post(self, post):
 		return self.pieces.get(post.get("studio_piece"))
@@ -306,7 +311,7 @@ def _posts(c: _Ctx):
 				),
 				level="warn" if slot < c.now and decided < n else "info", due=slot, rank=_rank(slot, c.now, True),
 				thumb=c.thumb("Social Post", post["name"]), ref=pref,
-				badge=f"{posted}/{n}" if n else None, actions=("frame_set", "open"),
+				badge=f"{posted}/{n}" if n else None, actions=("frame_set", "open"), state=c.state_of(post),
 			)  # fmt: skip
 			continue
 
@@ -317,7 +322,7 @@ def _posts(c: _Ctx):
 				subtitle=words.line("today.ready_post", channel=channel, when=_when(slot, c.now)),
 				level="warn" if passed else "info", due=slot, rank=_rank(slot, c.now, True),
 				thumb=c.thumb("Social Post", post["name"]), ref=pref,
-				actions=("mark_posted", "open"),
+				actions=("mark_posted", "open"), state=c.state_of(post),
 			)  # fmt: skip
 			continue
 
@@ -333,6 +338,7 @@ def _posts(c: _Ctx):
 				"didnt_go_out", post["name"], "post", title, route, subtitle=why, level="stop", due=slot,
 				rank=_rank(slot, c.now, True), thumb=c.thumb("Social Post", post["name"]), ref=pref,
 				actions=("wont_post", "open") if c.manager or (c.role == STORY and channel == "Story") else ("open",),
+				state=c.state_of(post),
 			)  # fmt: skip
 			continue
 
@@ -372,7 +378,7 @@ def _blocked_post(c: _Ctx, post, slot, title, route, pref):
 	yield wire.line(
 		"blocked", post["name"], "post",
 		words.line("today.post_title", channel=channel, title=title) if channel else words.line("today.post_title_plain", title=title),
-		route, subtitle=words.joined(parts), level=level, due=slot, rank=2, ref=pref,
+		route, subtitle=words.joined(parts), level=level, due=slot, rank=2, ref=pref, state=c.state_of(post),
 	)  # fmt: skip
 
 

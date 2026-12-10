@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.11). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.12). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.11"
+CONTRACT_VERSION = "1.12"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -54,6 +54,8 @@ ENUMS = {
     "ScriptLang": ["ar", "en", "broll"],
     "MediaKind": ["image", "video", "audio"],
     "Channel": ["Feed reel", "Trial reel", "Trial reel → feed", "Feed static", "Feed carousel", "TikTok", "Story"],
+    "PostState": ["posted", "scheduled", "needs_approval", "being_made", "sending", "missed", "failed", "wont_post"],
+    "PostWhere": ["Feed", "Trial reel", "Story", "TikTok only"],
     "PostStatus": ["Draft", "Checked", "Scheduled", "Publishing", "Published", "Failed", "Cancelled"],
     "PostingMode": ["By system", "By hand"],
     "PostedHow": ["system", "hand", "matched"],
@@ -216,6 +218,10 @@ status: PostStatus
 posting_mode: PostingMode?
 platforms: [str]            # additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
 platform_status: map[str]   # additive: per platform, posted | by hand | failed | planned
+post_state: PostState        # additive 1.12: the one status people read, derived on the server (never Draft or Checked)
+post_reason: str             # additive 1.12: one short line under the chip, in the reader's language
+post_stage: Stage?           # additive 1.12: the piece stage while the post is being made, else null
+where: PostWhere?            # additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
 """)
 S("PieceRef", """
 id: str
@@ -555,6 +561,10 @@ status: PostStatus
 posting_mode: PostingMode?
 platforms: [str]            # additive (switch fixes): "Instagram", "TikTok" ... the platforms this one post goes to
 platform_status: map[str]   # additive: per platform, posted | by hand | failed | planned
+post_state: PostState        # additive 1.12: the one status people read, derived on the server (never Draft or Checked)
+post_reason: str             # additive 1.12: one short line under the chip, in the reader's language
+post_stage: Stage?           # additive 1.12: the piece stage while the post is being made, else null
+where: PostWhere?            # additive 1.12: Feed = Instagram and TikTok; Trial reel; Story; TikTok only; null with no channel
 assignee: PersonRef?
 assignee_team: OwnerTeam?
 thumb: Media?
@@ -1364,6 +1374,10 @@ thumb: Media?
 ref: DocRef?
 badge: str?
 actions: [str]          # inline actions: tick posted approve fix open
+post_state: PostState?  # additive 1.12: set on the lines of a post, null on every other line
+post_reason: str?       # additive 1.12
+post_stage: Stage?      # additive 1.12
+where: PostWhere?       # additive 1.12
 """)
 S("TodayBlock", """
 key: BlockKey
@@ -1554,6 +1568,7 @@ ENDPOINTS = {
     "calendar.post_wont_post": "Post",
     "calendar.post_mark_posted": "Post",
     "calendar.post_retry": "Post",
+    "calendar.post_approve_all": "Post",
     "calendar.frame_set": "Post",
     "calendar.ready_to_post": "Page<ReadyPost>",
     "calendar.drift": "Drift",

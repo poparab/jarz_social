@@ -72,6 +72,18 @@ TEXT = {
 	"work.Script": "Script to write",
 	"work.To shoot": "Shots to film",
 	"work.To edit": "Cut to deliver",
+	# ---- the one status of a post (post_state.py): the reason line under the chip
+	"pstate.posted": "It went out.",
+	"pstate.wont_post": "It will not go out.",
+	"pstate.sending": "Being sent now.",
+	"pstate.missed": "The slot passed and it did not go out. Pick a new time.",
+	"pstate.failed": "Sending failed. Try again or move the slot.",
+	"pstate.being_made": "Being made · {stage}",
+	"pstate.needs_piece": "Waiting for Approve on the piece",
+	"pstate.needs_post": "Waiting for Approve on the post",
+	"pstate.needs_post_alone": "Waiting for Approve on the post",
+	"pstate.scheduled": "Approved. It goes out at its slot.",
+	"pstate.scheduled_by_hand": "Approved. Waiting for the person who posts it by hand.",
 	# ---- why a post is held back (Blocked.reason)
 	"blocker.failed": "The post failed to go out.",
 	"blocker.no_piece": "No piece is linked to this slot. Ali plans the week.",

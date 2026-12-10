@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from jarz_social.services.studio.wire._fmt import iso_dt, text_or_none
-from jarz_social.services.studio import actor, post_rules, stored_lines
+from jarz_social.services.studio import actor, post_rules, post_state, stored_lines, words
 from jarz_social.services.studio.wire.actions import actions_for, register
 
 POST_FIELDS = [
@@ -13,6 +13,7 @@ POST_FIELDS = [
 	"fb_permalink", "caption", "post_how", "skip_reason", "studio_note", "posted_by", "posted_how", "last_error",
 	"modified", "preflight_ok", "preflight_report",
 	"post_to_instagram", "post_to_facebook", "post_to_tiktok", "tiktok_status", "tiktok_publish_id", "fb_post_id",
+	"approval_hash", "content_hash", "studio_fail_kind",
 ]  # fmt: skip
 
 
@@ -20,8 +21,22 @@ def permalink(row):
 	return text_or_none(row.get("ig_permalink")) or text_or_none(row.get("fb_permalink"))
 
 
-def post_brief(row) -> dict:
-	"""``PostBrief`` from a Social Post row."""
+def state_fields(row, piece_stage, now, grace_h=post_state.DEFAULT_GRACE_H) -> dict:
+	"""Additive (1.12): the one status people read and where the post goes. ``post_state`` (``PostState``), ``post_reason``
+	(a line), ``post_stage`` (the piece stage when the post is being made, else null), ``where`` (``PostWhere``, null for a
+	post with no channel). The raw Draft and Checked words stay behind this."""
+	d = post_state.derive(row, piece_stage, now, grace_h)
+	params = {k: words.term("stage", v) for k, v in d["params"].items()}
+	return {
+		"post_state": d["state"],
+		"post_reason": words.line(d["key"], **params),
+		"post_stage": d["params"].get("stage"),
+		"where": post_state.where_of(row.get("studio_channel")),
+	}
+
+
+def post_brief(row, state) -> dict:
+	"""``PostBrief`` from a Social Post row. ``state``: the ``state_fields`` answer."""
 	return {
 		"id": row.get("name"),
 		"channel": text_or_none(row.get("studio_channel")),
@@ -29,6 +44,7 @@ def post_brief(row) -> dict:
 		"status": row.get("status"),
 		"posting_mode": text_or_none(row.get("posting_mode")),
 		**platform_fields(row),
+		**state,
 	}
 
 
@@ -38,7 +54,7 @@ def platform_fields(row) -> dict:
 	return {"platforms": post_rules.platforms(row), "platform_status": post_rules.platform_status(row)}
 
 
-def post_summary(row, *, piece, thumb, moment, blocker, people, roles=(), action_state=None) -> dict:
+def post_summary(row, *, piece, thumb, moment, blocker, people, state, roles=(), action_state=None) -> dict:
 	"""``PostSummary``. ``piece``: ``PieceRef`` or None; ``thumb``: ``Media`` or None; ``moment``: ``MomentRef`` or
 	None; ``blocker``: ``derived.post_blocker`` answer or None."""
 	return {
@@ -61,6 +77,7 @@ def post_summary(row, *, piece, thumb, moment, blocker, people, roles=(), action
 		"level": (blocker or {}).get("level"),
 		"modified": iso_dt(row.get("modified")),
 		**platform_fields(row),
+		**state,
 	}
 
 

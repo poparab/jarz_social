@@ -125,7 +125,11 @@
         "level": null,
         "modified": "2026-11-24T18:30:00+02:00",
         "platforms": [],
-        "platform_status": {}
+        "platform_status": {},
+        "post_state": "scheduled",
+        "post_reason": "Approved. It goes out at its slot.",
+        "post_stage": null,
+        "where": "Story"
       }
     ]
   },
