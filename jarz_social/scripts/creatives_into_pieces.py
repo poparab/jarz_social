@@ -136,10 +136,10 @@ def plan(
 		key = group_key(a)
 		route = route_of(key, include, raw_types, decisions)
 		if route in ("left", "undecided", "duplicate"):
-			if a.get("media") or a.get("status") != "Retired":
+			if a.get("media"):  # an asset with no file is not a creative: --retire-empty settles it
 				left[group_type(key) + (" (duplicate files)" if route == "duplicate" else "")] += 1
-			if route == "undecided":
-				undecided.add(key)
+				if route == "undecided":
+					undecided.add(key)
 			continue
 		if a.get("media") in held:
 			partial_keys.add(key)
