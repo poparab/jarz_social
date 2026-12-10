@@ -77,6 +77,65 @@ class TestStage(unittest.TestCase):
 			self.assertIn(needle, text)
 
 
+class TestScope(unittest.TestCase):
+	"""Option A: some groups become pieces, some stay raw, the cal groups follow the decisions file."""
+
+	ASSETS = [a("A1", "st-1"), a("A2", "kit-1"), a("A3", "kit-2", status="Used"), a("A4", None, kind="Photo"), a("A20", "reel-1"),
+		a("A5", "cal-a"), a("A6", "cal-b"), a("A7", "cal-c"), a("A8", "ks-1")]  # fmt: skip
+
+	def go(self, **kw):
+		return plan(self.ASSETS, **kw)
+
+	def test_include_prefixes_limits_the_pieces_and_counts_what_is_left(self):
+		out = self.go(include_prefixes=["st", "reel"])
+		self.assertEqual([g["key"] for g in out["groups"]], ["reel-1", "st-1"])
+		self.assertEqual(out["left"]["cal"], 3)
+		self.assertEqual(out["left"]["kit"], 2)
+
+	def test_raw_prefixes_stay_raw_with_the_raw_kind(self):
+		out = self.go(include_prefixes=["st"], raw_prefixes=["kit", "ks", "photo"])
+		self.assertEqual([g["key"] for g in out["groups"]], ["st-1"])
+		kinds = {x["name"]: x["kind_to"] for r in out["raw"] for x in r["assets"]}
+		self.assertEqual(kinds, {"A2": "Kitchen shot", "A3": "Kitchen shot", "A4": "Photo", "A8": "Kitchen shot"})
+
+	def test_a_raw_video_becomes_a_clip_and_a_raw_cal_image_a_photo(self):
+		self.assertEqual(mig.raw_kind("kit", "Old creative", "video"), "Clip")
+		self.assertEqual(mig.raw_kind("cal", "Old creative", "image"), "Photo")
+		self.assertEqual(mig.raw_kind("photo", "Photo", "image"), "Photo")
+
+	def test_cal_decisions_rule_the_cal_groups(self):
+		dec = {"cal-a": {"decision": "finished", "reason": "x"}, "cal-b": "sketch"}
+		out = self.go(include_prefixes=["st"], cal_decisions=dec)
+		self.assertEqual([g["key"] for g in out["groups"]], ["cal-a", "st-1"])
+		self.assertEqual([r["key"] for r in out["raw"]], ["cal-b"])
+		self.assertEqual(out["undecided"], ["cal-c"])
+
+	def test_without_flags_everything_is_a_piece_as_before(self):
+		out = self.go()
+		self.assertEqual(len(out["groups"]), 9)
+		self.assertEqual((out["raw"], out["left"]), ([], {}))
+
+	def test_a_second_run_finds_nothing_to_tag_once_the_kind_and_tag_are_set(self):
+		done = [a("A2", "kit-1", kind="Kitchen shot", tags="raw"), a("A4", None, kind="Photo", tags="raw")]
+		out = plan(done, raw_prefixes=["kit", "photo"])
+		self.assertEqual((out["groups"], out["raw"]), ([], []))
+
+	def test_retired_no_file_assets_are_not_reported_as_cannot(self):
+		out = plan([a("A1", "cal-a", status="Retired", media="M-NONE"), a("A2", "cal-a", media="M-NONE")], cal_decisions={"cal-a": "finished"})
+		self.assertEqual([c["asset"] for c in out["cannot"]], ["A2"])
+
+	def test_with_raw_adds_the_tag_once(self):
+		self.assertEqual(mig.with_raw("spoon, jar").splitlines(), ["spoon", "jar", "raw"])
+		self.assertEqual(mig.with_raw("raw"), "raw")
+		self.assertEqual(mig.with_raw(None), "raw")
+
+	def test_the_retire_list_is_the_no_file_assets_that_are_not_retired(self):
+		data = {"assets": [], "linked": set(), "kinds": {}, "ad_assets": set(), "published": {}, "existing": set(), "empty": [{"name": "A9", "kind": "Old creative"}]}
+		self.assertEqual(mig.run(data, retire_empty=True)["retire"], [{"name": "A9", "kind": "Old creative"}])
+		self.assertNotIn("retire", mig.run(data))
+		self.assertIn("assets with no file to retire: 1", mig.report(mig.run(data, retire_empty=True)))
+
+
 class TestNotAPatch(unittest.TestCase):
 	def test_it_is_not_in_patches_txt_and_defaults_to_a_dry_run(self):
 		root = Path(mig.__file__).resolve().parents[1]

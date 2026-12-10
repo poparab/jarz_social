@@ -21,6 +21,16 @@ What it does
 * Then the Social Ads that named one of the assets (``studio_asset``) get ``studio_piece`` and ``piece_match`` Map when
   they have no piece yet.
 Idempotent: a group whose legacy key is already a piece's ``legacy_id`` is left out on a second run.
+
+Scope flags (founder's Option A, 10 Dec 2026)
+* ``--include-prefixes st,reel,...``  only these group types become pieces (default: every type).
+* ``--raw-prefixes kit,ks,photo``     these group types stay in the Library as raw material: tagged ``raw``; an Old creative
+  also changes kind (``Kitchen shot`` for kit/ks, ``Clip`` for a video, else ``Photo``) because the raw tag never excuses an
+  Old creative. Done through the document save, never SQL.
+* ``--cal-decisions FILE.json``       ``{"cal-x": {"decision": "finished"|"sketch", "reason": "..."}}``: finished cal groups
+  become pieces, sketch ones become raw; an undecided cal group is left alone.
+* ``--retire-empty``                  every asset with no file that is not Retired is set Retired with a note (the service layer).
+A group that is neither selected nor raw is left in the Library untouched and counted under "left".
 """
 
 from __future__ import annotations
@@ -38,6 +48,8 @@ FINISHED = ("Old creative", "Photo")
 STAGES = ("Posted", "Read", "Rejected", "Approved")
 SUFFIX = re.compile(r"(#\d+|-v\d+)$")
 SLIDE = re.compile(r"#(\d+)$")
+RETIRE_NOTE = "Calendar placeholder with no file; retired in the creatives-into-pieces move (Abdelrahman, 10 Dec 2026)"
+KITCHEN_TYPES = ("kit", "ks")
 
 
 # ---------------------------------------------------------------- pure: grouping
@@ -45,6 +57,13 @@ SLIDE = re.compile(r"#(\d+)$")
 
 def has_raw_tag(tags) -> bool:
 	return any(t.strip().lower() == "raw" for t in str(tags or "").replace(",", "\n").splitlines())
+
+
+def with_raw(tags) -> str:
+	"""The tags text with ``raw`` added (once), one tag per line."""
+	nl = chr(10)
+	parts = [t.strip() for t in str(tags or "").replace(",", nl).splitlines() if t.strip()]
+	return nl.join(parts if has_raw_tag(tags) else [*parts, "raw"])
 
 
 def is_finished(kind, tags) -> bool:
@@ -100,21 +119,39 @@ def plan(
 	ad_assets: Iterable[str],
 	published_media: Mapping[str, bool],
 	existing_keys: Iterable[str] = (),
+	include_prefixes: Iterable[str] | None = None,
+	raw_prefixes: Iterable[str] = (),
+	cal_decisions: Mapping[str, Any] | None = None,
 ) -> dict:
 	"""The groups to create. ``published_media``: ``{media: has a 72-hour read}`` for media on a Published post.
-	Returns ``{"groups": [...], "cannot": [...], "skipped_existing": n, "partial": n}``."""
+	Returns ``{"groups": [...], "raw": [...], "cannot": [...], "skipped_existing": n, "partial": n, "left": {...}, "undecided": [...]}``."""
 	held, ads, have = set(linked_media), set(ad_assets), set(existing_keys)
-	loose, cannot = defaultdict(list), []
+	include = None if include_prefixes is None else set(include_prefixes)
+	raw_types, decisions = set(raw_prefixes), {k: decision_of(v) for k, v in (cal_decisions or {}).items()} if cal_decisions is not None else None
+	loose, cannot, raw_items, left, undecided = defaultdict(list), [], defaultdict(list), Counter(), set()
 	partial_keys = set()
 	every = [a for a in assets if is_finished(a.get("kind"), a.get("tags")) and not a.get("archived")]
 	for a in every:
+		key = group_key(a)
+		route = route_of(key, include, raw_types, decisions)
+		if route == "left" or route == "undecided":
+			if a.get("media") or a.get("status") != "Retired":
+				left[group_type(key)] += 1
+			if route == "undecided":
+				undecided.add(key)
+			continue
 		if a.get("media") in held:
-			partial_keys.add(group_key(a))
+			partial_keys.add(key)
+			continue
+		if route == "raw":
+			if a.get("media") and a["media"] in media_kind:
+				raw_items[key].append((a, media_kind[a["media"]]))
 			continue
 		if not a.get("media") or a["media"] not in media_kind:
-			cannot.append({"asset": a["name"], "why": "its file (media) is missing"})
+			if a.get("status") != "Retired":
+				cannot.append({"asset": a["name"], "why": "its file (media) is missing"})
 			continue
-		loose[group_key(a)].append(a)
+		loose[key].append(a)
 	groups, skipped = [], 0
 	for key, items in loose.items():
 		if key in have:
@@ -143,7 +180,40 @@ def plan(
 			}
 		)
 	groups.sort(key=lambda g: g["key"])
-	return {"groups": groups, "cannot": cannot, "skipped_existing": skipped, "partial": len(partial_keys & set(loose))}
+	raw = [
+		{"key": k, "type": group_type(k), "assets": [{"name": a["name"], "kind_now": a["kind"], "kind_to": raw_kind(group_type(k), a["kind"], mk), "tags": a.get("tags") or ""} for a, mk in items]}
+		for k, items in sorted(raw_items.items())
+	]
+	return {
+		"groups": groups, "raw": raw, "cannot": cannot, "skipped_existing": skipped, "partial": len(partial_keys & set(loose)),
+		"left": dict(left), "undecided": sorted(undecided),
+	}
+
+
+def decision_of(v) -> str:
+	"""``finished`` or ``sketch`` from a decision entry (a string or ``{"decision": ...}``)."""
+	d = str(v.get("decision") if isinstance(v, Mapping) else v or "").strip().lower()
+	return d if d in ("finished", "sketch") else ""
+
+
+def route_of(key: str, include, raw_types, decisions) -> str:
+	"""``piece``, ``raw``, ``undecided`` or ``left`` for a group. The cal decisions, when given, rule the cal groups."""
+	t = group_type(key)
+	if t == "cal" and decisions is not None:
+		d = decisions.get(key, "")
+		return {"finished": "piece", "sketch": "raw"}.get(d, "undecided")
+	if t in raw_types:
+		return "raw"
+	return "piece" if include is None or t in include else "left"
+
+
+def raw_kind(gtype: str, kind_now: str, media_kind: str) -> str:
+	"""The raw kind an asset takes when it stays in the Library: a Photo stays a Photo (the tag raw excuses it)."""
+	if kind_now == "Photo":
+		return "Photo"
+	if media_kind == "video":
+		return "Clip"
+	return "Kitchen shot" if gtype in KITCHEN_TYPES else "Photo"
 
 
 def report(result: dict, examples: int = 15) -> str:
@@ -155,6 +225,11 @@ def report(result: dict, examples: int = 15) -> str:
 		"by group type: " + ", ".join(f"{k} {v}" for k, v in by_type.most_common()),
 		"by stage: " + ", ".join(f"{k} {v}" for k, v in by_stage.most_common()),
 		"by format: " + ", ".join(f"{k} {v}" for k, v in Counter(g["format"] for g in groups).most_common()),
+		f"stay in the Library as raw (tag raw): {len(result.get('raw', []))} groups, {sum(len(r['assets']) for r in result.get('raw', []))} assets; "
+		+ ", ".join(f"{k} {v}" for k, v in Counter(r["type"] for r in result.get("raw", [])).most_common())
+		+ "; kind changes: " + ", ".join(f"{k} {v}" for k, v in Counter(f"{x['kind_now']}->{x['kind_to']}" for r in result.get("raw", []) for x in r["assets"] if x["kind_now"] != x["kind_to"]).most_common()),
+		f"left alone (not selected): " + ", ".join(f"{k} {v}" for k, v in sorted(result.get("left", {}).items())) + f"   cal groups with no decision: {len(result.get('undecided', []))}",
+		f"assets with no file to retire: {len(result['retire'])}" + (" (by kind: " + ", ".join(f"{k} {v}" for k, v in Counter(r["kind"] for r in result["retire"]).most_common()) + ")" if result.get("retire") else "") if "retire" in result else "no-file retire: not asked",
 		f"assets it cannot group: {len(result['cannot'])}" + "".join(f"\n  {c['asset']}: {c['why']}" for c in result["cannot"][:20]),
 		"examples:",
 	]
@@ -193,6 +268,7 @@ def load_scratch(folder: Path) -> dict:
 		"assets": assets, "linked": linked, "kinds": {r["name"]: r["kind"] for r in read("media")},
 		"ad_assets": {r["studio_asset"] for r in read("ads")}, "published": published,
 		"existing": {r["legacy_id"] for r in read("piece_legacy")},
+		"empty": [a for a in assets if not a.get("media") and a.get("status") != "Retired" and not a.get("archived")],
 	}
 
 
@@ -212,11 +288,15 @@ def load_site() -> dict:
 		if r.get("studio_media"):
 			published[r["studio_media"]] = published.get(r["studio_media"], False) or r["parent"] in reads
 	return {"assets": assets, "linked": linked, "kinds": media, "ad_assets": ads, "published": published,
-		"existing": set(g("Studio Piece", filters={"legacy_id": ["is", "set"]}, pluck="legacy_id"))}  # fmt: skip
+		"existing": set(g("Studio Piece", filters={"legacy_id": ["is", "set"]}, pluck="legacy_id")),
+		"empty": g("Studio Asset", filters={"archived": 0, "status": ["!=", "Retired"], "media": ["is", "not set"]}, fields=["name", "title", "kind", "legacy_group", "legacy_id"])}  # fmt: skip
 
 
-def run(data: dict) -> dict:
-	return plan(data["assets"], data["linked"], data["kinds"], data["ad_assets"], data["published"], data["existing"])
+def run(data: dict, include_prefixes=None, raw_prefixes=(), cal_decisions=None, retire_empty: bool = False) -> dict:
+	out = plan(data["assets"], data["linked"], data["kinds"], data["ad_assets"], data["published"], data["existing"], include_prefixes, raw_prefixes, cal_decisions)
+	if retire_empty:
+		out["retire"] = [{"name": a["name"], "kind": a.get("kind")} for a in data.get("empty", [])]
+	return out
 
 
 # ---------------------------------------------------------------- writing (--apply only)
@@ -227,7 +307,21 @@ def apply(result: dict, assets_by_name: Mapping[str, Mapping[str, Any]]) -> dict
 	import frappe
 	from frappe.utils import now_datetime
 
-	made = {"pieces": 0, "versions": 0, "ads_linked": 0}
+	made = {"pieces": 0, "versions": 0, "ads_linked": 0, "raw_tagged": 0, "kind_changed": 0, "retired": 0}
+	for r in result.get("retire", []):  # the service layer, as the logged-in user (Administrator)
+		from jarz_social.services.studio import assets_api
+
+		assets_api.mark_used(r["name"], "Retired", RETIRE_NOTE)
+		made["retired"] += 1
+	for r in result.get("raw", []):  # the document save (not SQL): tag raw, and the raw kind for an Old creative
+		for x in r["assets"]:
+			doc = frappe.get_doc("Studio Asset", x["name"])
+			doc.tags = with_raw(doc.tags)
+			if doc.kind != x["kind_to"]:
+				doc.kind = x["kind_to"]
+				made["kind_changed"] += 1
+			doc.save(ignore_permissions=True)
+			made["raw_tagged"] += 1
 	frappe.flags.in_import_studio = True
 	try:
 		for g in result["groups"]:
@@ -276,6 +370,10 @@ def main(argv=None) -> int:
 	ap.add_argument("--apply", action="store_true", help="write the pieces, versions and ad links")
 	ap.add_argument("--scratch", help="folder with the scratch JSON copy of the rows (dry run only, no site)")
 	ap.add_argument("--site", help="the Frappe site to read (and write with --apply)")
+	ap.add_argument("--include-prefixes", help="comma list of group types that become pieces (default: all)")
+	ap.add_argument("--raw-prefixes", help="comma list of group types that stay in the Library as raw (tag raw)")
+	ap.add_argument("--cal-decisions", help="JSON file {cal-group: {decision: finished|sketch, reason}}")
+	ap.add_argument("--retire-empty", action="store_true", help="set every asset with no file to Retired, with a note")
 	ap.add_argument("--json", help="also write the full plan to this file")
 	args = ap.parse_args(argv)
 	if args.apply and args.dry_run:
@@ -292,7 +390,9 @@ def main(argv=None) -> int:
 		data = load_site()
 	else:
 		ap.error("give --scratch DIR or --site SITE")
-	result = run(data)
+	split = lambda v: None if v is None else [x.strip() for x in v.split(",") if x.strip()]  # noqa: E731
+	decisions = json.loads(Path(args.cal_decisions).read_text(encoding="utf-8")) if args.cal_decisions else None
+	result = run(data, split(args.include_prefixes), split(args.raw_prefixes) or (), decisions, args.retire_empty)
 	print(report(result))
 	if args.json:
 		Path(args.json).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
