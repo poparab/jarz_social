@@ -39,3 +39,4 @@ def abort_upload(upload_id: str | None = None):
 @studio_endpoint(roles=roles.PEOPLE_AND_BOT)
 def download_link(media_id: str | None = None, purpose: str | None = None):
 	return service.download_link(media_id, purpose)
+
