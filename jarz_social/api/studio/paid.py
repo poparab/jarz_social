@@ -1,5 +1,5 @@
 """Studio ``paid`` endpoints (API_CONTRACT 3.12): overview, round_get, round_set, ad_set_state, queue_add,
-queue_remove, queue_reorder. The Marketing Lead runs paid (contract 1.8; the Founder may still write but reads results in the app)."""
+queue_remove, queue_reorder, results (contract 1.9). The Marketing Lead runs paid (contract 1.8; the Founder may still write but reads results in the app)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from datetime import date, datetime
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import UNSET, Json, provided, studio_endpoint
 from jarz_social.services.studio import paid_api as service
+from jarz_social.services.studio import paid_results
 
 
 @studio_endpoint(roles=roles.LEAD_UP)
@@ -56,3 +57,9 @@ def queue_remove(ad_id: str | None = None, request_id: str = ""):
 @studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
 def queue_reorder(ad_ids: Json = None, request_id: str = ""):
 	return service.queue_reorder(ad_ids)
+
+
+@studio_endpoint(roles=roles.LEAD_UP)
+def results(since: date | None = None, campaign: str | None = None):
+	"""What ran in paid and what it did (read-only): the Meta ads, per campaign, from the daily rows."""
+	return paid_results.results(since, campaign)

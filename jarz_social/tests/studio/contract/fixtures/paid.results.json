@@ -1,0 +1,280 @@
+{
+  "since": "2026-11-01",
+  "until": "2026-11-25",
+  "data_until": "2026-11-25",
+  "week_start": "2026-11-19",
+  "winner_line": 150,
+  "totals": {
+    "spend": 7600,
+    "purchases": 43,
+    "purchase_value": 12900,
+    "cpa": 177,
+    "roas": 1.7
+  },
+  "week": {
+    "spend": 5400,
+    "purchases": 28,
+    "purchase_value": 8400,
+    "cpa": 193,
+    "roas": 1.56
+  },
+  "campaigns": [
+    {
+      "name": "25.03",
+      "kind": "other",
+      "run": "running",
+      "last_spend": "2026-11-25",
+      "figures": {
+        "spend": 1100,
+        "purchases": 9,
+        "purchase_value": 2700,
+        "cpa": 122,
+        "roas": 2.45
+      },
+      "ads": [
+        {
+          "id": "L1",
+          "name": "lifetime-only",
+          "creative": {
+            "piece": null,
+            "matched_by": "none",
+            "thumb_url": "https://meta.example/L1.jpg",
+            "thumb_source": "meta"
+          },
+          "creative_type": "video",
+          "run": "running",
+          "outcome": "running",
+          "first_spend": null,
+          "last_spend": "2026-11-10",
+          "figures": {
+            "spend": 700,
+            "purchases": 7,
+            "purchase_value": 2100,
+            "cpa": 100,
+            "roas": 3.0
+          },
+          "from_lifetime": true,
+          "hook3": null,
+          "hold": null,
+          "line": "within"
+        },
+        {
+          "id": "O1",
+          "name": "fix",
+          "creative": {
+            "piece": null,
+            "matched_by": "none",
+            "thumb_url": null,
+            "thumb_source": "none"
+          },
+          "creative_type": "video",
+          "run": "running",
+          "outcome": "running",
+          "first_spend": "2026-10-18",
+          "last_spend": "2026-11-25",
+          "figures": {
+            "spend": 400,
+            "purchases": 2,
+            "purchase_value": 600,
+            "cpa": 200,
+            "roas": 1.5
+          },
+          "from_lifetime": false,
+          "hook3": 25.0,
+          "hold": 0.0,
+          "line": "above"
+        }
+      ]
+    },
+    {
+      "name": "WIN – scale",
+      "kind": "winners",
+      "run": "running",
+      "last_spend": "2026-11-24",
+      "figures": {
+        "spend": 4000,
+        "purchases": 23,
+        "purchase_value": 6900,
+        "cpa": 174,
+        "roas": 1.73
+      },
+      "ads": [
+        {
+          "id": "W1",
+          "name": "t08-v4",
+          "creative": {
+            "piece": {
+              "id": "PC-90001",
+              "title": "Static 1",
+              "format": "static",
+              "stage": "Approved"
+            },
+            "matched_by": "post",
+            "thumb_url": "https://cdn.example.test/review/MED-000000901/thumb.jpg",
+            "thumb_source": "studio"
+          },
+          "creative_type": "video",
+          "run": "running",
+          "outcome": "scaled",
+          "first_spend": "2026-11-14",
+          "last_spend": "2026-11-24",
+          "figures": {
+            "spend": 4000,
+            "purchases": 23,
+            "purchase_value": 6900,
+            "cpa": 174,
+            "roas": 1.73
+          },
+          "from_lifetime": false,
+          "hook3": 25.0,
+          "hold": 0.0,
+          "line": "above"
+        }
+      ]
+    },
+    {
+      "name": "TEST – creative rounds",
+      "kind": "test",
+      "run": "running",
+      "last_spend": "2026-11-24",
+      "figures": {
+        "spend": 1600,
+        "purchases": 8,
+        "purchase_value": 2400,
+        "cpa": 200,
+        "roas": 1.5
+      },
+      "ads": [
+        {
+          "id": "T1",
+          "name": "T08-V4",
+          "creative": {
+            "piece": null,
+            "matched_by": "none",
+            "thumb_url": "https://meta.example/T1.jpg",
+            "thumb_source": "meta"
+          },
+          "creative_type": "video",
+          "run": "stopped",
+          "outcome": "scaled",
+          "first_spend": "2026-11-14",
+          "last_spend": "2026-11-20",
+          "figures": {
+            "spend": 1000,
+            "purchases": 2,
+            "purchase_value": 600,
+            "cpa": 500,
+            "roas": 0.6
+          },
+          "from_lifetime": false,
+          "hook3": 25.0,
+          "hold": 0.0,
+          "line": "above"
+        },
+        {
+          "id": "T2",
+          "name": "rv-1",
+          "creative": {
+            "piece": {
+              "id": "PC-90001",
+              "title": "Static 1",
+              "format": "static",
+              "stage": "Approved"
+            },
+            "matched_by": "post",
+            "thumb_url": "https://cdn.example.test/review/MED-000000901/thumb.jpg",
+            "thumb_source": "studio"
+          },
+          "creative_type": "video",
+          "run": "running",
+          "outcome": "scaled",
+          "first_spend": "2026-11-14",
+          "last_spend": "2026-11-24",
+          "figures": {
+            "spend": 600,
+            "purchases": 6,
+            "purchase_value": 1800,
+            "cpa": 100,
+            "roas": 3.0
+          },
+          "from_lifetime": false,
+          "hook3": 25.0,
+          "hold": 0.0,
+          "line": "within"
+        }
+      ]
+    },
+    {
+      "name": "Test Round Two",
+      "kind": "test",
+      "run": "running",
+      "last_spend": "2026-11-24",
+      "figures": {
+        "spend": 900,
+        "purchases": 3,
+        "purchase_value": 900,
+        "cpa": 300,
+        "roas": 1.0
+      },
+      "ads": [
+        {
+          "id": "T4",
+          "name": "rv-3",
+          "creative": {
+            "piece": {
+              "id": "PC-90002",
+              "title": "Static 2",
+              "format": "static",
+              "stage": "Approved"
+            },
+            "matched_by": "plan",
+            "thumb_url": "https://cdn.example.test/review/MED-000000902/thumb.jpg",
+            "thumb_source": "studio"
+          },
+          "creative_type": "video",
+          "run": "stopped",
+          "outcome": "stopped",
+          "first_spend": "2026-11-20",
+          "last_spend": "2026-11-22",
+          "figures": {
+            "spend": 600,
+            "purchases": 3,
+            "purchase_value": 900,
+            "cpa": 200,
+            "roas": 1.5
+          },
+          "from_lifetime": false,
+          "hook3": 25.0,
+          "hold": 0.0,
+          "line": "above"
+        },
+        {
+          "id": "T3",
+          "name": "rv-2",
+          "creative": {
+            "piece": null,
+            "matched_by": "none",
+            "thumb_url": "https://meta.example/T3.jpg",
+            "thumb_source": "meta"
+          },
+          "creative_type": "video",
+          "run": "running",
+          "outcome": "no_purchases",
+          "first_spend": "2026-11-20",
+          "last_spend": "2026-11-24",
+          "figures": {
+            "spend": 300,
+            "purchases": 0,
+            "purchase_value": 0,
+            "cpa": null,
+            "roas": 0.0
+          },
+          "from_lifetime": false,
+          "hook3": 25.0,
+          "hold": 0.0,
+          "line": null
+        }
+      ]
+    }
+  ]
+}

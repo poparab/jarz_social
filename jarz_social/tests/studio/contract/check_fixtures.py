@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.8). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.9). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.8"
+CONTRACT_VERSION = "1.9"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -111,6 +111,12 @@ ENUMS = {
                  "shoot_tomorrow", "advice", "warnings", "rules_changed", "day_posts", "day_tasks", "day_shoots"],
     "LineKind": ["piece", "version", "post", "task", "shoot", "decision", "idea", "read", "ad", "signal", "actual", "summary"],
     "PaidDueKind": ["read_d4", "read_d7", "round_launch", "budget_step", "retire", "step_gate"],
+    "CampaignKind": ["winners", "test", "other"],
+    "AdRun": ["running", "stopped"],
+    "AdOutcome": ["scaled", "running", "stopped", "no_purchases"],
+    "CppLine": ["within", "above"],
+    "ThumbSource": ["studio", "meta", "none"],
+    "PieceMatch": ["post", "plan", "media", "none"],
     "ScoreSource": ["system", "person", "missing"],
     "UploadMode": ["single", "multipart"],
     "UploadPurpose": ["version_file", "story_frame", "asset", "consent_proof", "reference_image"],
@@ -1104,6 +1110,52 @@ queue: [QueueItem]
 stop_signs: [Signal]
 """)
 
+S("PaidFigures", """
+spend: int              # EGP
+purchases: int
+purchase_value: int     # EGP
+cpa: int?               # EGP per purchase, null with 0 purchases
+roas: float?            # purchase value / spend, null with 0 spend
+""")
+S("PaidCreative", """
+piece: PieceRef?        # the Studio piece this ad is; null when none matched
+matched_by: PieceMatch  # post = Social Post link, plan = Studio Ad link, media = same Instagram media, none
+thumb_url: str?         # the piece's picture, else the Meta ad's thumbnail, else null
+thumb_source: ThumbSource
+""")
+S("PaidAdResult", """
+id: str                 # the Meta ad id
+name: str
+creative: PaidCreative
+creative_type: str?     # as Meta reports it: video, share, image
+run: AdRun
+outcome: AdOutcome
+first_spend: date?
+last_spend: date?
+figures: PaidFigures    # the period, summed from the daily rows
+from_lifetime: bool     # true when the ad has no daily rows and figures are its lifetime totals
+hook3: float?           # percent, diagnostic only
+hold: float?            # percent, diagnostic only
+line: CppLine?          # cost per purchase against the winner line; null with 0 purchases
+""")
+S("PaidCampaign", """
+name: str
+kind: CampaignKind
+run: AdRun
+last_spend: date?
+figures: PaidFigures
+ads: [PaidAdResult]     # ads that spent in the period, most spend first
+""")
+S("PaidResults", """
+since: date
+until: date             # today, Cairo
+data_until: date?       # the newest day with numbers
+week_start: date        # the last 7 days start here (today and the 6 days before)
+winner_line: int?       # rule winner_max_cpp, EGP per purchase
+totals: PaidFigures     # the period
+week: PaidFigures       # the last 7 days, whatever `since` is
+campaigns: [PaidCampaign]   # most recent spend first
+""")
 # --- results
 S("Read", """
 post_id: str
@@ -1548,6 +1600,7 @@ ENDPOINTS = {
     "paid.queue_add": "PaidQueue",
     "paid.queue_remove": "PaidQueue",
     "paid.queue_reorder": "PaidQueue",
+    "paid.results": "PaidResults",
     # results
     "results.scorecard": "Scorecard",
     "results.scorecard_note": "Scorecard",
