@@ -116,6 +116,8 @@ def waiver_errors(stage: str | None, waived: Any, was_waived: Any, importing: bo
 	out: list[str] = []
 	if not was_waived and not importing:
 		out.append("The gate waiver is set only by the migration.")
+	if stage == REJECTED:
+		return out  # a rejected piece keeps whatever waiver it carried; it can never be used again anyway
 	if stage not in STAGES or STAGES.index(stage) < STAGES.index(WAIVER_MIN_STAGE):
 		out.append("The gate waiver only applies to a piece migrated at In review or later.")
 	return out

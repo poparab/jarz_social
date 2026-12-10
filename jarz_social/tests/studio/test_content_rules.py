@@ -90,6 +90,10 @@ class TestPieceRules(unittest.TestCase):
 		self.assertTrue(content.parked_errors("", "ali", None))
 		self.assertTrue(content.parked_errors("  ", None, "2026-11-25"))
 
+	def test_a_rejected_piece_keeps_its_waiver(self):
+		# Rejected is terminal and outside the path: rejecting a migrated piece must not trip the waiver rule.
+		self.assertEqual(content.waiver_errors("Rejected", 1, 1, False), [])
+
 	def test_waiver_only_by_importer_at_in_review_or_later(self):
 		self.assertEqual(content.waiver_errors("Approved", 1, 0, True), [])
 		self.assertTrue(content.waiver_errors("Approved", 1, 0, False))
