@@ -27,8 +27,9 @@ Scope flags (founder's Option A, 10 Dec 2026)
 * ``--raw-prefixes kit,ks,photo``     these group types stay in the Library as raw material: tagged ``raw``; an Old creative
   also changes kind (``Kitchen shot`` for kit/ks, ``Clip`` for a video, else ``Photo``) because the raw tag never excuses an
   Old creative. Done through the document save, never SQL.
-* ``--cal-decisions FILE.json``       ``{"cal-x": {"decision": "finished"|"sketch", "reason": "..."}}``: finished cal groups
-  become pieces, sketch ones become raw; an undecided cal group is left alone.
+* ``--cal-decisions FILE.json``       ``{"cal-x": {"decision": "finished"|"sketch"|"duplicate", "reason": "..."}}``: finished cal
+  groups become pieces, sketch ones become raw; a duplicate (the very files of another group that becomes a piece) and an
+  undecided cal group are left alone.
 * ``--retire-empty``                  every asset with no file that is not Retired is set Retired with a note (the service layer).
 A group that is neither selected nor raw is left in the Library untouched and counted under "left".
 """
@@ -134,9 +135,9 @@ def plan(
 	for a in every:
 		key = group_key(a)
 		route = route_of(key, include, raw_types, decisions)
-		if route == "left" or route == "undecided":
+		if route in ("left", "undecided", "duplicate"):
 			if a.get("media") or a.get("status") != "Retired":
-				left[group_type(key)] += 1
+				left[group_type(key) + (" (duplicate files)" if route == "duplicate" else "")] += 1
 			if route == "undecided":
 				undecided.add(key)
 			continue
@@ -191,17 +192,18 @@ def plan(
 
 
 def decision_of(v) -> str:
-	"""``finished`` or ``sketch`` from a decision entry (a string or ``{"decision": ...}``)."""
+	"""``finished``, ``sketch`` (``raw`` is the same) or ``duplicate`` from a decision entry (a string or ``{"decision": ...}``)."""
 	d = str(v.get("decision") if isinstance(v, Mapping) else v or "").strip().lower()
-	return d if d in ("finished", "sketch") else ""
+	return "sketch" if d == "raw" else d if d in ("finished", "sketch", "duplicate") else ""
 
 
 def route_of(key: str, include, raw_types, decisions) -> str:
-	"""``piece``, ``raw``, ``undecided`` or ``left`` for a group. The cal decisions, when given, rule the cal groups."""
+	"""``piece``, ``raw``, ``undecided``, ``duplicate`` or ``left`` for a group. The cal decisions, when given, rule the cal groups.
+	A ``duplicate`` cal group has the very files of another group that becomes a piece, so it makes no piece of its own."""
 	t = group_type(key)
 	if t == "cal" and decisions is not None:
 		d = decisions.get(key, "")
-		return {"finished": "piece", "sketch": "raw"}.get(d, "undecided")
+		return {"finished": "piece", "sketch": "raw", "duplicate": "duplicate"}.get(d, "undecided")
 	if t in raw_types:
 		return "raw"
 	return "piece" if include is None or t in include else "left"

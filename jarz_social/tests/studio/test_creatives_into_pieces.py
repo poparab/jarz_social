@@ -110,6 +110,12 @@ class TestScope(unittest.TestCase):
 		self.assertEqual([r["key"] for r in out["raw"]], ["cal-b"])
 		self.assertEqual(out["undecided"], ["cal-c"])
 
+	def test_a_duplicate_cal_group_is_left_alone_and_raw_is_a_sketch(self):
+		out = self.go(include_prefixes=["st"], cal_decisions={"cal-a": {"decision": "duplicate"}, "cal-b": "raw", "cal-c": "finished"})
+		self.assertEqual([g["key"] for g in out["groups"]], ["cal-c", "st-1"])
+		self.assertEqual([r["key"] for r in out["raw"]], ["cal-b"])
+		self.assertEqual(out["left"].get("cal (duplicate files)"), 1)
+
 	def test_without_flags_everything_is_a_piece_as_before(self):
 		out = self.go()
 		self.assertEqual(len(out["groups"]), 9)
