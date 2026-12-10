@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.12). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.13). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.12"
+CONTRACT_VERSION = "1.13"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -36,7 +36,7 @@ from pathlib import Path
 ENUMS = {
     "Mode": ["Shadow", "Live"],
     "StudioRole": ["Founder", "Marketing Lead", "Creator", "Story Lead", "Moderator"],
-    "Stage": ["Idea", "Script", "To shoot", "To edit", "In review", "Approved", "Scheduled", "Posted", "Read"],
+    "Stage": ["Idea", "Script", "To shoot", "To edit", "In review", "Approved", "Scheduled", "Posted", "Read", "Rejected"],
     "Format": ["reel", "trial", "static", "carousel", "story"],
     "Use": ["Feed only", "Feed + paid", "Trial only", "Trial + paid", "Paid only", "Stories only"],
     "Persona": ["Household", "Self-treater"],
@@ -242,6 +242,7 @@ format: Format
 use: Use?
 stage: Stage
 parked: str?        # reason; null = not parked
+rejected: str?      # additive 1.13: why it was rejected; set exactly when stage is Rejected (terminal)
 persona: Persona?
 situation: Situation?
 layer: Layer?
@@ -259,7 +260,7 @@ next_post: PostBrief?
 paid_state: str?    # Testing | Winner | One more round | Off | In scale | Not set | Not for paid
 blocked: Blocked?
 modified: datetime
-actions: [str]      # edit assign move park unpark add_version
+actions: [str]      # edit assign move park unpark add_version reject unreject
 """)
 S("ScriptLine", """
 lang: ScriptLang
@@ -438,6 +439,8 @@ source_key: str?
 launch: MomentRef?
 parked_by: PersonRef?
 parked_at: datetime?
+rejected_by: str?     # additive 1.13: login or person key of who rejected it
+rejected_at: datetime?   # additive 1.13
 created: datetime
 versions: [Version]
 posts: [PostSummary]
@@ -493,6 +496,7 @@ S("Board", """
 columns: [BoardColumn]
 total: int
 parked_count: int
+rejected_count: int     # additive 1.13: the folded "Rejected · N" group; its pieces come from pieces.list(stage=Rejected)
 """)
 S("WeekGroup", """
 person: PersonRef?      # null = nobody
@@ -501,6 +505,33 @@ pieces: [PieceSummary]
 posts: [PostSummary]
 tasks: [Task]
 shots: [ShotBrief]
+""")
+S("PieceListPage", """
+items: [PieceSummary]
+next: str?
+rejected_count: int     # additive 1.13: rejected pieces the same filters would show (0 when the list is the Rejected one)
+""")
+S("PaidViewItem", """
+piece: PieceSummary
+verdict: VerdictLabel?  # the newest FINAL sell verdict of the current version
+ads: int                # linked ads that spent (0 in ready and needs_fix)
+figures: PaidFigures?   # in_ads: the last 7 days; ran_before: the period since 1 Nov; else null
+outcome: str?           # ran_before only: scaled | stopped
+last_spend: date?       # in_ads and ran_before: the newest day with spend
+""")
+S("PaidViewGroup", """
+count: int              # the full number, whatever the items list holds (at most 200)
+items: [PaidViewItem]
+""")
+S("PaidView", """
+since: date             # 1 Nov
+week_start: date        # the last 7 days start here (today and the 6 days before)
+until: date             # today, Cairo
+exclude_format: [str]   # the formats left out (what was asked)
+ready: PaidViewGroup    # Approved or later, newest final verdict RUN, used for paid, not in ads, not rejected
+in_ads: PaidViewGroup   # a linked ad spent in the last 7 days: 7-day spend, purchases, cost per purchase
+ran_before: PaidViewGroup   # spent since 1 Nov but not in the last 7 days: totals and outcome
+needs_fix: PaidViewGroup    # newest final verdict FIX, used for paid
 """)
 S("ReadyPieces", """
 count: int              # the full number, whatever the items list holds (at most 200)
@@ -1537,7 +1568,7 @@ ENDPOINTS = {
     "ideas.drop": "Idea",
     # pieces
     "pieces.board": "Board",
-    "pieces.list": "Page<PieceSummary>",
+    "pieces.list": "PieceListPage",
     "pieces.this_week": "ThisWeek",
     "pieces.ready": "ReadyView",
     "pieces.get": "Piece",
@@ -1546,6 +1577,9 @@ ENDPOINTS = {
     "pieces.assign": "Piece",
     "pieces.park": "Piece",
     "pieces.unpark": "Piece",
+    "pieces.reject": "Piece",
+    "pieces.unreject": "Piece",
+    "pieces.paid_view": "PaidView",
     "pieces.move": "Piece",
     "pieces.history": "Page<HistoryItem>",
     # versions

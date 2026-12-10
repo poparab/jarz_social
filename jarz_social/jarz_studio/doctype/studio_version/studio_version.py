@@ -13,7 +13,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from jarz_social.services.studio import flags, lifecycle
+from jarz_social.services.studio import flags, lifecycle, rejected
 from jarz_social.services.studio import assets, versions
 from jarz_social.services.studio.common import blank, null_if_blank, refuse
 
@@ -49,6 +49,8 @@ class StudioVersion(Document):
 			errors.append("A version can be added from To shoot on, not while the piece is still an idea or a script.")
 		refuse(errors)
 
+		if before is None or versions.review_changed(self._review_snapshot(before), self.review_outcome, self.review_reason):
+			rejected.refuse_if_rejected(self.piece)  # no new version, no approval, fix or cleared review on a rejected piece
 		self._check_review(before, importing)
 		if before is not None and not importing:  # a re-run may change a locked version's files: it is the same history
 			self._check_immutability(before)

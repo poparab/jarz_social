@@ -366,16 +366,18 @@ class TestActionRules(unittest.TestCase):
 			return wa.actions_for("Piece", roles, state)
 
 		row = {"stage": "To edit", "format": "reel", "_mine": True, "assignee": "p1"}
-		self.assertEqual(a(self.F, **row), ["edit", "assign", "move", "park", "add_version"])
+		self.assertEqual(a(self.F, **row), ["edit", "assign", "move", "park", "add_version", "reject"])
 		self.assertEqual(a(self.C, **row), ["edit", "add_version"])  # To edit to In review is a reviewer's move
 		self.assertEqual(a(self.C, **{**row, "stage": "Idea"}), ["edit", "move"])  # Idea to Script: the owner's
 		self.assertEqual(a(self.C, **{**row, "_mine": False, "assignee": "p2"}), [])
 		self.assertEqual(a(self.S, **row), [])
 		self.assertEqual(a(self.S, **{**row, "format": "story"}), ["add_version"])
 		self.assertEqual(a(self.V, **row), [])
-		self.assertEqual(a(self.L, **{**row, "parked": "Why"}), ["edit", "assign", "unpark", "add_version"])
-		self.assertEqual(a(self.L, **{**row, "stage": "Script"}), ["edit", "assign", "move", "park"])
-		self.assertEqual(a(["System Manager"], **row), ["edit", "assign", "move", "park", "add_version"])
+		self.assertEqual(a(self.L, **{**row, "parked": "Why"}), ["edit", "assign", "unpark", "add_version", "reject"])
+		self.assertEqual(a(self.L, **{**row, "stage": "Script"}), ["edit", "assign", "move", "park", "reject"])
+		self.assertEqual(a(["System Manager"], **row), ["edit", "assign", "move", "park", "add_version", "reject"])
+		self.assertEqual(a(self.F, **{**row, "stage": "Rejected"}), ["unreject"])  # terminal: only the founder brings it back
+		self.assertEqual(a(self.L, **{**row, "stage": "Rejected"}), [])
 		self.assertEqual(a([], **row), [])
 
 	def test_piece_actions_agree_with_the_lifecycle(self):

@@ -42,6 +42,7 @@ def lines(person: dict, day) -> list[dict]:
 		order_by="slot_time asc",
 	)
 	pieces = bulk("Studio Piece", [p.get("studio_piece") for p in posts], PIECE_FIELDS)
+	posts = [p for p in posts if (pieces.get(p.get("studio_piece")) or {}).get("stage") != "Rejected"]  # Today never shows it
 	shoots = (
 		[]
 		if person["role"] == STORY

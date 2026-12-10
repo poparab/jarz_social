@@ -22,11 +22,12 @@ from jarz_social.services.studio import (
 	words,
 )
 from jarz_social.services.studio import gate as gate_rules
-from jarz_social.services.studio import hide
+from jarz_social.services.studio import hide, rejected
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio.common import blank, to_date
 from jarz_social.services.studio.errors import (
 	StudioAlreadyDoneError,
+	StudioGateError,
 	StudioNotFoundError,
 	StudioNotPermittedError,
 	StudioStaleError,
@@ -63,6 +64,8 @@ TEAM_KEYS = ("claude", "creators")
 READ_CHANNELS = ("Feed reel", "Trial reel", "Trial reel → feed")
 HISTORY_SHOWN = 20
 VERDICT_FILTERS = ("RUN", "FIX", "DROP", "none")
+MODES = ("organic", "paid")  # API_CONTRACT 1.13: the organic / paid switch; paid = reels, trial reels, statics, carousels
+PAID_FORMATS = ("reel", "trial", "static", "carousel")
 SORTS = ("recent", "rating")
 DEFAULT_PER_STAGE, MAX_PER_STAGE = 20, 50
 
@@ -87,6 +90,13 @@ def _one(name) -> dict:
 	if not rows or rows[0].get("archived"):
 		raise StudioNotFoundError()
 	return rows[0]
+
+
+def _open(row) -> dict:
+	"""The piece row, refused when it is rejected (API_CONTRACT 1.13): a rejected piece takes no change."""
+	if row.get("stage") == rejected.REJECTED:
+		raise StudioGateError([rejected.problem()], message=words.plain(words.line("gate.rejected")))
+	return row
 
 
 def _need(value, field):
@@ -384,11 +394,26 @@ def _people_filter(assignee) -> dict:
 	return {"assignee": assignee}
 
 
+def _mode(mode):
+	if mode in (None, ""):
+		return None
+	if mode not in MODES:
+		raise StudioValidationError("mode must be organic or paid.", field="mode")
+	return mode
+
+
 def _filters(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None,
              include_parked=True, parked_only=False, due_before=None, stage=None, batch=None, route=None,
-             exclude_format=None):  # fmt: skip
-	"""Plain ``Studio Piece`` filters as a dict (used for lists, counts and the board)."""
+             exclude_format=None, include_rejected=False, mode=None):  # fmt: skip
+	"""Plain ``Studio Piece`` filters as a dict (used for lists, counts and the board). A rejected piece is left out
+	unless ``stage`` asks for Rejected or ``include_rejected`` is set (API_CONTRACT 1.13); ``mode`` is the organic /
+	paid switch (organic leaves out Paid only; paid keeps the pieces whose use includes paid, creatives only)."""
 	f: dict = {"archived": ["!=", 1]}
+	if _mode(mode) == "organic":
+		f["use"] = ["!=", "Paid only"]
+	elif mode == "paid":
+		f["use"] = ["like", "%paid%"]
+		f["format"] = ["in", list(PAID_FORMATS)]
 	f.update(_people_filter(assignee))
 	for key, value, allowed in (
 		("format", format, content.FORMATS), ("persona", persona, PERSONAS),
@@ -396,12 +421,14 @@ def _filters(assignee=None, format=None, persona=None, situation=None, layer=Non
 	):  # fmt: skip
 		if value:
 			f[key] = _choice(value, allowed, key)
-	if exclude_format and "format" not in f:  # an explicit format wins over the hide switch
+	if exclude_format and not isinstance(f.get("format"), list) and "format" not in f:  # an explicit format wins over the hide switch
 		f["format"] = ["not in", list(exclude_format)]
 	if not blank(batch):
 		f["batch"] = str(batch).strip()
 	if stage:
-		f["stage"] = _choice(stage, content.STAGES, "stage")
+		f["stage"] = _choice(stage, content.ALL_STAGES, "stage")
+	elif not include_rejected:
+		f["stage"] = ["!=", rejected.REJECTED]
 	if parked_only:
 		f["parked"] = ["is", "set"]
 	elif not include_parked:
@@ -530,7 +557,7 @@ class Derived:
 
 def board(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None, q=None,
           include_parked=False, limit_per_stage=None, batch=None, week=None, verdict=None, route=None,
-          ready_for_ads=None, needs_verdict=None, sort=None, exclude_format=None) -> dict:  # fmt: skip
+          ready_for_ads=None, needs_verdict=None, sort=None, exclude_format=None, mode=None) -> dict:  # fmt: skip
 	hidden = hide.parse(exclude_format)
 	n = DEFAULT_PER_STAGE if limit_per_stage in (None, "") else int(limit_per_stage)
 	if not 1 <= n <= MAX_PER_STAGE:
@@ -550,18 +577,21 @@ def board(assignee=None, format=None, persona=None, situation=None, layer=None, 
 		batch=batch,
 		route=route,
 		exclude_format=hidden,
+		mode=mode,
 	)
 	# one light read of every matching piece (stage, parked, modified), counted and cut into pages here, then one read of the
 	# few columns' worth of rows the pages show: the same answer as a count and a page per stage, in two queries
 	rows = get_all(
 		PIECE,
-		filters=_filters(**base, include_parked=True),
+		filters=_filters(**base, include_parked=True, include_rejected=True),
 		or_filters=_or_filters(q),
 		fields=["name", "stage", "parked", "modified", "current_version", "next_post"],
 	)
 	facts = ask.facts(rows) if ask.active else {}
 	if ask.active:
 		rows = ask.keep(rows, facts)
+	rejected_count = sum(1 for r in rows if r.get("stage") == rejected.REJECTED)  # the folded "Rejected · N" group
+	rows = [r for r in rows if r.get("stage") != rejected.REJECTED]
 	parked_count = sum(1 for r in rows if not blank(r.get("parked")))
 	live = [r for r in rows if include_parked or blank(r.get("parked"))]
 	pages, total = {}, 0
@@ -588,7 +618,7 @@ def board(assignee=None, format=None, persona=None, situation=None, layer=None, 
 				"next": _board_cursor(ask, items) if more and items else None,
 			}
 		)
-	return {"columns": columns, "total": total, "parked_count": parked_count}
+	return {"columns": columns, "total": total, "parked_count": parked_count, "rejected_count": rejected_count}
 
 
 def _board_cursor(ask, items) -> str:
@@ -602,11 +632,11 @@ def _board_cursor(ask, items) -> str:
 def list_(
 	stage=None, assignee=None, format=None, q=None, parked=None, due_before=None, limit=None, after=None,
 	batch=None, situation=None, week=None, verdict=None, route=None, ready_for_ads=None, needs_verdict=None, sort=None,
-	exclude_format=None,
+	exclude_format=None, mode=None,
 ) -> dict:  # fmt: skip
 	filters = _filters(
 		assignee=assignee, format=format, stage=stage, parked_only=bool(parked), due_before=due_before,
-		situation=situation, batch=batch, route=route, exclude_format=hide.parse(exclude_format),
+		situation=situation, batch=batch, route=route, exclude_format=hide.parse(exclude_format), mode=mode,
 	)  # fmt: skip
 	ask = Derived(verdict, needs_verdict, ready_for_ads, week, sort)
 	if not ask.active:
@@ -618,8 +648,16 @@ def list_(
 			after=after,
 			or_filters=_or_filters(q),
 		)
-		return {"items": Loader().piece_summaries(page["items"]), "next": page["next"]}
+		return {"items": Loader().piece_summaries(page["items"]), "next": page["next"], "rejected_count": _rejected_count(filters, q)}
 	return _derived_page(filters, q, ask, limit, after)
+
+
+def _rejected_count(filters, q) -> int:
+	"""How many rejected pieces the same filters would show: the number on the folded "Rejected · N" group. Not asked
+	of a list that already is the rejected one."""
+	if filters.get("stage") == rejected.REJECTED:
+		return 0
+	return _count({**filters, "stage": rejected.REJECTED}, _or_filters(q))
 
 
 def _derived_page(filters, q, ask, limit, after) -> dict:
@@ -642,11 +680,28 @@ def _derived_page(filters, q, ask, limit, after) -> dict:
 	more = start + n < len(names)
 	nxt = paging.encode_cursor(start + len(page) - 1, page[-1]) if more and page else None
 	full = bulk(PIECE, page, piece_wire.PIECE_FIELDS)
-	return {"items": Loader().piece_summaries([full[name] for name in page if name in full]), "next": nxt}
+	return {"items": Loader().piece_summaries([full[name] for name in page if name in full]), "next": nxt, "rejected_count": _rejected_count(filters, q)}
 
 
-def this_week(week_start=None, exclude_format=None) -> dict:
+def _in_mode(rows, mode) -> list[dict]:
+	"""``rows`` (pieces) the organic / paid switch keeps: organic leaves out Paid only; paid keeps creatives used for paid."""
+	if mode == "organic":
+		return [r for r in rows if r.get("use") != "Paid only"]
+	if mode == "paid":
+		return [r for r in rows if "paid" in (r.get("use") or "").lower() and r.get("format") in PAID_FORMATS]
+	return list(rows)
+
+
+def _posts_in_mode(post_rows, mode) -> list[dict]:
+	if not mode or not post_rows:
+		return list(post_rows)
+	pieces = bulk(PIECE, sorted({r.get("studio_piece") for r in post_rows if r.get("studio_piece")}), ["use", "format"])
+	return [r for r in post_rows if _in_mode([pieces.get(r.get("studio_piece")) or {}], mode)]
+
+
+def this_week(week_start=None, exclude_format=None, mode=None) -> dict:
 	hidden = hide.parse(exclude_format)
+	mode = _mode(mode)
 	loader = Loader()
 	start = derived.week_start(week_start) if week_start else derived.week_start(today_cairo())
 	end = start + timedelta(days=6)
@@ -658,14 +713,16 @@ def this_week(week_start=None, exclude_format=None) -> dict:
 		fields=piece_wire.PIECE_FIELDS,
 		order_by="due_date asc",
 	)
-	piece_rows = hide.keep_pieces(piece_rows, hidden)
+	piece_rows = hide.keep_pieces([r for r in piece_rows if r.get("stage") != rejected.REJECTED], hidden)
+	piece_rows = _in_mode(piece_rows, mode)
 	post_rows = get_all(
 		"Social Post",
 		filters=[["studio_channel", "is", "set"], ["slot_time", ">=", lo], ["slot_time", "<", nxt]],
 		fields=post_wire.POST_FIELDS,
 		order_by="slot_time asc",
 	)
-	post_rows = hide.keep_posts(post_rows, hidden)
+	post_rows = hide.drop_rejected_posts(hide.keep_posts(post_rows, hidden))
+	post_rows = _posts_in_mode(post_rows, mode)
 	task_rows = get_all(
 		"Studio Task",
 		filters={"archived": ["!=", 1], "kind": "todo", "due": ["between", [lo, hi]]},
@@ -734,11 +791,12 @@ READY_CAP = 200  # rows each section of the Ready view lists; its count is alway
 NEXT_DAYS = 14
 
 
-def ready(exclude_format=None, counts_only=False) -> dict:
+def ready(exclude_format=None, counts_only=False, mode=None) -> dict:
 	"""The Ready view (API_CONTRACT 1.7): what is ready to use (stage Approved), what waits for the founder's tap
 	(stage In review), both without parked or archived pieces, and the posts Scheduled in the next 14 days. Each section
 	is ``{"count", "items"}``; ``counts_only`` leaves the items out (the one-line card on Today)."""
 	hidden = hide.parse(exclude_format)
+	mode = _mode(mode)
 	loader = Loader(memo=True)
 
 	def pieces(stage):
@@ -748,7 +806,7 @@ def ready(exclude_format=None, counts_only=False) -> dict:
 			fields=piece_wire.PIECE_FIELDS,
 			order_by="modified desc",
 		)
-		return hide.keep_pieces(rows, hidden)
+		return _in_mode(hide.keep_pieces(rows, hidden), mode)
 
 	ready_rows, waiting_rows = pieces("Approved"), pieces("In review")
 	start = today_cairo()
@@ -762,7 +820,7 @@ def ready(exclude_format=None, counts_only=False) -> dict:
 		fields=post_wire.POST_FIELDS,
 		order_by="slot_time asc",
 	)  # fmt: skip
-	post_rows = hide.keep_posts(post_rows, hidden)
+	post_rows = _posts_in_mode(hide.drop_rejected_posts(hide.keep_posts(post_rows, hidden)), mode)
 
 	def section(rows, wire):
 		return {"count": len(rows), "items": [] if counts_only else wire(rows[:READY_CAP])}
@@ -831,7 +889,7 @@ def update(piece_id, fields, base_modified=None) -> dict:
 			"These cannot be changed here: " + ", ".join(unknown) + ".", field="fields"
 		)
 	loader = Loader()
-	row = _one(piece_id)
+	row = _open(_one(piece_id))
 	if actor.CREATOR in loader.roles and not actor.can_review(loader.roles) and not loader.is_mine(row):
 		raise StudioNotPermittedError("You can only edit your own pieces.")
 	_check_stale(row, base_modified, loader)
@@ -949,7 +1007,7 @@ def assign(piece_id, sent: dict, base_modified=None) -> dict:
 	if not sent:
 		raise StudioValidationError("Say who it is for or give a due date.", field="assignee")
 	loader = Loader()
-	row = _one(piece_id)
+	row = _open(_one(piece_id))
 	_check_stale(row, base_modified, loader)
 	doc = frappe.get_doc(PIECE, piece_id)
 	who = None
@@ -986,7 +1044,7 @@ def _notify_assigned(person_key, doc) -> None:
 def park(piece_id, reason) -> dict:
 	text = _need(reason, "reason").strip()
 	loader = Loader()
-	row = _one(piece_id)
+	row = _open(_one(piece_id))
 	if row.get("parked"):
 		raise StudioAlreadyDoneError(current=piece_full(piece_id, loader))
 	doc = frappe.get_doc(PIECE, piece_id)
@@ -997,10 +1055,24 @@ def park(piece_id, reason) -> dict:
 
 def unpark(piece_id) -> dict:
 	loader = Loader()
-	row = _one(piece_id)
+	row = _open(_one(piece_id))
 	if not row.get("parked"):
 		raise StudioAlreadyDoneError(current=piece_full(piece_id, loader))
 	doc = frappe.get_doc(PIECE, piece_id)
 	doc.parked, doc.parked_by, doc.parked_at = None, None, None
 	doc.save(ignore_permissions=True)
 	return piece_full(piece_id, loader)
+
+
+def reject(piece_id, reason) -> dict:
+	"""Founder or Lead (API_CONTRACT 1.13): the piece will never be used. A reason is required."""
+	_one(piece_id)
+	rejected.reject(piece_id, reason)
+	return piece_full(piece_id, Loader())
+
+
+def unreject(piece_id, reason) -> dict:
+	"""Founder only, with a reason: the piece comes back (Idea, or In review when it has a version)."""
+	_one(piece_id)
+	rejected.unreject(piece_id, reason)
+	return piece_full(piece_id, Loader())

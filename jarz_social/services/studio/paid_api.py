@@ -15,6 +15,7 @@ from datetime import date, datetime, timedelta
 
 import frappe
 
+from jarz_social.services.studio import rejected
 from jarz_social.services.studio import actor, paid, words
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio import verdicts as verdict_rules
@@ -524,6 +525,7 @@ def queue_add(version_id, note=None) -> dict:
 	if not rows:
 		raise StudioNotFoundError()
 	version = rows[0]
+	rejected.refuse_if_rejected(version.get("piece"))  # no ad queue entry for a rejected piece
 	loader = Loader()
 	active = frappe.get_all(AD, filters={"version": version_id, "archived": 0, "state": ["in", list(paid.ACTIVE_STATES)]}, pluck="name")  # fmt: skip
 	if active:

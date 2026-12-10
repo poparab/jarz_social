@@ -213,7 +213,7 @@ class TestBotLibraryGuard(unittest.TestCase):
 
 	def test_other_kinds_and_people_are_not_touched(self):
 		self.assertEqual(asset_rules.bot_finished_errors({"kind": "Clip", "tags": ""}, "studio-bot", ()), [])
-		self.assertEqual(asset_rules.bot_finished_errors({"kind": "Photo", "tags": ""}, "reem@x.test", ["Studio Creator"]), [])
+		self.assertEqual(asset_rules.bot_finished_errors({"kind": "Clip", "tags": ""}, "reem@x.test", ["Studio Creator"]), [])
 
 	def test_the_message_is_the_one_he_asked_for(self):
 		self.assertEqual(

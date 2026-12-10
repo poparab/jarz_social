@@ -21,7 +21,7 @@ class StudioAsset(Document):
 		errors = assets.consent_errors(self.as_dict())
 		if not importing:
 			if self.is_new():
-				errors += assets.bot_finished_errors(self.as_dict(), frappe.session.user, frappe.get_roles())
+				errors += assets.finished_errors(self.as_dict(), frappe.session.user, frappe.get_roles(), flags.in_version_add())
 			before = None if self.is_new() else self.get_doc_before_save()
 			can_write = bool(CONSENT_WRITERS & set(frappe.get_roles()))
 			errors += assets.consent_change_errors(before.as_dict() if before else {}, self.as_dict(), can_write)

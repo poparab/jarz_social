@@ -7,11 +7,14 @@ lets the app remove its own rows. Controllers read the flags only through these 
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import frappe
 
 IMPORT_FLAG = "in_import_studio"
 SERVICE_FLAG = "in_studio_service"
 UNINSTALL_FLAG = "in_uninstall"
+VERSION_ADD_FLAG = "in_studio_version_add"  # set by versions.add while it files a version's media (API_CONTRACT 1.13)
 
 
 def _flag(name: str) -> bool:
@@ -24,6 +27,24 @@ def importing() -> bool:
 
 def in_service() -> bool:
 	return _flag(SERVICE_FLAG)
+
+
+def in_version_add() -> bool:
+	return _flag(VERSION_ADD_FLAG)
+
+
+@contextmanager
+def version_add():
+	"""Set ``in_studio_version_add`` for the block: ``versions.add`` is the one place a finished file may enter the Library."""
+	store = getattr(frappe, "flags", None)
+	prev = getattr(store, VERSION_ADD_FLAG, False)
+	if store is not None:
+		setattr(store, VERSION_ADD_FLAG, True)
+	try:
+		yield
+	finally:
+		if store is not None:
+			setattr(store, VERSION_ADD_FLAG, prev)
 
 
 def privileged() -> bool:

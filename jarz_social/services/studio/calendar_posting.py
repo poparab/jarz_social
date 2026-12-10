@@ -17,6 +17,7 @@ from datetime import date, datetime, timedelta
 
 import frappe
 
+from jarz_social.services.studio import rejected
 from jarz_social.services.studio import actor as actors
 from jarz_social.services.studio import (
 	approval,
@@ -258,6 +259,8 @@ def _plan(post_id, given: dict, base_modified, *, move: bool, bot: bool = False)
 	piece_name = given.get("piece_id") or (row or {}).get("studio_piece")
 	channel = given.get("channel") or (row or {}).get("studio_channel")
 	piece = _piece_facts(piece_name)
+	if state != "Cancelled" or given.get("slot_time") or given.get("piece_id"):
+		rejected.refuse_if_rejected(piece_name)  # no post or slot for a rejected piece (closing one stays possible)
 	version = None
 	if given.get("version_id"):
 		version = frappe.db.get_value("Studio Version", given["version_id"], ["name", "piece", "is_current"], as_dict=True)

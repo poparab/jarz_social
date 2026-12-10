@@ -9,7 +9,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from jarz_social.services.studio import flags, lifecycle
+from jarz_social.services.studio import flags, lifecycle, rejected
 from jarz_social.services.studio import gate_checks
 from jarz_social.services.studio.common import blank, null_if_blank, refuse
 
@@ -19,6 +19,7 @@ class StudioGateCheck(Document):
 		importing = flags.importing()
 		if not self.is_new() and not importing:
 			frappe.throw("A gate check cannot be edited. Record a new one.", frappe.ValidationError)
+		rejected.refuse_if_rejected(self.get("piece"))
 		self.legacy_id = null_if_blank(self.legacy_id)
 		if blank(self.at):
 			self.at = now_datetime()

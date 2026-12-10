@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import frappe
 
+from jarz_social.services.studio import rejected
 from jarz_social.services.studio import actor, gate, gate_checks, lifecycle, lifecycle_facts, lookups
 from jarz_social.services.studio import ideas as idea_service
 from jarz_social.services.studio import pieces_api, readings, verdicts, versions_api
@@ -148,6 +149,7 @@ def add_verdict(piece: dict, version: str | None, spec: dict) -> tuple[str, bool
 
 def verdict_add(piece_id, version_id, phase, verdict, sell, pct, conf, judged_on, why, stops, fixes, batch) -> dict:
 	piece = _piece(piece_id)
+	rejected.refuse_if_rejected(piece["name"])  # no sell verdict for a rejected piece
 	version = _version_of_piece(version_id, piece) if not blank(version_id) else None
 	need(judged_on, "judged_on")
 	name, _created = add_verdict(
@@ -238,6 +240,7 @@ def gate_result(piece_name: str, version: str | None) -> dict:
 
 def gate_attest(piece_id, version_id, caption_hash, checks) -> dict:
 	piece = _piece(piece_id)
+	rejected.refuse_if_rejected(piece["name"])  # no gate check for a rejected piece
 	version = _version_of_piece(version_id, piece) if not blank(version_id) else piece.get("current_version") or None
 	attest(piece, version, _clean_checks(checks), text(caption_hash))
 	return gate_result(piece["name"], version)

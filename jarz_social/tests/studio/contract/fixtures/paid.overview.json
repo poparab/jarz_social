@@ -79,6 +79,7 @@
         "use": "Trial + paid",
         "stage": "Read",
         "parked": null,
+        "rejected": null,
         "persona": "Household",
         "situation": "Jars for the house",
         "layer": "Hero",

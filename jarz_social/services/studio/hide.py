@@ -84,6 +84,16 @@ def piece_names(formats) -> list[str]:
 	return sorted(r["name"] for r in get_all("Studio Piece", filters={"format": ["in", list(formats)]}, fields=["name"]))
 
 
+def drop_rejected_posts(rows) -> list[dict]:
+	"""``rows`` (Social Post rows) without the posts of a rejected piece (API_CONTRACT 1.13): they are history, never a plan.
+	One read of the pieces' stages for the whole list."""
+	pieces = sorted({r.get("studio_piece") for r in rows if r.get("studio_piece")})
+	if not pieces:
+		return list(rows)
+	stage = {n: p.get("stage") for n, p in bulk("Studio Piece", pieces, ["stage"]).items()}
+	return [r for r in rows if stage.get(r.get("studio_piece")) != "Rejected"]
+
+
 def filter_lines(lines, formats) -> tuple[list[dict], dict[str, int]]:
 	"""Today lines without the hidden formats, and how many each block lost. A line is judged by its ref: a piece, a
 	version (by its piece) or a post. The story block goes whole when stories are hidden. Other lines stay."""

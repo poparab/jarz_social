@@ -31,10 +31,11 @@ def board(
 	needs_verdict: bool | None = None,
 	sort: str | None = None,
 	exclude_format: str | None = None,
+	mode: str | None = None,
 ):
 	return service.board(
 		assignee, format, persona, situation, layer, flavour_id, q, include_parked, limit_per_stage,
-		batch, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format,
+		batch, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format, mode,
 	)  # fmt: skip
 
 
@@ -57,21 +58,30 @@ def list(
 	needs_verdict: bool | None = None,
 	sort: str | None = None,
 	exclude_format: str | None = None,
+	mode: str | None = None,
 ):
 	return service.list_(
 		stage, assignee, format, q, parked, due_before, limit, after,
-		batch, situation, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format,
+		batch, situation, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format, mode,
 	)  # fmt: skip
 
 
 @studio_endpoint(roles=roles.PEOPLE)
-def this_week(week_start: date | None = None, exclude_format: str | None = None):
-	return service.this_week(week_start, exclude_format)
+def this_week(week_start: date | None = None, exclude_format: str | None = None, mode: str | None = None):
+	return service.this_week(week_start, exclude_format, mode)
 
 
 @studio_endpoint(roles=roles.PEOPLE)
-def ready(exclude_format: str | None = None, counts_only: bool | None = None):
-	return service.ready(exclude_format, bool(counts_only))
+def ready(exclude_format: str | None = None, counts_only: bool | None = None, mode: str | None = None):
+	return service.ready(exclude_format, bool(counts_only), mode)
+
+
+@studio_endpoint(roles=(roles.F, roles.L))
+def paid_view(exclude_format: str | None = None):
+	"""Paid mode (API_CONTRACT 1.13, F and L, read only): the creatives for ads in four groups."""
+	from jarz_social.services.studio import paid_view as paid_view_service
+
+	return paid_view_service.paid_view(exclude_format)
 
 
 @studio_endpoint(roles=roles.PEOPLE_AND_BOT)
@@ -139,6 +149,16 @@ def assign(
 	return service.assign(
 		piece_id, provided(assignee=assignee, assignee_team=assignee_team, due_date=due_date), base_modified
 	)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
+def reject(piece_id: str | None = None, reason: str | None = None, request_id: str = ""):
+	return service.reject(piece_id, reason)
+
+
+@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+def unreject(piece_id: str | None = None, reason: str | None = None, request_id: str = ""):
+	return service.unreject(piece_id, reason)
 
 
 @studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)

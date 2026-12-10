@@ -16,7 +16,7 @@ from frappe.model.document import Document
 from frappe.utils import cint, get_datetime, now_datetime
 
 from jarz_social.jarz_social.doctype.social_post import social_post_logic as logic
-from jarz_social.services.studio import flags, lifecycle, post_rules
+from jarz_social.services.studio import flags, lifecycle, post_rules, rejected
 
 DOCTYPE = "Social Post"
 SETTINGS = "Social Account Settings"
@@ -217,6 +217,9 @@ class SocialPost(Document):
 		return any((before.get(k) or "") != (self.get(k) or "") for k in ("studio_channel", "studio_piece"))
 
 	def _studio_errors(self, old_state, new_state, before=None) -> list[str]:
+		rejected_errors = _rejected_errors(self, before)
+		if rejected_errors:
+			return rejected_errors
 		if not post_rules.is_studio_post(self.get("studio_piece"), self.get("studio_version"), self.get("studio_channel")):
 			return []
 		errors = []
@@ -369,6 +372,13 @@ class SocialPost(Document):
 
 # ---------------------------------------------------------------------- whitelisted
 @frappe.whitelist()
+def _rejected_errors(post, before) -> list[str]:
+	"""A post of a rejected piece is never created, moved, given a slot or put back to planned (API_CONTRACT 1.13)."""
+	if flags.importing() or not rejected.piece_is_rejected(post.get("studio_piece")):
+		return []
+	return rejected.post_errors(before is None, before.as_dict() if before else None, post.as_dict())
+
+
 def run_preflight_for(name: str) -> dict:
 	"""Run the pre-flight checks on a saved post and store the verdict. Used by the form button."""
 	doc = frappe.get_doc(DOCTYPE, name)

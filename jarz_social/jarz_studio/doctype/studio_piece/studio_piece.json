@@ -22,6 +22,9 @@
   "parked",
   "parked_by",
   "parked_at",
+  "rejected_reason",
+  "rejected_by",
+  "rejected_at",
   "assignee",
   "assignee_team",
   "due_date",
@@ -136,7 +139,7 @@
    "fieldname": "stage",
    "fieldtype": "Select",
    "label": "Stage",
-   "options": "Idea\nScript\nTo shoot\nTo edit\nIn review\nApproved\nScheduled\nPosted\nRead",
+   "options": "Idea\nScript\nTo shoot\nTo edit\nIn review\nApproved\nScheduled\nPosted\nRead\nRejected",
    "reqd": 1,
    "default": "Idea",
    "read_only": 1,
@@ -160,6 +163,24 @@
    "fieldname": "parked_at",
    "fieldtype": "Datetime",
    "label": "Parked at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rejected_reason",
+   "fieldtype": "Small Text",
+   "label": "Rejected reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rejected_by",
+   "fieldtype": "Data",
+   "label": "Rejected by",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rejected_at",
+   "fieldtype": "Datetime",
+   "label": "Rejected at",
    "read_only": 1
   },
   {

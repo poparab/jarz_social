@@ -12,7 +12,7 @@ from datetime import timedelta
 
 import frappe
 
-from jarz_social.services.studio import rule_changes, today_rules, today_thumbs
+from jarz_social.services.studio import loose_assets, rule_changes, today_rules, today_thumbs
 from jarz_social.services.studio import actor, derived, inbox_api, results
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio import versions as version_rules
@@ -161,13 +161,14 @@ def load(loader: Loader, person: dict, now) -> dict:
 	posts = get_all(
 		"Social Post", filters=slot_filters, fields=[*post_wire.POST_FIELDS, "studio_fail_kind"], order_by="slot_time asc"
 	)
+	missing = [p["studio_piece"] for p in posts if p.get("studio_piece") and p["studio_piece"] not in pieces]
+	if missing:  # a post of a piece that is Posted or Read: only its title and stage matter
+		pieces.update(bulk("Studio Piece", missing, PIECE_FIELDS))
+	posts = [p for p in posts if (pieces.get(p.get("studio_piece")) or {}).get("stage") != "Rejected"]  # Today never shows it
 	facts["posts"] = [p for p in posts if p.get("status") != "Published"]
 	facts["published"] = [
 		p for p in posts if p.get("status") == "Published" and p.get("studio_channel") in READ_CHANNELS
 	]
-	missing = [p["studio_piece"] for p in posts if p.get("studio_piece") and p["studio_piece"] not in pieces]
-	if missing:  # a post of a piece that is Posted or Read: only its title and stage matter
-		pieces.update(bulk("Studio Piece", missing, PIECE_FIELDS))
 
 	vnames = [p.get("current_version") for p in pieces.values()] + [p.get("studio_version") for p in posts]
 	versions = bulk("Studio Version", vnames, VERSION_FIELDS)
@@ -335,6 +336,7 @@ def load(loader: Loader, person: dict, now) -> dict:
 		if manager
 		else []
 	)
+	facts["loose_assets"] = loose_assets.loose_assets() if role == LEAD else []  # "Not in a piece" (API_CONTRACT 1.13)
 	facts["rule_changes"] = rule_changes.recent(now) if manager else []
 	facts["scorecard"] = None
 	if manager and today.weekday() == 6:

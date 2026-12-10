@@ -16,6 +16,8 @@ from jarz_social.services.studio.common import blank, to_date
 
 # Section 12.1: stages in order. Parked is not a stage.
 STAGES = ("Idea", "Script", "To shoot", "To edit", "In review", "Approved", "Scheduled", "Posted", "Read")
+REJECTED = "Rejected"  # terminal, outside the path (API_CONTRACT 1.13); see rejected.py
+ALL_STAGES = STAGES + (REJECTED,)
 FORMATS = ("reel", "trial", "static", "carousel", "story")
 USES = ("Feed only", "Feed + paid", "Trial only", "Trial + paid", "Paid only", "Stories only")
 LABEL_FIELDS = ("format", "use", "persona", "situation", "layer", "level")
@@ -123,7 +125,7 @@ def waiver_errors(stage: str | None, waived: Any, was_waived: Any, importing: bo
 
 
 def stage_value_errors(stage: str | None) -> list[str]:
-	if stage not in STAGES:
+	if stage not in STAGES and stage != REJECTED:
 		return [f"{stage or 'Blank'} is not a stage. The stages are: " + ", ".join(STAGES) + "."]
 	return []
 

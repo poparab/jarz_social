@@ -1806,7 +1806,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -1874,6 +1875,7 @@
        "url": "https://cdn.example.test/review/MED-000000170/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "One jar for me",
       "stage": "In review",
@@ -2176,7 +2178,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -2239,6 +2242,7 @@
        "url": "https://cdn.example.test/review/MED-000000184/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": null,
       "stage": "In review",
@@ -2522,7 +2526,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -2590,6 +2595,7 @@
        "url": "https://cdn.example.test/review/MED-000001040/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "In review",
@@ -2936,7 +2942,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Reem",
@@ -3004,6 +3011,7 @@
        "url": "https://cdn.example.test/review/MED-000001030/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "In review",
@@ -3300,7 +3308,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Ali",
@@ -3368,6 +3377,7 @@
        "url": "https://cdn.example.test/review/MED-000001020/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "In review",
@@ -3665,7 +3675,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -3736,6 +3747,7 @@
        "url": "https://cdn.example.test/review/MED-000001010/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "In review",
@@ -4036,7 +4048,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -4104,6 +4117,7 @@
        "url": "https://cdn.example.test/review/MED-000000170/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "One jar for me",
       "stage": "In review",
@@ -4406,7 +4420,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -4469,6 +4484,7 @@
        "url": "https://cdn.example.test/review/MED-000000184/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": null,
       "stage": "In review",
@@ -4757,7 +4773,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -4825,6 +4842,7 @@
        "url": "https://cdn.example.test/review/MED-000001040/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "In review",
@@ -5171,7 +5189,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Reem",
@@ -5239,6 +5258,7 @@
        "url": "https://cdn.example.test/review/MED-000001030/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "In review",
@@ -5608,7 +5628,8 @@
         "edit",
         "assign",
         "move",
-        "park"
+        "park",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -5676,6 +5697,7 @@
         "url": "https://cdn.example.test/review/MED-000001100/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Idea",
@@ -5695,7 +5717,8 @@
         "edit",
         "assign",
         "move",
-        "park"
+        "park",
+        "reject"
        ],
        "assignee": null,
        "assignee_team": "claude",
@@ -5715,6 +5738,7 @@
        "parked": null,
        "persona": null,
        "picture": null,
+       "rejected": null,
        "series": null,
        "situation": null,
        "stage": "Idea",
@@ -5735,7 +5759,8 @@
         "edit",
         "assign",
         "move",
-        "park"
+        "park",
+        "reject"
        ],
        "assignee": {
         "full_name": "Reem",
@@ -5803,6 +5828,7 @@
         "url": "https://cdn.example.test/review/MED-000001090/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Script",
@@ -5829,7 +5855,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -5897,6 +5924,7 @@
         "url": "https://cdn.example.test/review/MED-000001070/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "To shoot",
@@ -5916,7 +5944,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -5939,6 +5968,7 @@
        "parked": null,
        "persona": null,
        "picture": null,
+       "rejected": null,
        "series": null,
        "situation": null,
        "stage": "To shoot",
@@ -5960,7 +5990,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -6028,6 +6059,7 @@
         "url": "https://cdn.example.test/review/MED-000001080/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "To edit",
@@ -6048,7 +6080,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Reem",
@@ -6071,6 +6104,7 @@
        "parked": null,
        "persona": null,
        "picture": null,
+       "rejected": null,
        "series": null,
        "situation": null,
        "stage": "To edit",
@@ -6092,7 +6126,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -6163,6 +6198,7 @@
         "url": "https://cdn.example.test/review/MED-000001010/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "In review",
@@ -6183,7 +6219,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -6251,6 +6288,7 @@
         "url": "https://cdn.example.test/review/MED-000001020/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "In review",
@@ -6271,7 +6309,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Reem",
@@ -6339,6 +6378,7 @@
         "url": "https://cdn.example.test/review/MED-000001030/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "In review",
@@ -6359,7 +6399,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -6427,6 +6468,7 @@
         "url": "https://cdn.example.test/review/MED-000001040/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "In review",
@@ -6447,7 +6489,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -6515,6 +6558,7 @@
         "url": "https://cdn.example.test/review/MED-000000170/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "One jar for me",
        "stage": "In review",
@@ -6535,7 +6579,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -6598,6 +6643,7 @@
         "url": "https://cdn.example.test/review/MED-000000184/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": null,
        "stage": "In review",
@@ -6636,7 +6682,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -6704,6 +6751,7 @@
         "url": "https://cdn.example.test/review/MED-000001110/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Posted",
@@ -6730,7 +6778,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Reem",
@@ -6798,6 +6847,7 @@
         "url": "https://cdn.example.test/review/MED-000001120/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Read",
@@ -6818,6 +6868,7 @@
     }
    ],
    "parked_count": 3,
+   "rejected_count": 0,
    "total": 15
   },
   "pieces.board flavour": {
@@ -6830,7 +6881,8 @@
         "edit",
         "assign",
         "move",
-        "park"
+        "park",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -6898,6 +6950,7 @@
         "url": "https://cdn.example.test/review/MED-000001100/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Idea",
@@ -6937,7 +6990,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -7005,6 +7059,7 @@
         "url": "https://cdn.example.test/review/MED-000001080/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "To edit",
@@ -7032,7 +7087,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -7100,6 +7156,7 @@
         "url": "https://cdn.example.test/review/MED-000001020/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "In review",
@@ -7120,7 +7177,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -7188,6 +7246,7 @@
         "url": "https://cdn.example.test/review/MED-000001040/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "In review",
@@ -7232,7 +7291,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Reem",
@@ -7300,6 +7360,7 @@
         "url": "https://cdn.example.test/review/MED-000001120/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Read",
@@ -7320,6 +7381,7 @@
     }
    ],
    "parked_count": 1,
+   "rejected_count": 0,
    "total": 5
   },
   "pieces.board limit 1": {
@@ -7332,7 +7394,8 @@
         "edit",
         "assign",
         "move",
-        "park"
+        "park",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -7400,6 +7463,7 @@
         "url": "https://cdn.example.test/review/MED-000001100/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Idea",
@@ -7426,7 +7490,8 @@
         "edit",
         "assign",
         "move",
-        "park"
+        "park",
+        "reject"
        ],
        "assignee": {
         "full_name": "Reem",
@@ -7494,6 +7559,7 @@
         "url": "https://cdn.example.test/review/MED-000001090/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Script",
@@ -7520,7 +7586,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -7588,6 +7655,7 @@
         "url": "https://cdn.example.test/review/MED-000001070/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "To shoot",
@@ -7615,7 +7683,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -7683,6 +7752,7 @@
         "url": "https://cdn.example.test/review/MED-000001080/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "To edit",
@@ -7710,7 +7780,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -7781,6 +7852,7 @@
         "url": "https://cdn.example.test/review/MED-000001010/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "In review",
@@ -7819,7 +7891,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -7887,6 +7960,7 @@
         "url": "https://cdn.example.test/review/MED-000001110/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Posted",
@@ -7913,7 +7987,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Reem",
@@ -7981,6 +8056,7 @@
         "url": "https://cdn.example.test/review/MED-000001120/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Read",
@@ -8001,6 +8077,7 @@
     }
    ],
    "parked_count": 3,
+   "rejected_count": 0,
    "total": 15
   },
   "pieces.board parked": {
@@ -8019,7 +8096,8 @@
         "edit",
         "assign",
         "move",
-        "park"
+        "park",
+        "reject"
        ],
        "assignee": {
         "full_name": "Reem",
@@ -8087,6 +8165,7 @@
         "url": "https://cdn.example.test/review/MED-000001090/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Script",
@@ -8105,7 +8184,8 @@
        "actions": [
         "edit",
         "assign",
-        "unpark"
+        "unpark",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -8128,6 +8208,7 @@
        "parked": "Waits for the label",
        "persona": null,
        "picture": null,
+       "rejected": null,
        "series": null,
        "situation": null,
        "stage": "Script",
@@ -8148,7 +8229,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -8171,6 +8253,7 @@
        "parked": null,
        "persona": null,
        "picture": null,
+       "rejected": null,
        "series": null,
        "situation": null,
        "stage": "To shoot",
@@ -8198,7 +8281,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -8269,6 +8353,7 @@
         "url": "https://cdn.example.test/review/MED-000001010/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "In review",
@@ -8289,7 +8374,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -8357,6 +8443,7 @@
         "url": "https://cdn.example.test/review/MED-000000170/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "One jar for me",
        "stage": "In review",
@@ -8383,7 +8470,8 @@
         "edit",
         "assign",
         "unpark",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -8451,6 +8539,7 @@
         "url": "https://cdn.example.test/review/MED-000001050/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Approved",
@@ -8489,6 +8578,7 @@
     }
    ],
    "parked_count": 2,
+   "rejected_count": 0,
    "total": 6
   },
   "pieces.board search": {
@@ -8501,7 +8591,8 @@
         "edit",
         "assign",
         "move",
-        "park"
+        "park",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -8569,6 +8660,7 @@
         "url": "https://cdn.example.test/review/MED-000001100/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Idea",
@@ -8614,7 +8706,8 @@
         "assign",
         "move",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Kareem",
@@ -8685,6 +8778,7 @@
         "url": "https://cdn.example.test/review/MED-000001010/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "In review",
@@ -8723,7 +8817,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Ali",
@@ -8791,6 +8886,7 @@
         "url": "https://cdn.example.test/review/MED-000001110/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Posted",
@@ -8817,7 +8913,8 @@
         "edit",
         "assign",
         "park",
-        "add_version"
+        "add_version",
+        "reject"
        ],
        "assignee": {
         "full_name": "Reem",
@@ -8885,6 +8982,7 @@
         "url": "https://cdn.example.test/review/MED-000001120/main",
         "width": 1080
        },
+       "rejected": null,
        "series": null,
        "situation": "Jars for the house",
        "stage": "Read",
@@ -8905,6 +9003,7 @@
     }
    ],
    "parked_count": 0,
+   "rejected_count": 0,
    "total": 4
   },
   "pieces.get": {
@@ -8913,7 +9012,8 @@
     "assign",
     "move",
     "park",
-    "add_version"
+    "add_version",
+    "reject"
    ],
    "ad_copy": null,
    "ads": [
@@ -9222,6 +9322,9 @@
     }
    ],
    "reads": [],
+   "rejected": null,
+   "rejected_at": null,
+   "rejected_by": null,
    "route": null,
    "score": null,
    "script": {
@@ -9628,7 +9731,8 @@
     "assign",
     "move",
     "park",
-    "add_version"
+    "add_version",
+    "reject"
    ],
    "ad_copy": null,
    "ads": [
@@ -9964,6 +10068,9 @@
      "views": 1001
     }
    ],
+   "rejected": null,
+   "rejected_at": null,
+   "rejected_by": null,
    "route": null,
    "score": null,
    "script": {
@@ -10361,7 +10468,8 @@
     "assign",
     "move",
     "park",
-    "add_version"
+    "add_version",
+    "reject"
    ],
    "ad_copy": null,
    "ads": [
@@ -10666,6 +10774,9 @@
     }
    ],
    "reads": [],
+   "rejected": null,
+   "rejected_at": null,
+   "rejected_by": null,
    "route": null,
    "score": null,
    "script": {
@@ -11219,7 +11330,8 @@
     "assign",
     "move",
     "park",
-    "add_version"
+    "add_version",
+    "reject"
    ],
    "ad_copy": null,
    "ads": [],
@@ -11476,6 +11588,9 @@
     }
    ],
    "reads": [],
+   "rejected": null,
+   "rejected_at": null,
+   "rejected_by": null,
    "route": null,
    "score": null,
    "script": {
@@ -11783,7 +11898,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -11854,6 +11970,7 @@
        "url": "https://cdn.example.test/review/MED-000001010/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "In review",
@@ -11962,7 +12079,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Ali",
@@ -12030,6 +12148,7 @@
        "url": "https://cdn.example.test/review/MED-000001020/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "In review",
@@ -12138,7 +12257,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Reem",
@@ -12206,6 +12326,7 @@
        "url": "https://cdn.example.test/review/MED-000001030/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "In review",
@@ -12314,7 +12435,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -12382,6 +12504,7 @@
        "url": "https://cdn.example.test/review/MED-000001040/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "In review",
@@ -12489,7 +12612,8 @@
        "edit",
        "assign",
        "unpark",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Ali",
@@ -12557,6 +12681,7 @@
        "url": "https://cdn.example.test/review/MED-000001050/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "Approved",
@@ -12664,7 +12789,8 @@
        "edit",
        "assign",
        "unpark",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Reem",
@@ -12732,6 +12858,7 @@
        "url": "https://cdn.example.test/review/MED-000001060/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "Scheduled",
@@ -12839,7 +12966,8 @@
        "edit",
        "assign",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -12907,6 +13035,7 @@
        "url": "https://cdn.example.test/review/MED-000001070/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "To shoot",
@@ -13015,7 +13144,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Ali",
@@ -13083,6 +13213,7 @@
        "url": "https://cdn.example.test/review/MED-000001080/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "To edit",
@@ -13190,7 +13321,8 @@
        "edit",
        "assign",
        "move",
-       "park"
+       "park",
+       "reject"
       ],
       "assignee": {
        "full_name": "Reem",
@@ -13258,6 +13390,7 @@
        "url": "https://cdn.example.test/review/MED-000001090/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "Script",
@@ -13365,7 +13498,8 @@
        "edit",
        "assign",
        "move",
-       "park"
+       "park",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -13433,6 +13567,7 @@
        "url": "https://cdn.example.test/review/MED-000001100/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "Idea",
@@ -13540,7 +13675,8 @@
        "edit",
        "assign",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Ali",
@@ -13608,6 +13744,7 @@
        "url": "https://cdn.example.test/review/MED-000001110/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "Posted",
@@ -13715,7 +13852,8 @@
        "edit",
        "assign",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Reem",
@@ -13783,6 +13921,7 @@
        "url": "https://cdn.example.test/review/MED-000001120/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "Read",
@@ -13895,7 +14034,8 @@
        "edit",
        "assign",
        "move",
-       "park"
+       "park",
+       "reject"
       ],
       "assignee": {
        "full_name": "Reem",
@@ -13963,6 +14103,7 @@
        "url": "https://cdn.example.test/review/MED-000001090/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "Script",
@@ -14071,7 +14212,8 @@
        "assign",
        "move",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Ali",
@@ -14139,6 +14281,7 @@
        "url": "https://cdn.example.test/review/MED-000001080/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "To edit",
@@ -14246,7 +14389,8 @@
        "edit",
        "assign",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -14314,6 +14458,7 @@
        "url": "https://cdn.example.test/review/MED-000001070/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "To shoot",
@@ -14426,7 +14571,8 @@
        "edit",
        "assign",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Reem",
@@ -14494,6 +14640,7 @@
        "url": "https://cdn.example.test/review/MED-000001120/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "Read",
@@ -14601,7 +14748,8 @@
        "edit",
        "assign",
        "park",
-       "add_version"
+       "add_version",
+       "reject"
       ],
       "assignee": {
        "full_name": "Ali",
@@ -14669,6 +14817,7 @@
        "url": "https://cdn.example.test/review/MED-000001110/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "Posted",
@@ -14776,7 +14925,8 @@
        "edit",
        "assign",
        "move",
-       "park"
+       "park",
+       "reject"
       ],
       "assignee": {
        "full_name": "Kareem",
@@ -14844,6 +14994,7 @@
        "url": "https://cdn.example.test/review/MED-000001100/main",
        "width": 1080
       },
+      "rejected": null,
       "series": null,
       "situation": "Jars for the house",
       "stage": "Idea",

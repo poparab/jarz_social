@@ -12,7 +12,7 @@ import frappe
 from frappe.model.document import Document
 
 from jarz_social.services.studio import flags
-from jarz_social.services.studio import content
+from jarz_social.services.studio import content, rejected
 from jarz_social.services.studio.common import blank, null_if_blank, refuse
 
 PLANNED_POST_STATUSES = ("Draft", "Checked", "Scheduled")
@@ -31,6 +31,9 @@ class StudioPiece(Document):
 
 		errors = content.stage_write_errors(
 			before.stage if before else None, self.stage, is_new, in_service, importing
+		)
+		errors += rejected.stage_change_errors(
+			before.stage if before else None, self.stage, bool(getattr(frappe.flags, rejected.UNREJECT_FLAG, False)), importing
 		)
 		errors += content.conflicts_of(self.format, self.use, importing)
 		errors += content.level_errors(self.level)

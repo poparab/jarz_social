@@ -15,6 +15,7 @@ _frappe_stub.install()
 import frappe
 
 from jarz_social.jarz_studio.doctype.studio_asset.studio_asset import StudioAsset
+from jarz_social.services.studio import flags as flags_rules
 from jarz_social.jarz_studio.doctype.studio_gate_check.studio_gate_check import StudioGateCheck
 from jarz_social.jarz_studio.doctype.studio_piece.studio_piece import StudioPiece
 from jarz_social.jarz_studio.doctype.studio_rating.studio_rating import StudioRating
@@ -442,10 +443,28 @@ class TestAssetController(_Base):
 		self.asset(kind="Photo", tags="spoon,raw").validate()
 		self.asset(kind="Clip", tags="").validate()
 
-	def test_people_in_the_app_are_not_affected(self):
-		self.as_user("reem@jarz.test", "Studio Creator")
+	def test_no_login_but_the_founder_files_a_finished_creative(self):
+		"""API_CONTRACT 1.13: a Photo not tagged raw and an Old creative go in as version media, or the founder files them."""
+		for login, roles in (("reem@jarz.test", ("Studio Creator",)), ("ali@jarz.test", ("Studio Marketing Lead",))):
+			self.as_user(login, *roles)
+			for kind, tags in (("Photo", ""), ("Old creative", ""), ("Old creative", "raw")):
+				with self.assertRaises(frappe.ValidationError):
+					self.asset(kind=kind, tags=tags).validate()
+			self.asset(kind="Photo", tags="raw").validate()  # raw material is fine
+			self.asset(kind="Template", tags="").validate()  # a story template stays in the Library
+			self.asset(kind="Clip", tags="").validate()
+
+	def test_the_founder_may_file_a_finished_creative(self):
+		self.as_user("abdelrahman@jarz.test", "Studio Founder")
 		self.asset(kind="Photo", tags="").validate()
 		self.asset(kind="Old creative", tags="").validate()
+
+	def test_versions_add_may_file_a_finished_creative(self):
+		self.as_user("reem@jarz.test", "Studio Creator")
+		with flags_rules.version_add():
+			self.asset(kind="Photo", tags="").validate()
+		with self.assertRaises(frappe.ValidationError):
+			self.asset(kind="Photo", tags="").validate()  # and only there
 
 	def test_the_importer_is_not_affected(self):
 		self.as_user("studio-bot@jarz.test", "Studio Service")

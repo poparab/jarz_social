@@ -5,7 +5,7 @@ from __future__ import annotations
 import frappe
 from frappe.model.document import Document
 
-from jarz_social.services.studio import flags, lifecycle
+from jarz_social.services.studio import flags, lifecycle, rejected
 from jarz_social.services.studio import verdicts
 from jarz_social.services.studio.common import null_if_blank, refuse
 
@@ -15,6 +15,7 @@ class StudioVerdict(Document):
 		importing = flags.importing()
 		self.legacy_id = null_if_blank(self.legacy_id)
 		if self.is_new():
+			rejected.refuse_if_rejected(self.piece)
 			piece_of_version = (
 				frappe.db.get_value("Studio Version", self.version, "piece") if self.version else None
 			)

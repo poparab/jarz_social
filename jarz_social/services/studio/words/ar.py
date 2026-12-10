@@ -73,6 +73,8 @@ TEXT = {
 	"today.sent_back_fix": "اترجّع للتعديل",
 	"today.work_due": "{work} · ميعاده {day}",
 	"today.parked": "مؤجّلة من {days} · المرحلة: {stage}",
+	"today.loose_assets": "مش في قطعة: {n} جاهز في المكتبة",
+	"today.loose_assets_sub": "الكرييتف الجاهز مكانه قطعة، كنسخة. حطّه في قطعة أو اسحبه من المكتبة.",
 	"today.scorecard": "scorecard الأحد",
 	"today.scorecard_week": "الأسبوع من {day}: {status}",
 	"today.to_rate": {
@@ -276,6 +278,7 @@ TEXT = {
 	"n.day": {"one": "يوم", "two": "يومين", "few": "{n} أيام", "many": "{n} يوم"},
 	"n.hour": {"one": "ساعة", "two": "ساعتين", "few": "{n} ساعات", "many": "{n} ساعة"},
 	"n.piece": {"one": "قطعة", "two": "قطعتين", "few": "{n} قطع", "many": "{n} قطعة"},
+	"n.creative": {"one": "كرييتف", "two": "كرييتفين", "few": "{n} كرييتف", "many": "{n} كرييتف"},
 	"n.version": {"one": "نسخة", "two": "نسختين", "few": "{n} نسخ", "many": "{n} نسخة"},
 	"n.task": {"one": "مهمة", "two": "مهمتين", "few": "{n} مهام", "many": "{n} مهمة"},
 	"n.purchase": {"one": "عملية شراء", "two": "عمليتين شراء", "few": "{n} عمليات شراء", "many": "{n} عملية شراء"},
@@ -287,7 +290,7 @@ TEXT = {
 	# ---- closed lists: stages, formats, ad states, post and shoot and scorecard statuses
 	"stage.Idea": "فكرة", "stage.Script": "سكريبت", "stage.To shoot": "للتصوير", "stage.To edit": "للمونتاج",
 	"stage.In review": "في الريفيو", "stage.Approved": "معتمدة", "stage.Scheduled": "مجدولة",
-	"stage.Posted": "اتنشرت", "stage.Read": "اتقرت نتايجها",
+	"stage.Posted": "اتنشرت", "stage.Read": "اتقرت نتايجها", "stage.Rejected": "مرفوضة",
 	"fmt.reel": "Reel", "fmt.trial": "Trial reel", "fmt.static": "ستاتيك", "fmt.carousel": "كاروسيل",
 	"fmt.story": "Story",
 	"adstate.Queued": "في الطابور", "adstate.Testing": "تحت الاختبار", "adstate.Winner": "كاسب",
@@ -343,6 +346,7 @@ TEXT = {
 	"gate.unknown_stage": "{stage} مش مرحلة.",
 	"gate.archived_move": "القطعة المؤرشفة ما ينفعش تتنقل.",
 	"gate.parked": "القطعة دي مؤجّلة. رجّعها للشغل الأول.",
+	"gate.rejected": "القطعة دي مرفوضة ومش هتتستخدم تاني، فمفيش حاجة تتضاف عليها أو تتغيّر. المؤسس بس يقدر يرجّعها.",
 	"gate.no_such_move": "القطعة في مرحلة «{stage}» ما ينفعش تتنقل يدوي لمرحلة «{to}».",
 	"gate.not_permitted": "مش مسموح لدورك تعمل النقلة دي.",
 	"gate.already_posted": "القطعة اللي اتنشرت ما ينفعش ترجع للريفيو.",

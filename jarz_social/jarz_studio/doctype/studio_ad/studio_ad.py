@@ -7,18 +7,20 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime, nowdate
 
 from jarz_social.services.studio import flags
-from jarz_social.services.studio import paid
+from jarz_social.services.studio import paid, rejected
 from jarz_social.services.studio.common import refuse
 
 
 class StudioAd(Document):
 	def validate(self):
+		before = self.get_doc_before_save()
+		if self.piece and (before is None or before.state != self.state) and self.state != "Off":
+			rejected.refuse_if_rejected(self.piece)  # no ad queue entry for a rejected piece (it may still be switched Off)
 		if self.version and self.piece:
 			paid.validate_version_belongs(self.piece, frappe.db.get_value("Studio Version", self.version, "piece"))
 		self._one_ad_per_social_ad()
 		refuse(paid.queue_errors(self.state, self.version, self.round))
 		refuse(paid.one_active_ad_errors(self.state, self.version, self._other_states()))
-		before = self.get_doc_before_save()
 		launch = frappe.db.get_value("Studio Round", self.round, "launch_date") if self.round else None
 		updates = paid.state_change(
 			before.state if before else None,

@@ -49,12 +49,39 @@ def has_raw_tag(tags) -> bool:
 	return any(str(t).strip().lower() == RAW_TAG for t in parts)
 
 
-def bot_finished_errors(doc: Mapping[str, Any], user: str | None, roles=()) -> list[str]:
-	"""A bot may not file Photo, Template or Old creative unless the asset is tagged raw (finished creatives belong in
-	a piece version). Checked when the asset is created."""
-	if doc.get("kind") in FINISHED_KINDS and is_bot(user, roles) and not has_raw_tag(doc.get("tags")):
+# Kinds that are a finished creative for every login (API_CONTRACT 1.13): a Photo not tagged raw, and an Old creative.
+# The Library holds raw material (Clip, Kitchen shot, Customer content, Story photo, Story frame) and story Templates only.
+PERSON_FINISHED_KINDS = ("Photo", "Old creative")
+ALWAYS_FINISHED = ("Old creative",)  # the raw tag never excuses it
+
+
+def is_finished(kind, tags=None) -> bool:
+	"""True for a finished creative: an Old creative, or a Photo that is not tagged raw."""
+	return kind in ALWAYS_FINISHED or (kind == "Photo" and not has_raw_tag(tags))
+
+
+def can_file_finished(user: str | None, roles=()) -> bool:
+	"""Only the founder files a finished creative straight into the Library (a bot never does, whatever roles it holds)."""
+	return not is_bot(user, roles) and bool(set(roles or ()).intersection(("Studio Founder", "System Manager")))
+
+
+def finished_errors(doc: Mapping[str, Any], user: str | None, roles=(), via_version: bool = False) -> list[str]:
+	"""A finished creative (a Photo not tagged raw, an Old creative) is created only through ``versions.add`` (as a
+	version's media) or by the founder: every other login, the bot included, is refused. The bot's older rule stays:
+	it may not file a Template either unless the asset is tagged raw. Checked when the asset is created."""
+	if via_version or can_file_finished(user, roles):
+		return []
+	kind = doc.get("kind")
+	if is_finished(kind, doc.get("tags")):
+		return [FINISHED_MESSAGE]
+	if kind in FINISHED_KINDS and is_bot(user, roles) and not has_raw_tag(doc.get("tags")):
 		return [FINISHED_MESSAGE]
 	return []
+
+
+def bot_finished_errors(doc: Mapping[str, Any], user: str | None, roles=()) -> list[str]:
+	"""Kept for older callers: the same rule as ``finished_errors`` (it now applies to every login but the founder)."""
+	return finished_errors(doc, user, roles)
 
 
 def consent_errors(doc: Mapping[str, Any]) -> list[str]:

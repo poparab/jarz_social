@@ -13,6 +13,7 @@ import json
 
 import frappe
 
+from jarz_social.services.studio import rejected
 from jarz_social.services.studio import (
 	decisions,
 	decisions_api,
@@ -252,6 +253,7 @@ def ad_plan_set(ad_name, piece_id, version_id, round_code, adset, meta_ad_id, he
 	for field, doctype in (("piece", "Studio Piece"), ("version", "Studio Version"), ("round", "Studio Round")):
 		if field in values and not frappe.db.exists(doctype, values[field]):
 			raise StudioNotFoundError()
+	rejected.refuse_if_rejected(values.get("piece"))  # no ad queue entry for a rejected piece
 	found = frappe.get_all(AD, filters={"ad_name": name}, fields=["name", *values], limit_page_length=1)
 	if not found:
 		doc = frappe.get_doc({"doctype": AD, "ad_name": name, "archived": 0, **values})

@@ -153,15 +153,15 @@ class TestActions(PieceTestCase):
 			self.login(who)
 			return self.call(pieces.get, piece_id=pid)["actions"]
 
-		self.assertEqual(acts("ali"), ["edit", "assign", "move", "park", "add_version"])
-		self.assertEqual(acts("abdelrahman"), ["edit", "assign", "move", "park", "add_version"])
+		self.assertEqual(acts("ali"), ["edit", "assign", "move", "park", "add_version", "reject"])
+		self.assertEqual(acts("abdelrahman"), ["edit", "assign", "move", "park", "add_version", "reject"])
 		self.assertEqual(acts("kareem"), ["edit", "add_version"])  # her own piece; To edit to In review is a reviewer's move
 		self.assertEqual(acts("kareem", "PC-00004"), [])  # not hers
 		self.assertEqual(acts("reem", "PC-00003"), ["add_version"])  # a story piece for the Story Lead
 		self.assertEqual(acts("reem", "PC-00163"), [])
-		self.assertEqual(acts("ali", "PC-00002"), ["edit", "assign", "unpark"])  # parked, Script: no moves
+		self.assertEqual(acts("ali", "PC-00002"), ["edit", "assign", "unpark", "reject"])  # parked, Script: no moves
 		self.assertEqual(
-			acts("ali", "PC-00001"), ["edit", "assign", "move", "park"]
+			acts("ali", "PC-00001"), ["edit", "assign", "move", "park", "reject"]
 		)  # an Idea takes no version yet
 
 

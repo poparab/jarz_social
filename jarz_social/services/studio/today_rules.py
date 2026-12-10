@@ -611,6 +611,18 @@ def _parked(c: _Ctx):
 			)  # fmt: skip
 
 
+def _loose_assets(c: _Ctx):
+	"""One line for the Lead: finished creatives in the Library that no piece holds (API_CONTRACT 1.13)."""
+	if c.role != LEAD:
+		return
+	n = len(c.f.get("loose_assets") or ())
+	if n:
+		yield wire.line(
+			"blocked", "loose_assets", "summary", words.line("today.loose_assets", n=n), "/library?not_in_piece=1",
+			subtitle=words.line("today.loose_assets_sub"), level="warn",
+		)  # fmt: skip
+
+
 def _signal_route(s) -> str:
 	try:
 		data = json.loads(s.get("ids_json") or "{}")
@@ -698,7 +710,7 @@ def today_lines(person: dict, facts: dict, now: datetime) -> list[dict]:
 	if role == FOUNDER:
 		makers += [_to_approve, _decisions, _ideas, _reads, _actuals, _ads, _signals, _scorecard, _rules_changed]
 	elif role == LEAD:
-		makers += [_reads, _ads, _signals, _scorecard, _parked, _rules_changed]
+		makers += [_reads, _ads, _signals, _scorecard, _parked, _loose_assets, _rules_changed]
 	elif role == CREATOR:
 		makers += [_reads]
 	lines = [l for make in makers for l in make(c) if l["_block"] in order]

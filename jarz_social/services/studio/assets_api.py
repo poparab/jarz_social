@@ -10,7 +10,7 @@ from collections import defaultdict
 
 import frappe
 
-from jarz_social.services.studio import actor, hide, paging, ratings
+from jarz_social.services.studio import actor, hide, loose_assets, paging, ratings
 from jarz_social.services.studio import assets as asset_rules
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import (
@@ -168,8 +168,10 @@ def _media_row(media_id, field="media_id") -> dict:
 
 def list_assets(kind=None, category=None, flavour_id=None, status=None, uploaded_by=None, consent=None, q=None,
                 include_hidden=False, limit=None, after=None, exclude_kind=None, exclude_status=None,
-                exclude_format=None, used=None) -> dict:  # fmt: skip
+                exclude_format=None, used=None, mode=None, not_in_piece=False) -> dict:  # fmt: skip
 	filters: dict = {"archived": 0}
+	if mode not in (None, "", "organic", "paid"):
+		raise StudioValidationError("mode must be organic or paid.", field="mode")
 	if not include_hidden:
 		filters["hidden"] = 0
 	if not blank(kind):
@@ -196,6 +198,28 @@ def list_assets(kind=None, category=None, flavour_id=None, status=None, uploaded
 		filters["flavour"] = frappe.db.get_value("Studio Flavour", {"flavour_id": str(flavour_id).strip()}, "name") or str(flavour_id)
 	if not blank(uploaded_by):
 		filters["uploaded_by"] = str(uploaded_by).strip()
+	names_in = None
+	if not_in_piece:  # the "Not in a piece" check: finished creatives no version holds
+		names_in = [a["name"] for a in loose_assets.loose_assets()]
+	if mode == "paid":  # paid mode: raw material that may go in an ad (no stories, no templates; customer content cleared for paid)
+		skip = set(hide.STORY_ASSET_KINDS) | {"Template"}
+		if blank(kind) and not skip_kinds:
+			filters["kind"] = ["not in", sorted(skip)]
+		elif blank(kind):
+			filters["kind"] = ["not in", sorted(set(skip_kinds) | skip)]
+		barred = frappe.get_all(
+			ASSET,
+			filters={"archived": 0, "kind": asset_rules.CUSTOMER},
+			or_filters=[["consent_status", "!=", "Given"], ["consent_scope", "!=", "Organic and paid"]],
+			pluck="name",
+			limit_page_length=0,
+		)
+		if barred and names_in is None:
+			filters["name"] = ["not in", sorted(barred)]
+		elif barred:
+			names_in = [n for n in names_in if n not in set(barred)]
+	if names_in is not None:
+		filters["name"] = ["in", names_in or ["-"]]
 	text = str(q or "").strip()
 	or_filters = [[f, "like", f"%{text}%"] for f in ("title", "tags", "theme", "note")] if text else None
 	result = paging.page(ASSET, filters, wire.FIELDS, limit, after, order=("modified", "desc"), or_filters=or_filters)

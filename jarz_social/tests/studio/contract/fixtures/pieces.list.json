@@ -9,6 +9,7 @@
       "use": "Feed only",
       "stage": "In review",
       "parked": null,
+      "rejected": null,
       "persona": "Self-treater",
       "situation": "One jar for me",
       "layer": "Hub",
@@ -94,6 +95,7 @@
       "use": "Feed + paid",
       "stage": "In review",
       "parked": null,
+      "rejected": null,
       "persona": "Household",
       "situation": "Jars for the house",
       "layer": "Hub",
@@ -183,6 +185,7 @@
       "use": "Feed only",
       "stage": "In review",
       "parked": null,
+      "rejected": null,
       "persona": "Household",
       "situation": "Jars for the house",
       "layer": "Hub",
@@ -260,5 +263,6 @@
       ]
     }
   ],
-  "next": "c:In review:3"
+  "next": "c:In review:3",
+  "rejected_count": 0
 }

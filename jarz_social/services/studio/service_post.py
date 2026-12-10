@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import frappe
 
+from jarz_social.services.studio import rejected
 from jarz_social.services.studio import calendar_posting as posting
 from jarz_social.services.studio import post_rules, results
 from jarz_social.services.studio.common import blank
@@ -66,6 +67,7 @@ def post_set(
 		piece = of
 	if piece and not frappe.db.exists(PIECE, piece):
 		raise StudioNotFoundError()
+	rejected.refuse_if_rejected(piece)
 	sent = {
 		"piece_id": piece, "version_id": version, "channel": channel, "slot_time": slot_time, "posting_mode": posting_mode,
 		"caption": text(caption), "post_how": text(post_how), "assignee": text(assignee), "assignee_team": team,

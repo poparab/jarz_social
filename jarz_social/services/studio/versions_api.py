@@ -12,6 +12,8 @@ import frappe
 
 from jarz_social.services.studio import actor, approval, gate, lifecycle, notify, paging, ratings, words
 from jarz_social.services.studio import assets as asset_rules
+from jarz_social.services.studio import flags as flags_rules
+from jarz_social.services.studio import rejected
 from jarz_social.services.studio import versions as version_rules
 from jarz_social.services.studio.errors import (
 	StudioAlreadyDoneError,
@@ -92,6 +94,7 @@ def add(
 ) -> dict:
 	loader = Loader()
 	piece = _piece_row(piece_id)
+	rejected.refuse_if_rejected(piece_id)  # no new version for a rejected piece (API_CONTRACT 1.13)
 	if (
 		actor.CREATOR in loader.roles
 		and not actor.can_review(loader.roles)
@@ -172,7 +175,8 @@ def add(
 		"frames": [{"asset": f} for f in frames],
 	}
 	doc = frappe.get_doc(row)
-	doc.insert(ignore_permissions=True)
+	with flags_rules.version_add():  # a finished file may enter the Library only here
+		doc.insert(ignore_permissions=True)
 	return version_wire_of(doc.name, loader)
 
 
@@ -291,6 +295,7 @@ def _review_guard(version_id, base_modified, loader, *, current_only=False) -> d
 	"""What every review call checks first: the version exists, the copy is not stale, and no post of it has
 	gone out (then the outcome is locked for everyone: ALREADY_DONE with the fresh Version)."""
 	row = _version_row(version_id)
+	rejected.refuse_if_rejected(row.get("piece"))  # no approval, fix or cleared review on a rejected piece (API_CONTRACT 1.13)
 	_check_stale(row, base_modified, loader)
 	if version_rules.is_published(version_id):
 		raise StudioAlreadyDoneError(current=version_wire_of(version_id, loader))

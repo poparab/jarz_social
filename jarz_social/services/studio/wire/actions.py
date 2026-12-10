@@ -76,6 +76,8 @@ def _piece(roles, obj):
 	"""``edit``, ``assign`` and ``add_version`` follow the role and the stage here; ``move``, ``park`` and
 	``unpark`` are what ``lifecycle.allowed_moves`` says for this caller (the service passes it as ``_allowed``)."""
 	stage = obj.get("stage")
+	if stage == "Rejected":  # terminal: only the founder can bring it back (API_CONTRACT 1.13)
+		return ["unreject"] if actor.is_founder(roles) else []
 	fmt = obj.get("format")
 	mine = bool(obj.get("_mine"))
 	lead = _lead_up(roles)
@@ -96,6 +98,8 @@ def _piece(roles, obj):
 	adder = lead or creator or (_has(roles, actor.STORY_LEAD) and fmt == "story")
 	if adder and stage in _ADD_VERSION_STAGES:
 		out.append("add_version")
+	if lead and not obj.get("archived"):
+		out.append("reject")
 	return out
 
 

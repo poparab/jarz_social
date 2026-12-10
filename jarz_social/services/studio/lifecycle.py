@@ -22,6 +22,7 @@ import frappe
 from frappe.utils import now_datetime
 
 from jarz_social.services.studio import actor as actors
+from jarz_social.services.studio import rejected
 from jarz_social.services.studio import flags, gate, lifecycle_facts, notify, stored_lines, words
 from jarz_social.services.studio.stage_rules import _idx, _step, derive_stage  # noqa: F401  (the pure rule lives there)
 from jarz_social.services.studio.common import blank
@@ -94,7 +95,7 @@ def allowed_moves(piece: Mapping[str, Any], actor, facts: Mapping[str, Any] | No
 	``action`` is move, approve, fix, park or unpark. This lists what the role and the stage allow; whether the
 	gate passes is ``move_problems`` / ``gate.gate_problems`` (the screens show it as ``next_gate``).
 	"""
-	if piece.get("archived"):
+	if piece.get("archived") or piece.get("stage") == rejected.REJECTED:
 		return []
 	roles = _roles(actor)
 	reviewer = actors.can_review(roles)
@@ -141,6 +142,8 @@ def move_problems(piece: Mapping[str, Any], to_stage: str, actor, facts: Mapping
 	"""Everything that stops this caller moving the piece to ``to_stage`` by hand; empty = allowed."""
 	facts = facts or {}
 	stage = piece.get("stage")
+	if stage == rejected.REJECTED:
+		return [rejected.problem()]
 	if piece.get("archived"):
 		return [gate.problem("archived", words.line("gate.archived_move"))]
 	if piece.get("parked"):
@@ -255,7 +258,7 @@ def restage(piece_name: str) -> str | None:
 	"""Recompute the stage from the facts and write it when it differs. Returns the new stage, or None when
 	nothing moved. Idempotent; a parked or archived piece does not move."""
 	piece = lifecycle_facts.piece_dict(piece_name)
-	if piece.get("archived") or piece.get("parked"):
+	if piece.get("archived") or piece.get("parked") or piece.get("stage") == rejected.REJECTED:
 		return None
 	facts = lifecycle_facts.load_facts(piece_name, piece)
 	new = derive_stage(piece, facts)
@@ -301,7 +304,7 @@ def verify_stage(piece_name: str) -> dict | None:
 	None. Writes nothing and notifies nobody (the importer reports disagreements instead of changing them). A parked
 	or archived piece never disagrees."""
 	piece = lifecycle_facts.piece_dict(piece_name)
-	if piece.get("archived") or piece.get("parked"):
+	if piece.get("archived") or piece.get("parked") or piece.get("stage") == rejected.REJECTED:
 		return None
 	facts = lifecycle_facts.load_facts(piece_name, piece)
 	new = derive_stage(piece, facts)
@@ -475,6 +478,7 @@ def park(piece_name: str, reason: str, actor=None) -> None:
 	actor = actor if actor is not None else make_actor()
 	if not actors.can_review(_roles(actor)):
 		raise StudioNotPermittedError()
+	rejected.refuse_if_rejected(piece_name)
 	if blank(reason):
 		raise StudioValidationError("Say why the piece is parked.", field="reason")
 	_write_piece(
@@ -488,5 +492,6 @@ def unpark(piece_name: str, actor=None) -> str | None:
 	actor = actor if actor is not None else make_actor()
 	if not actors.can_review(_roles(actor)):
 		raise StudioNotPermittedError()
+	rejected.refuse_if_rejected(piece_name)
 	_write_piece(piece_name, {"parked": None, "parked_by": None, "parked_at": None})
 	return restage(piece_name)

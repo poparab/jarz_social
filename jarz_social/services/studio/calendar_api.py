@@ -63,6 +63,7 @@ def range_(from_date, to_date, channel=None, status=None, assignee=None, modifie
 	post_rows, gone = _changed("Social Post", modified_since, post_filters, post_wire.POST_FIELDS)
 	deleted.update(gone)
 	post_rows = hide.keep_posts(post_rows, hidden)  # a hidden format's post is left out, never reported as deleted
+	post_rows = hide.drop_rejected_posts(post_rows)  # so is a rejected piece's (API_CONTRACT 1.13)
 	post_rows.sort(key=lambda r: (str(r.get("slot_time") or ""), r["name"]))
 
 	moment_rows, gone = _changed(

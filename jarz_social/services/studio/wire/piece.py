@@ -15,7 +15,7 @@ from jarz_social.services.studio.wire.actions import actions_for
 
 PIECE_FIELDS = [
 	"name", "legacy_id", "title", "title_ar", "format", "use", "series", "persona", "situation", "layer", "level",
-	"no_flavour", "launch", "stage", "parked", "parked_by", "parked_at", "assignee", "assignee_team", "due_date",
+	"no_flavour", "launch", "stage", "parked", "parked_by", "parked_at", "rejected_reason", "rejected_by", "rejected_at", "assignee", "assignee_team", "due_date",
 	"route", "lane", "batch", "skip_shoot_reason", "script_len", "script_opening", "script_screen_ar",
 	"script_screen_en", "script_block", "script_holds", "script_notes", "own_text", "ad_copy", "note", "note_lines_json", "why", "score",
 	"source_key", "current_version", "verdict_label", "verdict_phase", "verdict_stale", "next_post", "paid_state",
@@ -90,6 +90,7 @@ def summary(
 		"use": text_or_none(row.get("use")),
 		"stage": row.get("stage"),
 		"parked": text_or_none(row.get("parked")),
+		"rejected": text_or_none(row.get("rejected_reason")),
 		"persona": text_or_none(row.get("persona")),
 		"situation": text_or_none(row.get("situation")),
 		"layer": text_or_none(row.get("layer")),
@@ -190,6 +191,8 @@ def piece(
 			"launch": launch,
 			"parked_by": parked_by,
 			"parked_at": iso_dt(row.get("parked_at")),
+			"rejected_by": text_or_none(row.get("rejected_by")),
+			"rejected_at": iso_dt(row.get("rejected_at")),
 			"created": iso_dt(row.get("creation")),
 			"versions": versions,
 			"posts": posts,

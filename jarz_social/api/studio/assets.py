@@ -80,8 +80,10 @@ def list(
 	exclude_status: str | None = None,
 	exclude_format: str | None = None,
 	used: bool | None = None,
+	mode: str | None = None,
+	not_in_piece: bool | None = None,
 ):
 	return service.list_assets(
 		kind, category, flavour_id, status, uploaded_by, consent, q, bool(include_hidden), limit, after,
-		exclude_kind, exclude_status, exclude_format, used,
+		exclude_kind, exclude_status, exclude_format, used, mode, bool(not_in_piece),
 	)  # fmt: skip
