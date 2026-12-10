@@ -179,3 +179,13 @@ def presign_get(key: str, expires: int, disposition: str | None = None) -> str:
 	if disposition:
 		params["ResponseContentDisposition"] = disposition
 	return _call(client.generate_presigned_url, ClientMethod="get_object", Params=params, ExpiresIn=int(expires))
+
+
+def get_object(key: str, max_bytes: int) -> dict:
+	"""``{"body", "content_type"}`` of the stored object. ``S3Error("TooLarge")`` when it is over ``max_bytes``
+	(checked from the size S3 reports, before any byte is read); ``S3Error("NoSuchKey")`` when it is not there."""
+	client = _client()
+	out = _call(client.get_object, Bucket=bucket(), Key=key)
+	if int(out.get("ContentLength") or 0) > int(max_bytes):
+		raise S3Error("TooLarge", "The object is larger than the limit.")
+	return {"body": out["Body"].read(), "content_type": out.get("ContentType")}

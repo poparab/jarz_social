@@ -370,3 +370,63 @@ def download_link(media_id, purpose=None) -> dict:
 		url = row.get("cdn_url") or ""  # still on the review server: its own https URL, no presigning possible
 	return {"url": url, "expires_at": iso_dt(expires), "filename": filename}
 
+
+
+# ---- the file itself, same origin (a browser cannot read a CloudFront or S3 object cross-origin) ----
+
+
+MAX_FILE_BYTES = 250 * 1024 * 1024  # the whole file goes through the server's memory; a bigger one is saved from its link
+_GUESS = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".heic": "image/heic",
+	".mp4": "video/mp4", ".mov": "video/quicktime", ".m4v": "video/x-m4v", ".webm": "video/webm"}  # fmt: skip
+
+
+def _review_server_file(url: str) -> dict:
+	"""A file still on the review server: fetched by its own https URL, capped, never followed to another host."""
+	import requests
+
+	if not str(url).lower().startswith("https://"):
+		raise StudioValidationError("This file cannot be sent from here. Save it from its link.", field="media_id")
+	resp = requests.get(url, timeout=60, stream=True, allow_redirects=False)
+	if resp.status_code != 200:
+		raise StudioNotFoundError("This file is no longer there.")
+	body, size = [], 0
+	for chunk in resp.iter_content(1024 * 1024):
+		size += len(chunk)
+		if size > MAX_FILE_BYTES:
+			raise StudioValidationError("This file is too big to send from here. Save it from its link.", field="media_id")
+		body.append(chunk)
+	return {"body": b"".join(body), "content_type": resp.headers.get("Content-Type")}
+
+
+def serve_file(media_id, purpose=None) -> None:
+	"""The bytes of a Studio Media file, from this server's own address (the share sheet and the save-to-device button
+	need a Blob, and CloudFront sends no CORS header). Sets Frappe's file response: ``Content-Type`` from the stored
+	object, ``Content-Disposition`` attachment (``purpose=download``, the default) or inline (``view``). Returns None."""
+	mode = (purpose or "download").strip().lower()
+	if mode not in ("download", "view"):
+		raise StudioValidationError("purpose must be download or view.", field="purpose")
+	rows = frappe.get_all(MEDIA, filters={"name": str(media_id or "").strip()}, fields=MEDIA_FIELDS, limit_page_length=1)
+	if not rows:
+		raise StudioNotFoundError("This file is no longer there.")
+	row = rows[0]
+	filename = download_name(row)
+	try:
+		if row.get("storage") == "s3" and row.get("s3_key"):
+			got = s3.get_object(row["s3_key"], MAX_FILE_BYTES)
+		else:
+			got = _review_server_file(row.get("cdn_url") or "")
+	except s3.S3Error as exc:
+		if exc.code in ("NoSuchKey", "404", "NotFound"):
+			raise StudioNotFoundError("This file is no longer there.") from None
+		if exc.code == "TooLarge":
+			raise StudioValidationError("This file is too big to send from here. Save it from its link.", field="media_id") from None
+		raise
+	ctype = str(got.get("content_type") or "").split(";")[0].strip().lower()
+	if not ctype.startswith(("image/", "video/", "audio/")):
+		ctype = _GUESS.get(("." + filename.rsplit(".", 1)[-1].lower()) if "." in filename else "", "application/octet-stream")
+	response = frappe.local.response
+	response["filename"] = _SAFE.sub("_", filename) or "file"
+	response["filecontent"] = got["body"]
+	response["content_type"] = ctype
+	response["display_content_as"] = "attachment" if mode == "download" else "inline"
+	response["type"] = "download"

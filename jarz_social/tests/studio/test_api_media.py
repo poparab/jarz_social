@@ -7,6 +7,7 @@ from datetime import datetime
 from unittest import mock
 
 from jarz_social.api.studio import media as api
+from jarz_social.api.studio import share
 from jarz_social.services.studio import media_api, s3
 from jarz_social.tests.studio._stub import FakeSite
 from jarz_social.tests.studio.contract import assert_error_envelope, assert_matches_shape
@@ -27,6 +28,7 @@ class FakeS3:
 
 	def __init__(self):
 		self.objects: dict[str, int] = {}
+		self.bodies: dict[str, tuple[bytes, str]] = {}
 		self.calls: list[tuple] = []
 		self.config_error = None
 		self.complete_error = None
@@ -65,6 +67,15 @@ class FakeS3:
 	def presign_get(self, key, expires, disposition=None):
 		self.calls.append(("presign_get", key, expires, disposition))
 		return f"https://s3.example.test/{key}?sig=X"
+
+	def get_object(self, key, max_bytes):
+		self.calls.append(("get_object", key, max_bytes))
+		if key not in self.bodies:
+			raise s3.S3Error("NoSuchKey")
+		body, ctype = self.bodies[key]
+		if len(body) > max_bytes:
+			raise s3.S3Error("TooLarge")
+		return {"body": body, "content_type": ctype}
 
 	def named(self, name):
 		return [c for c in self.calls if c[0] == name]
@@ -398,6 +409,74 @@ class TestDownloadLink(Base):
 	def test_a_download_is_a_read_so_it_works_in_shadow(self):
 		self.site.login("reem@example.test", [STORY], mode="Shadow")
 		self.assertIsNotNone(api.download_link(media_id="MED-000000107"))
+
+
+class TestFile(Base):
+	KEY = "review/2026-11-20-x-aa11/Gathering-Box.jpg"
+
+	def setUp(self):
+		super().setUp()
+		self.site.add("Studio Media", name="MED-000000107", kind="image", storage="s3", s3_key=self.KEY, cdn_url=f"{CDN}/{self.KEY}")
+		self.site.add("Studio Media", name="MED-000000108", kind="image", storage="review_server", s3_key=None, cdn_url="http://erp.example.test/x.jpg")
+		self.s3.bodies[self.KEY] = (b"JPEGBYTES", "image/jpeg")
+
+	def test_the_bytes_come_back_as_an_attachment_with_the_right_name_and_type(self):
+		self.assertIsNone(share.file(media_id="MED-000000107"))
+		r = self.site.response
+		self.assertEqual(r["type"], "download")
+		self.assertEqual(r["filecontent"], b"JPEGBYTES")
+		self.assertEqual(r["filename"], "Gathering-Box.jpg")
+		self.assertEqual(r["content_type"], "image/jpeg")
+		self.assertEqual(r["display_content_as"], "attachment")
+		self.assertNotIn("error", r)
+
+	def test_view_is_inline(self):
+		share.file(media_id="MED-000000107", purpose="view")
+		self.assertEqual(self.site.response["display_content_as"], "inline")
+
+	def test_a_type_s3_does_not_know_is_taken_from_the_extension(self):
+		self.s3.bodies[self.KEY] = (b"x", "binary/octet-stream")
+		share.file(media_id="MED-000000107")
+		self.assertEqual(self.site.response["content_type"], "image/jpeg")
+
+	def test_not_found_bad_purpose_and_missing_object(self):
+		share.file(media_id="MED-nope")
+		self.assertFails("NOT_FOUND", 404)
+		self.site.response.clear()
+		share.file(media_id="MED-000000107", purpose="stream")
+		self.assertFails("VALIDATION", 422, "purpose")
+		self.site.response.clear()
+		self.s3.bodies.clear()
+		share.file(media_id="MED-000000107")
+		self.assertFails("NOT_FOUND", 404)
+		self.assertNotIn("filecontent", self.site.response)
+
+	def test_too_big_is_a_clear_validation_error(self):
+		with mock.patch.object(media_api, "MAX_FILE_BYTES", 3):
+			self.s3.bodies[self.KEY] = (b"123456", "image/jpeg")
+			share.file(media_id="MED-000000107")
+		self.assertFails("VALIDATION", 422, "media_id")
+		self.assertNotIn("filecontent", self.site.response)
+
+	def test_a_plain_http_review_server_url_is_refused(self):
+		share.file(media_id="MED-000000108")
+		self.assertFails("VALIDATION", 422, "media_id")
+
+	def test_roles_match_download_link(self):
+		for role in (FOUNDER, LEAD, CREATOR, STORY, SERVICE):
+			self.site.login("u@example.test", [role])
+			self.site.response.clear()
+			share.file(media_id="MED-000000107")
+			self.assertEqual(self.site.response["type"], "download", role)
+		self.site.login("colab@example.test", [UPLOADER])
+		self.site.response.clear()
+		share.file(media_id="MED-000000107")
+		self.assertFails("NOT_PERMITTED", 403)
+
+	def test_a_file_is_a_read_so_it_works_in_shadow(self):
+		self.site.login("reem@example.test", [STORY], mode="Shadow")
+		share.file(media_id="MED-000000107")
+		self.assertEqual(self.site.response["type"], "download")
 
 
 class TestS3Module(unittest.TestCase):

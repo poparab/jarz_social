@@ -19,7 +19,7 @@ from jarz_social.tests.studio.contract import ENDPOINTS
 
 API_PACKAGE = "jarz_social.api.studio"
 # Endpoint groups that are not in the frozen contract yet (they await a contract bump); built() leaves them out.
-EXTENSION_GROUPS = {"assistant"}
+EXTENSION_GROUPS = {"assistant", "share"}
 
 
 def built() -> set[str]:
