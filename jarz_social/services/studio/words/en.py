@@ -499,4 +499,7 @@ TEXT = {
 	"tiktok.why.api_retries": "TikTok did not take it after several tries ({detail})",
 	"tiktok.why.unconfirmed": "a send started and TikTok never confirmed it; check your TikTok drafts before posting by hand",
 	"tiktok.why.failed": "TikTok reported that the draft failed ({detail})",
+	# ---- data jobs (services/studio/data_jobs.py)
+	"job.paid_only_restage.title": "Move Paid only pieces to In review",
+	"job.paid_only_restage.desc": "Paid only pieces at To edit whose gates pass move to In review. Nothing else moves.",
 }

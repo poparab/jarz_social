@@ -524,4 +524,7 @@ TEXT = {
 	"tiktok.why.api_retries": "TikTok مقبلهاش بعد كذا محاولة ({detail})",
 	"tiktok.why.unconfirmed": "الإرسال بدأ لكن TikTok مأكدش إنه وصل، شوف الـ drafts على TikTok قبل ما تنشرها بإيدك",
 	"tiktok.why.failed": "TikTok قال إن الـ draft فشل ({detail})",
+	# ---- data jobs (services/studio/data_jobs.py)
+	"job.paid_only_restage.title": "نقل قطع الـ Paid only لمرحلة In review",
+	"job.paid_only_restage.desc": "قطع الـ Paid only اللي في To edit وكل الـ gates بتاعتها ناجحة بتروح In review. مفيش حاجة تانية بتتحرك.",
 }
