@@ -18,6 +18,7 @@ PERSONAL = {
 OPEN_TO_ANYONE = {"session.me", "shoots.public_prep"}  # no role list: any signed-in user, or a guest link
 V = actor.SERVICE
 UPLOAD_WRITES = {"media.begin_upload", "media.complete_upload", "media.abort_upload"}  # v1.1: the bot uploads
+JOB_WRITES = {"jobs.preview", "jobs.apply"}  # the bot runs registered data jobs; jobs.apply refuses it for a founder-only job
 
 
 def endpoint(name):
@@ -69,10 +70,15 @@ class TestServiceUserReads(unittest.TestCase):
 	def test_a_person_write_refuses_the_script_user(self):
 		for name in sorted(ENDPOINTS):
 			fn = endpoint(name)
-			if not fn.studio_write or name.startswith("service.") or name in UPLOAD_WRITES:
+			if not fn.studio_write or name.startswith("service.") or name in UPLOAD_WRITES or name in JOB_WRITES:
 				continue
 			with self.subTest(name):
 				self.assertNotIn(V, fn.studio_roles, "a person's write must refuse the script user")
+
+	def test_the_script_user_may_run_data_jobs_but_the_lead_may_only_preview(self):
+		for name in sorted(JOB_WRITES):
+			self.assertIn(V, endpoint(name).studio_roles, name)
+		self.assertNotIn("Studio Marketing Lead", endpoint("jobs.apply").studio_roles)
 
 	def test_the_script_user_may_upload_and_nothing_more_of_media(self):
 		for name in sorted(UPLOAD_WRITES):

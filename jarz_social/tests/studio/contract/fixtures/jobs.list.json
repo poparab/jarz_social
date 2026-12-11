@@ -1,0 +1,18 @@
+[
+  {
+    "key": "paid_only_restage",
+    "title": "Move Paid only pieces to In review",
+    "description": "Paid only pieces at To edit whose gates pass move to In review. Nothing else moves.",
+    "apply_policy": "bot_after_preview",
+    "max_items": 200,
+    "params": [
+      {
+        "name": "limit",
+        "type": "int",
+        "required": false,
+        "default": null,
+        "choices": null
+      }
+    ]
+  }
+]
