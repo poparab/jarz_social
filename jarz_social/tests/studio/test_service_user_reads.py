@@ -14,6 +14,7 @@ from jarz_social.tests.studio.contract import ENDPOINTS, assert_error_envelope, 
 PERSONAL = {
 	"today.get", "today.tasks", "inbox.counts", "inbox.to_approve", "inbox.to_rate", "notifications.list",
 	"notifications.unread_count", "settings.my_notifications", "calendar.ready_to_post",
+	"review.queue", "review.item",  # v1.14: the caller's own queues
 }  # fmt: skip
 OPEN_TO_ANYONE = {"session.me", "shoots.public_prep"}  # no role list: any signed-in user, or a guest link
 V = actor.SERVICE

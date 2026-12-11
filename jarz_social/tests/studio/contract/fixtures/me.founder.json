@@ -103,5 +103,8 @@
     "walkthrough_founder",
     "help_today"
   ],
-  "csrf_token": "fixture-csrf"
+  "csrf_token": "fixture-csrf",
+  "features": [
+    "studio_restructure"
+  ]
 }

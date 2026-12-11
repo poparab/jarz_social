@@ -1,0 +1,387 @@
+{
+  "queue": "approve",
+  "version": {
+    "id": "PC-00163-v2",
+    "piece": {
+      "id": "PC-00163",
+      "title": "#3 Thank you, me",
+      "format": "static",
+      "stage": "In review"
+    },
+    "version_no": 2,
+    "title": "#3 Thank you, me (cut 2)",
+    "kind": "static",
+    "files": [
+      {
+        "position": 1,
+        "lang": "ar",
+        "media": {
+          "id": "MED-000000170",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000170/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000170/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000170/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        }
+      },
+      {
+        "position": 2,
+        "lang": "en",
+        "media": {
+          "id": "MED-000000177",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000177/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000177/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000177/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        }
+      }
+    ],
+    "frames": [],
+    "is_current": true,
+    "awaiting_review": true,
+    "review_outcome": null,
+    "review_reason": null,
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "created_by": {
+      "key": "kareem",
+      "full_name": "Kareem"
+    },
+    "created": "2026-11-22T13:10:00+02:00",
+    "modified": "2026-11-24T09:30:00+02:00",
+    "locked": true,
+    "rating_open": true,
+    "hidden": false,
+    "ready_for_ads": false,
+    "ad_route": null,
+    "theme": null,
+    "tags": [],
+    "rate_prompt": null,
+    "team_note": null,
+    "rating": {
+      "n": 2,
+      "avg": 4.5,
+      "sd": 0.5,
+      "distribution": [
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "with_comment": 1,
+      "waiting": [
+        {
+          "key": "asmaa",
+          "full_name": "Asmaa"
+        },
+        {
+          "key": "kareem",
+          "full_name": "Kareem"
+        }
+      ]
+    },
+    "my_rating": null,
+    "comments_count": 2,
+    "verdict": {
+      "id": "VRD-000489",
+      "piece_id": "PC-00163",
+      "version_id": "PC-00163-v2",
+      "phase": "final",
+      "verdict": "RUN",
+      "sell": 4.2,
+      "pct": 81.0,
+      "conf": "medium",
+      "judged_on": "2026-11-24",
+      "why": "Opens on the spoon and says the flavour once; the order is easy to picture.",
+      "stops": "The closing line repeats the title.",
+      "fixes": [
+        "12-15 s: Cut the closing line, end on the spoon"
+      ],
+      "stale": false,
+      "by": "claude",
+      "batch": "2026-11-24-final-b31"
+    },
+    "post": {
+      "id": "SP-2026-00218",
+      "channel": "Feed static",
+      "slot_time": "2026-12-01T13:00:00+02:00",
+      "status": "Draft",
+      "posting_mode": "By hand",
+      "platforms": [],
+      "platform_status": {},
+      "post_state": "needs_approval",
+      "post_reason": "Waiting for Approve on the post",
+      "post_stage": null,
+      "where": "Feed"
+    },
+    "caption": "اتعاملي مع نفسك بلطف. برطمان Red Velvet Cheesecake، 7 layers، وإنتي بس.\n#JarzEgypt #Jarz #JarzMoment",
+    "actions": [
+      "approve",
+      "fix",
+      "rate",
+      "comment",
+      "edit_meta"
+    ],
+    "waiting_for": "founder"
+  },
+  "piece": {
+    "id": "PC-00163",
+    "legacy_id": "cx-163",
+    "title": "#3 Thank you, me",
+    "title_ar": null,
+    "format": "static",
+    "use": "Feed only",
+    "stage": "In review",
+    "parked": null,
+    "rejected": null,
+    "persona": "Self-treater",
+    "situation": "One jar for me",
+    "layer": "Hub",
+    "level": 1,
+    "series": null,
+    "flavours": [
+      {
+        "id": "red-velvet-cheesecake",
+        "name": "Red Velvet Cheesecake"
+      }
+    ],
+    "no_flavour": false,
+    "assignee": null,
+    "assignee_team": "creators",
+    "due_date": null,
+    "picture": {
+      "id": "MED-000000100",
+      "kind": "image",
+      "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+      "poster_url": null,
+      "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+      "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+      "width": 1080,
+      "height": 1350,
+      "duration_s": null
+    },
+    "verdict": {
+      "label": "RUN",
+      "phase": "final",
+      "stale": false,
+      "sell": 4.2,
+      "pct": 81.0
+    },
+    "current_version": {
+      "id": "PC-00163-v2",
+      "version_no": 2,
+      "kind": "static",
+      "review_outcome": null,
+      "awaiting_review": true,
+      "is_current": true,
+      "thumb": {
+        "id": "MED-000000100",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      }
+    },
+    "next_post": {
+      "id": "SP-2026-00218",
+      "channel": "Feed static",
+      "slot_time": "2026-12-01T13:00:00+02:00",
+      "status": "Draft",
+      "posting_mode": "By hand",
+      "platforms": [],
+      "platform_status": {},
+      "post_state": "needs_approval",
+      "post_reason": "Waiting for Approve on the post",
+      "post_stage": null,
+      "where": "Feed"
+    },
+    "paid_state": null,
+    "blocked": null,
+    "modified": "2026-11-23T16:12:00+02:00",
+    "actions": [
+      "edit",
+      "assign",
+      "move",
+      "park",
+      "add_version"
+    ],
+    "use_lane": "organic",
+    "waiting_for": "founder"
+  },
+  "posts": [
+    {
+      "id": "SP-2026-00218",
+      "title": "#3 Thank you, me",
+      "piece": {
+        "id": "PC-00163",
+        "title": "#3 Thank you, me",
+        "format": "static",
+        "stage": "In review"
+      },
+      "version_id": "PC-00163-v2",
+      "channel": "Feed static",
+      "slot_time": "2026-12-01T13:00:00+02:00",
+      "status": "Draft",
+      "posting_mode": "By hand",
+      "assignee": {
+        "key": "abdelrahman",
+        "full_name": "Abdelrahman"
+      },
+      "assignee_team": null,
+      "thumb": {
+        "id": "MED-000000100",
+        "kind": "image",
+        "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+        "poster_url": null,
+        "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+        "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      "caption_ready": true,
+      "moment": null,
+      "posted_at": null,
+      "permalink": null,
+      "waits_on": null,
+      "level": null,
+      "modified": "2026-11-24T18:30:00+02:00",
+      "platforms": [],
+      "platform_status": {},
+      "post_state": "needs_approval",
+      "post_reason": "Waiting for Approve on the piece",
+      "post_stage": null,
+      "where": "Feed"
+    }
+  ],
+  "caption": "اتعاملي مع نفسك بلطف. برطمان Red Velvet Cheesecake، 7 layers، وإنتي بس.\n#JarzEgypt #Jarz #JarzMoment",
+  "verdict": {
+    "id": "VRD-000489",
+    "piece_id": "PC-00163",
+    "version_id": "PC-00163-v2",
+    "phase": "final",
+    "verdict": "RUN",
+    "sell": 4.2,
+    "pct": 81.0,
+    "conf": "medium",
+    "judged_on": "2026-11-24",
+    "why": "Opens on the spoon and says the flavour once; the order is easy to picture.",
+    "stops": "The closing line repeats the title.",
+    "fixes": [
+      "12-15 s: Cut the closing line, end on the spoon"
+    ],
+    "stale": false,
+    "by": "claude",
+    "batch": "2026-11-24-final-b31"
+  },
+  "gate": {
+    "ok": true,
+    "version_id": "PC-00163-v2",
+    "caption_hash": "da39a3ee5e6b",
+    "checks": [
+      {
+        "key": "file",
+        "label": "The finished file is on the piece",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "read",
+        "label": "The creative reader read the file",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "banned",
+        "label": "No banned words or offer patterns",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "claims",
+        "label": "No claim that is on hold or retired",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "caption",
+        "label": "The post has a caption",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "arabic_first",
+        "label": "The caption starts in Arabic",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "jarzegypt",
+        "label": "The caption has #JarzEgypt",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "format",
+        "label": "At most 5 hashtags and 2 emoji",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "sell",
+        "label": "The sell judge says RUN on this file",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "voice_en",
+        "label": "Human voice gate (English)",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "voice_ar",
+        "label": "Arabic naturalness gate",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "facts",
+        "label": "Facts gate",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "key": "type",
+        "label": "Type pass",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "fails": []
+  },
+  "comments_count": 2,
+  "waiting_for": "founder",
+  "waiting_since": "2026-11-23T16:12:00+02:00",
+  "wait_hours": 53,
+  "next_slot": "2026-12-01T13:00:00+02:00",
+  "needs_hard_yes": false,
+  "hard_yes_reason": null,
+  "for_ads": false,
+  "position": 1,
+  "total": 3,
+  "prev_id": null,
+  "next_id": "PC-00188-v1"
+}

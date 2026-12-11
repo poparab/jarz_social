@@ -1,0 +1,135 @@
+{
+  "queue": "approve",
+  "items": [
+    {
+      "queue": "approve",
+      "kind": "version",
+      "id": "PC-00163-v2",
+      "title": "#3 Thank you, me",
+      "piece": {
+        "id": "PC-00163",
+        "legacy_id": "cx-163",
+        "title": "#3 Thank you, me",
+        "title_ar": null,
+        "format": "static",
+        "use": "Feed only",
+        "stage": "In review",
+        "parked": null,
+        "rejected": null,
+        "persona": "Self-treater",
+        "situation": "One jar for me",
+        "layer": "Hub",
+        "level": 1,
+        "series": null,
+        "flavours": [
+          {
+            "id": "red-velvet-cheesecake",
+            "name": "Red Velvet Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "creators",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000100",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.2,
+          "pct": 81.0
+        },
+        "current_version": {
+          "id": "PC-00163-v2",
+          "version_no": 2,
+          "kind": "static",
+          "review_outcome": null,
+          "awaiting_review": true,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000100",
+            "kind": "image",
+            "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+            "poster_url": null,
+            "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+            "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+            "width": 1080,
+            "height": 1350,
+            "duration_s": null
+          }
+        },
+        "next_post": {
+          "id": "SP-2026-00218",
+          "channel": "Feed static",
+          "slot_time": "2026-12-01T13:00:00+02:00",
+          "status": "Draft",
+          "posting_mode": "By hand",
+          "platforms": [],
+          "platform_status": {},
+          "post_state": "needs_approval",
+          "post_reason": "Waiting for Approve on the post",
+          "post_stage": null,
+          "where": "Feed"
+        },
+        "paid_state": null,
+        "blocked": null,
+        "modified": "2026-11-23T16:12:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ],
+        "use_lane": "organic",
+        "waiting_for": "founder"
+      },
+      "version": {
+        "id": "PC-00163-v2",
+        "version_no": 2,
+        "kind": "static",
+        "review_outcome": null,
+        "awaiting_review": true,
+        "is_current": true,
+        "thumb": {
+          "id": "MED-000000100",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        }
+      },
+      "asset": null,
+      "waiting_for": "founder",
+      "sell": 4.2,
+      "verdict": "RUN",
+      "next_slot": "2026-12-01T13:00:00+02:00",
+      "waiting_since": "2026-11-23T16:12:00+02:00",
+      "wait_hours": 53,
+      "for_ads": false
+    }
+  ],
+  "next": null,
+  "counts": {
+    "approve": 3,
+    "decisions": 1,
+    "ideas": 7,
+    "rate": 2,
+    "rate_parked": 1051,
+    "waiting_for_me": 11
+  }
+}

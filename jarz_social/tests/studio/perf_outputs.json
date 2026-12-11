@@ -1884,13 +1884,15 @@
       "title": "#3 Thank you, me",
       "title_ar": "شكراً لنفسي",
       "use": "Feed only",
+      "use_lane": "organic",
       "verdict": {
        "label": "RUN",
        "pct": 81.0,
        "phase": "final",
        "sell": 4.2,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "position": 1,
      "posts": [
@@ -2074,7 +2076,8 @@
        "version_id": "PC-00163-v2",
        "why": "Opens on the spoon"
       },
-      "version_no": 2
+      "version_no": 2,
+      "waiting_for": "founder"
      },
      "waiting_since": "2026-11-22T13:10:00+02:00"
     },
@@ -2253,13 +2256,15 @@
       "title": "Pick one: Mango or Pistachio",
       "title_ar": null,
       "use": "Feed only",
+      "use_lane": "organic",
       "verdict": {
        "label": "RUN",
        "pct": 79.0,
        "phase": "final",
        "sell": 4.1,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "position": 2,
      "posts": [
@@ -2423,7 +2428,8 @@
        "version_id": "PC-00188-v1",
        "why": null
       },
-      "version_no": 1
+      "version_no": 1,
+      "waiting_for": "founder"
      },
      "waiting_since": "2026-11-22T13:10:00+02:00"
     },
@@ -2608,13 +2614,15 @@
       "title": "Made-up piece 4",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "position": 3,
      "posts": [
@@ -2840,7 +2848,8 @@
        "version_id": "PF-00004-v3",
        "why": "Made up"
       },
-      "version_no": 3
+      "version_no": 3,
+      "waiting_for": "founder"
      },
      "waiting_since": "2026-11-23T11:00:00+02:00"
     },
@@ -3026,13 +3035,15 @@
       "title": "Made-up piece 3",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "position": 4,
      "posts": [
@@ -3209,7 +3220,8 @@
        "version_id": "PF-00003-v3",
        "why": "Made up"
       },
-      "version_no": 3
+      "version_no": 3,
+      "waiting_for": "founder"
      },
      "waiting_since": "2026-11-23T12:00:00+02:00"
     },
@@ -3394,13 +3406,15 @@
       "title": "Made-up piece 2",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "position": 5,
      "posts": [
@@ -3577,7 +3591,8 @@
        "version_id": "PF-00002-v3",
        "why": "Made up"
       },
-      "version_no": 3
+      "version_no": 3,
+      "waiting_for": "founder"
      },
      "waiting_since": "2026-11-23T13:00:00+02:00"
     },
@@ -3766,13 +3781,15 @@
       "title": "Made-up piece 1",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "position": 6,
      "posts": [
@@ -3949,7 +3966,8 @@
        "version_id": "PF-00001-v3",
        "why": "Made up"
       },
-      "version_no": 3
+      "version_no": 3,
+      "waiting_for": "founder"
      },
      "waiting_since": "2026-11-23T14:00:00+02:00"
     }
@@ -4138,13 +4156,15 @@
       "title": "#3 Thank you, me",
       "title_ar": "شكراً لنفسي",
       "use": "Feed only",
+      "use_lane": "organic",
       "verdict": {
        "label": "RUN",
        "pct": 81.0,
        "phase": "final",
        "sell": 4.2,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "position": 1,
      "posts": [
@@ -4328,7 +4348,8 @@
        "version_id": "PC-00163-v2",
        "why": "Opens on the spoon"
       },
-      "version_no": 2
+      "version_no": 2,
+      "waiting_for": "founder"
      },
      "waiting_since": "2026-11-22T13:10:00+02:00"
     },
@@ -4507,13 +4528,15 @@
       "title": "Pick one: Mango or Pistachio",
       "title_ar": null,
       "use": "Feed only",
+      "use_lane": "organic",
       "verdict": {
        "label": "RUN",
        "pct": 79.0,
        "phase": "final",
        "sell": 4.1,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "position": 2,
      "posts": [
@@ -4677,7 +4700,8 @@
        "version_id": "PC-00188-v1",
        "why": null
       },
-      "version_no": 1
+      "version_no": 1,
+      "waiting_for": "founder"
      },
      "waiting_since": "2026-11-22T13:10:00+02:00"
     }
@@ -4867,13 +4891,15 @@
       "title": "Made-up piece 4",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "position": 3,
      "posts": [
@@ -5099,7 +5125,8 @@
        "version_id": "PF-00004-v3",
        "why": "Made up"
       },
-      "version_no": 3
+      "version_no": 3,
+      "waiting_for": "founder"
      },
      "waiting_since": "2026-11-23T11:00:00+02:00"
     },
@@ -5285,13 +5312,15 @@
       "title": "Made-up piece 3",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "position": 4,
      "posts": [
@@ -5468,7 +5497,8 @@
        "version_id": "PF-00003-v3",
        "why": "Made up"
       },
-      "version_no": 3
+      "version_no": 3,
+      "waiting_for": "founder"
      },
      "waiting_since": "2026-11-23T12:00:00+02:00"
     }
@@ -5476,7 +5506,7 @@
    "next": "WyIyMDI2LTExLTIzVDEyOjAwOjAwKzAyOjAwIiwiUEYtMDAwMDMtdjMiXQ"
   },
   "paid.overview": {
-   "as_of": "2026-11-25T14:09:49+02:00",
+   "as_of": "2026-11-25T14:09:51+02:00",
    "due": [
     {
      "ad_id": "ADF-00011",
@@ -5724,13 +5754,15 @@
        "title": "Made-up piece 10",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       },
       {
        "actions": [
@@ -5765,7 +5797,9 @@
        "title": "Tiramisu idea",
        "title_ar": null,
        "use": null,
-       "verdict": null
+       "use_lane": null,
+       "verdict": null,
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -5855,13 +5889,15 @@
        "title": "Made-up piece 9",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -5951,13 +5987,15 @@
        "title": "Made-up piece 7",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       },
       {
        "actions": [
@@ -5995,7 +6033,9 @@
        "title": "Not mine",
        "title_ar": null,
        "use": null,
-       "verdict": null
+       "use_lane": null,
+       "verdict": null,
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -6086,13 +6126,15 @@
        "title": "Made-up piece 8",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       },
       {
        "actions": [
@@ -6131,7 +6173,9 @@
        "title": "Story set",
        "title_ar": null,
        "use": "Stories only",
-       "verdict": null
+       "use_lane": "organic",
+       "verdict": null,
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -6225,13 +6269,15 @@
        "title": "Made-up piece 1",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       },
       {
        "actions": [
@@ -6315,13 +6361,15 @@
        "title": "Made-up piece 2",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       },
       {
        "actions": [
@@ -6405,13 +6453,15 @@
        "title": "Made-up piece 3",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       },
       {
        "actions": [
@@ -6495,13 +6545,15 @@
        "title": "Made-up piece 4",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       },
       {
        "actions": [
@@ -6585,13 +6637,15 @@
        "title": "#3 Thank you, me",
        "title_ar": "شكراً لنفسي",
        "use": "Feed only",
+       "use_lane": "organic",
        "verdict": {
         "label": "RUN",
         "pct": 81.0,
         "phase": "final",
         "sell": 4.2,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       },
       {
        "actions": [
@@ -6670,13 +6724,15 @@
        "title": "Pick one: Mango or Pistachio",
        "title_ar": null,
        "use": "Feed only",
+       "use_lane": "organic",
        "verdict": {
         "label": "RUN",
         "pct": 79.0,
         "phase": "final",
         "sell": 4.1,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       }
      ],
      "next": null,
@@ -6778,13 +6834,15 @@
        "title": "Made-up piece 11",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -6874,13 +6932,15 @@
        "title": "Made-up piece 12",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -6977,13 +7037,15 @@
        "title": "Made-up piece 10",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -7086,13 +7148,15 @@
        "title": "Made-up piece 8",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -7183,13 +7247,15 @@
        "title": "Made-up piece 2",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       },
       {
        "actions": [
@@ -7273,13 +7339,15 @@
        "title": "Made-up piece 4",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       }
      ],
      "next": null,
@@ -7387,13 +7455,15 @@
        "title": "Made-up piece 12",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -7490,13 +7560,15 @@
        "title": "Made-up piece 10",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": "WyIyMDI2LTExLTI1IDA0OjAwOjAwIiwiUEYtMDAwMTAiXQ",
@@ -7586,13 +7658,15 @@
        "title": "Made-up piece 9",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -7682,13 +7756,15 @@
        "title": "Made-up piece 7",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": "WyIyMDI2LTExLTI1IDA3OjAwOjAwIiwiUEYtMDAwMDciXQ",
@@ -7779,13 +7855,15 @@
        "title": "Made-up piece 8",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": "WyIyMDI2LTExLTI1IDA2OjAwOjAwIiwiUEYtMDAwMDgiXQ",
@@ -7879,13 +7957,15 @@
        "title": "Made-up piece 1",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       }
      ],
      "next": "WyIyMDI2LTExLTI1IDEzOjAwOjAwIiwiUEYtMDAwMDEiXQ",
@@ -7987,13 +8067,15 @@
        "title": "Made-up piece 11",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -8083,13 +8165,15 @@
        "title": "Made-up piece 12",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -8192,13 +8276,15 @@
        "title": "Made-up piece 9",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       },
       {
        "actions": [
@@ -8235,7 +8321,9 @@
        "title": "Parked script",
        "title_ar": null,
        "use": null,
-       "verdict": null
+       "use_lane": null,
+       "verdict": null,
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -8280,7 +8368,9 @@
        "title": "Not mine",
        "title_ar": null,
        "use": null,
-       "verdict": null
+       "use_lane": null,
+       "verdict": null,
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -8380,13 +8470,15 @@
        "title": "Made-up piece 1",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       },
       {
        "actions": [
@@ -8470,13 +8562,15 @@
        "title": "#3 Thank you, me",
        "title_ar": "شكراً لنفسي",
        "use": "Feed only",
+       "use_lane": "organic",
        "verdict": {
         "label": "RUN",
         "pct": 81.0,
         "phase": "final",
         "sell": 4.2,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       }
      ],
      "next": null,
@@ -8566,13 +8660,15 @@
        "title": "Made-up piece 5",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -8687,13 +8783,15 @@
        "title": "Made-up piece 10",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -8805,13 +8903,15 @@
        "title": "Made-up piece 1",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": "founder"
       }
      ],
      "next": null,
@@ -8913,13 +9013,15 @@
        "title": "Made-up piece 11",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -9009,13 +9111,15 @@
        "title": "Made-up piece 12",
        "title_ar": null,
        "use": "Feed + paid",
+       "use_lane": "both",
        "verdict": {
         "label": "RUN",
         "pct": 80.0,
         "phase": "final",
         "sell": 4.0,
         "stale": false
-       }
+       },
+       "waiting_for": null
       }
      ],
      "next": null,
@@ -9381,6 +9485,7 @@
    "title": "Made-up piece 1",
    "title_ar": null,
    "use": "Feed + paid",
+   "use_lane": "both",
    "verdict": {
     "label": "RUN",
     "pct": 80.0,
@@ -9536,7 +9641,8 @@
       "version_id": "PF-00001-v3",
       "why": "Made up"
      },
-     "version_no": 3
+     "version_no": 3,
+     "waiting_for": "founder"
     },
     {
      "actions": [
@@ -9638,7 +9744,8 @@
      "theme": null,
      "title": "Made-up piece 1 cut 2",
      "verdict": null,
-     "version_no": 2
+     "version_no": 2,
+     "waiting_for": null
     },
     {
      "actions": [
@@ -9740,9 +9847,11 @@
      "theme": null,
      "title": "Made-up piece 1 cut 1",
      "verdict": null,
-     "version_no": 1
+     "version_no": 1,
+     "waiting_for": null
     }
    ],
+   "waiting_for": "founder",
    "why": null
   },
   "pieces.get reel": {
@@ -10118,6 +10227,7 @@
    "title": "Made-up piece 2",
    "title_ar": null,
    "use": "Feed + paid",
+   "use_lane": "both",
    "verdict": {
     "label": "RUN",
     "pct": 80.0,
@@ -10273,7 +10383,8 @@
       "version_id": "PF-00002-v3",
       "why": "Made up"
      },
-     "version_no": 3
+     "version_no": 3,
+     "waiting_for": "founder"
     },
     {
      "actions": [
@@ -10375,7 +10486,8 @@
      "theme": null,
      "title": "Made-up piece 2 cut 2",
      "verdict": null,
-     "version_no": 2
+     "version_no": 2,
+     "waiting_for": null
     },
     {
      "actions": [
@@ -10477,9 +10589,11 @@
      "theme": null,
      "title": "Made-up piece 2 cut 1",
      "verdict": null,
-     "version_no": 1
+     "version_no": 1,
+     "waiting_for": null
     }
    ],
+   "waiting_for": "founder",
    "why": null
   },
   "pieces.get story": {
@@ -10833,6 +10947,7 @@
    "title": "Made-up piece 4",
    "title_ar": null,
    "use": "Feed + paid",
+   "use_lane": "both",
    "verdict": {
     "label": "RUN",
     "pct": 80.0,
@@ -11037,7 +11152,8 @@
       "version_id": "PF-00004-v3",
       "why": "Made up"
      },
-     "version_no": 3
+     "version_no": 3,
+     "waiting_for": "founder"
     },
     {
      "actions": [
@@ -11188,7 +11304,8 @@
      "theme": null,
      "title": "Made-up piece 4 cut 2",
      "verdict": null,
-     "version_no": 2
+     "version_no": 2,
+     "waiting_for": null
     },
     {
      "actions": [
@@ -11339,9 +11456,11 @@
      "theme": null,
      "title": "Made-up piece 4 cut 1",
      "verdict": null,
-     "version_no": 1
+     "version_no": 1,
+     "waiting_for": null
     }
    ],
+   "waiting_for": "founder",
    "why": null
   },
   "pieces.get world": {
@@ -11640,6 +11759,7 @@
    "title": "#3 Thank you, me",
    "title_ar": "شكراً لنفسي",
    "use": "Feed only",
+   "use_lane": "organic",
    "verdict": {
     "label": "RUN",
     "pct": 81.0,
@@ -11800,7 +11920,8 @@
       "version_id": "PC-00163-v2",
       "why": "Opens on the spoon"
      },
-     "version_no": 2
+     "version_no": 2,
+     "waiting_for": "founder"
     },
     {
      "actions": [
@@ -11893,9 +12014,11 @@
      "theme": null,
      "title": null,
      "verdict": null,
-     "version_no": 1
+     "version_no": 1,
+     "waiting_for": null
     }
    ],
+   "waiting_for": "founder",
    "why": null
   },
   "results.by_piece": {
@@ -11997,13 +12120,15 @@
       "title": "Made-up piece 1",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "posts": [
       {
@@ -12175,13 +12300,15 @@
       "title": "Made-up piece 2",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "posts": [
       {
@@ -12353,13 +12480,15 @@
       "title": "Made-up piece 3",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "posts": [
       {
@@ -12531,13 +12660,15 @@
       "title": "Made-up piece 4",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": "founder"
      },
      "posts": [
       {
@@ -12708,13 +12839,15 @@
       "title": "Made-up piece 5",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -12885,13 +13018,15 @@
       "title": "Made-up piece 6",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -13062,13 +13197,15 @@
       "title": "Made-up piece 7",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -13240,13 +13377,15 @@
       "title": "Made-up piece 8",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -13417,13 +13556,15 @@
       "title": "Made-up piece 9",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -13594,13 +13735,15 @@
       "title": "Made-up piece 10",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -13771,13 +13914,15 @@
       "title": "Made-up piece 11",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -13948,13 +14093,15 @@
       "title": "Made-up piece 12",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -14130,13 +14277,15 @@
       "title": "Made-up piece 9",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -14308,13 +14457,15 @@
       "title": "Made-up piece 8",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -14485,13 +14636,15 @@
       "title": "Made-up piece 7",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -14667,13 +14820,15 @@
       "title": "Made-up piece 12",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -14844,13 +14999,15 @@
       "title": "Made-up piece 11",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -15021,13 +15178,15 @@
       "title": "Made-up piece 10",
       "title_ar": null,
       "use": "Feed + paid",
+      "use_lane": "both",
       "verdict": {
        "label": "RUN",
        "pct": 80.0,
        "phase": "final",
        "sell": 4.0,
        "stale": false
-      }
+      },
+      "waiting_for": null
      },
      "posts": [
       {
@@ -15411,13 +15570,35 @@
    "counts": {
     "decisions": 0,
     "ideas": 0,
+    "rate_open": 20,
     "to_approve": 0,
     "to_rate": 20,
     "total": 0,
-    "unread_notifications": 0
+    "unread_notifications": 0,
+    "waiting_for_me": 1
    },
    "date": "2026-11-25",
    "generated_at": "2026-11-25T14:05:00+02:00",
+   "library_snapshot": {
+    "all": 14,
+    "in_ads": 0,
+    "not_used": 0,
+    "posted": 9,
+    "ran_before": 0,
+    "ready": 0,
+    "scheduled": 11
+   },
+   "pipeline_counts": {
+    "Approved": 3,
+    "Idea": 1,
+    "In review": 7,
+    "Posted": 1,
+    "Read": 1,
+    "Scheduled": 2,
+    "Script": 5,
+    "To edit": 2,
+    "To shoot": 2
+   },
    "role": "Creator",
    "viewing_as": null
   },
@@ -16039,13 +16220,35 @@
    "counts": {
     "decisions": 1,
     "ideas": 2,
+    "rate_open": 20,
     "to_approve": 6,
     "to_rate": 20,
     "total": 9,
-    "unread_notifications": 0
+    "unread_notifications": 0,
+    "waiting_for_me": 9
    },
    "date": "2026-11-25",
    "generated_at": "2026-11-25T14:05:00+02:00",
+   "library_snapshot": {
+    "all": 14,
+    "in_ads": 0,
+    "not_used": 0,
+    "posted": 9,
+    "ran_before": 0,
+    "ready": 0,
+    "scheduled": 11
+   },
+   "pipeline_counts": {
+    "Approved": 3,
+    "Idea": 1,
+    "In review": 7,
+    "Posted": 1,
+    "Read": 1,
+    "Scheduled": 2,
+    "Script": 5,
+    "To edit": 2,
+    "To shoot": 2
+   },
    "role": "Founder",
    "viewing_as": null
   },
@@ -16793,13 +16996,35 @@
    "counts": {
     "decisions": 0,
     "ideas": 0,
+    "rate_open": 20,
     "to_approve": 0,
     "to_rate": 20,
     "total": 0,
-    "unread_notifications": 0
+    "unread_notifications": 0,
+    "waiting_for_me": 0
    },
    "date": "2026-11-25",
    "generated_at": "2026-11-25T14:05:00+02:00",
+   "library_snapshot": {
+    "all": 14,
+    "in_ads": 0,
+    "not_used": 0,
+    "posted": 9,
+    "ran_before": 0,
+    "ready": 0,
+    "scheduled": 11
+   },
+   "pipeline_counts": {
+    "Approved": 3,
+    "Idea": 1,
+    "In review": 7,
+    "Posted": 1,
+    "Read": 1,
+    "Scheduled": 2,
+    "Script": 5,
+    "To edit": 2,
+    "To shoot": 2
+   },
    "role": "Marketing Lead",
    "viewing_as": null
   },
@@ -16957,13 +17182,35 @@
    "counts": {
     "decisions": 0,
     "ideas": 0,
+    "rate_open": 30,
     "to_approve": 0,
     "to_rate": 30,
     "total": 0,
-    "unread_notifications": 0
+    "unread_notifications": 0,
+    "waiting_for_me": 0
    },
    "date": "2026-11-25",
    "generated_at": "2026-11-25T14:05:00+02:00",
+   "library_snapshot": {
+    "all": 14,
+    "in_ads": 0,
+    "not_used": 0,
+    "posted": 9,
+    "ran_before": 0,
+    "ready": 0,
+    "scheduled": 11
+   },
+   "pipeline_counts": {
+    "Approved": 3,
+    "Idea": 1,
+    "In review": 7,
+    "Posted": 1,
+    "Read": 1,
+    "Scheduled": 2,
+    "Script": 5,
+    "To edit": 2,
+    "To shoot": 2
+   },
    "role": "Story Lead",
    "viewing_as": null
   }

@@ -1,0 +1,414 @@
+{
+  "items": [
+    {
+      "piece": {
+        "id": "PC-00380",
+        "legacy_id": "cx-163",
+        "title": "Speculoos spoon",
+        "title_ar": null,
+        "format": "reel",
+        "use": "Feed + paid",
+        "stage": "Posted",
+        "parked": null,
+        "rejected": null,
+        "persona": "Self-treater",
+        "situation": "One jar for me",
+        "layer": "Hub",
+        "level": 1,
+        "series": null,
+        "flavours": [
+          {
+            "id": "red-velvet-cheesecake",
+            "name": "Red Velvet Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "creators",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000100",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.2,
+          "pct": 81.0
+        },
+        "current_version": {
+          "id": "PC-00163-v2",
+          "version_no": 2,
+          "kind": "static",
+          "review_outcome": null,
+          "awaiting_review": true,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000100",
+            "kind": "image",
+            "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+            "poster_url": null,
+            "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+            "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+            "width": 1080,
+            "height": 1350,
+            "duration_s": null
+          }
+        },
+        "next_post": {
+          "id": "SP-2026-00218",
+          "channel": "Feed static",
+          "slot_time": "2026-12-01T13:00:00+02:00",
+          "status": "Draft",
+          "posting_mode": "By hand",
+          "platforms": [],
+          "platform_status": {},
+          "post_state": "needs_approval",
+          "post_reason": "Waiting for Approve on the post",
+          "post_stage": null,
+          "where": "Feed"
+        },
+        "paid_state": null,
+        "blocked": null,
+        "modified": "2026-11-23T16:12:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ],
+        "use_lane": "both",
+        "waiting_for": null
+      },
+      "usage_flags": {
+        "posted": true,
+        "scheduled": false,
+        "in_ads": true,
+        "ran_before": false,
+        "ready": false,
+        "not_used": false
+      },
+      "unused_since": null,
+      "posted_at": "2026-12-03T13:00:00+02:00"
+    },
+    {
+      "piece": {
+        "id": "PC-00379",
+        "legacy_id": "cx-163",
+        "title": "Gathering box",
+        "title_ar": null,
+        "format": "static",
+        "use": "Paid only",
+        "stage": "Approved",
+        "parked": null,
+        "rejected": null,
+        "persona": "Self-treater",
+        "situation": "One jar for me",
+        "layer": "Hub",
+        "level": 1,
+        "series": null,
+        "flavours": [
+          {
+            "id": "red-velvet-cheesecake",
+            "name": "Red Velvet Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "creators",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000100",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.2,
+          "pct": 81.0
+        },
+        "current_version": {
+          "id": "PC-00163-v2",
+          "version_no": 2,
+          "kind": "static",
+          "review_outcome": null,
+          "awaiting_review": true,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000100",
+            "kind": "image",
+            "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+            "poster_url": null,
+            "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+            "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+            "width": 1080,
+            "height": 1350,
+            "duration_s": null
+          }
+        },
+        "next_post": {
+          "id": "SP-2026-00218",
+          "channel": "Feed static",
+          "slot_time": "2026-12-01T13:00:00+02:00",
+          "status": "Draft",
+          "posting_mode": "By hand",
+          "platforms": [],
+          "platform_status": {},
+          "post_state": "needs_approval",
+          "post_reason": "Waiting for Approve on the post",
+          "post_stage": null,
+          "where": "Feed"
+        },
+        "paid_state": null,
+        "blocked": null,
+        "modified": "2026-11-23T16:12:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ],
+        "use_lane": "paid",
+        "waiting_for": null
+      },
+      "usage_flags": {
+        "posted": false,
+        "scheduled": false,
+        "in_ads": false,
+        "ran_before": false,
+        "ready": true,
+        "not_used": false
+      },
+      "unused_since": "2026-12-09",
+      "posted_at": null
+    },
+    {
+      "piece": {
+        "id": "PC-00371",
+        "legacy_id": "cx-163",
+        "title": "Strawberry",
+        "title_ar": null,
+        "format": "static",
+        "use": "Feed only",
+        "stage": "Approved",
+        "parked": null,
+        "rejected": null,
+        "persona": "Self-treater",
+        "situation": "One jar for me",
+        "layer": "Hub",
+        "level": 1,
+        "series": null,
+        "flavours": [
+          {
+            "id": "red-velvet-cheesecake",
+            "name": "Red Velvet Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "creators",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000100",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.2,
+          "pct": 81.0
+        },
+        "current_version": {
+          "id": "PC-00163-v2",
+          "version_no": 2,
+          "kind": "static",
+          "review_outcome": null,
+          "awaiting_review": true,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000100",
+            "kind": "image",
+            "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+            "poster_url": null,
+            "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+            "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+            "width": 1080,
+            "height": 1350,
+            "duration_s": null
+          }
+        },
+        "next_post": {
+          "id": "SP-2026-00218",
+          "channel": "Feed static",
+          "slot_time": "2026-12-01T13:00:00+02:00",
+          "status": "Draft",
+          "posting_mode": "By hand",
+          "platforms": [],
+          "platform_status": {},
+          "post_state": "needs_approval",
+          "post_reason": "Waiting for Approve on the post",
+          "post_stage": null,
+          "where": "Feed"
+        },
+        "paid_state": null,
+        "blocked": null,
+        "modified": "2026-11-23T16:12:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ],
+        "use_lane": "organic",
+        "waiting_for": null
+      },
+      "usage_flags": {
+        "posted": false,
+        "scheduled": false,
+        "in_ads": false,
+        "ran_before": false,
+        "ready": true,
+        "not_used": true
+      },
+      "unused_since": "2026-11-20",
+      "posted_at": null
+    },
+    {
+      "piece": {
+        "id": "PC-00163",
+        "legacy_id": "cx-163",
+        "title": "#3 Thank you, me",
+        "title_ar": null,
+        "format": "static",
+        "use": "Feed only",
+        "stage": "In review",
+        "parked": null,
+        "rejected": null,
+        "persona": "Self-treater",
+        "situation": "One jar for me",
+        "layer": "Hub",
+        "level": 1,
+        "series": null,
+        "flavours": [
+          {
+            "id": "red-velvet-cheesecake",
+            "name": "Red Velvet Cheesecake"
+          }
+        ],
+        "no_flavour": false,
+        "assignee": null,
+        "assignee_team": "creators",
+        "due_date": null,
+        "picture": {
+          "id": "MED-000000100",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        },
+        "verdict": {
+          "label": "RUN",
+          "phase": "final",
+          "stale": false,
+          "sell": 4.2,
+          "pct": 81.0
+        },
+        "current_version": {
+          "id": "PC-00163-v2",
+          "version_no": 2,
+          "kind": "static",
+          "review_outcome": null,
+          "awaiting_review": true,
+          "is_current": true,
+          "thumb": {
+            "id": "MED-000000100",
+            "kind": "image",
+            "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+            "poster_url": null,
+            "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+            "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+            "width": 1080,
+            "height": 1350,
+            "duration_s": null
+          }
+        },
+        "next_post": {
+          "id": "SP-2026-00218",
+          "channel": "Feed static",
+          "slot_time": "2026-12-01T13:00:00+02:00",
+          "status": "Draft",
+          "posting_mode": "By hand",
+          "platforms": [],
+          "platform_status": {},
+          "post_state": "needs_approval",
+          "post_reason": "Waiting for Approve on the post",
+          "post_stage": null,
+          "where": "Feed"
+        },
+        "paid_state": null,
+        "blocked": null,
+        "modified": "2026-11-23T16:12:00+02:00",
+        "actions": [
+          "edit",
+          "assign",
+          "move",
+          "park",
+          "add_version"
+        ],
+        "use_lane": "organic",
+        "waiting_for": "founder"
+      },
+      "usage_flags": {
+        "posted": false,
+        "scheduled": false,
+        "in_ads": false,
+        "ran_before": false,
+        "ready": false,
+        "not_used": false
+      },
+      "unused_since": null,
+      "posted_at": null
+    }
+  ],
+  "next": null,
+  "counts": {
+    "all": 214,
+    "posted": 41,
+    "scheduled": 9,
+    "in_ads": 22,
+    "ran_before": 17,
+    "ready": 14,
+    "not_used": 6
+  }
+}

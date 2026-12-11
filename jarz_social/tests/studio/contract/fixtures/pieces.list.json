@@ -76,6 +76,8 @@
         "where": "Feed"
       },
       "paid_state": null,
+      "use_lane": "organic",
+      "waiting_for": "founder",
       "blocked": null,
       "modified": "2026-11-23T16:12:00+02:00",
       "actions": [
@@ -166,6 +168,8 @@
         "where": "Feed"
       },
       "paid_state": null,
+      "use_lane": "both",
+      "waiting_for": "founder",
       "blocked": null,
       "modified": "2026-11-24T09:30:00+02:00",
       "actions": [
@@ -252,6 +256,8 @@
         "where": "Feed"
       },
       "paid_state": null,
+      "use_lane": "organic",
+      "waiting_for": "founder",
       "blocked": null,
       "modified": "2026-11-18T16:12:00+02:00",
       "actions": [

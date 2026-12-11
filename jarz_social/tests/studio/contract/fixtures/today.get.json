@@ -8,7 +8,9 @@
     "ideas": 7,
     "to_rate": 2,
     "unread_notifications": 4,
-    "total": 11
+    "total": 11,
+    "waiting_for_me": 11,
+    "rate_open": 2
   },
   "blocks": [
     {
@@ -456,5 +458,25 @@
       ]
     }
   ],
-  "viewing_as": null
+  "viewing_as": null,
+  "library_snapshot": {
+    "all": 214,
+    "posted": 41,
+    "scheduled": 9,
+    "in_ads": 22,
+    "ran_before": 17,
+    "ready": 14,
+    "not_used": 6
+  },
+  "pipeline_counts": {
+    "Idea": 12,
+    "Script": 4,
+    "To shoot": 3,
+    "To edit": 5,
+    "In review": 3,
+    "Approved": 14,
+    "Scheduled": 9,
+    "Posted": 41,
+    "Read": 120
+  }
 }

@@ -136,7 +136,7 @@ class TestContentReads(PaidCase):
 
 class TestTodayRead(TodayBase):
 	ROLES = {"founder": FOUNDER, "lead": LEAD, "creator": CREATOR, "story": STORY}
-	CEILING = 35  # 27 plus the thumbs (one read per kind of row a line points at); the original aim was 20; see the note on CALLS (v1.4: one more read for the rule changes of the Founder and Lead)
+	CEILING = 47  # v1.14: 12 more for library_snapshot and pipeline_counts (a fixed cost); 35 before; 27 plus the thumbs (one read per kind of row a line points at); the original aim was 20; see the note on CALLS (v1.4: one more read for the rule changes of the Founder and Lead)
 
 	def seed(self):
 		super().seed()

@@ -74,6 +74,8 @@
     "where": "Feed"
   },
   "paid_state": null,
+  "use_lane": "organic",
+  "waiting_for": "founder",
   "blocked": null,
   "modified": "2026-11-23T16:12:00+02:00",
   "actions": [
@@ -156,6 +158,7 @@
       "frames": [],
       "is_current": false,
       "awaiting_review": false,
+      "waiting_for": null,
       "review_outcome": "Fix",
       "review_reason": "Move the English headline above the jar",
       "reviewed_by": {
@@ -254,6 +257,7 @@
       "frames": [],
       "is_current": true,
       "awaiting_review": true,
+      "waiting_for": "founder",
       "review_outcome": null,
       "review_reason": null,
       "reviewed_by": null,

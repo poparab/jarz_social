@@ -283,6 +283,8 @@ class TestInbox(Base):
 				"to_rate": 4,
 				"unread_notifications": 0,
 				"total": 5,
+				"waiting_for_me": 5,
+				"rate_open": 4,
 			},
 		)
 
@@ -298,6 +300,8 @@ class TestInbox(Base):
 				"to_rate": 4,
 				"unread_notifications": 1,
 				"total": 0,
+				"waiting_for_me": 0,
+				"rate_open": 4,
 			},
 		)
 

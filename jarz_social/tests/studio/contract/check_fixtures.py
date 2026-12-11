@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.13). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.14). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.13"
+CONTRACT_VERSION = "1.14"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -1752,6 +1752,128 @@ audience: str
 payload: PushPayload
 """)
 
+# =============================================================================================
+# BEGIN v1.14 (restructure C, Drop 1): additive. Review queue, Library, derived fields. Kept in one block so a merge with
+# the language drop (Drop 3) touches other lines. A field written ``name?: Type`` is an OPTIONAL KEY: a fixture of an older
+# server may leave the key out, a current server always sends it (the checker below allows both).
+# =============================================================================================
+ENUMS.update({
+    "WaitingFor": ["founder", "creator", "ali"],   # ali is reserved: no table records his test-batch yes, so it is never sent in 1.14
+    "UseLane": ["organic", "paid", "both"],
+    "ReviewQueueKey": ["approve", "decisions", "ideas", "rate"],
+    "ReviewKind": ["version", "decision", "idea", "asset"],
+})
+SHAPES["PieceSummary"] += """
+use_lane?: UseLane?          # additive 1.14: organic | paid | both, from use (Feed only, Trial only, Stories only: organic; Paid only: paid; Feed + paid, Trial + paid: both); null while use is not set. Named use_lane because Piece.lane is the old production lane
+waiting_for?: WaitingFor?    # additive 1.14: founder (In review, no outcome yet) | creator (sent back: To edit with outcome Fix) | null
+"""
+SHAPES["Version"] += """
+waiting_for?: WaitingFor?    # additive 1.14: the same rule for a version (a version that is not the current one waits on nobody)
+"""
+SHAPES["InboxCounts"] += """
+waiting_for_me?: int         # additive 1.14: the Review tab badge. Founder: to_approve + decisions + ideas. Anyone else: own pieces sent back. Never Rate
+rate_open?: int              # additive 1.14: what the default Rate view lists (to_rate minus what is older than the rate_park_days rule)
+"""
+SHAPES["Me"] += """
+features?: [str]             # additive 1.14: switches this login has; "studio_restructure" when the Studio Settings switch allows it for this person (off, founder only, everyone)
+"""
+S("LibraryCounts", """
+all: int
+posted: int
+scheduled: int
+in_ads: int
+ran_before: int
+ready: int
+not_used: int
+""")
+SHAPES["Today"] += """
+library_snapshot?: LibraryCounts   # additive 1.14: the Library chip counts with no filter (zeros when a day other than today was asked)
+pipeline_counts?: map[int]         # additive 1.14: pieces per stage of the path (Idea .. Read), not archived, not Rejected; empty for another day
+"""
+S("UsageFlags", """
+posted: bool         # a post of the piece has status Published
+scheduled: bool      # a post is Scheduled or Publishing (a Draft or Checked post does not count)
+in_ads: bool         # a linked Social Ad spent in the last 7 days (the in_ads group of pieces.paid_view)
+ran_before: bool     # a linked ad spent since 1 Nov and none in the last 7 days
+ready: bool          # stage Approved, use set and not Stories only, and not posted, scheduled or in_ads
+not_used: bool       # ready, no ad ever spent, approved more than library_not_used_days (14) days ago
+""")
+S("LibraryRow", """
+piece: PieceSummary
+usage_flags: UsageFlags
+unused_since: date?    # the day it was approved, while ready or not_used; else null
+posted_at: datetime?   # when the newest Published post went out
+""")
+S("LibraryPage", """
+items: [LibraryRow]
+next: str?
+counts: LibraryCounts  # every chip with the filters but the flag applied: pick a chip and this many show
+""")
+S("ReviewCounts", """
+approve: int           # the founder's waiting versions (0 for anyone else)
+decisions: int
+ideas: int
+rate: int              # what the default Rate view lists
+rate_parked: int       # older than the rate_park_days rule: behind the parked filter
+waiting_for_me: int    # the badge: approve + decisions + ideas for the founder; own sent-back pieces for anyone else; never rate
+""")
+S("ReviewRow", """
+queue: ReviewQueueKey
+kind: ReviewKind
+id: str                # the version id, decision id, idea id or asset id
+title: str
+piece: PieceSummary?   # version rows
+version: VersionBrief? # version rows
+asset: AssetBrief?     # asset rows (Rate)
+waiting_for: WaitingFor?
+sell: float?           # sell score of the piece's newest verdict
+verdict: VerdictLabel?
+next_slot: datetime?   # the earliest dated open post of the version (approve)
+waiting_since: datetime?
+wait_hours: int?
+for_ads: bool          # a Paid only piece: no organic post
+""")
+S("ReviewQueue", """
+queue: ReviewQueueKey
+items: [ReviewRow]
+next: str?
+counts: ReviewCounts
+""")
+S("ReviewItem", """
+queue: ReviewQueueKey  # the queue the previous and next ids walk (approve or rate)
+version: Version
+piece: PieceSummary
+posts: [PostSummary]   # every non-cancelled post that carries this version
+caption: str?
+verdict: Verdict?      # the newest final verdict of this version (also inside version)
+gate: GateResult?      # machine gate problems of the current version; null for an older version
+comments_count: int
+waiting_for: WaitingFor?
+waiting_since: datetime?
+wait_hours: int?
+next_slot: datetime?
+needs_hard_yes: bool
+hard_yes_reason: str?
+for_ads: bool
+position: int?         # 1-based place in the queue; null when the version is not in it
+total: int
+prev_id: str?
+next_id: str?
+""")
+S("RateDeferred", """
+version_id: str
+deferred: bool         # true after rate_defer, false after undo
+""")
+ENDPOINTS.update({
+    "review.queue": "ReviewQueue",
+    "review.item": "ReviewItem",
+    "pieces.library": "LibraryPage",
+    "versions.rate_defer": "RateDeferred",
+})
+# =============================================================================================
+# END v1.14
+# =============================================================================================
+
 # --------------------------------------------------------------------------- parser + checker
 SCALARS = {"str", "id", "int", "float", "bool", "date", "datetime", "time", "json"}
 RE_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -1844,10 +1966,13 @@ def type_ok(value, typ, path, errs):
             errs.append(f"{path}: expected object for {typ}")
             return
         fields = parse_shape(typ)
-        names = {f for f, _, _ in fields}
+        names = {f.rstrip("?") for f, _, _ in fields}  # v1.14: ``name?`` is an optional key
         for f, t, _ in fields:
+            optional = f.endswith("?")
+            f = f.rstrip("?")
             if f not in value:
-                errs.append(f"{path}: missing key {f} ({typ})")
+                if not optional:
+                    errs.append(f"{path}: missing key {f} ({typ})")
             else:
                 type_ok(value[f], t, f"{path}.{f}", errs)
         for k in set(value) - names:
@@ -1873,7 +1998,7 @@ def skeleton(typ):
     if typ in ENUMS:
         return ENUMS[typ][0]
     if typ in SHAPES:
-        return {f: skeleton(t) for f, t, _ in parse_shape(typ)}
+        return {f.rstrip("?"): skeleton(t) for f, t, _ in parse_shape(typ)}  # v1.14: optional keys are in the skeleton too
     return {"str": "", "id": "", "int": 0, "float": 0.0, "bool": False, "date": "2026-11-25",
             "datetime": "2026-11-25T14:05:00+02:00", "time": "09:00", "json": None}[typ]
 

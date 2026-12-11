@@ -1,0 +1,30 @@
+{
+  "queue": "decisions",
+  "items": [
+    {
+      "queue": "decisions",
+      "kind": "decision",
+      "id": "DEC-0001",
+      "title": "Which 3 reels go to the Saturday round?",
+      "piece": null,
+      "version": null,
+      "asset": null,
+      "waiting_for": "founder",
+      "sell": null,
+      "verdict": null,
+      "next_slot": null,
+      "waiting_since": "2026-11-24T09:00:00+02:00",
+      "wait_hours": 29,
+      "for_ads": false
+    }
+  ],
+  "next": null,
+  "counts": {
+    "approve": 3,
+    "decisions": 1,
+    "ideas": 7,
+    "rate": 2,
+    "rate_parked": 1051,
+    "waiting_for_me": 11
+  }
+}

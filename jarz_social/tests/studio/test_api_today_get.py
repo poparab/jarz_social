@@ -10,6 +10,7 @@ import frappe
 
 from jarz_social.api.studio import today as api
 from jarz_social.services.studio import inbox_api, today_facts, today_rules, words
+from jarz_social.services.studio import rules as rule_service
 from jarz_social.tests.studio._seed_shoots import CREATOR, FOUNDER, LEAD, STORY
 from jarz_social.tests.studio._today_world import NOW, TodayBase, dt
 from jarz_social.tests.studio.contract import assert_matches_shape
@@ -515,7 +516,7 @@ class TestEmptyAndOrdering(unittest.TestCase):
 				out = api.get()
 				assert_matches_shape(out, "today.get")
 				self.assertEqual(out["blocks"], [])
-				self.assertEqual(out["counts"], {"to_approve": 0, "decisions": 0, "ideas": 0, "to_rate": 0, "unread_notifications": 0, "total": 0})  # fmt: skip
+				self.assertEqual(out["counts"], {"to_approve": 0, "decisions": 0, "ideas": 0, "to_rate": 0, "unread_notifications": 0, "total": 0, "waiting_for_me": 0, "rate_open": 0})  # fmt: skip
 
 	def test_lines_sort_overdue_then_today_then_waiting_then_by_time(self):
 		person = {"key": "kareem", "role": "Creator", "name": "Kareem"}
@@ -544,6 +545,7 @@ class TestEmptyAndOrdering(unittest.TestCase):
 class TestQueryCount(TodayBase):
 	def count(self, role):
 		self.as_(role)
+		rule_service.clear_cache()  # a request starts with an empty rule cache (v1.14: the Library snapshot fills it)
 		words.caller_lang()  # a request finds the language in the site cache: it is not a query of the read
 		n = {"q": 0}
 		real_get_all, real_count, real_value = frappe.get_all, frappe.db.count, frappe.db.get_value
@@ -565,10 +567,12 @@ class TestQueryCount(TodayBase):
 
 	def test_no_query_per_line(self):
 		founder = self.count(FOUNDER)
-		self.assertLessEqual(founder, 35, founder)  # 27 plus the thumbs: one read per kind of row a line points at
-		self.assertLessEqual(self.count(LEAD), 34)
-		self.assertLessEqual(self.count(CREATOR), 25)
-		self.assertLessEqual(self.count(STORY), 18)
+		# v1.14: library_snapshot (the Library chip counts: posts, ads, versions, the rules) and pipeline_counts add a fixed 12 to 13 reads
+		# to every role, none per line: 35 -> 47, 34 -> 46, 25 -> 37, 18 -> 31
+		self.assertLessEqual(founder, 47, founder)  # 27 plus the thumbs: one read per kind of row a line points at
+		self.assertLessEqual(self.count(LEAD), 46)
+		self.assertLessEqual(self.count(CREATOR), 37)
+		self.assertLessEqual(self.count(STORY), 31)
 		for i in range(20):  # 20 more waiting versions cost no more queries
 			self.site.add("Studio Piece", name=f"PC-9{i}", title=f"P{i}", format="static", stage="In review", current_version=f"PC-9{i}-v1", archived=0, modified=dt(24, 12))  # fmt: skip
 			self.site.add("Studio Version", name=f"PC-9{i}-v1", piece=f"PC-9{i}", kind="static", is_current=1)

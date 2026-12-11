@@ -102,5 +102,6 @@
   "seen_help": [
     "walkthrough"
   ],
-  "csrf_token": "fixture-csrf"
+  "csrf_token": "fixture-csrf",
+  "features": []
 }

@@ -44,6 +44,7 @@
   "frames": [],
   "is_current": true,
   "awaiting_review": true,
+  "waiting_for": "founder",
   "review_outcome": null,
   "review_reason": null,
   "reviewed_by": null,

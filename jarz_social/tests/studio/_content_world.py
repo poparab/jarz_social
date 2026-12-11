@@ -58,7 +58,11 @@ class World:
 			p = mock.patch(target, lambda: NOW)
 			p.start()
 			test.addCleanup(p.stop)
-		for target in ("jarz_social.services.studio.pieces_api.today_cairo",):
+		for target in (
+			"jarz_social.services.studio.pieces_api.today_cairo",
+			"jarz_social.services.studio.inbox_api.today_cairo",  # v1.14: the Rate backlog parks what is older than 60 days
+			"jarz_social.services.studio.usage.today_cairo",  # v1.14: the Library flags
+		):
 			p = mock.patch(target, lambda: date(2026, 11, 25))
 			p.start()
 			test.addCleanup(p.stop)
