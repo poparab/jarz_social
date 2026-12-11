@@ -87,5 +87,8 @@
   "post_state": "scheduled",
   "post_reason": "Approved. It goes out at its slot.",
   "post_stage": null,
-  "where": "Feed"
+  "where": "Feed",
+  "lang": "ar",
+  "caption_ar": "٣ دقايق وبرطمانك جاهز. Build a jar in 10.\n#JarzEgypt #Jarz",
+  "caption_en": null
 }

@@ -257,7 +257,10 @@
           "post_state": "scheduled",
           "post_reason": "Approved. It goes out at its slot.",
           "post_stage": null,
-          "where": "Story"
+          "where": "Story",
+          "lang": "both",
+          "caption_ar": null,
+          "caption_en": null
         }
       ],
       "tasks": [],
@@ -457,7 +460,10 @@
           "post_state": "scheduled",
           "post_reason": "Approved. It goes out at its slot.",
           "post_stage": null,
-          "where": "Feed"
+          "where": "Feed",
+          "lang": "both",
+          "caption_ar": null,
+          "caption_en": null
         }
       ],
       "tasks": [],
@@ -594,7 +600,10 @@
           "post_state": "scheduled",
           "post_reason": "Approved. It goes out at its slot.",
           "post_stage": null,
-          "where": "Feed"
+          "where": "Feed",
+          "lang": "both",
+          "caption_ar": null,
+          "caption_en": null
         },
         {
           "id": "SP-2026-00230",
@@ -635,7 +644,10 @@
           "post_state": "needs_approval",
           "post_reason": "Waiting for Approve on the piece",
           "post_stage": null,
-          "where": "TikTok only"
+          "where": "TikTok only",
+          "lang": "both",
+          "caption_ar": null,
+          "caption_en": null
         }
       ],
       "tasks": [],

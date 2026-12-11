@@ -43,7 +43,10 @@
         "post_state": "needs_approval",
         "post_reason": "Waiting for Approve on the piece",
         "post_stage": null,
-        "where": "Feed"
+        "where": "Feed",
+        "lang": "both",
+        "caption_ar": null,
+        "caption_en": null
       },
       "old_slot": "2026-11-26T20:00:00+02:00",
       "new_slot": "2026-11-27T20:00:00+02:00",
@@ -97,7 +100,10 @@
         "post_state": "posted",
         "post_reason": "It went out.",
         "post_stage": null,
-        "where": "Trial reel"
+        "where": "Trial reel",
+        "lang": "both",
+        "caption_ar": null,
+        "caption_en": null
       },
       "old_slot": null,
       "new_slot": null,
@@ -154,7 +160,10 @@
         "post_state": "needs_approval",
         "post_reason": "Waiting for Approve on the piece",
         "post_stage": null,
-        "where": "Feed"
+        "where": "Feed",
+        "lang": "both",
+        "caption_ar": null,
+        "caption_en": null
       },
       "old_slot": null,
       "new_slot": null,
@@ -211,7 +220,10 @@
         "post_state": "scheduled",
         "post_reason": "Approved. It goes out at its slot.",
         "post_stage": null,
-        "where": "Story"
+        "where": "Story",
+        "lang": "both",
+        "caption_ar": null,
+        "caption_en": null
       },
       "old_slot": null,
       "new_slot": "2026-11-25T11:00:00+02:00",

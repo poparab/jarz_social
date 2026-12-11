@@ -40,9 +40,11 @@ def version_add(
 	gates: Json = None,
 	reading: Json = None,
 	caption: str | None = None,
+	variant_group: str | None = None,
+	lang: str | None = None,
 	request_id: str = "",
 ):
-	return service_review.version_add(piece_id, kind, media_ids, langs, frames, title, verdict, gates, reading, caption)
+	return service_review.version_add(piece_id, kind, media_ids, langs, frames, title, verdict, gates, reading, caption, variant_group, lang)
 
 
 @studio_endpoint(roles=BOT, write=True, idempotent=True)
@@ -96,11 +98,14 @@ def post_set(
 	assignee_team: str | None = None,
 	note: str | None = None,
 	base_modified: datetime | None = None,
+	lang: str | None = None,
+	caption_ar: str | None = None,
+	caption_en: str | None = None,
 	request_id: str = "",
 ):
 	return service_post.post_set(
 		post_id, piece_id, version_id, channel, slot_time, caption, posting_mode, post_how, assignee, assignee_team,
-		note, base_modified,
+		note, base_modified, lang, caption_ar, caption_en,
 	)  # fmt: skip
 
 

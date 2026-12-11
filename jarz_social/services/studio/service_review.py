@@ -335,7 +335,7 @@ def _advance_finished_file(piece: dict, media_list: list) -> None:
 	)
 
 
-def version_add(piece_id, kind, media_ids, langs, frames, title, verdict, gates, reading, caption) -> dict:
+def version_add(piece_id, kind, media_ids, langs, frames, title, verdict, gates, reading, caption, variant_group=None, lang=None) -> dict:
 	"""Add a cut. The bot may bring its verdict, gate attestations and the reading of the file with it; the
 	uploader may only add the files. The caption (when given) is only what the attestations are tied to."""
 	extras = [n for n, v in (("a verdict", verdict), ("gate checks", gates), ("a reading", reading), ("a caption", caption)) if v not in (None, "", [], {})]
@@ -360,7 +360,7 @@ def version_add(piece_id, kind, media_ids, langs, frames, title, verdict, gates,
 	version = _same_files(piece["name"], kind, media_list, frame_list)
 	if version is None:
 		_advance_finished_file(piece, media_list)
-		wire = versions_api.add(piece["name"], kind, media_list, as_list(langs, "langs"), frame_list, title)
+		wire = versions_api.add(piece["name"], kind, media_list, as_list(langs, "langs"), frame_list, title, variant_group=variant_group, lang=lang)
 		version = wire["id"]
 	if reading not in (None, "", {}):
 		save_reading("version", version, reading)

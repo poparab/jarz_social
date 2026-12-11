@@ -1877,6 +1877,21 @@ ENDPOINTS.update({
 # --------------------------------------------------------------------------- parser + checker
 SCALARS = {"str", "id", "int", "float", "bool", "date", "datetime", "time", "json"}
 RE_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# >>> restructure-c drop 3 (language data, contract 1.14): additive fields, written as optional keys like the Drop 1 block; keep this block in one place
+SHAPES["Version"] += """
+langs?: str?               # additive 1.14: ar | en | ar+en, derived from the file rows (null when no file has a language)
+lang?: str?                # additive 1.14: ar | en when this version is one language of a variant group
+variant_group?: str?       # additive 1.14: set by the service; versions of one piece that are one creative in two languages share it
+siblings?: [str]           # additive 1.14: the other version ids of the same variant group (empty when none)
+"""
+SHAPES["PostSummary"] += """
+lang?: str                # additive 1.14: ar | en | both (the language of the caption), default both
+caption_ar?: str?          # additive 1.14: the Arabic part of the caption
+caption_en?: str?          # additive 1.14: the English part of the caption; caption stays Arabic, a blank line, English
+"""
+# <<< restructure-c drop 3
+
+
 RE_DT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?[+-]\d{2}:\d{2}$")
 RE_TIME = re.compile(r"^\d{2}:\d{2}(:\d{2})?$")
 

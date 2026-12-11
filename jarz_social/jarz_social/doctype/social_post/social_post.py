@@ -43,6 +43,7 @@ class SocialPost(Document):
 			self.workflow_state = self.status or "Draft"
 		new_state = self.workflow_state
 
+		self._reconcile_caption(before)
 		self._studio_prepare(before)
 		self._normalise_options()
 		self._order_assets()
@@ -148,6 +149,16 @@ class SocialPost(Document):
 				self._rebuild_assets_from_version()
 		if self.get("studio_piece"):
 			self._labels_from_piece()
+
+	def _reconcile_caption(self, before):
+		"""Keep ``caption`` (what goes out) and ``caption_ar`` / ``caption_en`` in step (restructure C, drop 3)."""
+		from jarz_social.services.studio import language
+
+		keys = ("caption", "caption_ar", "caption_en", "lang")
+		fresh = {k: self.get(k) for k in keys}
+		old = {k: before.get(k) for k in keys} if before else None
+		for field, value in language.reconcile_caption(old, fresh).items():
+			self.set(field, value)
 
 	def _labels_from_piece(self):
 		"""Persona and situation come from the piece when the post has them empty (a story post made before its piece

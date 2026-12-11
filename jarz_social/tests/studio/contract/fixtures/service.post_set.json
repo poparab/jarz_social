@@ -88,7 +88,10 @@
     "post_state": "needs_approval",
     "post_reason": "Waiting for Approve on the piece",
     "post_stage": null,
-    "where": "TikTok only"
+    "where": "TikTok only",
+    "lang": "ar",
+    "caption_ar": "مانجا ولا فستق؟ اختاري واحد.\n#JarzEgypt #Jarz",
+    "caption_en": null
   },
   "warnings": []
 }

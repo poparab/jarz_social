@@ -130,7 +130,11 @@
           "rate",
           "comment",
           "edit_meta"
-        ]
+        ],
+        "langs": "ar+en",
+        "lang": null,
+        "variant_group": null,
+        "siblings": []
       },
       "piece": {
         "id": "PC-00163",
@@ -261,7 +265,10 @@
           "post_state": "needs_approval",
           "post_reason": "Waiting for Approve on the piece",
           "post_stage": null,
-          "where": "Feed"
+          "where": "Feed",
+          "lang": "both",
+          "caption_ar": null,
+          "caption_en": null
         }
       ],
       "caption": "اتعاملي مع نفسك بلطف. برطمان Red Velvet Cheesecake، 7 layers، وإنتي بس.\n#JarzEgypt #Jarz #JarzMoment",
@@ -475,7 +482,11 @@
           "rate",
           "comment",
           "edit_meta"
-        ]
+        ],
+        "langs": null,
+        "lang": null,
+        "variant_group": null,
+        "siblings": []
       },
       "piece": {
         "id": "PC-00188",
@@ -607,7 +618,10 @@
           "post_state": "needs_approval",
           "post_reason": "Waiting for Approve on the piece",
           "post_stage": null,
-          "where": "Feed"
+          "where": "Feed",
+          "lang": "both",
+          "caption_ar": null,
+          "caption_en": null
         }
       ],
       "caption": "مانجا ولا فستق؟ اختاري واحد، وإحنا نكمّل اللمّة.\n#JarzEgypt #Jarz",
@@ -866,7 +880,11 @@
           "rate",
           "comment",
           "edit_meta"
-        ]
+        ],
+        "langs": null,
+        "lang": null,
+        "variant_group": null,
+        "siblings": []
       },
       "piece": {
         "id": "PC-00147",
@@ -997,7 +1015,10 @@
           "post_state": "needs_approval",
           "post_reason": "Waiting for Approve on the piece",
           "post_stage": null,
-          "where": "Feed"
+          "where": "Feed",
+          "lang": "both",
+          "caption_ar": null,
+          "caption_en": null
         }
       ],
       "caption": "الطريق للبيت أحلى مع برطمان Blueberry Cheesecake على الكنبة اللي جنبك.\n#JarzEgypt #Jarz #JarzMoment",

@@ -89,8 +89,28 @@ def _list_of(value, field, what="a list"):
 	return value
 
 
+def _variant_args(piece_id, variant_group, lang) -> tuple[str | None, str | None]:
+	"""``variant_group`` (optional, text) and ``lang`` (optional, ar or en). A group holds versions of one piece only."""
+	if lang is not None and not isinstance(lang, str):
+		raise StudioValidationError("lang is ar or en.", field="lang")
+	lang = (lang or "").strip().lower() or None
+	if lang not in (None, *LANGS):
+		raise StudioValidationError("lang is ar or en.", field="lang")
+	if variant_group is not None and not isinstance(variant_group, str):
+		raise StudioValidationError("variant_group must be text.", field="variant_group")
+	group = (variant_group or "").strip() or None
+	if group and len(group) > 140:
+		raise StudioValidationError("variant_group is at most 140 characters.", field="variant_group")
+	if group:
+		other = get_all(VERSION, filters={"variant_group": group, "piece": ["!=", piece_id]}, fields=["name"])
+		if other:
+			raise StudioValidationError("That variant group belongs to another piece.", field="variant_group")
+	return group, lang
+
+
 def add(
-	piece_id, kind, media_ids=None, langs=None, frames=None, title=None, rate_prompt=None, tags=None
+	piece_id, kind, media_ids=None, langs=None, frames=None, title=None, rate_prompt=None, tags=None,
+	variant_group=None, lang=None,
 ) -> dict:
 	loader = Loader()
 	piece = _piece_row(piece_id)
@@ -107,6 +127,7 @@ def add(
 		raise StudioNotPermittedError(story_errors[0])
 	if kind not in version_rules.KINDS:
 		raise StudioValidationError("kind must be video, static, carousel or story.", field="kind")
+	group, version_lang = _variant_args(piece_id, variant_group, lang)
 	media_ids = _list_of(media_ids, "media_ids")
 	frames = _list_of(frames, "frames")
 	langs = _list_of(langs, "langs")
@@ -168,6 +189,8 @@ def add(
 		"title": (title or "").strip() or None,
 		"rate_prompt": (rate_prompt or "").strip() or None,
 		"tags": "\n".join(tag_list) or None,
+		"variant_group": group,
+		"lang": version_lang,
 		"media": [
 			{"media": m, "lang": (langs[i] if langs and langs[i] else media_rows[m].get("lang")) or None}
 			for i, m in enumerate(media_ids)

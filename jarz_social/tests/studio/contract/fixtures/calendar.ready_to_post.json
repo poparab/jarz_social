@@ -43,7 +43,10 @@
         "post_state": "scheduled",
         "post_reason": "Approved. It goes out at its slot.",
         "post_stage": null,
-        "where": "Feed"
+        "where": "Feed",
+        "lang": "both",
+        "caption_ar": null,
+        "caption_en": null
       },
       "files": [
         {

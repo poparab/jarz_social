@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta
 
 import frappe
 
-from jarz_social.services.studio import rejected
+from jarz_social.services.studio import language, rejected
 from jarz_social.services.studio import actor as actors
 from jarz_social.services.studio import (
 	approval,
@@ -62,7 +62,7 @@ ROW_FIELDS = [
 			"name", "title", "studio_piece", "studio_version", "studio_channel", "slot_time", "status", "workflow_state", "posting_mode",
 			"assignee", "assignee_team", "moment", "moment_offset_days", "caption", "caption_ready", "post_how", "studio_note",
 			"skip_reason", "posted_by", "posted_how", "published_at", "ig_permalink", "fb_permalink", "approval_hash", "content_hash",
-			"approved_by", "last_error", "attempts", "studio_fail_kind", "modified",
+			"approved_by", "last_error", "attempts", "studio_fail_kind", "modified", "lang", "caption_ar", "caption_en",
 		]
 	)
 ]  # fmt: skip
@@ -362,6 +362,7 @@ def _plan(post_id, given: dict, base_modified, *, move: bool, bot: bool = False)
 			channel != (row or {}).get("studio_channel"), piece_name != (row or {}).get("studio_piece"),
 			version_name != (row or {}).get("studio_version"), slot != cur_slot, moment != (row or {}).get("moment"),
 			"caption" in given and (_text(given["caption"], "caption", MAX_CAPTION) or None) != ((row or {}).get("caption") or None),
+			("caption_ar" in given or "caption_en" in given) and (language.join_caption(given.get("caption_ar", (row or {}).get("caption_ar")), given.get("caption_en", (row or {}).get("caption_en"))) or None) != ((row or {}).get("caption") or None),
 		]
 	)  # fmt: skip
 	if (creating or reopen or piece_name != (row or {}).get("studio_piece") or slot != cur_slot) and piece_name:
@@ -373,6 +374,23 @@ def _plan(post_id, given: dict, base_modified, *, move: bool, bot: bool = False)
 	caption = (row or {}).get("caption")
 	if "caption" in given:
 		caption = _text(given["caption"], "caption", MAX_CAPTION)
+	# Language (restructure C, drop 3): the two parts and the language; a caption sent alone is split by the server.
+	cap_ar, cap_en, cap_lang = (row or {}).get("caption_ar"), (row or {}).get("caption_en"), (row or {}).get("lang") or "both"
+	if "caption_ar" in given:
+		cap_ar = _text(given["caption_ar"], "caption_ar", MAX_CAPTION)
+	if "caption_en" in given:
+		cap_en = _text(given["caption_en"], "caption_en", MAX_CAPTION)
+	if "lang" in given:
+		cap_lang = given["lang"] or "both"
+	for err in language.lang_errors(cap_lang, cap_ar, cap_en):
+		raise StudioValidationError(err, field="lang")
+	fixed = language.reconcile_caption(
+		(row or None),
+		{"caption": caption, "caption_ar": cap_ar, "caption_en": cap_en, "lang": cap_lang},
+		keep_lang="lang" in given,
+	)
+	caption = fixed.get("caption", caption)
+	cap_ar, cap_en, cap_lang = fixed.get("caption_ar", cap_ar), fixed.get("caption_en", cap_en), fixed.get("lang", cap_lang)
 	values = {
 		"studio_piece": piece_name or None,
 		"studio_version": version_name or None,
@@ -384,6 +402,9 @@ def _plan(post_id, given: dict, base_modified, *, move: bool, bot: bool = False)
 		"moment": moment,
 		"moment_offset_days": offset,
 		"caption": caption,
+		"caption_ar": cap_ar or None,
+		"caption_en": cap_en or None,
+		"lang": cap_lang,
 		"caption_ready": 0 if derived.caption_problems(caption) else 1,
 	}
 	if "post_how" in given:
