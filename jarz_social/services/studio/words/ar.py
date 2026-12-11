@@ -527,4 +527,6 @@ TEXT = {
 	# ---- data jobs (services/studio/data_jobs.py)
 	"job.paid_only_restage.title": "نقل قطع الـ Paid only لمرحلة In review",
 	"job.paid_only_restage.desc": "قطع الـ Paid only اللي في To edit وكل الـ gates بتاعتها ناجحة بتروح In review. مفيش حاجة تانية بتتحرك.",
+	"job.restructure_c_language.title": "تعبئة بيانات اللغة للهيكل الجديد",
+	"job.restructure_c_language.desc": "الخطوة A بتملّا لغات كل version وبتجمّع النسخة العربي والإنجليزي بتاعة نفس الـ creative. الخطوة B بتقسّم الكابشن المتراكب لجزء عربي وجزء إنجليزي وبتحتفظ بالأصل. بتملّا الفاضي بس ومفيش حاجة بتتمسح. الأزواج اللي محتاجة تأكيد والكابشنات اللي محتاجة تقسيم بإيدك بتظهر في القايمة ومش بتتلمس. للمؤسس بس، وشغّلها تاني لحد ما مفيش حاجة تفضل.",
 }

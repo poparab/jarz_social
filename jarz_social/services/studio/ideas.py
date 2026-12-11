@@ -12,7 +12,7 @@ from contextlib import contextmanager
 
 import frappe
 
-from jarz_social.services.studio import actor, flags, lookups, notify, paging, words
+from jarz_social.services.studio import actor, content, flags, lookups, notify, paging, words
 from jarz_social.services.studio.errors import (
 	StudioAlreadyDoneError,
 	StudioNotFoundError,
@@ -34,6 +34,11 @@ FORMATS = ("reel", "trial", "static", "carousel", "story")
 LIST_STATUSES = ("Open", "Kept", "Dropped")
 EDITABLE = ("title", "title_ar", "hook", "format", "angle", "flavour_ids")
 TEXT_FIELDS = ("title_ar", "hook", "angle")
+
+# Where the piece will be used, asked when an idea is kept (restructure C, the Review app sends it). Optional while the
+# app that sends it is not out: a kept idea without ``use`` makes a piece with no use, as before. The founder's rule is
+# that it is required once the app ships; flip this to True in that release (a test pins both states).
+KEEP_REQUIRES_USE = False
 
 
 # ---- reading ---------------------------------------------------------------------------------
@@ -206,11 +211,20 @@ def _decided(row):
 		raise StudioAlreadyDoneError(_hydrate([row])[0], f"This idea was already {str(row['status']).lower()}.")
 
 
-def keep(idea_id, assignee=None) -> dict:
-	"""Kept: create the piece at stage Idea from the idea and link both ways. Returns ``{idea, piece}``."""
+def keep(idea_id, assignee=None, use=None) -> dict:
+	"""Kept: create the piece at stage Idea from the idea and link both ways. Returns ``{idea, piece}``. ``use`` (one of
+	``content.USES``) is the piece's use; required once ``KEEP_REQUIRES_USE`` is on."""
 	idea_id = _need(idea_id, "idea_id")
 	row = _row(idea_id)
 	_decided(row)
+	use = _text(use)
+	if use:
+		matches = [u for u in content.USES if u.lower() == use.lower()]
+		if not matches:
+			raise StudioValidationError(words.line("piece.use_required"), field="use")
+		use = matches[0]
+	elif KEEP_REQUIRES_USE:
+		raise StudioValidationError(words.line("piece.use_required"), field="use")
 	assignee = _text(assignee)
 	person = None
 	if assignee:
@@ -221,6 +235,10 @@ def keep(idea_id, assignee=None) -> dict:
 		raise StudioValidationError(
 			"Give the idea a format (reel, trial, static, carousel or story) before keeping it.", field="format"
 		)
+	if use:
+		errs = content.conflicts_of(row["format"], use)
+		if errs:
+			raise StudioValidationError(errs[0], field="use")
 	idea = frappe.get_doc("Studio Idea", idea_id)
 	flavours = [r.get("flavour") for r in idea.get("flavours") or [] if r.get("flavour")]
 	with _service_flag():
@@ -230,6 +248,7 @@ def keep(idea_id, assignee=None) -> dict:
 				"title": row["title"],
 				"title_ar": row.get("title_ar"),
 				"format": row["format"],
+				"use": use or None,
 				"stage": "Idea",  # a new piece may only start at Idea
 				"flavours": _flavour_rows(flavours),
 				"assignee": assignee,

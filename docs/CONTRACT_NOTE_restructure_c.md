@@ -22,3 +22,21 @@ Drop 3 (language):
 
 ## Merge notes
 `Version` carries both field sets (`waiting_for` and the language keys). `perf_outputs.json` was regenerated; both parents' keys are all present with unchanged values (additive only).
+
+## Release additions (branch `studio/rc-release`, still contract 1.14, all optional)
+
+Branch `studio/rc-release` = `studio/rc-backend` + `origin/main` (paid-review, posting-owner, jobs-api, share-publish). The contract is 1.14 with the jobs endpoints (`jobs.list`, `jobs.preview`, `jobs.apply`, `jobs.runs`) included. Apply to `systems/studio-rebuild/API_CONTRACT.md` in the marketing repo.
+
+New request params (no response shape changes):
+- `pieces.board` and `pieces.list`: `use` = `paid` (use includes paid: Feed + paid, Trial + paid, Paid only), `feed` (use includes feed or trial: Feed only, Feed + paid, Trial only, Trial + paid) or one exact use (case does not matter). It narrows the whole list, counts and columns included, not only the loaded cards. With `mode=paid` the two are intersected. Anything else is VALIDATION on `use`.
+- `pieces.library`: `lang` = `ar`, `en` or `ar+en`, equal to the current version's `langs` (so `ar` does not include `ar+en`; a version with no file language matches none). The chip `counts` follow it, like every filter but `flag`. Anything else is VALIDATION on `lang`.
+- `ideas.keep`: `use` (one of the six uses, case does not matter), checked against the idea's format (same rules as `pieces.create`), written on the new piece. Optional today. `services/studio/ideas.py` has the constant `KEEP_REQUIRES_USE = False`; set it to `True` in the release that ships the Review app (a missing `use` is then VALIDATION on `use`). A test pins both states.
+- `calendar.post_set` and `service.post_set` already list `lang`, `caption_ar` and `caption_en` in their endpoint signatures and accept them (rc-lang); a test now pins that. The contract text must list them in the `post_set` request table.
+
+Data job `restructure_c_language` (registry `services/studio/data_jobs.py`; the bench `run_language` route is no longer used):
+- `apply_policy` `founder`: only the founder's login applies it; `max_items` 500 (the registry ceiling).
+- Params: `step_a` (bool, default true: version langs and pairs), `step_b` (bool, default true: split captions), `batch` (int, default 400, cut to 1..500: the most records one run changes; run again for the rest, filled rows are skipped, `counts.more_to_run` says so).
+- Preview `counts`: per step the numbers, `samples`, and for A `pairs_to_confirm_list` (and `group_samples`), for B `needs_a_human_split_list` (each list shows 50; the report file has all). `items` are the records it would change (`id`, `step`, ...). The full report is written to the site's `private/files` and named in `report_file`.
+- Fills empty fields only, never writes `caption`, never touches `modified`.
+
+`studio_restructure` (Studio Settings) defaults to `off` (DocType default; `session.me.features` treats a missing, blank or unknown value as off). Tests: `tests/studio/test_restructure_release.py`.

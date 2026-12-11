@@ -164,3 +164,23 @@ def _paid_only_restage(dry_run: bool, **_params) -> dict:
 
 
 register("paid_only_restage", _paid_only_restage, BOT_AFTER_PREVIEW, max_items=200)
+
+
+def _restructure_c_language(dry_run: bool, step_a: bool = True, step_b: bool = True, batch: int = 400, **_params) -> dict:
+	"""Restructure C language data: A fills version langs and pairs, B splits stacked captions. Bench execution is not a route."""
+	from jarz_social.patches.restructure_c import language_data
+
+	return language_data.run_job(dry_run=dry_run, step_a=step_a, step_b=step_b, batch=max(1, min(int(batch), MAX_ITEMS_CEILING)))
+
+
+register(
+	"restructure_c_language",
+	_restructure_c_language,
+	FOUNDER,
+	max_items=MAX_ITEMS_CEILING,
+	params={
+		"step_a": {"type": "bool", "default": True},
+		"step_b": {"type": "bool", "default": True},
+		"batch": {"type": "int", "default": 400},
+	},
+)

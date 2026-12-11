@@ -66,6 +66,28 @@ HISTORY_SHOWN = 20
 VERDICT_FILTERS = ("RUN", "FIX", "DROP", "none")
 MODES = ("organic", "paid")  # API_CONTRACT 1.13: the organic / paid switch; paid = reels, trial reels, statics, carousels
 PAID_FORMATS = ("reel", "trial", "static", "carousel")
+# The ``use`` filter of board and list (additive 1.14): ``paid`` = the use includes paid, ``feed`` = the use includes feed or
+# trial, or one exact use. Narrows the whole list, not only the cards the app has loaded.
+USE_GROUPS = {
+	"paid": tuple(u for u in content.USES if "paid" in u.lower()),
+	"feed": tuple(u for u in content.USES if "feed" in u.lower() or "trial" in u.lower()),
+}
+
+
+def _use_filter(use, mode=None):
+	"""The ``use`` values a ``use`` filter allows (None when no filter asked), within ``mode`` paid when that is on too."""
+	if use in (None, ""):
+		return None
+	key = str(use).strip()
+	allowed = USE_GROUPS.get(key.lower())
+	if allowed is None:
+		exact = [u for u in content.USES if u.lower() == key.lower()]
+		if not exact:
+			raise StudioValidationError("use must be paid, feed or one of: " + ", ".join(content.USES) + ".", field="use")
+		allowed = tuple(exact)
+	if mode == "paid":
+		allowed = tuple(u for u in allowed if u in USE_GROUPS["paid"])
+	return list(allowed)
 SORTS = ("recent", "rating")
 DEFAULT_PER_STAGE, MAX_PER_STAGE = 20, 50
 
@@ -409,7 +431,7 @@ def _mode(mode):
 
 def _filters(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None,
              include_parked=True, parked_only=False, due_before=None, stage=None, batch=None, route=None,
-             exclude_format=None, include_rejected=False, mode=None):  # fmt: skip
+             exclude_format=None, include_rejected=False, mode=None, use=None):  # fmt: skip
 	"""Plain ``Studio Piece`` filters as a dict (used for lists, counts and the board). A rejected piece is left out
 	unless ``stage`` asks for Rejected or ``include_rejected`` is set (API_CONTRACT 1.13); ``mode`` is the organic /
 	paid switch (organic leaves out Paid only; paid keeps the pieces whose use includes paid, creatives only)."""
@@ -422,6 +444,9 @@ def _filters(assignee=None, format=None, persona=None, situation=None, layer=Non
 	elif mode == "paid":
 		f["use"] = ["like", "%paid%"]
 		f["format"] = ["in", list(PAID_FORMATS)]
+	wanted = _use_filter(use, mode)
+	if wanted is not None:
+		f["use"] = ["in", wanted or ["-"]]  # nothing allowed: matches no piece
 	f.update(_people_filter(assignee))
 	for key, value, allowed in (
 		("format", format, content.FORMATS), ("persona", persona, PERSONAS),
@@ -569,7 +594,7 @@ class Derived:
 
 def board(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None, q=None,
           include_parked=False, limit_per_stage=None, batch=None, week=None, verdict=None, route=None,
-          ready_for_ads=None, needs_verdict=None, sort=None, exclude_format=None, mode=None) -> dict:  # fmt: skip
+          ready_for_ads=None, needs_verdict=None, sort=None, exclude_format=None, mode=None, use=None) -> dict:  # fmt: skip
 	hidden = hide.parse(exclude_format)
 	n = DEFAULT_PER_STAGE if limit_per_stage in (None, "") else int(limit_per_stage)
 	if not 1 <= n <= MAX_PER_STAGE:
@@ -590,6 +615,7 @@ def board(assignee=None, format=None, persona=None, situation=None, layer=None, 
 		route=route,
 		exclude_format=hidden,
 		mode=mode,
+		use=use,
 	)
 	# one light read of every matching piece (stage, parked, modified), counted and cut into pages here, then one read of the
 	# few columns' worth of rows the pages show: the same answer as a count and a page per stage, in two queries
@@ -644,11 +670,11 @@ def _board_cursor(ask, items) -> str:
 def list_(
 	stage=None, assignee=None, format=None, q=None, parked=None, due_before=None, limit=None, after=None,
 	batch=None, situation=None, week=None, verdict=None, route=None, ready_for_ads=None, needs_verdict=None, sort=None,
-	exclude_format=None, mode=None,
+	exclude_format=None, mode=None, use=None,
 ) -> dict:  # fmt: skip
 	filters = _filters(
 		assignee=assignee, format=format, stage=stage, parked_only=bool(parked), due_before=due_before,
-		situation=situation, batch=batch, route=route, exclude_format=hide.parse(exclude_format), mode=mode,
+		situation=situation, batch=batch, route=route, exclude_format=hide.parse(exclude_format), mode=mode, use=use,
 	)  # fmt: skip
 	ask = Derived(verdict, needs_verdict, ready_for_ads, week, sort)
 	if not ask.active:

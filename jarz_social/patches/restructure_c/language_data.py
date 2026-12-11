@@ -57,6 +57,24 @@ def _dt(v):
 		return None
 
 
+class Budget:
+	"""The most records one run may change (the job's ``batch`` param). ``None`` means no limit. A record that does not fit
+	is counted as deferred and picked up by the next run, because filled rows are skipped."""
+
+	def __init__(self, limit=None):
+		self.left = None if limit is None else int(limit)
+		self.deferred = 0
+
+	def take(self, n: int = 1) -> bool:
+		if self.left is None:
+			return True
+		if self.left >= n:
+			self.left -= n
+			return True
+		self.deferred += n
+		return False
+
+
 def _default_report_path(kind: str) -> str:
 	folder = Path(frappe.get_site_path("private", "files"))
 	folder.mkdir(parents=True, exist_ok=True)
@@ -66,7 +84,9 @@ def _default_report_path(kind: str) -> str:
 # ------------------------------------------------------------------ step A
 
 
-def step_a_versions(dry_run: bool = True) -> dict:
+def step_a_versions(dry_run: bool = True, budget: Budget | None = None, items: list | None = None) -> dict:
+	budget = budget or Budget()
+	items = [] if items is None else items
 	versions = frappe.get_all(
 		"Studio Version",
 		fields=["name", "piece", "version_no", "title", "legacy_group", "creation", "langs", "lang", "variant_group"],
@@ -87,7 +107,10 @@ def step_a_versions(dry_run: bool = True) -> dict:
 		if not derived:
 			out["langs_blank_no_language"] += 1
 		elif not v.get("langs"):
+			if not budget.take():
+				continue
 			out["langs_to_fill"] += 1
+			items.append({"id": v["name"], "step": "A", "set": "langs", "to": derived})
 			if len(out["samples"]) < SAMPLE:
 				out["samples"].append({"version": v["name"], "langs": derived})
 			if not dry_run:
@@ -125,11 +148,15 @@ def step_a_versions(dry_run: bool = True) -> dict:
 		if reason:
 			out["pairs_to_confirm"].append({"piece": key[1], "versions": [m["name"] for m in members], "reason": reason})
 			continue
+		if not budget.take(len(members)):
+			continue
 		group = f"{key[1]}-g{min(int(m['version_no'] or 0) for m in members)}"
+		items.extend({"id": m["name"], "step": "A", "set": "variant_group", "to": group} for m in members)
 		out["groups"].append({"variant_group": group, "versions": {m["name"]: m["marker"] for m in members}})
 		if not dry_run:
 			for m in members:
 				frappe.db.set_value("Studio Version", m["name"], {"variant_group": group, "lang": m["lang"] or m["marker"]}, update_modified=False)
+	out["deferred"] = budget.deferred
 	out["groups_count"] = len(out["groups"])
 	out["pairs_to_confirm_count"] = len(out["pairs_to_confirm"])
 	return out
@@ -138,7 +165,9 @@ def step_a_versions(dry_run: bool = True) -> dict:
 # ------------------------------------------------------------------ step B
 
 
-def step_b_captions(dry_run: bool = True) -> dict:
+def step_b_captions(dry_run: bool = True, budget: Budget | None = None, items: list | None = None) -> dict:
+	budget = budget or Budget()
+	items = [] if items is None else items
 	posts = frappe.get_all(
 		"Social Post",
 		fields=["name", "caption", "lang", "caption_ar", "caption_en", "caption_legacy", "studio_channel"],
@@ -160,7 +189,10 @@ def step_b_captions(dry_run: bool = True) -> dict:
 		if s["status"] == "needs_human":
 			out["needs_human"].append({"post": p["name"], "reason": s["reason"], "start": cap[:120]})
 			continue
+		if not budget.take():
+			continue
 		out[s["status"]] += 1
+		items.append({"id": p["name"], "step": "B", "status": s["status"], "lang": s["lang"]})
 		if len(out["samples"]) < SAMPLE:
 			out["samples"].append({"post": p["name"], "status": s["status"], "lang": s["lang"], "ar": s["ar"][:80], "en": s["en"][:80]})
 		if not dry_run:
@@ -170,6 +202,7 @@ def step_b_captions(dry_run: bool = True) -> dict:
 				{"caption_legacy": cap, "caption_ar": s["ar"] or None, "caption_en": s["en"] or None, "lang": s["lang"]},
 				update_modified=False,
 			)
+	out["deferred"] = budget.deferred
 	out["needs_human_count"] = len(out["needs_human"])
 	done = out["split"] + out["single_ar"] + out["single_en"]
 	out["clean_share"] = round(done / max(1, done + out["needs_human_count"]), 3)
@@ -192,3 +225,43 @@ def run_language(dry_run: bool = True, report_path: str | None = None, steps: st
 	path = report_path or _default_report_path("language")
 	Path(path).write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
 	return path
+
+
+# ------------------------------------------------------------------ the registered data job
+
+
+JOB_LIST_CAP = 50  # rows of each "to confirm" / "needs a human" list a job run carries (the report file holds them all)
+
+
+def run_job(dry_run: bool = True, step_a: bool = True, step_b: bool = True, batch: int = 400) -> dict:
+	"""The data job ``restructure_c_language`` (services/studio/data_jobs.py): steps A and B as params, at most ``batch``
+	records per run (run again for the rest: filled rows are skipped). Returns the job shape: ``counts`` (numbers plus
+	the samples and the two lists a person confirms), ``items`` (the records changed or, on a preview, to change) and the
+	report file with the full lists. Never commits: the endpoint owns the transaction."""
+	budget, items = Budget(batch), []
+	report = {"mode": "dry_run" if dry_run else "applied", "at": datetime.now().isoformat(timespec="seconds"), "steps": {}}
+	counts: dict = {}
+	if step_a:
+		a = step_a_versions(dry_run, budget, items)
+		report["steps"]["A_versions"] = a
+		counts["A_versions"] = {
+			"versions": a["versions"], "langs_to_fill": a["langs_to_fill"], "langs_already_set": a["langs_already_set"],
+			"langs_blank_no_language": a["langs_blank_no_language"], "langs_differ": len(a["langs_differ"]),
+			"groups": a["groups_count"], "pairs_to_confirm": a["pairs_to_confirm_count"], "deferred": a["deferred"],
+			"samples": a["samples"][:10], "group_samples": a["groups"][:10],
+			"pairs_to_confirm_list": a["pairs_to_confirm"][:JOB_LIST_CAP],
+		}
+	if step_b:
+		b = step_b_captions(dry_run, budget, items)
+		report["steps"]["B_captions"] = b
+		counts["B_captions"] = {
+			"posts": b["posts"], "no_caption": b["no_caption"], "already_done": b["already_done"], "split": b["split"],
+			"single_ar": b["single_ar"], "single_en": b["single_en"], "needs_human": b["needs_human_count"],
+			"clean_share": b["clean_share"], "deferred": b["deferred"], "samples": b["samples"][:10],
+			"needs_a_human_split_list": b["needs_human"][:JOB_LIST_CAP],
+		}
+	counts["batch"] = batch
+	counts["more_to_run"] = budget.deferred > 0
+	path = _default_report_path("language")
+	Path(path).write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+	return {"counts": counts, "items": items, "report_file": path}

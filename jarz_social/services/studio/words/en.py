@@ -502,4 +502,6 @@ TEXT = {
 	# ---- data jobs (services/studio/data_jobs.py)
 	"job.paid_only_restage.title": "Move Paid only pieces to In review",
 	"job.paid_only_restage.desc": "Paid only pieces at To edit whose gates pass move to In review. Nothing else moves.",
+	"job.restructure_c_language.title": "Fill the language data for the restructure",
+	"job.restructure_c_language.desc": "Step A fills each version's languages and pairs the Arabic and English versions of one creative. Step B splits each stacked caption into its Arabic and English parts and keeps the original. Only empty fields are filled, nothing is deleted. Pairs to confirm and captions that need a human split are listed, not touched. Founder only; run again until nothing is left.",
 }

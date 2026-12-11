@@ -32,10 +32,11 @@ def board(
 	sort: str | None = None,
 	exclude_format: str | None = None,
 	mode: str | None = None,
+	use: str | None = None,
 ):
 	return service.board(
 		assignee, format, persona, situation, layer, flavour_id, q, include_parked, limit_per_stage,
-		batch, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format, mode,
+		batch, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format, mode, use,
 	)  # fmt: skip
 
 
@@ -59,10 +60,11 @@ def list(
 	sort: str | None = None,
 	exclude_format: str | None = None,
 	mode: str | None = None,
+	use: str | None = None,
 ):
 	return service.list_(
 		stage, assignee, format, q, parked, due_before, limit, after,
-		batch, situation, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format, mode,
+		batch, situation, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format, mode, use,
 	)  # fmt: skip
 
 
@@ -88,11 +90,12 @@ def library(
 	limit: int | None = None,
 	include_rejected: bool | None = None,
 	exclude_format: str | None = None,
+	lang: str | None = None,
 ):
 	"""The Library (API_CONTRACT 1.14): every finished piece with its usage flags; replaces ``ready`` and ``paid_view``."""
 	from jarz_social.services.studio import library_api
 
-	return library_api.library(flag, use, format, flavour_id, q, after, limit, bool(include_rejected), exclude_format)
+	return library_api.library(flag, use, format, flavour_id, q, after, limit, bool(include_rejected), exclude_format, lang)
 
 
 @studio_endpoint(roles=(roles.F, roles.L))

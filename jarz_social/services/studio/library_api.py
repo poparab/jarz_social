@@ -20,6 +20,7 @@ from jarz_social.services.studio.wire import piece as piece_wire
 
 PIECE = pieces_api.PIECE
 STAGES = ("In review", "Approved", "Scheduled", "Posted", "Read")
+LANGS = ("ar", "en", "ar+en")  # the ``lang`` filter: equals the current version's ``langs`` (derived from its files)
 SWEEP_FIELDS = ["name", "stage", "use", "format", "current_version", "modified", "title", "parked"]
 
 
@@ -35,7 +36,7 @@ def _flavour_names(flavour_id):
 	return sorted({r["parent"] for r in linked}) or ["-"]
 
 
-def sweep(use=None, format=None, flavour_id=None, q=None, include_rejected=False, hidden=()) -> list[dict]:
+def sweep(use=None, format=None, flavour_id=None, q=None, include_rejected=False, hidden=(), lang=None) -> list[dict]:
 	"""Light piece rows of the Library, newest change first, with every filter but the usage flag applied."""
 	stages = list(STAGES) + ([content.REJECTED] if include_rejected else [])
 	filters: dict = {"archived": ["!=", 1], "stage": ["in", stages]}
@@ -49,6 +50,10 @@ def sweep(use=None, format=None, flavour_id=None, q=None, include_rejected=False
 		filters["name"] = ["in", _flavour_names(flavour_id)]
 	rows = get_all(PIECE, filters=filters, or_filters=pieces_api._or_filters(q), fields=SWEEP_FIELDS, order_by="modified desc")
 	rows = [r for r in rows if r.get("stage") != content.REJECTED or r.get("current_version")]
+	if lang:  # the language of the current version's files, as Studio Version.langs derives it
+		versions = sorted({r["current_version"] for r in rows if r.get("current_version")})
+		langs = {v["name"]: (v.get("langs") or "") for v in get_all("Studio Version", filters={"name": ["in", versions]}, fields=["name", "langs"])} if versions else {}
+		rows = [r for r in rows if langs.get(r.get("current_version")) == lang]
 	return sorted(rows, key=lambda r: (str(r.get("modified") or ""), r["name"]), reverse=True)
 
 
@@ -88,15 +93,16 @@ def _row(summary, got) -> dict:
 	}
 
 
-def library(flag=None, use=None, format=None, flavour_id=None, q=None, after=None, limit=None, include_rejected=False, exclude_format=None) -> dict:
+def library(flag=None, use=None, format=None, flavour_id=None, q=None, after=None, limit=None, include_rejected=False, exclude_format=None, lang=None) -> dict:
 	flag = _choice(flag, derived.USAGE_KEYS, "flag")
 	use = _choice(use, content.USES, "use")
 	format = _choice(format, content.FORMATS, "format")
+	lang = _choice(lang, LANGS, "lang")
 	hidden = hide.parse(exclude_format)
 	n = paging.clamp_limit(limit)
 	rule_service.preload()
 	loader = Loader(memo=True)
-	rows = sweep(use, format, flavour_id, q, bool(include_rejected), hidden)
+	rows = sweep(use, format, flavour_id, q, bool(include_rejected), hidden, lang)
 	found = usage.load(rows, loader)
 	counts = counts_of(found, len(rows))
 	kept = [r for r in rows if flag is None or found[r["name"]]["flags"][flag]]
