@@ -20,8 +20,13 @@ PIECE_FIELDS = [
 	"script_screen_en", "script_block", "script_holds", "script_notes", "own_text", "ad_copy", "note", "note_lines_json", "why", "score",
 	"source_key", "current_version", "verdict_label", "verdict_phase", "verdict_stale", "next_post", "paid_state",
 	"archived", "owner", "creation", "modified",
+	"ad_decision", "ad_decision_reason", "ad_decision_by", "ad_decision_at", "ad_decision_version", "origin", "parent_piece",
+	"reference", "why_it_won", "angle", "hook",
 ]  # fmt: skip
 SCRIPT_LINE_FIELDS = ["parent", "lang", "t", "line", "idx"]
+
+
+_NOT_ASKED = object()  # ``paid_result`` is left out of a summary the caller did not ask it for
 
 
 def holds_of(value) -> list[str]:
@@ -76,13 +81,15 @@ def summary(
 	roles=(),
 	action_state=None,
 	waiting_for=None,
+	ad_decision=None,
+	paid_result=_NOT_ASKED,
 ) -> dict:
 	"""``PieceSummary``. ``flavours``: ``[FlavourRef]``; ``assignee``: ``PersonRef``; ``picture``: ``Media``;
 	``verdict``: ``VerdictBrief``; ``current_version``: ``VersionBrief``; ``next_post``: ``PostBrief``;
 	``blocked``: ``Blocked``; each or None."""
 	state = dict(row)
 	state.update(action_state or {})
-	return {
+	out = {
 		"id": row.get("name"),
 		"legacy_id": text_or_none(row.get("legacy_id")),
 		"title": row.get("title"),
@@ -112,6 +119,30 @@ def summary(
 		"blocked": blocked,
 		"modified": iso_dt(row.get("modified")),
 		"actions": actions_for("Piece", roles, state),
+		# contract 1.15 (paid cycle): all additive
+		"ad_decision": ad_decision,
+		"origin": text_or_none(row.get("origin")) or "new",
+		"parent_piece": text_or_none(row.get("parent_piece")),
+		"reference": text_or_none(row.get("reference")),
+		"why_it_won": text_or_none(row.get("why_it_won")),
+		"angle": text_or_none(row.get("angle")),
+		"hook": text_or_none(row.get("hook")),
+	}
+	if paid_result is not _NOT_ASKED:  # only where the contract lists it (get, library, paid_view, review): the reads cost queries
+		out["paid_result"] = paid_result
+	return out
+
+
+def ad_decision_wire(row, people) -> dict | None:
+	"""``AdDecision`` (contract 1.15) from the piece's ``ad_decision*`` fields, or None while there is no call."""
+	decision = text_or_none(row.get("ad_decision"))
+	if not decision:
+		return None
+	return {
+		"decision": decision,
+		"reason": text_or_none(row.get("ad_decision_reason")),
+		"by": people.key(row.get("ad_decision_by")) if row.get("ad_decision_by") else None,
+		"at": iso_dt(row.get("ad_decision_at")),
 	}
 
 
@@ -174,6 +205,7 @@ def piece(
 	next_moves,
 	history,
 	history_total: int,
+	variations=(),
 ) -> dict:
 	"""The full ``Piece``: the summary (``base``, from ``summary``) plus script, text fields, versions, posts,
 	reads, ads, shots, verdicts, the machine gate, the allowed moves and the newest history."""
@@ -207,6 +239,7 @@ def piece(
 			"next_moves": next_moves,
 			"history": history,
 			"history_total": int(history_total),
+			"variations": list(variations),  # contract 1.15: the pieces that began as variations of this one
 		}
 	)
 	return out
@@ -214,7 +247,10 @@ def piece(
 
 # ---- history (core Version rows of a Studio Piece, ``track_changes``) ----------------------------------------
 
-_SKIP_HISTORY_FIELDS = ("modified", "modified_by", "idx", "creation", "owner", "docstatus")
+_SKIP_HISTORY_FIELDS = (
+	"modified", "modified_by", "idx", "creation", "owner", "docstatus",
+	"ad_decision_by", "ad_decision_at", "ad_decision_version",  # the words of ``ad_decision`` and its reason carry them
+)  # fmt: skip
 _LABELS = (
 	"due_date", "assignee", "assignee_team", "title", "title_ar", "use", "route", "lane", "note", "parked", "stage",
 )  # the words for them: ``hlabel.<field>`` in words/
@@ -233,6 +269,16 @@ def _history_summary(field, old, new, people):
 		return words.line("hist.parked", new=new) if new else words.line("hist.unparked")
 	if field == "assignee":
 		return words.line("hist.assigned", name=name(new)) if new else words.line("hist.unassigned")
+	if field == "ad_decision":
+		if new == "taken":
+			return words.line("hist.ad_taken")
+		if new == "refused":
+			return words.line("hist.ad_refused")
+		if new == "edit_asked":
+			return words.line("hist.ad_edit_asked")
+		return words.line("hist.ad_cleared")
+	if field == "ad_decision_reason":
+		return words.line("hist.ad_reason", reason=new) if new else words.line("hist.ad_reason_off")
 	if field == "assignee_team":
 		return words.line("hist.team", team=words.term("team", new)) if new else words.line("hist.team_off")
 	if field == "due_date":

@@ -102,7 +102,14 @@
           "move",
           "park",
           "add_version"
-        ]
+        ],
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null
       },
       "version_id": "PC-00163-v2",
       "n": 3,
@@ -199,7 +206,14 @@
           "move",
           "park",
           "add_version"
-        ]
+        ],
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null
       },
       "version_id": "PC-00188-v1",
       "n": 3,
@@ -294,7 +308,14 @@
           "move",
           "park",
           "add_version"
-        ]
+        ],
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null
       },
       "version_id": "PC-00147-v1",
       "n": 3,
@@ -437,7 +458,14 @@
           "move",
           "park",
           "add_version"
-        ]
+        ],
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null
       },
       "version_id": "PC-00163-v2",
       "person": {
@@ -533,7 +561,14 @@
           "move",
           "park",
           "add_version"
-        ]
+        ],
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null
       },
       "version_id": "PC-00147-v1",
       "person": {

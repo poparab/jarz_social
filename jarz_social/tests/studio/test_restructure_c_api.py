@@ -135,7 +135,7 @@ class TestLibraryFilters(LibraryCase):
 	def test_counts_are_the_chips(self):
 		self.assertEqual(
 			self.library()["counts"],
-			{"all": 10, "posted": 1, "scheduled": 1, "in_ads": 1, "ran_before": 1, "ready": 3, "not_used": 1}  # all: the 8 L- pieces and the two pieces In review of the world,
+			{"all": 10, "posted": 1, "scheduled": 1, "in_ads": 1, "ran_before": 1, "ready": 3, "not_used": 1, "refused": 0}  # all: the 8 L- pieces and the two pieces In review of the world,
 		)
 
 	def test_each_flag_filter_lists_its_pieces(self):
@@ -202,6 +202,9 @@ class TestLibraryFilters(LibraryCase):
 				self.call(pieces.library, limit=5)
 			return q.n
 
+		for i in range(5):  # 1.15: the page's pieces carry linked ads (the paid result reads the ads and their days)
+			self.lib(f"S{i}", stage="Approved")
+			self.ad(f"SA{i}", f"S{i}", TEST, [(date(2026, 11, 24), 10, 1)])
 		small = reads()
 		for i in range(30):
 			self.lib(f"M{i}", stage="Posted" if i % 3 == 0 else "Approved", posts=["Published"] if i % 3 == 0 else [])
@@ -639,7 +642,7 @@ class TestTodayAdditions(TodayBase):
 	def test_library_snapshot_and_pipeline_counts(self):
 		out = self.get()
 		snap = out["library_snapshot"]
-		self.assertEqual(set(snap), {"all", "posted", "scheduled", "in_ads", "ran_before", "ready", "not_used"})
+		self.assertEqual(set(snap), {"all", "posted", "scheduled", "in_ads", "ran_before", "ready", "not_used", "refused"})
 		self.assertGreaterEqual(snap["all"], 2)  # the pieces In review
 		pipe = out["pipeline_counts"]
 		self.assertEqual(list(pipe), ["Idea", "Script", "To shoot", "To edit", "In review", "Approved", "Scheduled", "Posted", "Read"])

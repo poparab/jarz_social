@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from jarz_social.services.studio import hide, paid_results, pieces_api, rejected
+from jarz_social.services.studio import derived, hide, paid_results, pieces_api, rejected
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio.common import to_date
 from jarz_social.services.studio.load import Loader, get_all
@@ -38,13 +38,17 @@ def uses_paid(use) -> bool:
 
 def classify(
 	*, week_spend: float, period_spend: float, verdict: str | None, stage: str | None, paid_use: bool,
+	ad_decision: str | None = None,
 ) -> str | None:
-	"""The group of one piece, or None (it is in none). Pure: the first group that fits."""
+	"""The group of one piece, or None (it is in none). Pure: the first group that fits.
+
+	Contract 1.15: a piece Ali refused or sent back for an edit is not For ads (``ready`` and ``needs_fix``); it is still
+	shown in ``in_ads`` and ``ran_before`` when an ad of it spent."""
 	if week_spend > 0:
 		return "in_ads"
 	if period_spend > 0:
 		return "ran_before"
-	if not paid_use:
+	if not paid_use or ad_decision in derived.OUT_OF_ADS:
 		return None
 	if verdict == "FIX":
 		return "needs_fix"
@@ -132,7 +136,7 @@ def paid_view(exclude_format=None) -> dict:
 			continue
 		group = classify(
 			week_spend=acc["week"]["spend"], period_spend=acc["period"]["spend"], verdict=verdict,
-			stage=p.get("stage"), paid_use=uses_paid(p.get("use")),
+			stage=p.get("stage"), paid_use=uses_paid(p.get("use")), ad_decision=p.get("ad_decision"),
 		)
 		if group:
 			buckets[group].append((p, acc, verdict))
@@ -143,7 +147,7 @@ def paid_view(exclude_format=None) -> dict:
 	summaries = {
 		w["id"]: w
 		for w in loader.piece_summaries(
-			list({p["name"]: p for items in shown.values() for p, _a, _v in items}.values())
+			list({p["name"]: p for items in shown.values() for p, _a, _v in items}.values()), with_paid=True
 		)
 	}
 

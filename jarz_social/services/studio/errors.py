@@ -102,6 +102,39 @@ class StudioNotFoundError(StudioError, frappe.DoesNotExistError):
 		frappe.DoesNotExistError.__init__(self, self.message)
 
 
+class StudioNotForAdsError(StudioError, frappe.ValidationError):
+	"""Contract 1.15: a call on the paid cycle names a piece that is not in For ads (approved, use includes paid, not Rejected)."""
+
+	code, status = "NOT_FOR_ADS", 422
+	default_message = "This piece is not ready for ads."
+
+	def __init__(self, message=None, field="piece_id"):
+		self._init_studio(message, field=field)
+		frappe.ValidationError.__init__(self, self.message)
+
+
+class StudioReasonRequiredError(StudioError, frappe.ValidationError):
+	"""Contract 1.15: a refusal or an edit request without its reason (at least 5 characters)."""
+
+	code, status = "REASON_REQUIRED", 422
+	default_message = "Say why."
+
+	def __init__(self, message=None, field="reason"):
+		self._init_studio(message, field=field)
+		frappe.ValidationError.__init__(self, self.message)
+
+
+class StudioRemakeFromOriginalError(StudioError, frappe.ValidationError):
+	"""Contract 1.15: a remake starts from the competitor original, never from one of our own remakes."""
+
+	code, status = "REMAKE_FROM_ORIGINAL", 422
+	default_message = "A remake starts from the competitor original, not from our own remake."
+
+	def __init__(self, message=None, field="reference_id"):
+		self._init_studio(message, field=field)
+		frappe.ValidationError.__init__(self, self.message)
+
+
 # ---- any exception -> the error envelope (used by the endpoint decorator and by bulk services) ----------------------
 
 SERVER_MESSAGE = "Something went wrong on our side. Try again in a moment."

@@ -19,6 +19,7 @@ PERSONAL = {
 OPEN_TO_ANYONE = {"session.me", "shoots.public_prep"}  # no role list: any signed-in user, or a guest link
 V = actor.SERVICE
 UPLOAD_WRITES = {"media.begin_upload", "media.complete_upload", "media.abort_upload"}  # v1.1: the bot uploads
+ORIGIN_WRITES = {"pieces.variation_from", "references.remake"}  # 1.15: the bot makes variations and remakes (an Idea only)
 JOB_WRITES = {"jobs.preview", "jobs.apply"}  # the bot runs registered data jobs; jobs.apply refuses it for a founder-only job
 
 
@@ -71,7 +72,7 @@ class TestServiceUserReads(unittest.TestCase):
 	def test_a_person_write_refuses_the_script_user(self):
 		for name in sorted(ENDPOINTS):
 			fn = endpoint(name)
-			if not fn.studio_write or name.startswith("service.") or name in UPLOAD_WRITES or name in JOB_WRITES:
+			if not fn.studio_write or name.startswith("service.") or name in UPLOAD_WRITES or name in JOB_WRITES or name in ORIGIN_WRITES:
 				continue
 			with self.subTest(name):
 				self.assertNotIn(V, fn.studio_roles, "a person's write must refuse the script user")
@@ -80,6 +81,13 @@ class TestServiceUserReads(unittest.TestCase):
 		for name in sorted(JOB_WRITES):
 			self.assertIn(V, endpoint(name).studio_roles, name)
 		self.assertNotIn("Studio Marketing Lead", endpoint("jobs.apply").studio_roles)
+
+	def test_the_script_user_may_make_variations_and_remakes_but_not_decide_for_ads(self):
+		for name in sorted(ORIGIN_WRITES):
+			self.assertIn(V, endpoint(name).studio_roles, name)
+		self.assertNotIn(V, endpoint("paid.creative_decide").studio_roles)
+		self.assertNotIn("Studio Creator", endpoint("paid.creative_decide").studio_roles)
+		self.assertIn("Studio Marketing Lead", endpoint("paid.creative_decide").studio_roles)
 
 	def test_the_script_user_may_upload_and_nothing_more_of_media(self):
 		for name in sorted(UPLOAD_WRITES):

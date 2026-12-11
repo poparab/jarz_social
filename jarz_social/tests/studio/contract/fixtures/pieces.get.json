@@ -560,5 +560,14 @@
       "summary": "Moved to To edit (no shoot needed)"
     }
   ],
-  "history_total": 3
+  "history_total": 3,
+  "ad_decision": null,
+  "origin": "new",
+  "parent_piece": null,
+  "reference": null,
+  "why_it_won": null,
+  "angle": null,
+  "hook": null,
+  "paid_result": null,
+  "variations": []
 }

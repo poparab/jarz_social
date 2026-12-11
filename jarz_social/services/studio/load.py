@@ -526,8 +526,9 @@ class Loader:
 		}
 
 	# ---- pieces --------------------------------------------------------------------------------
-	def piece_summaries(self, rows) -> list[dict]:
-		"""``[PieceSummary]`` for Studio Piece rows (``piece_wire.PIECE_FIELDS``), in the order given."""
+	def piece_summaries(self, rows, with_paid=False) -> list[dict]:
+		"""``[PieceSummary]`` for Studio Piece rows (``piece_wire.PIECE_FIELDS``), in the order given. ``with_paid`` adds
+		``paid_result`` (contract 1.15: what the linked Meta ads did), for the reads that list it: three more flat queries."""
 		if not rows:
 			return []
 		names = [r["name"] for r in rows]
@@ -542,6 +543,11 @@ class Loader:
 		published = self.published_pieces(names)
 		cur_files = self.version_media_rows(list(cur))
 		lookahead = float(get_rule("slot_lookahead_h"))
+		results = None
+		if with_paid:
+			from jarz_social.services.studio import paid_cycle
+
+			results = paid_cycle.results_for(names)
 		out = []
 		for r in rows:
 			brief = briefs.get(r.get("current_version"))
@@ -580,8 +586,11 @@ class Loader:
 					next_post=post_wire.post_brief(post, self.post_state_of(post, r.get("stage"))) if post else None,
 					blocked=derived.piece_blocked(blocker),
 					waiting_for=derived.waiting_for(
-						r.get("stage"), (cur.get(r.get("current_version")) or {}).get("review_outcome"), True
+						r.get("stage"), (cur.get(r.get("current_version")) or {}).get("review_outcome"), True,
+						r.get("ad_decision"),
 					),
+					ad_decision=piece_wire.ad_decision_wire(r, self.people),
+					**({"paid_result": results.get(r["name"])} if results is not None else {}),
 					roles=self.roles,
 					action_state={
 						"_mine": self.is_mine(r),

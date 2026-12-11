@@ -32,7 +32,7 @@ from jarz_social.services.studio.wire import post as post_wire
 ACTIVE_STAGES = ("Idea", "Script", "To shoot", "To edit", "In review", "Approved", "Scheduled")
 PIECE_FIELDS = [
 	"name", "title", "format", "stage", "parked", "parked_at", "assignee", "assignee_team", "due_date",
-	"current_version", "verdict_label", "verdict_stale", "score", "modified",
+	"current_version", "verdict_label", "verdict_stale", "score", "modified", "ad_decision",
 ]  # fmt: skip
 VERSION_FIELDS = [
 	"name", "piece", "title", "kind", "is_current", "review_outcome", "review_reason", "reviewed_by",
@@ -216,7 +216,7 @@ def load(loader: Loader, person: dict, now) -> dict:
 		if p.get("stage") == "To edit"
 		and not p.get("parked")
 		and derived.piece_is_mine(p, loader.me, role == CREATOR, role == STORY)
-		and derived.waiting_for(p.get("stage"), (versions.get(p.get("current_version")) or {}).get("review_outcome"), True) == "creator"
+		and derived.waiting_for(p.get("stage"), (versions.get(p.get("current_version")) or {}).get("review_outcome"), True, p.get("ad_decision")) in ("creator", "maker")
 	)  # the same rule as the "sent back" lines, read from the pieces and versions already loaded
 	facts["counts"] = counts(loader, founder, len(awaiting), len(decisions), len(ideas), sent_back)
 

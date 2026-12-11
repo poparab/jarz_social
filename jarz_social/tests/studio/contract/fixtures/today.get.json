@@ -466,7 +466,8 @@
     "in_ads": 22,
     "ran_before": 17,
     "ready": 14,
-    "not_used": 6
+    "not_used": 6,
+    "refused": 0
   },
   "pipeline_counts": {
     "Idea": 12,

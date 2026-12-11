@@ -109,7 +109,14 @@
           "move",
           "park",
           "add_version"
-        ]
+        ],
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null
       },
       "queue_rank": 1,
       "queue_note": null,
@@ -217,7 +224,14 @@
           "move",
           "park",
           "add_version"
-        ]
+        ],
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null
       },
       "queue_rank": 2,
       "queue_note": "Hero window ends Friday",

@@ -18,6 +18,7 @@ from jarz_social.services.studio import (
 	lifecycle_facts,
 	notify,
 	paging,
+	paid_cycle,
 	tasks_api,
 	words,
 )
@@ -94,7 +95,7 @@ DEFAULT_PER_STAGE, MAX_PER_STAGE = 20, 50
 # What ``pieces.update`` may write, and the columns a script or copy change makes the script verdict stale for.
 UPDATABLE = (
 	"title", "title_ar", "use", "series", "persona", "situation", "layer", "level", "flavour_ids", "no_flavour",
-	"launch_id", "route", "lane", "batch", "due_date", "own_text", "ad_copy", "note", "why", "script",
+	"launch_id", "route", "lane", "batch", "due_date", "own_text", "ad_copy", "note", "why", "script", "angle", "hook",
 )  # fmt: skip
 SCRIPT_KEYS = {
 	"length": "script_len", "opening": "script_opening", "screen_ar": "script_screen_ar",
@@ -298,6 +299,12 @@ def history(piece_id, limit=None, after=None) -> dict:
 	return {"items": page, "next": nxt}
 
 
+def _variations(name) -> list[dict]:
+	"""The pieces made as variations of this one (contract 1.15), newest first."""
+	rows = get_all(PIECE, filters={"parent_piece": name}, fields=["name", "title", "stage", "format", "creation"], order_by="creation desc")
+	return [{"id": r["name"], "title": r.get("title") or r["name"], "stage": r.get("stage"), "format": r.get("format")} for r in rows]
+
+
 def piece_full(name, loader: Loader | None = None) -> dict:
 	"""The full ``Piece`` for one piece id."""
 	if loader is None:
@@ -317,7 +324,7 @@ def piece_full(name, loader: Loader | None = None) -> dict:
 	loader.load_verdicts([name], version_names)
 	loader.load_posts([name], version_names, [row.get("next_post")])
 	versions = loader.versions(version_rows, piece_rows={name: row})
-	base = loader.piece_summaries([row])[0]
+	base = loader.piece_summaries([row], with_paid=True)[0]
 	facts = lifecycle_facts.load_facts_many([name], reader=loader)[name]
 	lines = loader.child("Studio Script Line", PIECE, [name], piece_wire.SCRIPT_LINE_FIELDS).get(name, [])
 	launch = None
@@ -348,6 +355,7 @@ def piece_full(name, loader: Loader | None = None) -> dict:
 		next_moves=next_moves(facts["piece"], loader.actor, facts),
 		history=history[:HISTORY_SHOWN],
 		history_total=len(history),
+		variations=_variations(name),
 	)
 
 
@@ -876,8 +884,9 @@ def ready(exclude_format=None, counts_only=False, mode=None) -> dict:
 # ---- writes ----------------------------------------------------------------------------------
 
 
-def create(values: dict) -> dict:
-	"""``values``: wire parameters the client sent (``title``, ``format`` ...)."""
+def create(values: dict, extra: dict | None = None) -> dict:
+	"""``values``: wire parameters the client sent (``title``, ``format`` ...). ``extra``: fields only a service sets
+	(contract 1.15: ``origin``, ``parent_piece``, ``reference``, ``why_it_won``, ``angle``, ``hook``, ``flavours``)."""
 	loader = Loader()
 	title = str(_need(values.get("title"), "title")).strip()
 	fmt = _choice(_need(values.get("format"), "format"), content.FORMATS, "format")
@@ -915,6 +924,7 @@ def create(values: dict) -> dict:
 		data["assignee_team"] = team
 	elif actor.CREATOR in loader.roles and not actor.can_review(loader.roles) and loader.me:
 		data["assignee"] = loader.me  # a creator's own piece stays theirs to edit
+	data.update({k: v for k, v in (extra or {}).items() if v not in (None, "")})
 	doc = frappe.get_doc(data)
 	doc.insert(ignore_permissions=True)
 	return piece_full(doc.name, loader)
@@ -959,6 +969,8 @@ def update(piece_id, fields, base_modified=None) -> dict:
 			put(f, _choice(v, LAYERS, "layer"))
 		elif f == "route":
 			put(f, _choice(v, ROUTES, "route"))
+		elif f in ("angle", "hook"):
+			put(f, (str(v).strip() or None) if v is not None else None)
 		elif f == "level":
 			errs = content.level_errors(v)
 			if errs:
@@ -979,6 +991,10 @@ def update(piece_id, fields, base_modified=None) -> dict:
 	errors = content.conflicts_of(doc.get("format"), doc.get("use"))
 	if errors:
 		raise StudioValidationError(errors[0], field="fields")
+	if {"angle", "hook"} & set(fields):
+		errors = paid_cycle.label_errors(doc.get("angle"), doc.get("hook"))
+		if errors:
+			raise StudioValidationError(errors[0], field="fields")
 	doc.save(ignore_permissions=True)
 	if changed & set(STALE_FIELDS):
 		_mark_script_stale(piece_id)

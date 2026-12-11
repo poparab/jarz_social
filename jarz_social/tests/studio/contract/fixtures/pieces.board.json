@@ -42,7 +42,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "next": "c:Idea:1"
@@ -114,7 +121,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "next": "c:To shoot:1"
@@ -198,7 +212,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "next": "c:To edit:1"
@@ -291,7 +312,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         },
         {
           "id": "PC-00188",
@@ -381,7 +409,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         },
         {
           "id": "PC-00147",
@@ -467,7 +502,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "next": "c:In review:3"
@@ -564,7 +606,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         },
         {
           "id": "PC-00129",
@@ -650,7 +699,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         },
         {
           "id": "PC-00301",
@@ -728,7 +784,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "next": "c:Scheduled:3"
@@ -821,7 +884,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "next": "c:Posted:1"
@@ -902,7 +972,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         },
         {
           "id": "PC-00030",
@@ -976,7 +1053,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "next": "c:Read:2"

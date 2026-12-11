@@ -12,3 +12,4 @@ jarz_social.patches.link_ads_to_assets
 jarz_social.patches.feed_everywhere
 jarz_social.patches.restage_pieces_by_posts
 jarz_social.patches.reject_founder_trial_pieces
+jarz_social.patches.paid_cycle_fields

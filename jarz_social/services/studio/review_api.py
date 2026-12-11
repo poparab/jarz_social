@@ -162,7 +162,7 @@ def _approve_rows(loader: Loader, page) -> list[dict]:
 	loader.seed_bulk("Studio Version", version_wire.VERSION_FIELDS, versions)
 	loader.load_verdicts(list(pieces), [v["name"] for v in versions])
 	loader.load_posts(list(pieces), [v["name"] for v in versions])
-	summaries = {s["id"]: s for s in loader.piece_summaries(list(pieces.values()))}
+	summaries = {s["id"]: s for s in loader.piece_summaries(list(pieces.values()), with_paid=True)}
 	return [
 		_version_row(e["piece"], summaries[e["piece"]["name"]], e["version"]["name"], queue="approve", since=e["since"], slot=e["slot"], now=loader.now)
 		for e in page
@@ -218,7 +218,7 @@ def _rate_rows(loader: Loader, page) -> list[dict]:
 		else {}
 	)
 	piece_rows = bulk("Studio Piece", [r["piece"] for r in version_rows.values()], piece_wire.PIECE_FIELDS)
-	summaries = {s["id"]: s for s in loader.piece_summaries(list(piece_rows.values()))}
+	summaries = {s["id"]: s for s in loader.piece_summaries(list(piece_rows.values()), with_paid=True)}
 	briefs = loader.version_briefs(list(version_rows.values()), {n: p.get("stage") for n, p in piece_rows.items()})
 	assets = {
 		r["name"]: r
@@ -337,7 +337,7 @@ def item(
 	loader.load_verdicts([piece["name"]], [row["name"]])
 	loader.load_posts([piece["name"]], [row["name"]], [piece.get("next_post")])
 	version = loader.versions([row], piece_rows={piece["name"]: piece})[0]
-	summary = loader.piece_summaries([piece])[0]
+	summary = loader.piece_summaries([piece], with_paid=True)[0]
 	carried = [
 		r
 		for r in loader.loaded_posts()

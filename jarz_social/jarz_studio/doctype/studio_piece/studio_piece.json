@@ -55,6 +55,17 @@
   "verdict_stale",
   "next_post",
   "paid_state",
+  "ad_decision",
+  "ad_decision_reason",
+  "ad_decision_by",
+  "ad_decision_at",
+  "ad_decision_version",
+  "origin",
+  "parent_piece",
+  "reference",
+  "why_it_won",
+  "angle",
+  "hook",
   "archived",
   "legacy_id"
  ],
@@ -351,6 +362,83 @@
    "fieldtype": "Data",
    "label": "Paid state",
    "read_only": 1
+  },
+  {
+   "fieldname": "ad_decision",
+   "fieldtype": "Select",
+   "label": "Ad decision",
+   "options": "\ntaken\nrefused\nedit_asked",
+   "read_only": 1,
+   "search_index": 1,
+   "description": "Ali's call on a creative that is ready for ads (contract 1.15). Empty = no call yet."
+  },
+  {
+   "fieldname": "ad_decision_reason",
+   "fieldtype": "Small Text",
+   "label": "Ad decision reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ad_decision_by",
+   "fieldtype": "Data",
+   "label": "Ad decision by",
+   "read_only": 1,
+   "description": "Studio Person key."
+  },
+  {
+   "fieldname": "ad_decision_at",
+   "fieldtype": "Datetime",
+   "label": "Ad decision at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ad_decision_version",
+   "fieldtype": "Link",
+   "label": "Ad decision version",
+   "options": "Studio Version",
+   "read_only": 1,
+   "hidden": 1,
+   "description": "The version the call was made on; a newly approved other version closes an edit request."
+  },
+  {
+   "fieldname": "origin",
+   "fieldtype": "Select",
+   "label": "Origin",
+   "options": "\nnew\nvariation\nremake",
+   "read_only": 1,
+   "description": "How the piece began. Empty = new."
+  },
+  {
+   "fieldname": "parent_piece",
+   "fieldtype": "Link",
+   "label": "Parent piece",
+   "options": "Studio Piece",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "reference",
+   "fieldtype": "Link",
+   "label": "Reference",
+   "options": "Studio Reference",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "why_it_won",
+   "fieldtype": "Small Text",
+   "label": "Why the original won",
+   "read_only": 1
+  },
+  {
+   "fieldname": "angle",
+   "fieldtype": "Data",
+   "label": "Angle"
+  },
+  {
+   "fieldname": "hook",
+   "fieldtype": "Data",
+   "label": "Hook type"
   },
   {
    "fieldname": "archived",

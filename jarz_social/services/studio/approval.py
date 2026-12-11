@@ -340,13 +340,20 @@ def approve(version, actor=None) -> dict:
 		raise StudioGateError(problems, message=problems[0]["message"])
 	before = doc.review_outcome or ""
 	_save_review(doc, "Approved", None)
-	return {"version": doc.name, **apply_effects(doc.name, before, actor.get("user") or frappe.session.user)}
+	res = {"version": doc.name, **apply_effects(doc.name, before, actor.get("user") or frappe.session.user)}
+	from jarz_social.services.studio import paid_cycle
+
+	paid_cycle.close_edit_request(doc.piece, doc.name)  # a new approved version returns an "edit asked" piece to Ready (1.15)
+	return res
 
 
-def fix(version, actor=None, reason: str | None = None) -> dict:
+def fix(version, actor=None, reason: str | None = None, ask_ads: bool = False) -> dict:
 	"""The founder sends the version back (a reason is required): the piece goes to To edit with the reason on
-	the version and on the piece note, and every unpublished post of the version stops being publishable."""
-	actor = _founder(actor)
+	the version and on the piece note, and every unpublished post of the version stops being publishable.
+
+	``ask_ads`` (contract 1.15, ``paid.creative_decide`` ask_edit): Ali asks for an edit before ads. The same effects, called
+	by the lead (the endpoint has already checked who may), so the founder-only check is skipped."""
+	actor = (actor if actor is not None else lifecycle.make_actor()) if ask_ads else _founder(actor)
 	doc, piece = _load(version)
 	problems = fix_problems(piece, reason, versions.is_published(doc.name))
 	if doc.review_outcome == "Fix" and (doc.review_reason or "") == (reason or "").strip():

@@ -8,6 +8,7 @@ from datetime import date, datetime
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import UNSET, Json, provided, studio_endpoint
 from jarz_social.services.studio import paid_api as service
+from jarz_social.services.studio import paid_cycle
 from jarz_social.services.studio import paid_results
 
 
@@ -63,3 +64,12 @@ def queue_reorder(ad_ids: Json = None, request_id: str = ""):
 def results(since: date | None = None, campaign: str | None = None):
 	"""What ran in paid and what it did (read-only): the Meta ads, per campaign, from the daily rows."""
 	return paid_results.results(since, campaign)
+
+
+@studio_endpoint(roles=roles.LEAD_UP, write=True, idempotent=True)
+def creative_decide(
+	piece_id: str | None = None, decision: str | None = None, reason: str | None = None, request_id: str = ""
+):
+	"""Ali's call on a creative in For ads (contract 1.15): ``take`` (joins the queue, every format), ``refuse`` (leaves For ads,
+	the founder gets a Decisions line) or ``ask_edit`` (back to To edit until a new version is approved). F and L, never V or C."""
+	return paid_cycle.decide(piece_id, decision, reason)

@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.14). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.15). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.14"
+CONTRACT_VERSION = "1.15"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -1939,6 +1939,101 @@ caption_ar?: str?          # additive 1.14: the Arabic part of the caption
 caption_en?: str?          # additive 1.14: the English part of the caption; caption stays Arabic, a blank line, English
 """
 # <<< restructure-c drop 3
+
+
+# =============================================================================================
+# BEGIN v1.15 (paid cycle): additive. Ali's call on a ready creative, results on the creative, variation and remake,
+# what is winning. Optional keys (``name?``) as in the 1.14 block. Spec: systems/studio-rebuild/PAID_CYCLE_CONTRACT.md.
+# =============================================================================================
+ENUMS["WaitingFor"] = ["founder", "creator", "maker", "ali"]   # additive 1.15: maker = Ali asked for an edit, so its maker (creator or Claude) waits
+ENUMS["ErrorCode"] = ENUMS["ErrorCode"] + ["NOT_FOR_ADS", "REASON_REQUIRED", "REMAKE_FROM_ORIGINAL"]
+ENUMS.update({
+    "AdDecide": ["take", "refuse", "ask_edit"],          # the creative_decide param
+    "AdDecision": ["taken", "refused", "edit_asked"],    # what is stored on the piece
+    "PaidVerdict": ["winner", "one_more", "off", "too_early"],
+    "PieceOrigin": ["new", "variation", "remake"],
+    "WinningBy": ["angle", "hook", "format", "flavour", "persona", "origin"],
+})
+S("AdDecisionInfo", """
+decision: AdDecision
+reason: str?           # required for refused and edit_asked; optional for taken
+by: PersonRef?
+at: datetime?
+""")
+S("PaidResult", """
+ads_count: int         # linked Meta ads that spent
+spend: int             # EGP
+purchases: int
+cost_per_purchase: int?   # null with no purchase
+first_ran: date?
+last_ran: date?
+in_ads_now: bool       # a linked ad spent in the last 7 days
+verdict: PaidVerdict   # read from the live rule table (winner line, one-more-round line, off line, minimum spend)
+verdict_line: str      # the rule in words, e.g. 7+ purchases at 150 EGP or less
+""")
+S("VariationBrief", """
+id: str
+title: str
+stage: Stage
+format: Format
+""")
+SHAPES["PieceSummary"] += """
+ad_decision?: AdDecisionInfo?   # additive 1.15: Ali's call on the creative; null while none
+paid_result?: PaidResult?       # additive 1.15: null = never ran. Present on pieces.get, pieces.library, pieces.paid_view, review.queue, review.item, inbox.to_approve; left out elsewhere
+origin?: PieceOrigin?           # additive 1.15: how the piece began (always sent; an older piece is new)
+parent_piece?: str?             # additive 1.15: the piece a variation was made from
+reference?: str?                # additive 1.15: the reference a remake was made from
+why_it_won?: str?               # additive 1.15: why the competitor original worked (remakes)
+angle?: str?                    # additive 1.15: optional label (the ad-creative hook angles)
+hook?: str?                     # additive 1.15: optional label (one of the 12 hook types)
+"""
+SHAPES["Piece"] += """
+variations?: [VariationBrief]   # additive 1.15: the pieces made as variations of this one
+"""
+SHAPES["UsageFlags"] += """
+refused?: bool        # additive 1.15: Ali refused the creative for ads (the Library chip "Refused for ads")
+"""
+SHAPES["LibraryCounts"] += """
+refused?: int         # additive 1.15
+"""
+S("LinkHealth", """
+ads_total: int        # Meta ads that spent in the last 60 days
+ads_linked: int       # of those, ads that carry a piece
+unlinked: [str]       # ad names with no piece id (biggest spend first, at most 200)
+""")
+S("WinningTop", """
+piece_id: str
+title: str
+thumb: str?
+cost_per_purchase: int
+""")
+S("WinningGroup", """
+key: str
+label: str
+pieces: int           # pieces with ad spend in the window
+spend: int
+purchases: int
+cost_per_purchase: int?
+winners: int          # pieces whose numbers of the window pass the winner rule
+top_pieces: [WinningTop]   # at most 3, cheapest cost per purchase first, pieces with a purchase only
+""")
+S("Winning", """
+days: int
+by: WinningBy
+since: date
+until: date
+groups: [WinningGroup]    # groups with spend, cheapest cost per purchase first
+""")
+ENDPOINTS.update({
+    "paid.creative_decide": "Piece",
+    "pieces.variation_from": "Piece",
+    "references.remake": "Piece",
+    "results.link_health": "LinkHealth",
+    "results.winning": "Winning",
+})
+# =============================================================================================
+# END v1.15
+# =============================================================================================
 
 
 RE_DT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?[+-]\d{2}:\d{2}$")

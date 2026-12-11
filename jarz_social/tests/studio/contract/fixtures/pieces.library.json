@@ -87,7 +87,25 @@
           "add_version"
         ],
         "use_lane": "both",
-        "waiting_for": null
+        "waiting_for": null,
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null,
+        "paid_result": {
+          "ads_count": 3,
+          "spend": 2072,
+          "purchases": 14,
+          "cost_per_purchase": 148,
+          "first_ran": "2026-11-18",
+          "last_ran": "2026-12-10",
+          "in_ads_now": true,
+          "verdict": "winner",
+          "verdict_line": "7+ purchases at 150 EGP or less"
+        }
       },
       "usage_flags": {
         "posted": true,
@@ -95,7 +113,8 @@
         "in_ads": true,
         "ran_before": false,
         "ready": false,
-        "not_used": false
+        "not_used": false,
+        "refused": false
       },
       "unused_since": null,
       "posted_at": "2026-12-03T13:00:00+02:00"
@@ -187,7 +206,15 @@
           "add_version"
         ],
         "use_lane": "paid",
-        "waiting_for": null
+        "waiting_for": null,
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null,
+        "paid_result": null
       },
       "usage_flags": {
         "posted": false,
@@ -195,7 +222,8 @@
         "in_ads": false,
         "ran_before": false,
         "ready": true,
-        "not_used": false
+        "not_used": false,
+        "refused": false
       },
       "unused_since": "2026-12-09",
       "posted_at": null
@@ -287,7 +315,15 @@
           "add_version"
         ],
         "use_lane": "organic",
-        "waiting_for": null
+        "waiting_for": null,
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null,
+        "paid_result": null
       },
       "usage_flags": {
         "posted": false,
@@ -295,7 +331,8 @@
         "in_ads": false,
         "ran_before": false,
         "ready": true,
-        "not_used": true
+        "not_used": true,
+        "refused": false
       },
       "unused_since": "2026-11-20",
       "posted_at": null
@@ -387,7 +424,15 @@
           "add_version"
         ],
         "use_lane": "organic",
-        "waiting_for": "founder"
+        "waiting_for": "founder",
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null,
+        "paid_result": null
       },
       "usage_flags": {
         "posted": false,
@@ -395,7 +440,8 @@
         "in_ads": false,
         "ran_before": false,
         "ready": false,
-        "not_used": false
+        "not_used": false,
+        "refused": false
       },
       "unused_since": null,
       "posted_at": null
@@ -409,6 +455,7 @@
     "in_ads": 22,
     "ran_before": 17,
     "ready": 14,
-    "not_used": 6
+    "not_used": 6,
+    "refused": 0
   }
 }

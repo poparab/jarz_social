@@ -86,7 +86,14 @@
         "move",
         "park",
         "add_version"
-      ]
+      ],
+      "ad_decision": null,
+      "origin": "new",
+      "parent_piece": null,
+      "reference": null,
+      "why_it_won": null,
+      "angle": null,
+      "hook": null
     },
     {
       "id": "PC-00188",
@@ -178,7 +185,14 @@
         "move",
         "park",
         "add_version"
-      ]
+      ],
+      "ad_decision": null,
+      "origin": "new",
+      "parent_piece": null,
+      "reference": null,
+      "why_it_won": null,
+      "angle": null,
+      "hook": null
     },
     {
       "id": "PC-00147",
@@ -266,7 +280,14 @@
         "move",
         "park",
         "add_version"
-      ]
+      ],
+      "ad_decision": null,
+      "origin": "new",
+      "parent_piece": null,
+      "reference": null,
+      "why_it_won": null,
+      "angle": null,
+      "hook": null
     }
   ],
   "next": "c:In review:3",

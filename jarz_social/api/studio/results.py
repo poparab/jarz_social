@@ -6,6 +6,7 @@ from datetime import date, datetime
 
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import Json, studio_endpoint
+from jarz_social.services.studio import paid_cycle
 from jarz_social.services.studio import results as service
 from jarz_social.services.studio import results_ratings
 
@@ -78,3 +79,16 @@ def read_set(
 		"comments_count": comments_count, "saves": saves, "avg_watch_s": avg_watch_s, "reel_len_s": reel_len_s,
 	}  # fmt: skip
 	return service.read_set(post_id, bucket, sent)
+
+
+@studio_endpoint(roles=roles.LEAD_UP)
+def link_health(days: int | None = None):
+	"""How many of the Meta ads that spent in the last 60 days carry a creative, and the names of those that do not (contract 1.15)."""
+	return paid_cycle.link_health(days)
+
+
+@studio_endpoint(roles=roles.LEAD_UP)
+def winning(days: int | None = None, by: str | None = None):
+	"""What is winning (contract 1.15): the creatives with ad spend grouped by angle, hook, format, flavour, persona or origin
+	over the last 30, 60 or 90 days, cheapest cost per purchase first."""
+	return paid_cycle.winning(days, by)

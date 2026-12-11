@@ -130,7 +130,7 @@ def version(
 		"siblings": list(siblings or ()),  # the other versions of the same variant group
 		"is_current": bool(row.get("is_current")),
 		"awaiting_review": bool(awaiting_review),
-		"waiting_for": waiting_for(piece.get("stage"), row.get("review_outcome"), row.get("is_current")),
+		"waiting_for": waiting_for(piece.get("stage"), row.get("review_outcome"), row.get("is_current"), piece.get("ad_decision")),
 		"review_outcome": text_or_none(row.get("review_outcome")),
 		"review_reason": text_or_none(row.get("review_reason")),
 		"reviewed_by": reviewed_by,

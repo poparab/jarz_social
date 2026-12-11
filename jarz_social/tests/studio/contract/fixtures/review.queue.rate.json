@@ -92,7 +92,15 @@
           "add_version"
         ],
         "use_lane": "organic",
-        "waiting_for": "founder"
+        "waiting_for": "founder",
+        "ad_decision": null,
+        "origin": "new",
+        "parent_piece": null,
+        "reference": null,
+        "why_it_won": null,
+        "angle": null,
+        "hook": null,
+        "paid_result": null
       },
       "version": {
         "id": "PC-00163-v2",

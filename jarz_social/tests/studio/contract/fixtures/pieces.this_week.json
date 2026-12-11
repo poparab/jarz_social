@@ -84,7 +84,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "posts": [],
@@ -211,7 +218,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "posts": [
@@ -330,7 +344,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         },
         {
           "id": "PC-00139",
@@ -414,7 +435,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "posts": [
@@ -557,7 +585,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "posts": [
@@ -695,7 +730,14 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null
         }
       ],
       "posts": [],

@@ -311,7 +311,7 @@ def sent_back_mine(loader: Loader) -> int:
 	rows = get_all(
 		"Studio Piece",
 		filters={"stage": "To edit", "archived": ["!=", 1]},
-		fields=["name", "format", "assignee", "assignee_team", "current_version", "stage", "parked"],
+		fields=["name", "format", "assignee", "assignee_team", "current_version", "stage", "parked", "ad_decision"],
 	)
 	rows = [r for r in rows if not r.get("parked")]
 	have = set(loader.roles)  # the Today role is the highest one held: lead, then creator, then story lead
@@ -322,7 +322,7 @@ def sent_back_mine(loader: Loader) -> int:
 	return sum(
 		1
 		for r in rows
-		if derived.waiting_for(r.get("stage"), (versions.get(r.get("current_version")) or {}).get("review_outcome"), True) == "creator"
+		if derived.waiting_for(r.get("stage"), (versions.get(r.get("current_version")) or {}).get("review_outcome"), True, r.get("ad_decision")) in ("creator", "maker")
 	)
 
 
@@ -469,7 +469,7 @@ def to_approve(limit=None, after=None, scope=None, exclude_format=None) -> dict:
 	loader.load_verdicts(list(piece_rows), [v["name"] for v in version_rows])
 	loader.load_posts(list(piece_rows), [v["name"] for v in version_rows], [p.get("next_post") for p in piece_rows.values()])
 	versions = {w["id"]: w for w in loader.versions(version_rows, piece_rows=piece_rows)}
-	summaries = {w["id"]: w for w in loader.piece_summaries(list(piece_rows.values()))}
+	summaries = {w["id"]: w for w in loader.piece_summaries(list(piece_rows.values()), with_paid=True)}
 	listed = {v["name"] for v in version_rows}
 	post_rows = [  # the dated, still open posts of the listed versions, earliest slot first
 		r

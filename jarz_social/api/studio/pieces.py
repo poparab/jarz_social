@@ -9,6 +9,7 @@ from datetime import date, datetime
 
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import UNSET, Json, provided, studio_endpoint
+from jarz_social.services.studio import origin
 from jarz_social.services.studio import pieces_api as service
 
 
@@ -209,3 +210,12 @@ def move(
 @studio_endpoint(roles=roles.PEOPLE_AND_BOT)
 def history(piece_id: str | None = None, limit: int | None = None, after: str | None = None):
 	return service.history(piece_id, limit, after)
+
+
+@studio_endpoint(roles=(roles.F, roles.L, roles.V), write=True, idempotent=True)
+def variation_from(
+	piece_id: str | None = None, brief: str | None = None, use: str | None = None, request_id: str = ""
+):
+	"""A new Idea made from a piece, usually a winner (contract 1.15): it records its parent and copies the format, flavour,
+	angle and persona. ``brief`` says what changes."""
+	return origin.variation_from(piece_id, brief, use)

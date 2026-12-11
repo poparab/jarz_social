@@ -75,5 +75,12 @@
   "gate": null,
   "next_moves": [],
   "history": [],
-  "history_total": 0
+  "history_total": 0,
+  "ad_decision": null,
+  "origin": "new",
+  "parent_piece": null,
+  "reference": null,
+  "why_it_won": null,
+  "angle": null,
+  "hook": null
 }

@@ -72,5 +72,10 @@ def load(piece_rows, loader: Loader, ads: dict | None = None) -> dict[str, dict]
 		published = [parse_dt(p.get("published_at") or p.get("slot_time")) for p in mine if p.get("status") == "Published"]
 		published = [d for d in published if d is not None]
 		got["posted_at"] = iso_dt(max(published)) if published else None
+		decision = r.get("ad_decision")
+		got["flags"]["refused"] = decision == "refused"  # contract 1.15
+		if decision in derived.OUT_OF_ADS and r.get("use") == "Paid only":  # a Paid only piece has no other home: it is not "ready" while out of For ads
+			got["flags"]["ready"] = got["flags"]["not_used"] = False
+			got["unused_since"] = None
 		out[r["name"]] = got
 	return out

@@ -6,6 +6,7 @@ from datetime import datetime
 
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import UNSET, provided, studio_endpoint
+from jarz_social.services.studio import origin
 from jarz_social.services.studio import references_api as service
 from jarz_social.services.studio import references_people as people
 
@@ -136,3 +137,16 @@ def set_feasibility(
 	request_id: str = "",
 ):
 	return people.set_feasibility(reference_id, feasibility, provided(make=make, block=block), base_modified)
+
+
+@studio_endpoint(roles=(roles.F, roles.L, roles.V), write=True, idempotent=True)
+def remake(
+	reference_id: str | None = None,
+	why_it_won: str | None = None,
+	brief: str | None = None,
+	use: str | None = None,
+	request_id: str = "",
+):
+	"""A new Idea remade from a competitor reference (contract 1.15): ``why_it_won`` is required and stays on the piece. A reference
+	that is itself one of our remakes is refused with REMAKE_FROM_ORIGINAL."""
+	return origin.remake(reference_id, why_it_won, brief, use)

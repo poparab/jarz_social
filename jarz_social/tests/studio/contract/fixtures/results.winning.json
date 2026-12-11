@@ -1,0 +1,41 @@
+{
+  "days": 60,
+  "by": "angle",
+  "since": "2026-10-13",
+  "until": "2026-12-12",
+  "groups": [
+    {
+      "key": "The solo reward",
+      "label": "The solo reward",
+      "pieces": 4,
+      "spend": 6120,
+      "purchases": 41,
+      "cost_per_purchase": 149,
+      "winners": 2,
+      "top_pieces": [
+        {
+          "piece_id": "PC-00163",
+          "title": "#3 Thank you, me",
+          "thumb": "https://d1a2b3c4.cloudfront.net/studio/pc-00163-thumb.jpg",
+          "cost_per_purchase": 118
+        },
+        {
+          "piece_id": "PC-00311",
+          "title": "One spoon, late",
+          "thumb": null,
+          "cost_per_purchase": 162
+        }
+      ]
+    },
+    {
+      "key": "none",
+      "label": "Not set",
+      "pieces": 9,
+      "spend": 8800,
+      "purchases": 38,
+      "cost_per_purchase": 232,
+      "winners": 0,
+      "top_pieces": []
+    }
+  ]
+}

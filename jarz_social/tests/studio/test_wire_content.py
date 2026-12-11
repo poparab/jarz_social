@@ -160,7 +160,7 @@ class TestPieceWire(unittest.TestCase):
 		self.assertEqual(set(out), set(fixture))
 
 	def test_full_piece_has_every_fixture_key(self):
-		base = self.summary()
+		base = {**self.summary(), "paid_result": None}  # pieces.get lists the paid result (1.15)
 		out = piece_wire.piece(
 			self.ROW, base=base, script_wire=piece_wire.script(self.ROW, []), launch=None, parked_by=None, versions=[],
 			posts=[], reads=[], ads=[], shots=[], verdicts=[], gate=None, next_moves=[], history=[], history_total=0,

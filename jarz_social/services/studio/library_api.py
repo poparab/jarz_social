@@ -21,7 +21,8 @@ from jarz_social.services.studio.wire import piece as piece_wire
 PIECE = pieces_api.PIECE
 STAGES = ("In review", "Approved", "Scheduled", "Posted", "Read")
 LANGS = ("ar", "en", "ar+en")  # the ``lang`` filter: equals the current version's ``langs`` (derived from its files)
-SWEEP_FIELDS = ["name", "stage", "use", "format", "current_version", "modified", "title", "parked"]
+SWEEP_FIELDS = ["name", "stage", "use", "format", "current_version", "modified", "title", "parked", "ad_decision"]
+FLAGS = (*derived.USAGE_KEYS, "refused")  # contract 1.15: ``refused`` is the chip "Refused for ads" (Ali refused the creative)
 
 
 def _choice(value, allowed, field):
@@ -79,7 +80,7 @@ def pipeline_counts(hidden=()) -> dict:
 
 def counts_of(found: dict, total: int) -> dict:
 	out = {"all": int(total)}
-	for key in derived.USAGE_KEYS:
+	for key in FLAGS:
 		out[key] = sum(1 for v in found.values() if v["flags"][key])
 	return out
 
@@ -94,7 +95,7 @@ def _row(summary, got) -> dict:
 
 
 def library(flag=None, use=None, format=None, flavour_id=None, q=None, after=None, limit=None, include_rejected=False, exclude_format=None, lang=None) -> dict:
-	flag = _choice(flag, derived.USAGE_KEYS, "flag")
+	flag = _choice(flag, FLAGS, "flag")
 	use = _choice(use, content.USES, "use")
 	format = _choice(format, content.FORMATS, "format")
 	lang = _choice(lang, LANGS, "lang")
@@ -116,6 +117,6 @@ def library(flag=None, use=None, format=None, flavour_id=None, q=None, after=Non
 		r["name"]: r
 		for r in get_all(PIECE, filters={"name": ["in", [r["name"] for r in page]]}, fields=piece_wire.PIECE_FIELDS)
 	} if page else {}
-	summaries = loader.piece_summaries([full[r["name"]] for r in page if r["name"] in full])
+	summaries = loader.piece_summaries([full[r["name"]] for r in page if r["name"] in full], with_paid=True)
 	items = [_row(s, found[s["id"]]) for s in summaries]
 	return {"items": items, "next": nxt, "counts": counts}

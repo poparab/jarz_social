@@ -47,7 +47,15 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null,
+          "paid_result": null
         },
         "verdict": "RUN",
         "ads": 0,
@@ -118,7 +126,25 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null,
+          "paid_result": {
+            "ads_count": 3,
+            "spend": 2072,
+            "purchases": 14,
+            "cost_per_purchase": 148,
+            "first_ran": "2026-11-18",
+            "last_ran": "2026-12-10",
+            "in_ads_now": true,
+            "verdict": "winner",
+            "verdict_line": "7+ purchases at 150 EGP or less"
+          }
         },
         "verdict": "RUN",
         "ads": 2,
@@ -213,7 +239,15 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null,
+          "paid_result": null
         },
         "verdict": "RUN",
         "ads": 1,
@@ -317,7 +351,15 @@
             "move",
             "park",
             "add_version"
-          ]
+          ],
+          "ad_decision": null,
+          "origin": "new",
+          "parent_piece": null,
+          "reference": null,
+          "why_it_won": null,
+          "angle": null,
+          "hook": null,
+          "paid_result": null
         },
         "verdict": "FIX",
         "ads": 0,

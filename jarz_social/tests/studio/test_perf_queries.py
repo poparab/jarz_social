@@ -31,10 +31,10 @@ REGEN = bool(os.environ.get("JARZ_PERF_REGEN"))
 # The ceilings are what the batching reached on this data (the original aim was 25 for the first three and 20 for the
 # others); each is the number of distinct kinds of row the endpoint has to read, so a lower one would drop data.
 CALLS = {  # name: (who, call, contract shape, ceiling)
-	"inbox.to_approve": ("abdelrahman", lambda: inbox.to_approve(), "inbox.to_approve", 30),
+	"inbox.to_approve": ("abdelrahman", lambda: inbox.to_approve(), "inbox.to_approve", 32),  # 1.15: the paid result of each piece (the linked ads) is 2 more flat reads
 	"pieces.board": ("ali", lambda: pieces.board(), "pieces.board", 25),
-	"pieces.get": ("ali", lambda: pieces.get(piece_id="PF-00001"), "pieces.get", 33),
-	"pieces.get story": ("ali", lambda: pieces.get(piece_id="PF-00004"), "pieces.get", 35),
+	"pieces.get": ("ali", lambda: pieces.get(piece_id="PF-00001"), "pieces.get", 36),  # 1.15: the paid result and the variations of the piece are 3 more flat reads
+	"pieces.get story": ("ali", lambda: pieces.get(piece_id="PF-00004"), "pieces.get", 38),  # 1.15: as pieces.get
 	"paid.overview": ("abdelrahman", lambda: paid.overview(), "paid.overview", 20),
 	"calendar.range": ("ali", lambda: calendar.range(from_date="2026-11-01", to_date="2026-12-31"), "calendar.range", 20),
 	"results.by_piece": ("ali", lambda: results.by_piece(**{"from": "2026-11-01", "to": "2026-11-30"}), "results.by_piece", 20),

@@ -383,7 +383,9 @@ USE_LANES = {
 	"Feed only": "organic", "Trial only": "organic", "Stories only": "organic",
 	"Paid only": "paid", "Feed + paid": "both", "Trial + paid": "both",
 }  # fmt: skip
-WAITING_FOR = ("founder", "creator", "ali")  # ``ali`` is reserved: no table records his test-batch yes, so it is never set
+WAITING_FOR = ("founder", "creator", "maker", "ali")  # ``ali`` is reserved: no table records his test-batch yes, so it is never set
+AD_DECISIONS = ("taken", "refused", "edit_asked")  # contract 1.15: Ali's call on a creative that is ready for ads
+OUT_OF_ADS = ("refused", "edit_asked")  # these leave For ads (a new approved version closes edit_asked)
 
 
 def use_lane(use: str | None) -> str | None:
@@ -393,19 +395,22 @@ def use_lane(use: str | None) -> str | None:
 	return USE_LANES.get(str(use or "").strip())
 
 
-def waiting_for(piece_stage: str | None, review_outcome: str | None, is_current: Any = True) -> str | None:
+def waiting_for(
+	piece_stage: str | None, review_outcome: str | None, is_current: Any = True, ad_decision: str | None = None
+) -> str | None:
 	"""Who a piece (with its current version) or a version waits on, from the stage and the review state, never typed.
 
 	``founder``: the current version of a piece In review with no review outcome (``versions.awaiting_review``).
 	``creator``: the piece was sent back (stage To edit and the current version's outcome is Fix: the "sent back" line of
-	Today). Anything else: None. A version that is not the current one waits on nobody."""
+	Today). ``maker`` (contract 1.15): the same state, but Ali asked for the edit (``ad_decision`` is ``edit_asked``).
+	Anything else: None. A version that is not the current one waits on nobody."""
 	if not is_current:
 		return None
 	outcome = None if blank(review_outcome) else review_outcome
 	if piece_stage == "In review" and outcome is None:
 		return "founder"
 	if piece_stage == "To edit" and outcome == "Fix":
-		return "creator"
+		return "maker" if ad_decision == "edit_asked" else "creator"
 	return None
 
 

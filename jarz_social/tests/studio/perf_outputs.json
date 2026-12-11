@@ -1925,6 +1925,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -1958,6 +1960,7 @@
        }
       ],
       "format": "static",
+      "hook": null,
       "id": "PC-00163",
       "layer": "Hub",
       "legacy_id": "cx-163",
@@ -1977,7 +1980,10 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
+      "paid_result": null,
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Self-treater",
       "picture": {
@@ -1991,6 +1997,7 @@
        "url": "https://cdn.example.test/review/MED-000000170/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "One jar for me",
@@ -2006,7 +2013,8 @@
        "sell": 4.2,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "position": 1,
      "posts": [
@@ -2309,6 +2317,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -2337,6 +2347,7 @@
       "due_date": null,
       "flavours": [],
       "format": "reel",
+      "hook": null,
       "id": "PC-00188",
       "layer": null,
       "legacy_id": "cx-188",
@@ -2356,7 +2367,10 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
+      "paid_result": null,
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": null,
       "picture": {
@@ -2370,6 +2384,7 @@
        "url": "https://cdn.example.test/review/MED-000000184/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": null,
@@ -2385,7 +2400,8 @@
        "sell": 4.1,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "position": 2,
      "posts": [
@@ -2669,6 +2685,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -2702,6 +2720,7 @@
        }
       ],
       "format": "story",
+      "hook": null,
       "id": "PF-00004",
       "layer": "Hub",
       "legacy_id": null,
@@ -2721,7 +2740,10 @@
        "where": "TikTok only"
       },
       "no_flavour": false,
+      "origin": "new",
+      "paid_result": null,
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -2735,6 +2757,7 @@
        "url": "https://cdn.example.test/review/MED-000001040/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -2750,7 +2773,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "position": 3,
      "posts": [
@@ -3097,6 +3121,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Reem",
        "key": "reem"
@@ -3130,6 +3156,7 @@
        }
       ],
       "format": "carousel",
+      "hook": null,
       "id": "PF-00003",
       "layer": "Hub",
       "legacy_id": null,
@@ -3149,7 +3176,10 @@
        "where": "Story"
       },
       "no_flavour": false,
+      "origin": "new",
+      "paid_result": null,
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -3163,6 +3193,7 @@
        "url": "https://cdn.example.test/review/MED-000001030/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -3178,7 +3209,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "position": 4,
      "posts": [
@@ -3475,6 +3507,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Ali",
        "key": "ali"
@@ -3508,6 +3542,7 @@
        }
       ],
       "format": "reel",
+      "hook": null,
       "id": "PF-00002",
       "layer": "Hub",
       "legacy_id": null,
@@ -3527,7 +3562,10 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
+      "paid_result": null,
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -3541,6 +3579,7 @@
        "url": "https://cdn.example.test/review/MED-000001020/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -3556,7 +3595,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "position": 5,
      "posts": [
@@ -3854,6 +3894,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -3890,6 +3932,7 @@
        }
       ],
       "format": "static",
+      "hook": null,
       "id": "PF-00001",
       "layer": "Hub",
       "legacy_id": null,
@@ -3909,7 +3952,10 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
+      "paid_result": null,
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -3923,6 +3969,7 @@
        "url": "https://cdn.example.test/review/MED-000001010/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -3938,7 +3985,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "position": 6,
      "posts": [
@@ -4239,6 +4287,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -4272,6 +4322,7 @@
        }
       ],
       "format": "static",
+      "hook": null,
       "id": "PC-00163",
       "layer": "Hub",
       "legacy_id": "cx-163",
@@ -4291,7 +4342,10 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
+      "paid_result": null,
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Self-treater",
       "picture": {
@@ -4305,6 +4359,7 @@
        "url": "https://cdn.example.test/review/MED-000000170/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "One jar for me",
@@ -4320,7 +4375,8 @@
        "sell": 4.2,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "position": 1,
      "posts": [
@@ -4623,6 +4679,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -4651,6 +4709,7 @@
       "due_date": null,
       "flavours": [],
       "format": "reel",
+      "hook": null,
       "id": "PC-00188",
       "layer": null,
       "legacy_id": "cx-188",
@@ -4670,7 +4729,10 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
+      "paid_result": null,
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": null,
       "picture": {
@@ -4684,6 +4746,7 @@
        "url": "https://cdn.example.test/review/MED-000000184/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": null,
@@ -4699,7 +4762,8 @@
        "sell": 4.1,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "position": 2,
      "posts": [
@@ -4988,6 +5052,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -5021,6 +5087,7 @@
        }
       ],
       "format": "story",
+      "hook": null,
       "id": "PF-00004",
       "layer": "Hub",
       "legacy_id": null,
@@ -5040,7 +5107,10 @@
        "where": "TikTok only"
       },
       "no_flavour": false,
+      "origin": "new",
+      "paid_result": null,
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -5054,6 +5124,7 @@
        "url": "https://cdn.example.test/review/MED-000001040/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -5069,7 +5140,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "position": 3,
      "posts": [
@@ -5416,6 +5488,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Reem",
        "key": "reem"
@@ -5449,6 +5523,7 @@
        }
       ],
       "format": "carousel",
+      "hook": null,
       "id": "PF-00003",
       "layer": "Hub",
       "legacy_id": null,
@@ -5468,7 +5543,10 @@
        "where": "Story"
       },
       "no_flavour": false,
+      "origin": "new",
+      "paid_result": null,
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -5482,6 +5560,7 @@
        "url": "https://cdn.example.test/review/MED-000001030/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -5497,7 +5576,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "position": 4,
      "posts": [
@@ -5865,6 +5945,8 @@
         "park",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -5898,6 +5980,7 @@
         }
        ],
        "format": "reel",
+       "hook": null,
        "id": "PF-00010",
        "layer": "Hub",
        "legacy_id": null,
@@ -5917,7 +6000,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -5931,6 +6016,7 @@
         "url": "https://cdn.example.test/review/MED-000001100/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -5946,7 +6032,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       },
       {
        "actions": [
@@ -5956,6 +6043,8 @@
         "park",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": null,
        "assignee_team": "claude",
        "blocked": null,
@@ -5963,6 +6052,7 @@
        "due_date": null,
        "flavours": [],
        "format": "reel",
+       "hook": null,
        "id": "PC-00001",
        "layer": null,
        "legacy_id": null,
@@ -5970,10 +6060,13 @@
        "modified": "2026-11-20T00:00:00+02:00",
        "next_post": null,
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": null,
        "picture": null,
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": null,
@@ -5983,7 +6076,8 @@
        "use": null,
        "use_lane": null,
        "verdict": null,
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -6000,6 +6094,8 @@
         "park",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Reem",
         "key": "reem"
@@ -6033,6 +6129,7 @@
         }
        ],
        "format": "static",
+       "hook": null,
        "id": "PF-00009",
        "layer": "Hub",
        "legacy_id": null,
@@ -6052,7 +6149,9 @@
         "where": "TikTok only"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -6066,6 +6165,7 @@
         "url": "https://cdn.example.test/review/MED-000001090/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -6081,7 +6181,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -6098,6 +6199,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -6131,6 +6234,7 @@
         }
        ],
        "format": "carousel",
+       "hook": null,
        "id": "PF-00007",
        "layer": "Hub",
        "legacy_id": null,
@@ -6150,7 +6254,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -6164,6 +6270,7 @@
         "url": "https://cdn.example.test/review/MED-000001070/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -6179,7 +6286,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       },
       {
        "actions": [
@@ -6189,6 +6297,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -6199,6 +6309,7 @@
        "due_date": "2026-11-27",
        "flavours": [],
        "format": "static",
+       "hook": null,
        "id": "PC-00004",
        "layer": null,
        "legacy_id": null,
@@ -6206,10 +6317,13 @@
        "modified": "2026-11-22T00:00:00+02:00",
        "next_post": null,
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": null,
        "picture": null,
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": null,
@@ -6219,7 +6333,8 @@
        "use": null,
        "use_lane": null,
        "verdict": null,
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -6237,6 +6352,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -6270,6 +6387,7 @@
         }
        ],
        "format": "story",
+       "hook": null,
        "id": "PF-00008",
        "layer": "Hub",
        "legacy_id": null,
@@ -6289,7 +6407,9 @@
         "where": "Story"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -6303,6 +6423,7 @@
         "url": "https://cdn.example.test/review/MED-000001080/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -6318,7 +6439,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       },
       {
        "actions": [
@@ -6329,6 +6451,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Reem",
         "key": "reem"
@@ -6339,6 +6463,7 @@
        "due_date": "2026-11-26",
        "flavours": [],
        "format": "story",
+       "hook": null,
        "id": "PC-00003",
        "layer": null,
        "legacy_id": null,
@@ -6346,10 +6471,13 @@
        "modified": "2026-11-22T00:00:00+02:00",
        "next_post": null,
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": null,
        "picture": null,
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": null,
@@ -6359,7 +6487,8 @@
        "use": "Stories only",
        "use_lane": "organic",
        "verdict": null,
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -6377,6 +6506,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -6413,6 +6544,7 @@
         }
        ],
        "format": "static",
+       "hook": null,
        "id": "PF-00001",
        "layer": "Hub",
        "legacy_id": null,
@@ -6432,7 +6564,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -6446,6 +6580,7 @@
         "url": "https://cdn.example.test/review/MED-000001010/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -6461,7 +6596,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       },
       {
        "actions": [
@@ -6472,6 +6608,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -6505,6 +6643,7 @@
         }
        ],
        "format": "reel",
+       "hook": null,
        "id": "PF-00002",
        "layer": "Hub",
        "legacy_id": null,
@@ -6524,7 +6663,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -6538,6 +6679,7 @@
         "url": "https://cdn.example.test/review/MED-000001020/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -6553,7 +6695,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       },
       {
        "actions": [
@@ -6564,6 +6707,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Reem",
         "key": "reem"
@@ -6597,6 +6742,7 @@
         }
        ],
        "format": "carousel",
+       "hook": null,
        "id": "PF-00003",
        "layer": "Hub",
        "legacy_id": null,
@@ -6616,7 +6762,9 @@
         "where": "Story"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -6630,6 +6778,7 @@
         "url": "https://cdn.example.test/review/MED-000001030/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -6645,7 +6794,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       },
       {
        "actions": [
@@ -6656,6 +6806,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -6689,6 +6841,7 @@
         }
        ],
        "format": "story",
+       "hook": null,
        "id": "PF-00004",
        "layer": "Hub",
        "legacy_id": null,
@@ -6708,7 +6861,9 @@
         "where": "TikTok only"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -6722,6 +6877,7 @@
         "url": "https://cdn.example.test/review/MED-000001040/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -6737,7 +6893,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       },
       {
        "actions": [
@@ -6748,6 +6905,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -6781,6 +6940,7 @@
         }
        ],
        "format": "static",
+       "hook": null,
        "id": "PC-00163",
        "layer": "Hub",
        "legacy_id": "cx-163",
@@ -6800,7 +6960,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Self-treater",
        "picture": {
@@ -6814,6 +6976,7 @@
         "url": "https://cdn.example.test/review/MED-000000170/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "One jar for me",
@@ -6829,7 +6992,8 @@
         "sell": 4.2,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       },
       {
        "actions": [
@@ -6840,6 +7004,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -6868,6 +7034,7 @@
        "due_date": null,
        "flavours": [],
        "format": "reel",
+       "hook": null,
        "id": "PC-00188",
        "layer": null,
        "legacy_id": "cx-188",
@@ -6887,7 +7054,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": null,
        "picture": {
@@ -6901,6 +7070,7 @@
         "url": "https://cdn.example.test/review/MED-000000184/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": null,
@@ -6916,7 +7086,8 @@
         "sell": 4.1,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -6945,6 +7116,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -6978,6 +7151,7 @@
         }
        ],
        "format": "carousel",
+       "hook": null,
        "id": "PF-00011",
        "layer": "Hub",
        "legacy_id": null,
@@ -6997,7 +7171,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -7011,6 +7187,7 @@
         "url": "https://cdn.example.test/review/MED-000001110/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -7026,7 +7203,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -7043,6 +7221,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Reem",
         "key": "reem"
@@ -7076,6 +7256,7 @@
         }
        ],
        "format": "story",
+       "hook": null,
        "id": "PF-00012",
        "layer": "Hub",
        "legacy_id": null,
@@ -7095,7 +7276,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -7109,6 +7292,7 @@
         "url": "https://cdn.example.test/review/MED-000001120/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -7124,7 +7308,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -7148,6 +7333,8 @@
         "park",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -7181,6 +7368,7 @@
         }
        ],
        "format": "reel",
+       "hook": null,
        "id": "PF-00010",
        "layer": "Hub",
        "legacy_id": null,
@@ -7200,7 +7388,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -7214,6 +7404,7 @@
         "url": "https://cdn.example.test/review/MED-000001100/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -7229,7 +7420,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -7259,6 +7451,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -7292,6 +7486,7 @@
         }
        ],
        "format": "story",
+       "hook": null,
        "id": "PF-00008",
        "layer": "Hub",
        "legacy_id": null,
@@ -7311,7 +7506,9 @@
         "where": "Story"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -7325,6 +7522,7 @@
         "url": "https://cdn.example.test/review/MED-000001080/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -7340,7 +7538,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -7358,6 +7557,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -7391,6 +7592,7 @@
         }
        ],
        "format": "reel",
+       "hook": null,
        "id": "PF-00002",
        "layer": "Hub",
        "legacy_id": null,
@@ -7410,7 +7612,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -7424,6 +7628,7 @@
         "url": "https://cdn.example.test/review/MED-000001020/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -7439,7 +7644,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       },
       {
        "actions": [
@@ -7450,6 +7656,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -7483,6 +7691,7 @@
         }
        ],
        "format": "story",
+       "hook": null,
        "id": "PF-00004",
        "layer": "Hub",
        "legacy_id": null,
@@ -7502,7 +7711,9 @@
         "where": "TikTok only"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -7516,6 +7727,7 @@
         "url": "https://cdn.example.test/review/MED-000001040/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -7531,7 +7743,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -7566,6 +7779,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Reem",
         "key": "reem"
@@ -7599,6 +7814,7 @@
         }
        ],
        "format": "story",
+       "hook": null,
        "id": "PF-00012",
        "layer": "Hub",
        "legacy_id": null,
@@ -7618,7 +7834,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -7632,6 +7850,7 @@
         "url": "https://cdn.example.test/review/MED-000001120/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -7647,7 +7866,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -7671,6 +7891,8 @@
         "park",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -7704,6 +7926,7 @@
         }
        ],
        "format": "reel",
+       "hook": null,
        "id": "PF-00010",
        "layer": "Hub",
        "legacy_id": null,
@@ -7723,7 +7946,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -7737,6 +7962,7 @@
         "url": "https://cdn.example.test/review/MED-000001100/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -7752,7 +7978,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": "WyIyMDI2LTExLTI1IDA0OjAwOjAwIiwiUEYtMDAwMTAiXQ",
@@ -7769,6 +7996,8 @@
         "park",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Reem",
         "key": "reem"
@@ -7802,6 +8031,7 @@
         }
        ],
        "format": "static",
+       "hook": null,
        "id": "PF-00009",
        "layer": "Hub",
        "legacy_id": null,
@@ -7821,7 +8051,9 @@
         "where": "TikTok only"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -7835,6 +8067,7 @@
         "url": "https://cdn.example.test/review/MED-000001090/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -7850,7 +8083,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -7867,6 +8101,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -7900,6 +8136,7 @@
         }
        ],
        "format": "carousel",
+       "hook": null,
        "id": "PF-00007",
        "layer": "Hub",
        "legacy_id": null,
@@ -7919,7 +8156,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -7933,6 +8172,7 @@
         "url": "https://cdn.example.test/review/MED-000001070/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -7948,7 +8188,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": "WyIyMDI2LTExLTI1IDA3OjAwOjAwIiwiUEYtMDAwMDciXQ",
@@ -7966,6 +8207,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -7999,6 +8242,7 @@
         }
        ],
        "format": "story",
+       "hook": null,
        "id": "PF-00008",
        "layer": "Hub",
        "legacy_id": null,
@@ -8018,7 +8262,9 @@
         "where": "Story"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -8032,6 +8278,7 @@
         "url": "https://cdn.example.test/review/MED-000001080/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -8047,7 +8294,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": "WyIyMDI2LTExLTI1IDA2OjAwOjAwIiwiUEYtMDAwMDgiXQ",
@@ -8065,6 +8313,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -8101,6 +8351,7 @@
         }
        ],
        "format": "static",
+       "hook": null,
        "id": "PF-00001",
        "layer": "Hub",
        "legacy_id": null,
@@ -8120,7 +8371,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -8134,6 +8387,7 @@
         "url": "https://cdn.example.test/review/MED-000001010/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -8149,7 +8403,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       }
      ],
      "next": "WyIyMDI2LTExLTI1IDEzOjAwOjAwIiwiUEYtMDAwMDEiXQ",
@@ -8178,6 +8433,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -8211,6 +8468,7 @@
         }
        ],
        "format": "carousel",
+       "hook": null,
        "id": "PF-00011",
        "layer": "Hub",
        "legacy_id": null,
@@ -8230,7 +8488,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -8244,6 +8504,7 @@
         "url": "https://cdn.example.test/review/MED-000001110/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -8259,7 +8520,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -8276,6 +8538,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Reem",
         "key": "reem"
@@ -8309,6 +8573,7 @@
         }
        ],
        "format": "story",
+       "hook": null,
        "id": "PF-00012",
        "layer": "Hub",
        "legacy_id": null,
@@ -8328,7 +8593,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -8342,6 +8609,7 @@
         "url": "https://cdn.example.test/review/MED-000001120/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -8357,7 +8625,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -8387,6 +8656,8 @@
         "park",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Reem",
         "key": "reem"
@@ -8420,6 +8691,7 @@
         }
        ],
        "format": "static",
+       "hook": null,
        "id": "PF-00009",
        "layer": "Hub",
        "legacy_id": null,
@@ -8439,7 +8711,9 @@
         "where": "TikTok only"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -8453,6 +8727,7 @@
         "url": "https://cdn.example.test/review/MED-000001090/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -8468,7 +8743,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       },
       {
        "actions": [
@@ -8477,6 +8753,8 @@
         "unpark",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -8487,6 +8765,7 @@
        "due_date": null,
        "flavours": [],
        "format": "static",
+       "hook": null,
        "id": "PC-00002",
        "layer": null,
        "legacy_id": null,
@@ -8494,10 +8773,13 @@
        "modified": "2026-11-21T00:00:00+02:00",
        "next_post": null,
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": "Waits for the label",
        "persona": null,
        "picture": null,
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": null,
@@ -8507,7 +8789,8 @@
        "use": null,
        "use_lane": null,
        "verdict": null,
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -8524,6 +8807,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -8534,6 +8819,7 @@
        "due_date": "2026-11-27",
        "flavours": [],
        "format": "static",
+       "hook": null,
        "id": "PC-00004",
        "layer": null,
        "legacy_id": null,
@@ -8541,10 +8827,13 @@
        "modified": "2026-11-22T00:00:00+02:00",
        "next_post": null,
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": null,
        "picture": null,
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": null,
@@ -8554,7 +8843,8 @@
        "use": null,
        "use_lane": null,
        "verdict": null,
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -8578,6 +8868,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -8614,6 +8906,7 @@
         }
        ],
        "format": "static",
+       "hook": null,
        "id": "PF-00001",
        "layer": "Hub",
        "legacy_id": null,
@@ -8633,7 +8926,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -8647,6 +8942,7 @@
         "url": "https://cdn.example.test/review/MED-000001010/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -8662,7 +8958,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       },
       {
        "actions": [
@@ -8673,6 +8970,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -8706,6 +9005,7 @@
         }
        ],
        "format": "static",
+       "hook": null,
        "id": "PC-00163",
        "layer": "Hub",
        "legacy_id": "cx-163",
@@ -8725,7 +9025,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Self-treater",
        "picture": {
@@ -8739,6 +9041,7 @@
         "url": "https://cdn.example.test/review/MED-000000170/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "One jar for me",
@@ -8754,7 +9057,8 @@
         "sell": 4.2,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -8771,6 +9075,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -8804,6 +9110,7 @@
         }
        ],
        "format": "static",
+       "hook": null,
        "id": "PF-00005",
        "layer": "Hub",
        "legacy_id": null,
@@ -8823,7 +9130,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": "Waits for the label",
        "persona": "Household",
        "picture": {
@@ -8837,6 +9146,7 @@
         "url": "https://cdn.example.test/review/MED-000001050/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -8852,7 +9162,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -8894,6 +9205,8 @@
         "park",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -8927,6 +9240,7 @@
         }
        ],
        "format": "reel",
+       "hook": null,
        "id": "PF-00010",
        "layer": "Hub",
        "legacy_id": null,
@@ -8946,7 +9260,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -8960,6 +9276,7 @@
         "url": "https://cdn.example.test/review/MED-000001100/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -8975,7 +9292,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -9011,6 +9329,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Kareem",
         "key": "kareem"
@@ -9047,6 +9367,7 @@
         }
        ],
        "format": "static",
+       "hook": null,
        "id": "PF-00001",
        "layer": "Hub",
        "legacy_id": null,
@@ -9066,7 +9387,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -9080,6 +9403,7 @@
         "url": "https://cdn.example.test/review/MED-000001010/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -9095,7 +9419,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": "founder"
+       "waiting_for": "founder",
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -9124,6 +9449,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Ali",
         "key": "ali"
@@ -9157,6 +9484,7 @@
         }
        ],
        "format": "carousel",
+       "hook": null,
        "id": "PF-00011",
        "layer": "Hub",
        "legacy_id": null,
@@ -9176,7 +9504,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -9190,6 +9520,7 @@
         "url": "https://cdn.example.test/review/MED-000001110/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -9205,7 +9536,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -9222,6 +9554,8 @@
         "add_version",
         "reject"
        ],
+       "ad_decision": null,
+       "angle": null,
        "assignee": {
         "full_name": "Reem",
         "key": "reem"
@@ -9255,6 +9589,7 @@
         }
        ],
        "format": "story",
+       "hook": null,
        "id": "PF-00012",
        "layer": "Hub",
        "legacy_id": null,
@@ -9274,7 +9609,9 @@
         "where": "Feed"
        },
        "no_flavour": false,
+       "origin": "new",
        "paid_state": null,
+       "parent_piece": null,
        "parked": null,
        "persona": "Household",
        "picture": {
@@ -9288,6 +9625,7 @@
         "url": "https://cdn.example.test/review/MED-000001120/main",
         "width": 1080
        },
+       "reference": null,
        "rejected": null,
        "series": null,
        "situation": "Jars for the house",
@@ -9303,7 +9641,8 @@
         "sell": 4.0,
         "stale": false
        },
-       "waiting_for": null
+       "waiting_for": null,
+       "why_it_won": null
       }
      ],
      "next": null,
@@ -9324,6 +9663,7 @@
     "reject"
    ],
    "ad_copy": null,
+   "ad_decision": null,
    "ads": [
     {
      "id": "ADF-00001",
@@ -9343,6 +9683,7 @@
      }
     }
    ],
+   "angle": null,
    "assignee": {
     "full_name": "Kareem",
     "key": "kareem"
@@ -9477,6 +9818,7 @@
    },
    "history": [],
    "history_total": 0,
+   "hook": null,
    "id": "PF-00001",
    "lane": null,
    "launch": null,
@@ -9525,8 +9867,11 @@
    },
    "no_flavour": false,
    "note": null,
+   "origin": "new",
    "own_text": null,
+   "paid_result": null,
    "paid_state": null,
+   "parent_piece": null,
    "parked": null,
    "parked_at": null,
    "parked_by": null,
@@ -9636,6 +9981,7 @@
     }
    ],
    "reads": [],
+   "reference": null,
    "rejected": null,
    "rejected_at": null,
    "rejected_by": null,
@@ -9676,6 +10022,7 @@
    "title_ar": null,
    "use": "Feed + paid",
    "use_lane": "both",
+   "variations": [],
    "verdict": {
     "label": "RUN",
     "pct": 80.0,
@@ -10054,7 +10401,8 @@
     }
    ],
    "waiting_for": "founder",
-   "why": null
+   "why": null,
+   "why_it_won": null
   },
   "pieces.get reel": {
    "actions": [
@@ -10066,6 +10414,7 @@
     "reject"
    ],
    "ad_copy": null,
+   "ad_decision": null,
    "ads": [
     {
      "id": "ADF-00002",
@@ -10085,6 +10434,7 @@
      }
     }
    ],
+   "angle": null,
    "assignee": {
     "full_name": "Ali",
     "key": "ali"
@@ -10215,6 +10565,7 @@
    },
    "history": [],
    "history_total": 0,
+   "hook": null,
    "id": "PF-00002",
    "lane": null,
    "launch": null,
@@ -10263,8 +10614,11 @@
    },
    "no_flavour": false,
    "note": null,
+   "origin": "new",
    "own_text": null,
+   "paid_result": null,
    "paid_state": null,
+   "parent_piece": null,
    "parked": null,
    "parked_at": null,
    "parked_by": null,
@@ -10405,6 +10759,7 @@
      "views": 1001
     }
    ],
+   "reference": null,
    "rejected": null,
    "rejected_at": null,
    "rejected_by": null,
@@ -10436,6 +10791,7 @@
    "title_ar": null,
    "use": "Feed + paid",
    "use_lane": "both",
+   "variations": [],
    "verdict": {
     "label": "RUN",
     "pct": 80.0,
@@ -10814,7 +11170,8 @@
     }
    ],
    "waiting_for": "founder",
-   "why": null
+   "why": null,
+   "why_it_won": null
   },
   "pieces.get story": {
    "actions": [
@@ -10826,6 +11183,7 @@
     "reject"
    ],
    "ad_copy": null,
+   "ad_decision": null,
    "ads": [
     {
      "id": "ADF-00004",
@@ -10845,6 +11203,7 @@
      }
     }
    ],
+   "angle": null,
    "assignee": {
     "full_name": "Kareem",
     "key": "kareem"
@@ -10975,6 +11334,7 @@
    },
    "history": [],
    "history_total": 0,
+   "hook": null,
    "id": "PF-00004",
    "lane": null,
    "launch": null,
@@ -11023,8 +11383,11 @@
    },
    "no_flavour": false,
    "note": null,
+   "origin": "new",
    "own_text": null,
+   "paid_result": null,
    "paid_state": null,
+   "parent_piece": null,
    "parked": null,
    "parked_at": null,
    "parked_by": null,
@@ -11134,6 +11497,7 @@
     }
    ],
    "reads": [],
+   "reference": null,
    "rejected": null,
    "rejected_at": null,
    "rejected_by": null,
@@ -11174,6 +11538,7 @@
    "title_ar": null,
    "use": "Feed + paid",
    "use_lane": "both",
+   "variations": [],
    "verdict": {
     "label": "RUN",
     "pct": 80.0,
@@ -11699,7 +12064,8 @@
     }
    ],
    "waiting_for": "founder",
-   "why": null
+   "why": null,
+   "why_it_won": null
   },
   "pieces.get world": {
    "actions": [
@@ -11711,7 +12077,9 @@
     "reject"
    ],
    "ad_copy": null,
+   "ad_decision": null,
    "ads": [],
+   "angle": null,
    "assignee": {
     "full_name": "Kareem",
     "key": "kareem"
@@ -11853,6 +12221,7 @@
     }
    ],
    "history_total": 1,
+   "hook": null,
    "id": "PC-00163",
    "lane": null,
    "launch": null,
@@ -11901,8 +12270,11 @@
    },
    "no_flavour": false,
    "note": null,
+   "origin": "new",
    "own_text": null,
+   "paid_result": null,
    "paid_state": null,
+   "parent_piece": null,
    "parked": null,
    "parked_at": null,
    "parked_by": null,
@@ -11968,6 +12340,7 @@
     }
    ],
    "reads": [],
+   "reference": null,
    "rejected": null,
    "rejected_at": null,
    "rejected_by": null,
@@ -12001,6 +12374,7 @@
    "title_ar": "شكراً لنفسي",
    "use": "Feed only",
    "use_lane": "organic",
+   "variations": [],
    "verdict": {
     "label": "RUN",
     "pct": 81.0,
@@ -12268,7 +12642,8 @@
     }
    ],
    "waiting_for": "founder",
-   "why": null
+   "why": null,
+   "why_it_won": null
   },
   "results.by_piece": {
    "items": [
@@ -12293,6 +12668,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -12329,6 +12706,7 @@
        }
       ],
       "format": "static",
+      "hook": null,
       "id": "PF-00001",
       "layer": "Hub",
       "legacy_id": null,
@@ -12348,7 +12726,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -12362,6 +12742,7 @@
        "url": "https://cdn.example.test/review/MED-000001010/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -12377,7 +12758,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "posts": [
       {
@@ -12479,6 +12861,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Ali",
        "key": "ali"
@@ -12512,6 +12896,7 @@
        }
       ],
       "format": "reel",
+      "hook": null,
       "id": "PF-00002",
       "layer": "Hub",
       "legacy_id": null,
@@ -12531,7 +12916,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -12545,6 +12932,7 @@
        "url": "https://cdn.example.test/review/MED-000001020/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -12560,7 +12948,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "posts": [
       {
@@ -12662,6 +13051,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Reem",
        "key": "reem"
@@ -12695,6 +13086,7 @@
        }
       ],
       "format": "carousel",
+      "hook": null,
       "id": "PF-00003",
       "layer": "Hub",
       "legacy_id": null,
@@ -12714,7 +13106,9 @@
        "where": "Story"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -12728,6 +13122,7 @@
        "url": "https://cdn.example.test/review/MED-000001030/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -12743,7 +13138,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "posts": [
       {
@@ -12845,6 +13241,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -12878,6 +13276,7 @@
        }
       ],
       "format": "story",
+      "hook": null,
       "id": "PF-00004",
       "layer": "Hub",
       "legacy_id": null,
@@ -12897,7 +13296,9 @@
        "where": "TikTok only"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -12911,6 +13312,7 @@
        "url": "https://cdn.example.test/review/MED-000001040/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -12926,7 +13328,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": "founder"
+      "waiting_for": "founder",
+      "why_it_won": null
      },
      "posts": [
       {
@@ -13027,6 +13430,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Ali",
        "key": "ali"
@@ -13060,6 +13465,7 @@
        }
       ],
       "format": "static",
+      "hook": null,
       "id": "PF-00005",
       "layer": "Hub",
       "legacy_id": null,
@@ -13079,7 +13485,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": "Waits for the label",
       "persona": "Household",
       "picture": {
@@ -13093,6 +13501,7 @@
        "url": "https://cdn.example.test/review/MED-000001050/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -13108,7 +13517,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -13209,6 +13619,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Reem",
        "key": "reem"
@@ -13242,6 +13654,7 @@
        }
       ],
       "format": "reel",
+      "hook": null,
       "id": "PF-00006",
       "layer": "Hub",
       "legacy_id": null,
@@ -13261,7 +13674,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": "Waits for the label",
       "persona": "Household",
       "picture": {
@@ -13275,6 +13690,7 @@
        "url": "https://cdn.example.test/review/MED-000001060/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -13290,7 +13706,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -13391,6 +13808,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -13424,6 +13843,7 @@
        }
       ],
       "format": "carousel",
+      "hook": null,
       "id": "PF-00007",
       "layer": "Hub",
       "legacy_id": null,
@@ -13443,7 +13863,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -13457,6 +13879,7 @@
        "url": "https://cdn.example.test/review/MED-000001070/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -13472,7 +13895,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -13574,6 +13998,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Ali",
        "key": "ali"
@@ -13607,6 +14033,7 @@
        }
       ],
       "format": "story",
+      "hook": null,
       "id": "PF-00008",
       "layer": "Hub",
       "legacy_id": null,
@@ -13626,7 +14053,9 @@
        "where": "Story"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -13640,6 +14069,7 @@
        "url": "https://cdn.example.test/review/MED-000001080/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -13655,7 +14085,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -13756,6 +14187,8 @@
        "park",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Reem",
        "key": "reem"
@@ -13789,6 +14222,7 @@
        }
       ],
       "format": "static",
+      "hook": null,
       "id": "PF-00009",
       "layer": "Hub",
       "legacy_id": null,
@@ -13808,7 +14242,9 @@
        "where": "TikTok only"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -13822,6 +14258,7 @@
        "url": "https://cdn.example.test/review/MED-000001090/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -13837,7 +14274,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -13938,6 +14376,8 @@
        "park",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -13971,6 +14411,7 @@
        }
       ],
       "format": "reel",
+      "hook": null,
       "id": "PF-00010",
       "layer": "Hub",
       "legacy_id": null,
@@ -13990,7 +14431,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -14004,6 +14447,7 @@
        "url": "https://cdn.example.test/review/MED-000001100/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -14019,7 +14463,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -14120,6 +14565,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Ali",
        "key": "ali"
@@ -14153,6 +14600,7 @@
        }
       ],
       "format": "carousel",
+      "hook": null,
       "id": "PF-00011",
       "layer": "Hub",
       "legacy_id": null,
@@ -14172,7 +14620,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -14186,6 +14636,7 @@
        "url": "https://cdn.example.test/review/MED-000001110/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -14201,7 +14652,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -14302,6 +14754,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Reem",
        "key": "reem"
@@ -14335,6 +14789,7 @@
        }
       ],
       "format": "story",
+      "hook": null,
       "id": "PF-00012",
       "layer": "Hub",
       "legacy_id": null,
@@ -14354,7 +14809,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -14368,6 +14825,7 @@
        "url": "https://cdn.example.test/review/MED-000001120/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -14383,7 +14841,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -14489,6 +14948,8 @@
        "park",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Reem",
        "key": "reem"
@@ -14522,6 +14983,7 @@
        }
       ],
       "format": "static",
+      "hook": null,
       "id": "PF-00009",
       "layer": "Hub",
       "legacy_id": null,
@@ -14541,7 +15003,9 @@
        "where": "TikTok only"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -14555,6 +15019,7 @@
        "url": "https://cdn.example.test/review/MED-000001090/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -14570,7 +15035,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -14672,6 +15138,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Ali",
        "key": "ali"
@@ -14705,6 +15173,7 @@
        }
       ],
       "format": "story",
+      "hook": null,
       "id": "PF-00008",
       "layer": "Hub",
       "legacy_id": null,
@@ -14724,7 +15193,9 @@
        "where": "Story"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -14738,6 +15209,7 @@
        "url": "https://cdn.example.test/review/MED-000001080/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -14753,7 +15225,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -14854,6 +15327,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -14887,6 +15362,7 @@
        }
       ],
       "format": "carousel",
+      "hook": null,
       "id": "PF-00007",
       "layer": "Hub",
       "legacy_id": null,
@@ -14906,7 +15382,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -14920,6 +15398,7 @@
        "url": "https://cdn.example.test/review/MED-000001070/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -14935,7 +15414,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -15041,6 +15521,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Reem",
        "key": "reem"
@@ -15074,6 +15556,7 @@
        }
       ],
       "format": "story",
+      "hook": null,
       "id": "PF-00012",
       "layer": "Hub",
       "legacy_id": null,
@@ -15093,7 +15576,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -15107,6 +15592,7 @@
        "url": "https://cdn.example.test/review/MED-000001120/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -15122,7 +15608,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -15223,6 +15710,8 @@
        "add_version",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Ali",
        "key": "ali"
@@ -15256,6 +15745,7 @@
        }
       ],
       "format": "carousel",
+      "hook": null,
       "id": "PF-00011",
       "layer": "Hub",
       "legacy_id": null,
@@ -15275,7 +15765,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -15289,6 +15781,7 @@
        "url": "https://cdn.example.test/review/MED-000001110/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -15304,7 +15797,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -15405,6 +15899,8 @@
        "park",
        "reject"
       ],
+      "ad_decision": null,
+      "angle": null,
       "assignee": {
        "full_name": "Kareem",
        "key": "kareem"
@@ -15438,6 +15934,7 @@
        }
       ],
       "format": "reel",
+      "hook": null,
       "id": "PF-00010",
       "layer": "Hub",
       "legacy_id": null,
@@ -15457,7 +15954,9 @@
        "where": "Feed"
       },
       "no_flavour": false,
+      "origin": "new",
       "paid_state": null,
+      "parent_piece": null,
       "parked": null,
       "persona": "Household",
       "picture": {
@@ -15471,6 +15970,7 @@
        "url": "https://cdn.example.test/review/MED-000001100/main",
        "width": 1080
       },
+      "reference": null,
       "rejected": null,
       "series": null,
       "situation": "Jars for the house",
@@ -15486,7 +15986,8 @@
        "sell": 4.0,
        "stale": false
       },
-      "waiting_for": null
+      "waiting_for": null,
+      "why_it_won": null
      },
      "posts": [
       {
@@ -15889,6 +16390,7 @@
     "posted": 9,
     "ran_before": 0,
     "ready": 0,
+    "refused": 0,
     "scheduled": 11
    },
    "pipeline_counts": {
@@ -16539,6 +17041,7 @@
     "posted": 9,
     "ran_before": 0,
     "ready": 0,
+    "refused": 0,
     "scheduled": 11
    },
    "pipeline_counts": {
@@ -17315,6 +17818,7 @@
     "posted": 9,
     "ran_before": 0,
     "ready": 0,
+    "refused": 0,
     "scheduled": 11
    },
    "pipeline_counts": {
@@ -17501,6 +18005,7 @@
     "posted": 9,
     "ran_before": 0,
     "ready": 0,
+    "refused": 0,
     "scheduled": 11
    },
    "pipeline_counts": {

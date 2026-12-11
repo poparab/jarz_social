@@ -518,7 +518,9 @@ def _next_name(base: str) -> str:
 	return name
 
 
-def queue_add(version_id, note=None) -> dict:
+def queue_add(version_id, note=None, any_format=False) -> dict:
+	"""Queue a version for ads. ``any_format`` (contract 1.15, ``paid.creative_decide`` take): a reel, trial reel or carousel may
+	join the queue too, and Ali's call replaces the static-only readiness test; the rejected and already-queued checks stay."""
 	if blank(version_id):
 		raise StudioValidationError("Say which version to queue.", field="version_id")
 	rows = get_all(VERSION, filters={"name": version_id}, fields=version_wire.VERSION_FIELDS)
@@ -532,7 +534,7 @@ def queue_add(version_id, note=None) -> dict:
 		raise StudioAlreadyDoneError(
 			queue_wire(loader), "This version already has an ad that is queued or running."
 		)
-	if not version.get("ready_for_ads"):
+	if not any_format and not version.get("ready_for_ads"):
 		finals = [v for v in loader.verdict_rows(version_names=[version_id]) if v.get("phase") == "final"]
 		raise StudioValidationError(
 			_not_ready_reason(version, verdict_rules.latest(finals) if finals else None), field="version_id"
