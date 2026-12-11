@@ -66,7 +66,7 @@ class TestAgreement(unittest.TestCase):
 			with mock.patch.object(calendar_drift, "get_rule", return_value=60):
 				self.assertEqual(calendar_drift._ready(row, {}) and calendar_drift._due(row, now), due, label)
 			# reminders have no lead: from the slot, a story only on its own day, a static until hand_remind_until_h
-			remind = bool(hand.reminders([row], [], now, 2, 24 * 30, {}))
+			remind = bool(hand.reminders([row], [], now, 2, 24 * 30, {}, feed_rules=False))
 			self.assertEqual(remind, due and now >= slot, label)
 
 	def test_a_story_after_its_day_is_not_ready_but_the_same_story_is_missing_in_drift(self):

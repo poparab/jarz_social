@@ -264,6 +264,14 @@ class SocialPost(Document):
 			# A new post, or one whose poster or way of going out changes. A stored post whose team and mode stay as they
 			# were is not refused for an edit to something else (a caption, a slot).
 			errors += post_rules.hand_posting_errors(self.get("assignee_team"), self.get("posting_mode"))
+		if before is None or any(before.get(f) != self.get(f) for f in ("posting_mode", "studio_channel")):
+			errors += post_rules.video_by_hand_errors(
+				self.get("studio_channel"), self.get("posting_mode"), self.get("post_how"), self.get("studio_note")
+			)  # videos are By system
+		errors += post_rules.named_poster_errors(
+			old_state, new_state, self.get("studio_channel"), self.get("posting_mode"), self.get("assignee"),
+			self.get("post_how"), self.get("studio_note"),
+		)  # a By hand static or carousel is not scheduled without a named person
 		err = post_rules.cancel_error(old_state, new_state, self.get("skip_reason"), True)
 		if err:
 			errors.append(err)

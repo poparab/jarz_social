@@ -163,7 +163,7 @@ class TestHandCheckBySlotWindow(unittest.TestCase):
 		self.frappe.get_all.return_value = [imported]
 		out = hand.hand_check(NOW, account_media=[])
 		self.assertEqual(out["reminded"], ["SP-OLD"])
-		self.tell.ready_to_post.assert_called_once()
+		self.tell.hand_didnt_go.assert_called_once()
 
 
 class TestMissedIsNotALivePlan(unittest.TestCase):

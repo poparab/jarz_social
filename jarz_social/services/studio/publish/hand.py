@@ -82,23 +82,29 @@ def match_hand_posts(posts, media, now, taken=(), *, before_h, convert=None) -> 
 	return out
 
 
-def reminders(posts, matched, now, late_h, until_h, outcomes=None) -> list[dict]:
+def reminders(posts, matched, now, late_h, until_h, outcomes=None, feed_rules=True) -> list[dict]:
 	"""Who to tell about ready hand-posted slots that have no post yet: ``post_rules.hand_post_ready``, the definition
 	the lists and the Today line use. ``outcomes`` is ``{version name: review_outcome}``. ``READY`` from the slot,
-	``LATE`` from ``late_h`` after it, nothing after ``until_h``. A matched slot is skipped."""
+	``LATE`` from ``late_h`` after it, nothing after ``until_h``. A matched slot is skipped.
+
+	A By hand feed post (a static, a carousel or a trial-share Feed reel; ``feed_rules``) is told sooner: ``READY`` from
+	``HAND_FEED_LEAD_MIN`` before its slot, ``LATE`` from ``HAND_FEED_LATE_MIN`` after it."""
 	done = {m["post"]["name"] for m in matched or ()}
 	out = []
 	for p in posts or ():
 		ready = post_rules.hand_post_ready(
 			status=p.get("status"), posting_mode=p.get("posting_mode"), studio_channel=p.get("studio_channel"),
-			review_outcome=(outcomes or {}).get(p.get("studio_version")),
+			review_outcome=(outcomes or {}).get(p.get("studio_version")), post_how=p.get("post_how"), note=p.get("studio_note"),
 		)  # fmt: skip
 		if not ready or p["name"] in done:
 			continue
 		slot = _dt(p["slot_time"])
-		if not post_rules.hand_post_due(studio_channel=p.get("studio_channel"), slot_time=slot, now=now) or now > slot + timedelta(hours=until_h):
+		feed = feed_rules and post_rules.hand_feed_kind(p.get("studio_channel"), p.get("post_how"), p.get("studio_note"))
+		lead_min = post_rules.HAND_FEED_LEAD_MIN if feed else 0
+		late_after = timedelta(minutes=post_rules.HAND_FEED_LATE_MIN) if feed else timedelta(hours=late_h)
+		if not post_rules.hand_post_due(studio_channel=p.get("studio_channel"), slot_time=slot, now=now, lead_min=lead_min) or now > slot + timedelta(hours=until_h):
 			continue
-		kind = LATE if now >= slot + timedelta(hours=late_h) else READY
+		kind = LATE if now >= slot + late_after else READY
 		out.append({"post": p, "kind": kind})
 	return out
 
@@ -208,7 +214,7 @@ def _tiktok_photo_asks(now, until_h) -> list[dict]:
 	return tiktok_photo_reminders(photos, now, config.rule_number("hand_late_remind_h"), until_h)
 
 
-HAND_FIELDS = ["name", "status", "studio_channel", "slot_time", "caption", "assignee", "posting_mode", "posted_by", "studio_version"]
+HAND_FIELDS = ["name", "status", "studio_channel", "slot_time", "caption", "assignee", "posting_mode", "posted_by", "studio_version", "post_how", "studio_note"]
 HAND_CHANNELS = list(post_rules.HAND_CHANNELS)
 
 
@@ -230,6 +236,15 @@ def hand_check(now=None, account_media=None) -> dict:
 		limit_page_length=100,
 	)
 	rows = [dict(r) for r in rows or ()]
+	rows += [dict(r) for r in frappe.get_all(  # a Feed reel that shares a trial reel to followers is posted by hand
+		"Social Post",
+		filters={
+			"studio_channel": "Feed reel", "posting_mode": "By hand", "status": ["in", list(post_rules.PLANNED_STATES)],
+			"slot_time": ["between", [now - timedelta(hours=until_h), now + timedelta(hours=before_h)]],
+		},
+		fields=HAND_FIELDS, limit_page_length=100,
+	) or ()]  # fmt: skip
+	rows = list({r["name"]: r for r in rows}.values())
 	from jarz_social.services.studio.publish import schedule
 
 	types = schedule.first_asset_types([r["name"] for r in rows if r.get("studio_channel") == "Story"])
@@ -257,7 +272,12 @@ def hand_check(now=None, account_media=None) -> dict:
 	asks += _tiktok_photo_asks(now, until_h)
 	for a in asks:
 		p = a["post"]
-		if a["kind"] == READY:
+		feed = post_rules.hand_feed_kind(p.get("studio_channel"), p.get("post_how"), p.get("studio_note"))
+		if feed and a["kind"] == READY:
+			tell.hand_post_soon(p["name"], p.get("assignee"), p.get("slot_time"))
+		elif feed:
+			tell.hand_didnt_go(p["name"], p.get("assignee"))
+		elif a["kind"] == READY:
 			tell.ready_to_post(p["name"], p.get("studio_channel"), p.get("assignee"))
 		else:
 			tell.hand_late(p["name"])

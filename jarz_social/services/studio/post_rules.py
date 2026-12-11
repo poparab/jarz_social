@@ -8,12 +8,24 @@ Studio module behave exactly as before.
 
 from __future__ import annotations
 
+from jarz_social.services.studio import words
+
 POST_STATUSES = ("Draft", "Checked", "Scheduled", "Publishing", "Published", "Failed", "Cancelled")
 # A post in one of these is "still planned": an account match may mark it Published.
 PLANNED_STATES = ("Draft", "Checked", "Scheduled", "Failed")
 
 # The channels a person posts by hand (statics and carousels by the founder, stories by the story lead). The one list.
 HAND_CHANNELS = ("Feed static", "Feed carousel", "Story")
+
+# Who posts what (Abdelrahman, 11 Dec 2026: videos by the Studio, statics and carousels by hand so a person adds the music).
+VIDEO_CHANNELS = ("Feed reel", "Trial reel", "Trial reel → feed", "TikTok")  # always By system
+HAND_FEED_CHANNELS = ("Feed static", "Feed carousel")  # always By hand, by a named person
+# A Feed reel slot that shares a trial reel to followers is a tap in the Instagram app (the Graph API cannot do it, and a
+# re-upload would be a duplicate post), so it stays By hand. There is no structured field for the trial link, so the post
+# instructions (``post_how``) or the note say it in words. Matched case-insensitively.
+SHARE_TO_FOLLOWERS_MARKERS = ("share to followers", "share the trial reel to followers")
+HAND_FEED_LEAD_MIN = 30  # the poster is told this long before the slot
+HAND_FEED_LATE_MIN = 45  # not posted this long after the slot: the lead and the poster are told
 
 STORY_MIN_FRAMES = 1
 STORY_MAX_FRAMES = 20
@@ -110,7 +122,7 @@ def review_required(posting_mode, studio_channel) -> bool:
 	return not (studio_channel == "Story" and posting_mode == "By hand")
 
 
-def hand_post_ready(*, status, posting_mode, studio_channel, review_outcome=None) -> bool:
+def hand_post_ready(*, status, posting_mode, studio_channel, review_outcome=None, post_how=None, note=None) -> bool:
 	"""THE definition of "this planned hand post is ready for its poster". The lists (``calendar.ready_to_post``, the Today
 	line), the ``ready_to_post`` notification and the reminders of ``hand_check`` all ask this and nothing else.
 
@@ -120,7 +132,7 @@ def hand_post_ready(*, status, posting_mode, studio_channel, review_outcome=None
 	``Failed`` post is planned but not ready. Time is not part of it: the lists add the one-hour lead, the reminders the
 	slot. (``hand_check`` MATCHES a hand post against the account over the wider net ``PLANNED_STATES``, so a post that
 	was posted without being scheduled is still found.)"""
-	if posting_mode != "By hand" or studio_channel not in HAND_CHANNELS:
+	if posting_mode != "By hand" or not (studio_channel in HAND_CHANNELS or is_trial_share(studio_channel, post_how, note)):
 		return False
 	if status == "Scheduled":
 		return True
@@ -210,6 +222,53 @@ def approval_errors(
 		return ["This piece is not approved yet, so the post cannot be scheduled."]
 	if new_state == "Published" and not approved and posted_how != "matched":
 		return ["This piece is not approved yet, so it cannot be posted."]
+	return []
+
+
+def is_trial_share(studio_channel, post_how=None, note=None) -> bool:
+	"""A Feed reel slot that shares a trial reel to followers (by hand, in the app)."""
+	if studio_channel != "Feed reel":
+		return False
+	text = f"{post_how or ''} {note or ''}".lower()
+	return any(m in text for m in SHARE_TO_FOLLOWERS_MARKERS)
+
+
+def hand_feed_kind(studio_channel, post_how=None, note=None) -> bool:
+	"""A feed post a named person posts by hand: a static, a carousel or a trial-share Feed reel."""
+	return studio_channel in HAND_FEED_CHANNELS or is_trial_share(studio_channel, post_how, note)
+
+
+def default_posting_mode(channel, current=None, post_how=None, note=None) -> str:
+	"""The way a post goes out for a channel: videos By system, statics and carousels By hand. A story keeps ``current``
+	(By hand unless it was made By system for a video frame). A blank channel keeps ``current`` or By system."""
+	if is_trial_share(channel, post_how, note):
+		return "By hand"
+	if channel in VIDEO_CHANNELS:
+		return "By system"
+	if channel in HAND_FEED_CHANNELS:
+		return "By hand"
+	if channel == "Story":
+		return current or "By hand"
+	return current or "By system"
+
+
+def video_by_hand_errors(studio_channel, posting_mode, post_how=None, note=None) -> list[str]:
+	"""A video channel (feed reel, trial reel, TikTok) cannot be set to By hand: the Studio posts videos. There is no
+	override flag (``post_how`` is the poster's instructions, not a flag)."""
+	if studio_channel in VIDEO_CHANNELS and posting_mode == "By hand" and not is_trial_share(studio_channel, post_how, note):
+		return [words.line("post.video_by_hand")]
+	return []
+
+
+def needs_named_poster(studio_channel, posting_mode, assignee, post_how=None, note=None) -> bool:
+	"""A By hand feed post (static or carousel) with no named person as owner. A team alone is not a person."""
+	return hand_feed_kind(studio_channel, post_how, note) and posting_mode == "By hand" and not assignee
+
+
+def named_poster_errors(old_state, new_state, studio_channel, posting_mode, assignee, post_how=None, note=None) -> list[str]:
+	"""A By hand static or carousel cannot become Checked or Scheduled without a named person as owner."""
+	if new_state in ("Checked", "Scheduled") and old_state != new_state and needs_named_poster(studio_channel, posting_mode, assignee, post_how, note):
+		return [words.line("post.needs_person")]
 	return []
 
 

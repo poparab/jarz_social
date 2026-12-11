@@ -92,7 +92,7 @@ class TestMatch(unittest.TestCase):
 
 class TestReminders(unittest.TestCase):
 	def ask(self, now, **kw):
-		return hand.reminders([post(**kw)], [], now, 2, 24)
+		return hand.reminders([post(**kw)], [], now, 2, 24, feed_rules=False)
 
 	def test_nothing_before_the_slot(self):
 		self.assertEqual(self.ask(SLOT - timedelta(seconds=1)), [])
@@ -152,11 +152,16 @@ class TestHandCheck(unittest.TestCase):
 	def test_no_post_on_the_account_reminds_the_poster_at_slot_time(self):
 		out = self.run_check([post(assignee="ali")], [], now=SLOT)
 		self.assertEqual(out["reminded"], ["SP-1"])
-		self.tell.ready_to_post.assert_called_once_with("SP-1", "Feed static", "ali")
+		self.tell.hand_post_soon.assert_called_once_with("SP-1", "ali", SLOT)
 		self.apply.assert_not_called()
 
-	def test_two_hours_late_tells_the_founder_and_lead(self):
-		self.run_check([post()], [], now=SLOT + timedelta(hours=2))
+	def test_forty_five_minutes_late_tells_the_lead_and_the_poster(self):
+		self.run_check([post(assignee="ali")], [], now=SLOT + timedelta(minutes=45))
+		self.tell.hand_didnt_go.assert_called_once_with("SP-1", "ali")
+		self.tell.hand_late.assert_not_called()
+
+	def test_a_story_two_hours_late_tells_the_founder_and_lead(self):
+		self.run_check([post(channel="Story")], [], now=SLOT + timedelta(hours=2))
 		self.tell.hand_late.assert_called_once_with("SP-1")
 
 	def test_a_story_video_posted_by_the_system_is_not_reminded_as_a_hand_post(self):

@@ -85,7 +85,7 @@ class TestPieces(CompatBase):
 			"st/piece/add",
 			{
 				"title": "Tiramisu night",
-				"fmt": "reel",
+				"fmt": "reel", "use": "Feed only",
 				"persona": "Household",
 				"layer": "Hub",
 				"owner": "creators",
@@ -366,18 +366,18 @@ class TestContentSystem(CompatBase):
 	def test_item_update_and_add(self):
 		self.assertEqual(self.post("cx/item/update", {"id": "cx-163", "set": {"note": "n2"}})[0], 200)
 		self.assertEqual(self.site.row("Studio Piece", "PC-00163")["note"], "n2")
-		status, body = self.post("cx/item/add", {"set": {"title": "New item", "fmt": "static"}})
+		status, body = self.post("cx/item/add", {"set": {"title": "New item", "fmt": "static", "use": "Feed only"}})
 		self.assertEqual(status, 200, body)
 		self.assertTrue(self.site.row("Studio Piece", body["item"]["id"]))
 
 	def test_items_by_key(self):
 		status, body = self.post(
-			"admin/cx/items", {"items": [{"key": "work:a-1", "title": "A one", "fmt": "reel"}]}
+			"admin/cx/items", {"items": [{"key": "work:a-1", "title": "A one", "fmt": "reel", "use": "Feed only"}]}
 		)
 		self.assertEqual(status, 200, body)
 		self.assertEqual(body["items"][0]["key"], "work:a-1")
 		again = self.post(
-			"admin/cx/items", {"items": [{"key": "work:a-1", "title": "A one", "fmt": "reel"}]}
+			"admin/cx/items", {"items": [{"key": "work:a-1", "title": "A one", "fmt": "reel", "use": "Feed only"}]}
 		)[1]
 		self.assertEqual(again["items"][0]["id"], body["items"][0]["id"])
 

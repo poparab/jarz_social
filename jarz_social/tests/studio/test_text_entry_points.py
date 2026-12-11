@@ -74,7 +74,7 @@ class TestDecorator(unittest.TestCase):
 
 class TestPieceEndpoints(PieceTestCase):
 	def test_title_and_script_line_are_stored_whole(self):
-		out = self.call(pieces.create, title=TYPED, format="reel", request_id="t-1")
+		out = self.call(pieces.create, title=TYPED, format="reel", use="Feed only", request_id="t-1")
 		self.assertEqual(out["title"], KEPT)
 		self.assertEqual(self.site.row("Studio Piece", out["id"])["title"], KEPT)
 		out = self.call(
