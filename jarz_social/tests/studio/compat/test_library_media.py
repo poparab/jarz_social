@@ -178,7 +178,7 @@ class TestStatus(MediaCase):
 
 
 class TestReplay(MediaCase):
-	PIECE = {"title": "Tiramisu night", "fmt": "reel", "persona": "Household", "layer": "Hub", "owner": "creators"}
+	PIECE = {"title": "Tiramisu night", "fmt": "reel", "use": "Feed only", "persona": "Household", "layer": "Hub", "owner": "creators"}
 
 	def pieces(self, title="Tiramisu night"):
 		return [p for p in self.site.rows("Studio Piece") if p.get("title") == title]

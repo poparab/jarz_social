@@ -30,7 +30,7 @@ class TestPostSet(ServiceBase):
 		return self.call(service.post_set, **kw)
 
 	def test_gives_a_slot_and_a_caption_and_leaves_the_post_a_draft(self):
-		out = self.set(posting_mode="By hand", post_how="Save the file, then post it.", assignee="ali", note="Wed night")
+		out = self.set(posting_mode="By hand", post_how="Share the trial reel to followers", assignee="ali", note="Wed night")
 		assert_matches_shape(out, "service.post_set")
 		row = self.site.row("Social Post", out["post"]["id"])
 		self.assertEqual((row["studio_piece"], row["studio_version"], row["studio_channel"], row["slot_time"]), ("PC-00188", "PC-00188-v1", "Feed reel", SLOT))
@@ -39,6 +39,14 @@ class TestPostSet(ServiceBase):
 		# never approved, checked or scheduled by this act
 		self.assertEqual(row.get("status"), "Draft")
 		self.assertIsNone(row.get("approved_by"))
+
+	def test_a_video_defaults_by_system_and_by_hand_is_refused_unless_it_shares_a_trial_reel(self):
+		out = self.set()
+		self.assertEqual(self.site.row("Social Post", out["post"]["id"])["posting_mode"], "By system")
+		self.assertIsNone(self.set(slot_time=datetime(2026, 12, 3, 20, 0), posting_mode="By hand"))
+		self.assertIn("cannot be By hand", self.site.error["error"]["message"])
+		shared = self.set(slot_time=datetime(2026, 12, 4, 20, 0), post_how="Share the trial reel to followers")
+		self.assertEqual(self.site.row("Social Post", shared["post"]["id"])["posting_mode"], "By hand")
 
 	def test_the_version_alone_names_the_piece(self):
 		out = self.set(piece_id=None, version_id="PC-00188-v1")

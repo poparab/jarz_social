@@ -1713,6 +1713,55 @@ ENDPOINTS = {
     "service.scorecard_set": "Scorecard",  # v1.1
 }
 
+# ==== BEGIN studio-jobs-api (additive; docs/CONTRACT_NOTE_jobs.md). Marketing repo: copy this block as it stands. ====
+ENUMS.update({
+    "JobPolicy": ["bot_after_preview", "founder"],
+    "JobMode": ["Preview", "Apply"],
+    "JobStatus": ["Done", "Failed"],
+})
+S("JobParam", """
+name: str
+type: str               # str int float bool date
+required: bool
+default: json?          # null when none
+choices: [json]?       # null, or the list of allowed values
+""")
+S("Job", """
+key: str
+title: str
+description: str
+apply_policy: JobPolicy # bot_after_preview: the studio-bot may apply after a matching preview; founder: only the founder
+max_items: int          # a job that finds more is previewed but never applied
+params: [JobParam]
+""")
+S("JobRun", """
+run_id: str
+job: str
+job_title: str
+mode: JobMode
+status: JobStatus
+by: str                 # the login that made the call
+at: datetime
+params: json
+counts: json
+item_count: int         # found (preview) or changed (apply)
+items: json             # [{id, ...}] cut at max_items
+truncated: bool
+apply_policy: JobPolicy
+max_items: int
+preview_run: str?       # on an apply: the preview that allowed it
+valid_until: datetime?  # on a preview: until when an apply may use it (2 hours)
+report_file: str?
+error: str?
+""")
+ENDPOINTS.update({
+    "jobs.list": "[Job]",
+    "jobs.preview": "JobRun",
+    "jobs.apply": "JobRun",
+    "jobs.runs": "Page<JobRun>",
+})
+# ==== END studio-jobs-api ====
+
 # Fixtures that are not endpoint results: file -> type
 EXTRA_FIXTURES = {
     "errors.json": "map[ErrorExample]",

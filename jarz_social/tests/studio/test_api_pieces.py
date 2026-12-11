@@ -167,7 +167,7 @@ class TestActions(PieceTestCase):
 
 class TestCreate(PieceTestCase):
 	def create(self, **kw):
-		args = {"title": "Spoon through Mango", "format": "reel", "request_id": "r-1"}
+		args = {"title": "Spoon through Mango", "format": "reel", "use": "Feed only", "request_id": "r-1"}
 		args.update(kw)
 		return self.call(pieces.create, **args)
 
@@ -214,9 +214,15 @@ class TestCreate(PieceTestCase):
 			({"due_date": "soon"}, "due_date"),
 		):
 			self.refused(
-				"VALIDATION", pieces.create, **{"title": "T", "format": "reel", "request_id": field, **kw}
+				"VALIDATION", pieces.create, **{"title": "T", "format": "reel", "use": "Feed only", "request_id": field, **kw}
 			)
 			self.assertEqual(self.site.error["error"]["field"], field, kw)
+
+	def test_a_piece_needs_its_use_from_creation(self):
+		self.refused("VALIDATION", pieces.create, title="T", format="reel", request_id="nu-1")
+		self.assertEqual(self.site.error["error"]["field"], "use")
+		self.assertIn("Say where this piece is used", self.site.error["error"]["message"])
+		self.refused("VALIDATION", pieces.create, title="T", format="reel", use="", request_id="nu-2")
 
 	def test_story_lead_cannot_create_and_shadow_refuses(self):
 		self.login("reem")
@@ -243,6 +249,11 @@ class TestUpdate(PieceTestCase):
 		self.assertEqual(out["script"]["opening"], "Spoon first")
 		self.assertEqual(out["script"]["holds"], ["Confirm the layers"])
 		self.assertEqual(out["script"]["lines"][0]["line"], "Hello")
+
+	def test_an_update_may_change_the_use_but_never_blank_it(self):
+		self.assertIsNone(self.update({"use": ""}))
+		self.assertEqual(self.site.error["error"]["field"], "use")
+		self.assertIsNone(self.update({"use": None}))
 
 	def test_a_script_or_copy_change_marks_the_script_verdict_stale(self):
 		self.site.add("Studio Verdict", name="VRD-S", piece="PC-00163", version=None, phase="script", verdict="RUN",

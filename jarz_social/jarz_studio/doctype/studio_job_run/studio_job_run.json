@@ -1,0 +1,147 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "JOB-.#####",
+ "creation": "2026-12-11 22:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "job",
+  "mode",
+  "status",
+  "run_by",
+  "preview_run",
+  "params_json",
+  "item_count",
+  "truncated",
+  "counts_json",
+  "items_json",
+  "report_file",
+  "error"
+ ],
+ "fields": [
+  {
+   "fieldname": "job",
+   "fieldtype": "Data",
+   "label": "Job",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "mode",
+   "fieldtype": "Select",
+   "label": "Mode",
+   "options": "Preview\nApply",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Done\nFailed",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "run_by",
+   "fieldtype": "Data",
+   "label": "By",
+   "read_only": 1,
+   "description": "The login that made the call."
+  },
+  {
+   "fieldname": "preview_run",
+   "fieldtype": "Link",
+   "label": "Preview run",
+   "options": "Studio Job Run",
+   "read_only": 1,
+   "description": "On an apply: the preview it was allowed by."
+  },
+  {
+   "fieldname": "params_json",
+   "fieldtype": "Code",
+   "label": "Params",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "item_count",
+   "fieldtype": "Int",
+   "label": "Items",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "How many items the job found (preview) or changed (apply); items_json holds at most the job's cap."
+  },
+  {
+   "fieldname": "truncated",
+   "fieldtype": "Check",
+   "label": "Items cut off",
+   "read_only": 1
+  },
+  {
+   "fieldname": "counts_json",
+   "fieldtype": "Code",
+   "label": "Counts",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "items_json",
+   "fieldtype": "Code",
+   "label": "Items list",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "report_file",
+   "fieldtype": "Data",
+   "label": "Report file",
+   "read_only": 1,
+   "description": "A file the job wrote, when it wrote one."
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-11 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Job Run",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "job",
+ "track_changes": 0
+}

@@ -168,6 +168,12 @@ TEXT = {
 	"note.post_failed": "A post did not go out: {title}",
 	"note.post_missed": "A post was missed: {title}",
 	"note.post_missed_body": "It was more than {h} h past its slot and was not sent. Move its slot to send it.",
+	"post.video_by_hand": "Videos are posted by the Studio, so this post cannot be By hand.",
+	"piece.use_required": "Say where this piece is used (Feed only, Feed + paid, Trial only, Trial + paid, Paid only or Stories only).",
+	"post.needs_person": "Needs a person to post it.",
+	"pstate.needs_person": "Needs a person to post it",
+	"note.hand_post_soon": "Post now: {title} at {time}",
+	"note.hand_didnt_go": "Didn't go out: {title}",
 	"note.post_now": "Post it now: {title}",
 	"note.post_now_body": "It is time. Open it, post it, then tap I posted it.",
 	"note.not_posted": "Not posted yet: {title}",
@@ -493,4 +499,7 @@ TEXT = {
 	"tiktok.why.api_retries": "TikTok did not take it after several tries ({detail})",
 	"tiktok.why.unconfirmed": "a send started and TikTok never confirmed it; check your TikTok drafts before posting by hand",
 	"tiktok.why.failed": "TikTok reported that the draft failed ({detail})",
+	# ---- data jobs (services/studio/data_jobs.py)
+	"job.paid_only_restage.title": "Move Paid only pieces to In review",
+	"job.paid_only_restage.desc": "Paid only pieces at To edit whose gates pass move to In review. Nothing else moves.",
 }

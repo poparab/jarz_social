@@ -91,6 +91,43 @@ def ready_to_post(name: str, channel: str | None, assignee: str | None) -> None:
 	)
 
 
+def lead_users() -> list[str]:
+	return lifecycle_facts.users_with_role(actors.LEAD)
+
+
+def _person_user(assignee: str | None) -> list[str]:
+	user = frappe.db.get_value("Studio Person", assignee, "user") if assignee else None
+	return [user] if user else []
+
+
+def hand_post_soon(name: str, assignee: str | None, slot) -> None:
+	"""30 minutes before a By hand feed post's slot: the named poster, else the lead. One row per user, post and day."""
+	from jarz_social.services.studio.timefmt import parse_dt
+
+	_safe(
+		notify.notify,
+		"ready_to_post",
+		_person_user(assignee) or lead_users(),
+		words.line("note.hand_post_soon", title=_title(name), time=parse_dt(slot).strftime("%H:%M") if parse_dt(slot) else ""),
+		words.line("note.post_now_body"),
+		(POST, name),
+		f"/calendar/post/{name}",
+	)
+
+
+def hand_didnt_go(name: str, assignee: str | None) -> None:
+	"""45 minutes after the slot and still not posted: the lead and the named poster."""
+	_safe(
+		notify.notify,
+		"waited_too_long",
+		list(dict.fromkeys(lead_users() + _person_user(assignee))),
+		words.line("note.hand_didnt_go", title=_title(name)),
+		words.line("note.not_posted_body"),
+		(POST, name),
+		f"/calendar/post/{name}",
+	)
+
+
 def hand_late(name: str) -> None:
 	_safe(
 		notify.notify,

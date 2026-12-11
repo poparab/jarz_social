@@ -856,6 +856,8 @@ def create(values: dict) -> dict:
 	title = str(_need(values.get("title"), "title")).strip()
 	fmt = _choice(_need(values.get("format"), "format"), content.FORMATS, "format")
 	use = _choice(values.get("use"), content.USES, "use")
+	if not use:
+		raise StudioValidationError(words.line("piece.use_required"), field="use")  # a piece says where it is used from the start
 	level = values.get("level")
 	for field, errs in (("use", content.conflicts_of(fmt, use)), ("level", content.level_errors(level))):
 		if errs:
@@ -919,7 +921,10 @@ def update(piece_id, fields, base_modified=None) -> dict:
 				_need(v, "fields")
 			put(f, (str(v).strip() or None) if v is not None else None)
 		elif f == "use":
-			put(f, _choice(v, content.USES, "use"))
+			use = _choice(v, content.USES, "use")
+			if not use:
+				raise StudioValidationError(words.line("piece.use_required"), field="use")  # an edit may change it, never blank it
+			put(f, use)
 		elif f == "persona":
 			put(f, _choice(v, PERSONAS, "persona"))
 		elif f == "situation":

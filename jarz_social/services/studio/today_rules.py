@@ -270,7 +270,7 @@ def _hand_ready(c: _Ctx, post, slot) -> bool:
 	version = c.version_of_post(post) or {}
 	if not post_rules.hand_post_ready(
 		status=post.get("status"), posting_mode=post.get("posting_mode"), studio_channel=post.get("studio_channel"),
-		review_outcome=version.get("review_outcome"),
+		review_outcome=version.get("review_outcome"), post_how=post.get("post_how"), note=post.get("studio_note"),
 	):  # fmt: skip
 		return False
 	return post_rules.hand_post_due(

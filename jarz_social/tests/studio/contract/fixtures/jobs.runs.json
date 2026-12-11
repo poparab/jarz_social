@@ -1,0 +1,69 @@
+{
+  "items": [
+    {
+      "run_id": "JOB-00013",
+      "job": "paid_only_restage",
+      "job_title": "Move Paid only pieces to In review",
+      "mode": "Apply",
+      "status": "Done",
+      "by": "studio-bot@jarz.test",
+      "at": "2026-12-11T22:15:00+02:00",
+      "params": {},
+      "counts": {
+        "checked": 18,
+        "moved": 15
+      },
+      "item_count": 15,
+      "items": [
+        {
+          "id": "PC-01160",
+          "to": "In review"
+        },
+        {
+          "id": "PC-01161",
+          "to": "In review"
+        }
+      ],
+      "truncated": false,
+      "apply_policy": "bot_after_preview",
+      "max_items": 200,
+      "preview_run": "JOB-00012",
+      "valid_until": null,
+      "report_file": null,
+      "error": null
+    },
+    {
+      "run_id": "JOB-00012",
+      "job": "paid_only_restage",
+      "job_title": "Move Paid only pieces to In review",
+      "mode": "Preview",
+      "status": "Done",
+      "by": "studio-bot@jarz.test",
+      "at": "2026-12-11T22:10:00+02:00",
+      "params": {},
+      "counts": {
+        "checked": 18,
+        "moved": 15
+      },
+      "item_count": 15,
+      "items": [
+        {
+          "id": "PC-01160",
+          "to": "In review"
+        },
+        {
+          "id": "PC-01161",
+          "to": "In review"
+        }
+      ],
+      "truncated": false,
+      "apply_policy": "bot_after_preview",
+      "max_items": 200,
+      "preview_run": null,
+      "valid_until": "2026-12-12T00:10:00+02:00",
+      "report_file": null,
+      "error": null
+    }
+  ],
+  "next": null
+}

@@ -23,6 +23,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any, Mapping
 
+from jarz_social.services.studio import post_rules
+
 POSTED, WONT_POST, SENDING, MISSED, FAILED = "posted", "wont_post", "sending", "missed", "failed"
 BEING_MADE, NEEDS_APPROVAL, SCHEDULED = "being_made", "needs_approval", "scheduled"
 STATES = (POSTED, WONT_POST, SENDING, MISSED, FAILED, BEING_MADE, NEEDS_APPROVAL, SCHEDULED)
@@ -98,6 +100,10 @@ def derive(post: Mapping[str, Any], piece_stage: str | None, now: datetime, grac
 		return _out(FAILED)
 	if piece_stage in MAKING_STAGES:
 		return _out(BEING_MADE, stage=piece_stage)
+	if post_rules.needs_named_poster(
+		post.get("studio_channel"), post.get("posting_mode"), post.get("assignee"), post.get("post_how"), post.get("studio_note")
+	):
+		return _out(NEEDS_APPROVAL, "pstate.needs_person")  # a By hand feed post nobody is named to post
 	approved = is_approved(post)  # a Failed post is never approved: one missed and moved to a new slot waits for Approve again
 	if piece_stage == "In review":
 		return _out(NEEDS_APPROVAL, "pstate.needs_piece")

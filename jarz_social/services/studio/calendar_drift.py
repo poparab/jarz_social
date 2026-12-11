@@ -180,7 +180,7 @@ def ready_to_post(assignee=None, limit=None, after=None) -> dict:
 	horizon = now + timedelta(minutes=_rule("ready_post_lead_min"))
 	filters = [
 		["posting_mode", "=", "By hand"],
-		["studio_channel", "in", list(HAND_CHANNELS)],
+		["studio_channel", "in", [*HAND_CHANNELS, "Feed reel"]],  # a Feed reel shares a trial reel by hand; _ready keeps only those
 		["status", "in", ["Scheduled", "Checked"]],
 		["slot_time", "<=", horizon.isoformat(sep=" ")],
 	]
@@ -227,6 +227,7 @@ def _ready(row, versions) -> bool:
 	return post_rules.hand_post_ready(
 		status=row.get("status"), posting_mode=row.get("posting_mode"), studio_channel=row.get("studio_channel"),
 		review_outcome=(versions.get(row.get("studio_version")) or {}).get("review_outcome"),
+		post_how=row.get("post_how"), note=row.get("studio_note"),
 	)  # fmt: skip
 
 
