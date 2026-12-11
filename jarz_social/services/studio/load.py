@@ -567,6 +567,9 @@ class Loader:
 					current_version=brief,
 					next_post=post_wire.post_brief(post, self.post_state_of(post, r.get("stage"))) if post else None,
 					blocked=derived.piece_blocked(blocker),
+					waiting_for=derived.waiting_for(
+						r.get("stage"), (cur.get(r.get("current_version")) or {}).get("review_outcome"), True
+					),
 					roles=self.roles,
 					action_state={
 						"_mine": self.is_mine(r),

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-from jarz_social.services.studio import stored_lines, words
+from jarz_social.services.studio import derived, stored_lines, words
 from jarz_social.services.studio.wire._fmt import iso_dt, text_or_none
 from jarz_social.services.studio.wire.actions import actions_for
 
@@ -75,6 +75,7 @@ def summary(
 	blocked,
 	roles=(),
 	action_state=None,
+	waiting_for=None,
 ) -> dict:
 	"""``PieceSummary``. ``flavours``: ``[FlavourRef]``; ``assignee``: ``PersonRef``; ``picture``: ``Media``;
 	``verdict``: ``VerdictBrief``; ``current_version``: ``VersionBrief``; ``next_post``: ``PostBrief``;
@@ -106,6 +107,8 @@ def summary(
 		"current_version": current_version,
 		"next_post": next_post,
 		"paid_state": paid_state_of(row.get("paid_state")),
+		"use_lane": derived.use_lane(row.get("use")),
+		"waiting_for": waiting_for,
 		"blocked": blocked,
 		"modified": iso_dt(row.get("modified")),
 		"actions": actions_for("Piece", roles, state),

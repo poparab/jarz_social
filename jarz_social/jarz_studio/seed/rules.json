@@ -656,5 +656,19 @@
   "unit": "days",
   "meaning": "How far back the paid rulebook reads daily ad rows",
   "source": "daily_run.py, moved to the server job (the number was in the script)"
+ },
+ {
+  "rule_key": "library_not_used_days",
+  "default_value": 14,
+  "unit": "days",
+  "meaning": "An approved piece that has not been posted, scheduled or put in ads for more than this many days is Not used in the Library",
+  "source": "Abdelrahman, 11 Dec 2026 (restructure C, 3.5)"
+ },
+ {
+  "rule_key": "rate_park_days",
+  "default_value": 60,
+  "unit": "days",
+  "meaning": "A creative older than this many days is parked behind the Parked backlog filter of the Rate queue (nothing is deleted)",
+  "source": "Abdelrahman, 11 Dec 2026 (restructure C, decision 3)"
  }
 ]

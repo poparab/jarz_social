@@ -12,11 +12,12 @@ import frappe
 
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio import words
-from jarz_social.services.studio import actor, approval_flags, assets_api, derived, hide, lifecycle_facts, paging, pieces_api
+from jarz_social.services.studio import actor, approval_flags, assets_api, content, derived, hide, lifecycle_facts, paging, pieces_api
 from jarz_social.services.studio import gate as gate_rules
 from jarz_social.services.studio.wire import assets as asset_wire
 from jarz_social.services.studio.errors import StudioValidationError
 from jarz_social.services.studio.load import Loader, get_all
+from jarz_social.services.studio.rules import today_cairo
 from jarz_social.services.studio.lookups import bulk
 from jarz_social.services.studio.timefmt import iso_dt, parse_dt
 from jarz_social.services.studio.wire import piece as piece_wire
@@ -158,56 +159,182 @@ def _cursor_key(scope: str, q: dict) -> tuple:
 	return (q["slot"].isoformat() if scope == "approved" else q["since"], q["version"]["name"])
 
 
-# Inbox order: current versions first, then new uploads, then imported old creatives. The import stamps every old
-# creative with the import day, so by date alone 900 of them would bury the versions that wait on the team.
-_RATE_RANK_VERSION, _RATE_RANK_ASSET, _RATE_RANK_OLD = "2", "1", "0"
+# Inbox order: ready-for-ads and posted versions first, then the other current versions, then new uploads, then imported
+# old creatives (restructure C, decision 3). The import keeps each creative's own creation time, so "older than 60 days"
+# parks the old backlog; nothing is deleted, the ``parked`` filter lists it.
+_RATE_RANK_FIRST, _RATE_RANK_VERSION, _RATE_RANK_ASSET, _RATE_RANK_OLD = "3", "2", "1", "0"
+RATE_SORTS = ("newest", "oldest", "lowest_rated_first")
+POSTED_STAGES = ("Posted", "Read")
 
 
-def rate_candidates(loader: Loader, kind="all", hidden=()) -> list[dict]:
-	"""Rows the caller has not rated yet, versions first, then assets, old creatives last, newest first within each:
-	``{"target_type", "name", "key"}``; ``key`` sorts and is the cursor (``rank|creation|name``). An asset with no file
-	has nothing to look at and is left out."""
+def rate_descending(sort) -> bool:
+	"""True when the candidates of this sort are ordered by their key from high to low (the default and ``newest``)."""
+	return sort in (None, "", "newest")
+
+
+def _check_sort(sort):
+	sort = None if sort in (None, "") else str(sort).strip().lower()
+	if sort is not None and sort not in RATE_SORTS:
+		raise StudioValidationError("sort must be newest, oldest or lowest_rated_first.", field="sort")
+	return sort
+
+
+def _deferred_by(person) -> set[str]:
+	"""Versions the person parked with ``versions.rate_defer``."""
+	if not person:
+		return set()
+	return {r["version"] for r in get_all("Studio Rate Defer", filters={"person": person}, fields=["version"])}
+
+
+def _rate_pool(loader: Loader, kind="all", hidden=(), rated_by_me=False, deferred=False) -> list[dict]:
+	"""Everything in the person's Rate queue, unfiltered: rows ``{target_type, name, creation, rank, batch, format, piece,
+	avg, n}``. ``rated_by_me`` lists what they already rated instead of what they have not; ``deferred`` lists the versions
+	they parked (not rated yet). Normal mode leaves the parked-by-me versions out."""
 	out: list[dict] = []
 	rated = _rated_by(loader.me)
+	mine_deferred = _deferred_by(loader.me)
 	if kind in ("all", "version"):
 		versions = get_all(
 			"Studio Version",
 			filters={"is_current": 1, "rating_open": 1, "hidden": ["!=", 1]},
-			fields=["name", "piece", "is_current", "rating_open", "hidden", "creation"],
+			fields=["name", "piece", "is_current", "rating_open", "hidden", "creation", "ready_for_ads", "batch", "rating_avg", "rating_n"],
 		)
-		stages = {
-			p["name"]: p.get("stage")
+		pieces = {
+			p["name"]: p
 			for p in bulk("Studio Piece", [v["piece"] for v in versions], ["stage", "archived", "format"]).values()
 			if not p.get("archived") and p.get("format") not in hidden
 		}
 		rateable = [
-			v for v in versions if v["piece"] in stages and derived.is_rateable_version(v, stages[v["piece"]])
+			v for v in versions if v["piece"] in pieces and derived.is_rateable_version(v, pieces[v["piece"]].get("stage"))
 		]
 		mine = rated["version"]
-		for name in derived.waiting_for_rating([v["name"] for v in rateable], mine):
-			v = next(x for x in rateable if x["name"] == name)
+		if rated_by_me:
+			names = [v["name"] for v in rateable if v["name"] in mine]
+		elif deferred:
+			names = [v["name"] for v in rateable if v["name"] in mine_deferred and v["name"] not in mine]
+		else:
+			names = [n for n in derived.waiting_for_rating([v["name"] for v in rateable], mine) if n not in mine_deferred]
+		by_name = {v["name"]: v for v in rateable}
+		for name in names:
+			v = by_name[name]
+			piece = pieces[v["piece"]]
+			first = bool(v.get("ready_for_ads")) or piece.get("stage") in POSTED_STAGES
 			out.append(
 				{
-					"target_type": "version",
-					"name": name,
-					"key": f"{_RATE_RANK_VERSION}|{v.get('creation')!s}|{name}",
+					"target_type": "version", "name": name, "creation": str(v.get("creation")),
+					"rank": _RATE_RANK_FIRST if first else _RATE_RANK_VERSION, "batch": v.get("batch"),
+					"format": piece.get("format"), "piece": v["piece"],
+					"avg": float(v.get("rating_avg") or 0) if v.get("rating_n") else None, "n": int(v.get("rating_n") or 0),
 				}
-			)
-	if kind in ("all", "asset"):
+			)  # fmt: skip
+	if kind in ("all", "asset") and not deferred:
 		assets = get_all(
 			"Studio Asset",
 			filters={"rating_open": 1, "hidden": ["!=", 1], "archived": ["!=", 1]},
-			fields=["name", "kind", "media", "rating_open", "hidden", "archived", "creation"],
+			fields=["name", "kind", "media", "rating_open", "hidden", "archived", "creation", "rating_avg", "rating_n"],
 		)
 		skip = hide.asset_kinds(hidden)
 		rateable = [a for a in assets if a.get("media") and a.get("kind") not in skip and derived.is_rateable_asset(a, "all")]
 		mine = rated["asset"]
-		for name in derived.waiting_for_rating([a["name"] for a in rateable], mine):
-			a = next(x for x in rateable if x["name"] == name)
+		names = [a["name"] for a in rateable if a["name"] in mine] if rated_by_me else derived.waiting_for_rating([a["name"] for a in rateable], mine)
+		by_name = {a["name"]: a for a in rateable}
+		for name in names:
+			a = by_name[name]
 			rank = _RATE_RANK_OLD if a.get("kind") == "Old creative" else _RATE_RANK_ASSET
-			out.append({"target_type": "asset", "name": name, "key": f"{rank}|{a.get('creation')!s}|{name}"})
-	out.sort(key=lambda c: c["key"], reverse=True)
+			out.append(
+				{
+					"target_type": "asset", "name": name, "creation": str(a.get("creation")), "rank": rank, "batch": None,
+					"format": None, "piece": None,
+					"avg": float(a.get("rating_avg") or 0) if a.get("rating_n") else None, "n": int(a.get("rating_n") or 0),
+				}
+			)  # fmt: skip
 	return out
+
+
+def _rate_key(c: dict, sort) -> str:
+	if sort in ("newest", "oldest"):
+		return f"{c['creation']}|{c['name']}"
+	if sort == "lowest_rated_first":
+		avg = c["avg"] if c["avg"] is not None else 9.0  # nobody rated it yet: last
+		return f"{avg:06.3f}|{c['creation']}|{c['name']}"
+	return f"{c['rank']}|{c['creation']}|{c['name']}"
+
+
+def _parked(c: dict, today, days) -> bool:
+	return derived.is_parked_for_rating(c["creation"], today, days)
+
+
+def rate_candidates(
+	loader: Loader, kind="all", hidden=(), *, batch=None, format=None, flavour_id=None, sort=None,
+	rated_by_me=False, deferred=False, parked=None, pool=None,
+) -> list[dict]:
+	"""Rows the caller has not rated yet, in the order of ``sort``: ``{"target_type", "name", "key", "parked"}``; ``key``
+	sorts and is the cursor. The default order: ready-for-ads and posted versions first, then the other versions, then
+	assets, old creatives last, newest first within each. ``newest`` / ``oldest`` order by age alone, ``lowest_rated_first``
+	by the average of the others' ratings (unrated last). ``parked``: None keeps everything (the old callers), False leaves
+	out what is older than the ``rate_park_days`` rule, True lists only that. ``batch``, ``format`` and ``flavour_id`` keep
+	versions only (an asset has none of the three). An asset with no file has nothing to look at and is left out."""
+	sort = _check_sort(sort)
+	pool = pool if pool is not None else _rate_pool(loader, kind, hidden, rated_by_me, deferred)
+	today, days = today_cairo(), int(rule_service.get_rule("rate_park_days"))
+	if batch or format or flavour_id:
+		pool = [c for c in pool if c["target_type"] == "version"]
+	if batch:
+		pool = [c for c in pool if c.get("batch") == batch]
+	if format:
+		pool = [c for c in pool if c.get("format") == format]
+	if flavour_id:
+		linked = {r["parent"] for r in get_all("Studio Piece Flavour", filters={"flavour": flavour_id}, fields=["parent"], parent_doctype="Studio Piece")}
+		pool = [c for c in pool if c.get("piece") in linked]
+	out = []
+	for c in pool:
+		is_parked = _parked(c, today, days)
+		if parked is not None and bool(parked) != is_parked:
+			continue
+		out.append({"target_type": c["target_type"], "name": c["name"], "key": _rate_key(c, sort), "parked": is_parked})
+	out.sort(key=lambda c: c["key"], reverse=rate_descending(sort))
+	return out
+
+
+def rate_counts(loader: Loader, hidden=()) -> dict:
+	"""``{"all", "open", "parked"}`` of the person's Rate queue: everything, what the default view lists (newer than the
+	``rate_park_days`` rule), and what sits behind the ``parked`` filter."""
+	pool = _rate_pool(loader, "all", hidden)
+	today, days = today_cairo(), int(rule_service.get_rule("rate_park_days"))
+	parked = sum(1 for c in pool if _parked(c, today, days))
+	return {"all": len(pool), "open": len(pool) - parked, "parked": parked}
+
+
+def sent_back_mine(loader: Loader) -> int:
+	"""How many of the caller's pieces were sent back: stage To edit, not parked, and the current version's outcome is Fix
+	(``derived.waiting_for`` says ``creator``; the "sent back" line of Today)."""
+	rows = get_all(
+		"Studio Piece",
+		filters={"stage": "To edit", "archived": ["!=", 1]},
+		fields=["name", "format", "assignee", "assignee_team", "current_version", "stage", "parked"],
+	)
+	rows = [r for r in rows if not r.get("parked")]
+	have = set(loader.roles)  # the Today role is the highest one held: lead, then creator, then story lead
+	creator = actor.CREATOR in have and actor.LEAD not in have
+	story = actor.STORY_LEAD in have and actor.CREATOR not in have and actor.LEAD not in have
+	rows = [r for r in rows if derived.piece_is_mine(r, loader.me, creator, story)]
+	versions = bulk("Studio Version", [r.get("current_version") for r in rows], ["review_outcome", "is_current"])
+	return sum(
+		1
+		for r in rows
+		if derived.waiting_for(r.get("stage"), (versions.get(r.get("current_version")) or {}).get("review_outcome"), True) == "creator"
+	)
+
+
+def waiting_for_me(loader: Loader, founder: bool, to_approve=0, decisions=0, ideas=0, sent_back=None) -> int:
+	"""What waits on the caller, for the badge of the Review tab: the founder's three queues (approve, decisions, ideas), a
+	person's own pieces that were sent back. Rate is never in it (restructure C, decision 2). Nobody else (the script user)
+	has anything waiting."""
+	if founder:
+		return int(to_approve) + int(decisions) + int(ideas)
+	if not set(loader.roles).intersection((actor.LEAD, actor.CREATOR, actor.STORY_LEAD)):
+		return 0
+	return int(sent_back_mine(loader) if sent_back is None else sent_back)
 
 
 def counts(exclude_format=None) -> dict:
@@ -220,29 +347,35 @@ def counts(exclude_format=None) -> dict:
 	unread = frappe.db.count(
 		"Notification Log", {"for_user": loader.user, "read": 0, "studio_event": ["is", "set"]}
 	)
+	rule_service.preload()
+	rate = rate_counts(loader, hidden)
 	return {
 		"to_approve": int(to_approve),
 		"decisions": int(decisions or 0),
 		"ideas": int(ideas or 0),
-		"to_rate": len(rate_candidates(loader, "all", hidden)),
+		"to_rate": rate["all"],
 		"unread_notifications": int(unread or 0),
 		"total": int(to_approve) + int(decisions or 0) + int(ideas or 0),
+		"waiting_for_me": waiting_for_me(loader, founder, int(to_approve), int(decisions or 0), int(ideas or 0)),
+		"rate_open": rate["open"],
 	}
 
 
-def to_rate(limit=None, after=None, kind=None, exclude_format=None) -> dict:
-	hidden = hide.parse(exclude_format)
-	kind = kind or "all"
-	if kind not in KINDS:
-		raise StudioValidationError("kind must be version, asset or all.", field="kind")
-	loader = Loader()
-	n = paging.clamp_limit(limit)
-	cands = rate_candidates(loader, kind, hidden)
+def rate_page(loader: Loader, kind, hidden, n, after=None, **asks) -> tuple[list[dict], str | None, int]:
+	"""``(page, next cursor, total)`` of the Rate queue: ``rate_candidates(**asks)`` paged by ``n`` after the cursor."""
+	cands = rate_candidates(loader, kind, hidden, **asks)
+	total = len(cands)
 	if after:
 		_, last = paging.decode_cursor(after)
-		cands = [c for c in cands if c["key"] < last]
+		desc = rate_descending(asks.get("sort"))
+		cands = [c for c in cands if (c["key"] < last if desc else c["key"] > last)]
 	page = cands[:n]
 	nxt = paging.encode_cursor("rate", page[-1]["key"]) if len(cands) > n and page else None
+	return page, nxt, total
+
+
+def rate_cards(loader: Loader, page) -> list[dict]:
+	"""``[RateCard]`` for rate candidates (one read of each kind of row, whatever the page holds)."""
 	versions = [c["name"] for c in page if c["target_type"] == "version"]
 	version_rows = (
 		{
@@ -282,7 +415,31 @@ def to_rate(limit=None, after=None, kind=None, exclude_format=None) -> dict:
 			a = asset_wires.get(c["name"])
 			if a is not None:
 				items.append({"target_type": "asset", "version": None, "asset": a, "piece": None})
-	return {"items": items, "next": nxt}
+	return items
+
+
+def to_rate(
+	limit=None, after=None, kind=None, exclude_format=None, batch=None, format=None, sort=None,
+	rated_by_me=False, parked=False, deferred=False,
+) -> dict:
+	"""``Page<RateCard>``: what the caller has not rated. Restructure C: ``batch``, ``format`` and ``sort`` narrow and order
+	it; ``rated_by_me`` lists what they already rated; ``deferred`` what they parked with ``versions.rate_defer``; creatives
+	older than the ``rate_park_days`` rule are left out of the default view and listed by ``parked`` (nothing is deleted)."""
+	hidden = hide.parse(exclude_format)
+	kind = kind or "all"
+	if kind not in KINDS:
+		raise StudioValidationError("kind must be version, asset or all.", field="kind")
+	if format not in (None, "") and format not in content.FORMATS:
+		raise StudioValidationError("format must be one of: " + ", ".join(content.FORMATS) + ".", field="format")
+	loader = Loader()
+	n = paging.clamp_limit(limit)
+	rule_service.preload()
+	page, nxt, _total = rate_page(
+		loader, kind, hidden, n, after,
+		batch=batch or None, format=format or None, sort=sort, rated_by_me=bool(rated_by_me),
+		deferred=bool(deferred), parked=bool(parked) if not deferred else None,
+	)  # fmt: skip
+	return {"items": rate_cards(loader, page), "next": nxt}
 
 
 def to_approve(limit=None, after=None, scope=None, exclude_format=None) -> dict:

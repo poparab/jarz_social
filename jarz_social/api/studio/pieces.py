@@ -73,12 +73,32 @@ def this_week(week_start: date | None = None, exclude_format: str | None = None,
 
 @studio_endpoint(roles=roles.PEOPLE)
 def ready(exclude_format: str | None = None, counts_only: bool | None = None, mode: str | None = None):
+	"""Deprecated since 1.14 (use ``pieces.library``); kept until 2.0."""
 	return service.ready(exclude_format, bool(counts_only), mode)
+
+
+@studio_endpoint(roles=roles.PEOPLE)
+def library(
+	flag: str | None = None,
+	use: str | None = None,
+	format: str | None = None,
+	flavour_id: str | None = None,
+	q: str | None = None,
+	after: str | None = None,
+	limit: int | None = None,
+	include_rejected: bool | None = None,
+	exclude_format: str | None = None,
+):
+	"""The Library (API_CONTRACT 1.14): every finished piece with its usage flags; replaces ``ready`` and ``paid_view``."""
+	from jarz_social.services.studio import library_api
+
+	return library_api.library(flag, use, format, flavour_id, q, after, limit, bool(include_rejected), exclude_format)
 
 
 @studio_endpoint(roles=(roles.F, roles.L))
 def paid_view(exclude_format: str | None = None):
-	"""Paid mode (API_CONTRACT 1.13, F and L, read only): the creatives for ads in four groups."""
+	"""Paid mode (API_CONTRACT 1.13, F and L, read only): the creatives for ads in four groups. Deprecated since 1.14 (use
+	``pieces.library`` with the flags ``in_ads``, ``ran_before`` and ``ready``); kept until 2.0."""
 	from jarz_social.services.studio import paid_view as paid_view_service
 
 	return paid_view_service.paid_view(exclude_format)

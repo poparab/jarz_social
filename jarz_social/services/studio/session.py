@@ -48,6 +48,24 @@ ROLE_NAMES = (
 
 PERSON_FIELDS = ["name", "person_key", "full_name", "studio_role"]
 
+FEATURE_RESTRUCTURE = "studio_restructure"
+RESTRUCTURE_SETTING = "studio_restructure"  # Studio Settings: off | founder only | everyone
+RESTRUCTURE_VALUES = ("off", "founder only", "everyone")
+PEOPLE_ROLES = (actor.FOUNDER, actor.LEAD, actor.CREATOR, actor.STORY_LEAD)
+
+
+def features_for(roles, setting) -> list[str]:
+	"""The switches this login has, as strings the app reads. ``studio_restructure`` (restructure C): off for nobody,
+	founder only for the founder (the Studio Founder role, or System Manager), everyone for the four people who use the
+	app. Pure: ``setting`` is the value of Studio Settings ``studio_restructure``; anything else counts as off."""
+	value = str(setting or "off").strip().lower()
+	out = []
+	if value == "everyone" and set(roles or ()).intersection(PEOPLE_ROLES + (actor.SYSTEM_MANAGER,)):
+		out.append(FEATURE_RESTRUCTURE)
+	elif value == "founder only" and actor.is_founder(roles):
+		out.append(FEATURE_RESTRUCTURE)
+	return out
+
 
 def nav_for(roles, badges=None) -> list[dict]:
 	"""The entries ``roles`` may open, in order. ``badges`` maps a nav key to a count (later groups supply them)."""
@@ -113,6 +131,7 @@ def me() -> dict:
 		"nav": nav_for(roles),
 		"seen_help": seen_help(user),
 		"csrf_token": csrf_token(),
+		"features": features_for(have, settings.get_settings().get(RESTRUCTURE_SETTING)),
 	}
 
 

@@ -13,8 +13,19 @@ def counts(exclude_format: str | None = None):
 
 
 @studio_endpoint(roles=roles.PEOPLE, personal=True)
-def to_rate(limit: int | None = None, after: str | None = None, kind: str | None = None, exclude_format: str | None = None):
-	return service.to_rate(limit, after, kind, exclude_format)
+def to_rate(
+	limit: int | None = None,
+	after: str | None = None,
+	kind: str | None = None,
+	exclude_format: str | None = None,
+	batch: str | None = None,
+	format: str | None = None,
+	sort: str | None = None,
+	rated_by_me: bool | None = None,
+	parked: bool | None = None,
+	deferred: bool | None = None,
+):
+	return service.to_rate(limit, after, kind, exclude_format, batch, format, sort, bool(rated_by_me), bool(parked), bool(deferred))
 
 
 @studio_endpoint(roles=roles.FOUNDER_ONLY, personal=True)

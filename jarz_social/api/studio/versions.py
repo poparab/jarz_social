@@ -40,6 +40,11 @@ def rate(
 
 
 @studio_endpoint(roles=WRITERS, write=True, idempotent=True)
+def rate_defer(version_id: str | None = None, undo: bool | None = None, request_id: str = ""):
+	return service.rate_defer(version_id, bool(undo))
+
+
+@studio_endpoint(roles=WRITERS, write=True, idempotent=True)
 def comment(
 	version_id: str | None = None, body: str | None = None, frame: int | None = None, request_id: str = ""
 ):

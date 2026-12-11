@@ -17,7 +17,7 @@ tables whatever the number of pieces or ads (no query per piece).
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from jarz_social.services.studio import hide, paid_results, pieces_api, rejected
 from jarz_social.services.studio import rules as rule_service
@@ -57,11 +57,11 @@ def _blank() -> dict:
 	return {"ads": 0, "week": paid_results._blank_sums(), "period": paid_results._blank_sums(), "scaled": False, "last": None}
 
 
-def paid_view(exclude_format=None) -> dict:
-	hidden = hide.parse(exclude_format)
-	rule_service.preload()
-	loader = Loader(memo=True)
-	today = today_cairo()
+def ad_activity(loader: Loader, today) -> tuple[dict[str, dict], date, date]:
+	"""``(per_piece, since, week_start)``: what the linked ads of each piece did, summed per piece (the same reads as
+	``paid.results``). ``per_piece[piece]`` is ``{"ads", "week", "period", "scaled", "last"}`` (``week``: the last 7 days,
+	``period``: since 1 Nov); a piece whose ads never spent is not in it. Shared by ``pieces.paid_view`` and the Library
+	usage flags, so "in ads" means the same in both."""
 	since = paid_results.DEFAULT_SINCE
 	week_start = today - timedelta(days=paid_results.WEEK_DAYS - 1)
 	lo = min(since, week_start)
@@ -103,6 +103,15 @@ def paid_view(exclude_format=None) -> dict:
 		last = e.get("last") or to_date(r.get("last_spend_date"))
 		if last and (acc["last"] is None or last > acc["last"]):
 			acc["last"] = last
+	return per_piece, since, week_start
+
+
+def paid_view(exclude_format=None) -> dict:
+	hidden = hide.parse(exclude_format)
+	rule_service.preload()
+	loader = Loader(memo=True)
+	today = today_cairo()
+	per_piece, since, week_start = ad_activity(loader, today)
 
 	# ---- the candidate pieces: creatives that are not archived and not rejected, used for paid or linked to an ad
 	pieces = get_all(

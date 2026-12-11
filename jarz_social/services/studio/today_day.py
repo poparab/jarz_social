@@ -22,7 +22,9 @@ from jarz_social.services.studio.today_rules import STORY, _Ctx
 from jarz_social.services.studio.wire import post as post_wire
 from jarz_social.services.studio.wire import today as wire
 
-ZERO_COUNTS = {"to_approve": 0, "decisions": 0, "ideas": 0, "to_rate": 0, "unread_notifications": 0, "total": 0}
+ZERO_COUNTS = {
+	"to_approve": 0, "decisions": 0, "ideas": 0, "to_rate": 0, "unread_notifications": 0, "total": 0, "waiting_for_me": 0, "rate_open": 0,
+}  # fmt: skip
 TASK_FIELDS = ["name", "kind", "text", "assignee", "assignee_team", "due", "due_time", "done", "skipped", "shoot", "piece", "post"]
 SHOOT_FIELDS = ["name", "title", "shoot_date", "shoot_time", "status"]
 PIECE_FIELDS = ["name", "title", "format", "stage", "assignee", "assignee_team", "current_version"]

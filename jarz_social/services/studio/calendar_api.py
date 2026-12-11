@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 
 import frappe
 
-from jarz_social.services.studio import approval, calendar_facts, derived, hide, lifecycle_facts, paging, settings_api, tasks_api
+from jarz_social.services.studio import actor, approval, calendar_facts, derived, hide, lifecycle_facts, paging, settings_api, tasks_api
 from jarz_social.services.studio.errors import StudioNotFoundError, StudioValidationError
 from jarz_social.services.studio.load import Loader, get_all
 from jarz_social.services.studio import rules as rule_service
@@ -39,6 +39,12 @@ def _day(value, field) -> date:
 def _changed(doctype, since, filters, fields, archived_field=None):
 	got = paging.changed_since(doctype, since, filters=filters, fields=fields, archived_field=archived_field)
 	return got["items"], got["deleted"]
+
+
+def sees_paid_lane(roles) -> bool:
+	"""Who may read the paid lane of Plan (the test rounds and the budget steps): the founder and the marketing lead, and the
+	script user that reads on their behalf. A creator or the story lead gets nothing paid there (restructure C, decision 5)."""
+	return actor.can_review(roles) or actor.is_service(roles)
 
 
 def range_(from_date, to_date, channel=None, status=None, assignee=None, modified_since=None, exclude_format=None) -> dict:
@@ -71,6 +77,9 @@ def range_(from_date, to_date, channel=None, status=None, assignee=None, modifie
 		settings_api.MOMENT_FIELDS, "archived",
 	)  # fmt: skip
 	deleted.update(gone)
+	paid_lane = sees_paid_lane(loader.roles)
+	if not paid_lane:  # a budget step is a paid date (restructure C, decision 5)
+		moment_rows = [r for r in moment_rows if r.get("kind") != "budget_step"]
 	moment_rows.sort(key=lambda r: (str(r.get("effective_date") or ""), r["name"]))
 
 	shoot_rows, gone = _changed(
@@ -84,12 +93,14 @@ def range_(from_date, to_date, channel=None, status=None, assignee=None, modifie
 	shoot_rows.sort(key=lambda r: (str(r.get("shoot_date") or ""), r["name"]))
 
 	offsets = (int(get_rule("read_d4_offset")), int(get_rule("read_d7_offset")))
-	round_rows, gone = _changed(
-		"Studio Round", modified_since,
-		[["launch_date", "between", [(start - timedelta(days=max(offsets))).isoformat(), end.isoformat()]]],
-		ROUND_FIELDS, "archived",
-	)  # fmt: skip
-	deleted.update(gone)
+	round_rows: list[dict] = []
+	if paid_lane:  # the test rounds are the paid lane of Plan: the founder and the marketing lead only
+		round_rows, gone = _changed(
+			"Studio Round", modified_since,
+			[["launch_date", "between", [(start - timedelta(days=max(offsets))).isoformat(), end.isoformat()]]],
+			ROUND_FIELDS, "archived",
+		)  # fmt: skip
+		deleted.update(gone)
 
 	task_rows, gone = _changed(
 		"Studio Task",

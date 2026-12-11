@@ -6,7 +6,7 @@ Pure: the service looks everything up first (media rows, assets, ratings, commen
 
 from __future__ import annotations
 
-from jarz_social.services.studio.derived import tags_of
+from jarz_social.services.studio.derived import tags_of, waiting_for
 from jarz_social.services.studio.wire._fmt import iso_dt, text_or_none
 from jarz_social.services.studio.wire.actions import actions_for
 
@@ -124,6 +124,7 @@ def version(
 		"frames": frames,
 		"is_current": bool(row.get("is_current")),
 		"awaiting_review": bool(awaiting_review),
+		"waiting_for": waiting_for(piece.get("stage"), row.get("review_outcome"), row.get("is_current")),
 		"review_outcome": text_or_none(row.get("review_outcome")),
 		"review_reason": text_or_none(row.get("review_reason")),
 		"reviewed_by": reviewed_by,

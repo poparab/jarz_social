@@ -104,7 +104,7 @@ def rules_table(today) -> dict:
 	return out
 
 
-def counts(loader: Loader, founder: bool, to_approve: int, decisions: int, ideas: int) -> dict:
+def counts(loader: Loader, founder: bool, to_approve: int, decisions: int, ideas: int, sent_back: int | None = None) -> dict:
 	"""``InboxCounts``. The same shape and the same rules as ``inbox_api.counts``: ``to_rate`` is that module's
 	``rate_candidates`` and ``unread_notifications`` its Notification Log count; the three founder numbers come from
 	the rows Today loads anyway (same filters), so the two never disagree."""
@@ -112,13 +112,16 @@ def counts(loader: Loader, founder: bool, to_approve: int, decisions: int, ideas
 		"Notification Log", {"for_user": loader.user, "read": 0, "studio_event": ["is", "set"]}
 	)
 	n = (to_approve, decisions, ideas) if founder else (0, 0, 0)
+	rate = inbox_api.rate_counts(loader)
 	return {
 		"to_approve": int(n[0]),
 		"decisions": int(n[1]),
 		"ideas": int(n[2]),
-		"to_rate": len(inbox_api.rate_candidates(loader)),
+		"to_rate": rate["all"],
 		"unread_notifications": int(unread or 0),
 		"total": int(sum(n)),
+		"waiting_for_me": inbox_api.waiting_for_me(loader, founder, n[0], n[1], n[2], sent_back),
+		"rate_open": rate["open"],
 	}
 
 
@@ -207,7 +210,15 @@ def load(loader: Loader, person: dict, now) -> dict:
 	)
 	facts["decisions"] = decisions
 	facts["idea_newest"] = ideas[0].get("title") if ideas else None
-	facts["counts"] = counts(loader, founder, len(awaiting), len(decisions), len(ideas))
+	sent_back = sum(
+		1
+		for p in pieces.values()
+		if p.get("stage") == "To edit"
+		and not p.get("parked")
+		and derived.piece_is_mine(p, loader.me, role == CREATOR, role == STORY)
+		and derived.waiting_for(p.get("stage"), (versions.get(p.get("current_version")) or {}).get("review_outcome"), True) == "creator"
+	)  # the same rule as the "sent back" lines, read from the pieces and versions already loaded
+	facts["counts"] = counts(loader, founder, len(awaiting), len(decisions), len(ideas), sent_back)
 
 	# reads already filed
 	pub = [p["name"] for p in facts["published"]]

@@ -12,7 +12,8 @@
   "web_app_url",
   "compat_token",
   "service_user",
-  "history_cutoff"
+  "history_cutoff",
+  "studio_restructure"
  ],
  "fields": [
   {
@@ -62,6 +63,14 @@
    "fieldtype": "Datetime",
    "label": "History Cut-off",
    "description": "Cairo time of the switch. Unmatched actuals posted before it are marked history (never listed as posted without a plan). Blank: no cut-off. Set by actuals_pull.mark_history."
+  },
+  {
+   "fieldname": "studio_restructure",
+   "fieldtype": "Select",
+   "label": "Studio Restructure",
+   "options": "off\nfounder only\neveryone",
+   "default": "off",
+   "description": "Restructure C (Review, Plan, Make, Library). off: the app is exactly as before. founder only: session.me lists the feature studio_restructure for the founder only. everyone: for every person. The app reads it from session.me features."
   }
  ],
  "index_web_pages_for_search": 0,

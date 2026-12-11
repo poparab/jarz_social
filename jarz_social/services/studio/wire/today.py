@@ -101,7 +101,10 @@ def block(key, lines, count, cap) -> dict:
 	}
 
 
-def today(day, role, generated_at, counts, blocks, viewing_as=None) -> dict:
+ZERO_LIBRARY = {"all": 0, "posted": 0, "scheduled": 0, "in_ads": 0, "ran_before": 0, "ready": 0, "not_used": 0}
+
+
+def today(day, role, generated_at, counts, blocks, viewing_as=None, library_snapshot=None, pipeline_counts=None) -> dict:
 	return {
 		"date": iso_date(day),
 		"role": role,
@@ -109,4 +112,6 @@ def today(day, role, generated_at, counts, blocks, viewing_as=None) -> dict:
 		"counts": counts,
 		"blocks": blocks,
 		"viewing_as": viewing_as,
+		"library_snapshot": library_snapshot or ZERO_LIBRARY,
+		"pipeline_counts": pipeline_counts or {},
 	}

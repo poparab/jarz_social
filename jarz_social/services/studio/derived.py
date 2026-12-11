@@ -375,3 +375,107 @@ def caption_problems(caption: str | None) -> list[dict]:
 	if len(_HASHTAG.findall(text)) > 5 or len(_EMOJI.findall(text)) > 2:
 		out.append({"code": "format", "message": words.line("cap.format")})
 	return out
+
+
+# ------------------------------------------------------------------ restructure C (contract 1.14): lane, waiting for, usage
+
+USE_LANES = {
+	"Feed only": "organic", "Trial only": "organic", "Stories only": "organic",
+	"Paid only": "paid", "Feed + paid": "both", "Trial + paid": "both",
+}  # fmt: skip
+WAITING_FOR = ("founder", "creator", "ali")  # ``ali`` is reserved: no table records his test-batch yes, so it is never set
+
+
+def use_lane(use: str | None) -> str | None:
+	"""The lane of a piece, from its use: ``organic``, ``paid`` or ``both``; None while the use is not set.
+
+	Named ``use_lane`` on the wire: ``Piece.lane`` is the old free-text production lane and keeps its meaning."""
+	return USE_LANES.get(str(use or "").strip())
+
+
+def waiting_for(piece_stage: str | None, review_outcome: str | None, is_current: Any = True) -> str | None:
+	"""Who a piece (with its current version) or a version waits on, from the stage and the review state, never typed.
+
+	``founder``: the current version of a piece In review with no review outcome (``versions.awaiting_review``).
+	``creator``: the piece was sent back (stage To edit and the current version's outcome is Fix: the "sent back" line of
+	Today). Anything else: None. A version that is not the current one waits on nobody."""
+	if not is_current:
+		return None
+	outcome = None if blank(review_outcome) else review_outcome
+	if piece_stage == "In review" and outcome is None:
+		return "founder"
+	if piece_stage == "To edit" and outcome == "Fix":
+		return "creator"
+	return None
+
+
+def piece_is_mine(piece: Mapping[str, Any], key: str | None, creator: bool = False, story: bool = False) -> bool:
+	"""A piece that is the person's (the rule of the Today lines): assigned to them; else, for a creator, assigned to the
+	creators team; for the story lead, a story. Nobody else owns a piece by team."""
+	assignee = piece.get("assignee")
+	if assignee:
+		return bool(key) and assignee == key
+	if creator:
+		return piece.get("assignee_team") == "creators"
+	if story:
+		return piece.get("format") == "story"
+	return False
+
+
+NOT_USED_DAYS = 14  # the Studio rule ``library_not_used_days`` overrides it where rules are read
+UNUSED_STAGES = ("Approved",)  # the stage a creative sits in while it has neither a live post nor been posted
+USAGE_KEYS = ("posted", "scheduled", "in_ads", "ran_before", "ready", "not_used")
+POSTED_STATUSES = ("Published",)
+SCHEDULED_STATUSES = ("Scheduled", "Publishing")  # a Draft or Checked post does not count: it is not approved to go out
+
+
+def usage_flags(
+	*,
+	stage: str | None,
+	use: str | None,
+	post_statuses: Iterable[str],
+	week_spend: float = 0.0,
+	period_spend: float = 0.0,
+	approved_on: date | datetime | str | None = None,
+	today: date | datetime | str | None = None,
+	not_used_days: int = NOT_USED_DAYS,
+) -> dict:
+	"""``{"flags": {posted, scheduled, in_ads, ran_before, ready, not_used}, "unused_since": date | None}`` of one piece.
+
+	* ``posted``: a post of the piece has status Published.
+	* ``scheduled``: a post is Scheduled or Publishing (approved and going out). Draft, Checked, Failed and Cancelled do not count.
+	* ``in_ads``: a linked ad spent in the last 7 days (the ``in_ads`` group of ``pieces.paid_view``).
+	* ``ran_before``: a linked ad spent since 1 Nov and none in the last 7 days (the ``ran_before`` group).
+	* ``ready``: stage Approved, use is not Stories only (and is set), and none of posted, scheduled, in_ads.
+	* ``not_used``: ready, no ad ever spent (not ran_before), and approved more than ``not_used_days`` days ago.
+	* ``unused_since``: the day it was approved while ``ready`` or ``not_used``; else None.
+
+	A Rejected piece is never ready or not_used. ``approved_on``: the day the current version was approved."""
+	statuses = {str(s) for s in post_statuses or ()}
+	posted = bool(statuses & set(POSTED_STATUSES))
+	scheduled = bool(statuses & set(SCHEDULED_STATUSES))
+	in_ads = float(week_spend or 0) > 0
+	ran_before = float(period_spend or 0) > 0 and not in_ads
+	use_ok = bool(use) and use != "Stories only"
+	free = stage in UNUSED_STAGES and use_ok and not (posted or scheduled or in_ads)
+	since = to_date(approved_on)
+	now = to_date(today)
+	not_used = bool(
+		free and not ran_before and since is not None and now is not None and (now - since).days > int(not_used_days)
+	)
+	return {
+		"flags": {
+			"posted": posted, "scheduled": scheduled, "in_ads": in_ads, "ran_before": ran_before,
+			"ready": free, "not_used": not_used,
+		},  # fmt: skip
+		"unused_since": since if free else None,
+	}
+
+
+RATE_PARK_DAYS = 60  # the Studio rule ``rate_park_days`` overrides it where rules are read
+
+
+def is_parked_for_rating(created: date | datetime | str | None, today: date | datetime | str | None, days: int = RATE_PARK_DAYS) -> bool:
+	"""A rate candidate older than ``days`` days is parked behind the ``parked`` filter (nothing is deleted)."""
+	made, now = to_date(created), to_date(today)
+	return bool(made and now and (now - made).days > int(days))

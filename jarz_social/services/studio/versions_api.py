@@ -214,6 +214,31 @@ def rate(version_id, score, comment=None) -> dict:
 	return version_wire_of(version_id, loader)
 
 
+RATE_DEFER = "Studio Rate Defer"
+
+
+def rate_defer(version_id, undo=False) -> dict:
+	"""Park a version out of the caller's Rate queue without rating it ("not rated"), or take it back with ``undo``. Only
+	the caller's own queue changes: the version, its ratings and everyone else's queue stay as they were. Doing it twice,
+	or undoing what was not deferred, is a no-op."""
+	loader = Loader()
+	row = _version_row(version_id)
+	if not loader.me:
+		raise StudioValidationError("Your login is not linked to a Studio person, so you cannot rate.", field="version_id")
+	name = f"{row['name']}::{loader.me}"
+	if undo:
+		if frappe.db.exists(RATE_DEFER, name):
+			frappe.delete_doc(RATE_DEFER, name, ignore_permissions=True, force=True)
+		return {"version_id": row["name"], "deferred": False}
+	if frappe.db.exists("Studio Rating", ratings.rating_name(row["name"], None, loader.me)):
+		raise StudioValidationError("You already rated this one.", field="version_id")
+	if not frappe.db.exists(RATE_DEFER, name):
+		frappe.get_doc(
+			{"doctype": RATE_DEFER, "version": row["name"], "person": loader.me, "deferred_at": loader.now}
+		).insert(ignore_permissions=True)
+	return {"version_id": row["name"], "deferred": True}
+
+
 # ---- comments --------------------------------------------------------------------------------
 
 

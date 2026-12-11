@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import frappe
 
-from jarz_social.services.studio import actor, hide, inbox_api, today_day, today_facts, today_rules
+from jarz_social.services.studio import actor, hide, inbox_api, library_api, today_day, today_facts, today_rules
 from jarz_social.services.studio.errors import StudioNotFoundError, StudioNotPermittedError, StudioValidationError
 from jarz_social.services.studio.load import Loader
 from jarz_social.services.studio.wire import today as wire
@@ -91,10 +91,16 @@ def get(day=None, as_person=None, exclude_format=None) -> dict:
 		lines, lost = hide.filter_lines(lines, hidden)
 		n = facts["counts"]
 		n["to_approve"] = max(0, n["to_approve"] - lost.get("to_approve", 0))
-		n["to_rate"] = len(inbox_api.rate_candidates(loader, "all", hidden))
+		rate = inbox_api.rate_counts(loader, hidden)
+		n["to_rate"], n["rate_open"] = rate["all"], rate["open"]
 		n["total"] = n["to_approve"] + n["decisions"] + n["ideas"]
+		if loader.roles and actor.is_founder(loader.roles):
+			n["waiting_for_me"] = n["total"]
 	cap = int(today_rules.rule_value(facts["rules"], "today_line_cap"))
 	blocks = today_rules.blocks(person, lines, facts["counts"], cap)
 	if viewing:
 		blocks = _no_actions(blocks)
-	return wire.today(now.date(), person["role"], now, facts["counts"], blocks, viewing)
+	return wire.today(
+		now.date(), person["role"], now, facts["counts"], blocks, viewing,
+		library_api.snapshot(Loader(memo=True)), library_api.pipeline_counts(hidden),
+	)
