@@ -9,6 +9,9 @@
   "version_no",
   "title",
   "kind",
+  "langs",
+  "lang",
+  "variant_group",
   "media",
   "frames",
   "review_outcome",
@@ -74,6 +77,30 @@
    "options": "video\nstatic\ncarousel\nstory",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "langs",
+   "fieldtype": "Select",
+   "label": "Languages",
+   "options": "\nar\nen\nar+en",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Derived from the language of the file rows: ar, en or ar+en."
+  },
+  {
+   "fieldname": "lang",
+   "fieldtype": "Select",
+   "label": "Language",
+   "options": "\nar\nen",
+   "description": "Set when this version is one language of a variant group."
+  },
+  {
+   "fieldname": "variant_group",
+   "fieldtype": "Data",
+   "label": "Variant group",
+   "read_only": 1,
+   "search_index": 1,
+   "description": "Versions of one piece that are the same creative in two languages share it. Set by the service."
   },
   {
    "fieldname": "media",

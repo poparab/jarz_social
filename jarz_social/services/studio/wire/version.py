@@ -6,6 +6,7 @@ Pure: the service looks everything up first (media rows, assets, ratings, commen
 
 from __future__ import annotations
 
+from jarz_social.services.studio import language
 from jarz_social.services.studio.derived import tags_of
 from jarz_social.services.studio.wire._fmt import iso_dt, text_or_none
 from jarz_social.services.studio.wire.actions import actions_for
@@ -14,7 +15,7 @@ VERSION_FIELDS = [
 	"name", "piece", "version_no", "title", "kind", "review_outcome", "review_reason", "reviewed_by", "reviewed_at",
 	"legacy_reviewed_by", "locked", "rating_open", "hidden", "ad_route", "theme", "tags", "rate_prompt", "team_note",
 	"batch", "batch_name", "legacy_group", "legacy_id", "rating_n", "rating_avg", "rating_sd", "ready_for_ads",
-	"shelf", "is_current", "owner", "creation", "modified",
+	"shelf", "is_current", "owner", "creation", "modified", "langs", "lang", "variant_group",
 ]  # fmt: skip
 MEDIA_ROW_FIELDS = ["parent", "media", "lang", "idx"]
 FRAME_ROW_FIELDS = ["name", "parent", "asset", "status", "reason", "set_by", "set_at", "idx"]
@@ -102,6 +103,7 @@ def version(
 	awaiting_review: bool,
 	roles=(),
 	action_state=None,
+	siblings=(),
 ) -> dict:
 	"""The ``Version`` shape. ``piece``: ``PieceRef``; ``rating``: ``RatingStats``; ``my_rating``: ``Rating`` or None;
 	``verdict``: the newest final ``Verdict``; ``post``: the ``PostBrief`` of the post that carries it;
@@ -122,6 +124,10 @@ def version(
 		"kind": row.get("kind"),
 		"files": files,
 		"frames": frames,
+		"langs": text_or_none(row.get("langs")) or language.langs_of(f.get("lang") for f in files) or None,  # additive 1.14
+		"lang": text_or_none(row.get("lang")),
+		"variant_group": text_or_none(row.get("variant_group")),
+		"siblings": list(siblings or ()),  # the other versions of the same variant group
 		"is_current": bool(row.get("is_current")),
 		"awaiting_review": bool(awaiting_review),
 		"review_outcome": text_or_none(row.get("review_outcome")),

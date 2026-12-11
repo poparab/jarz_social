@@ -127,5 +127,9 @@
     "rate",
     "comment",
     "edit_meta"
-  ]
+  ],
+  "langs": "ar+en",
+  "lang": null,
+  "variant_group": null,
+  "siblings": []
 }

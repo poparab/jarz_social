@@ -206,7 +206,11 @@
         "rate",
         "comment",
         "edit_meta"
-      ]
+      ],
+      "langs": "ar+en",
+      "lang": null,
+      "variant_group": null,
+      "siblings": []
     },
     {
       "id": "PC-00163-v2",
@@ -333,7 +337,11 @@
         "rate",
         "comment",
         "edit_meta"
-      ]
+      ],
+      "langs": "ar+en",
+      "lang": null,
+      "variant_group": null,
+      "siblings": []
     }
   ],
   "posts": [
@@ -379,7 +387,10 @@
       "post_state": "needs_approval",
       "post_reason": "Waiting for Approve on the piece",
       "post_stage": null,
-      "where": "Feed"
+      "where": "Feed",
+      "lang": "both",
+      "caption_ar": null,
+      "caption_en": null
     }
   ],
   "reads": [],

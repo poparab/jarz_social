@@ -108,5 +108,9 @@
     "rate",
     "comment",
     "edit_meta"
-  ]
+  ],
+  "langs": null,
+  "lang": null,
+  "variant_group": null,
+  "siblings": []
 }

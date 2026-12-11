@@ -41,7 +41,10 @@
         "post_state": "scheduled",
         "post_reason": "Approved. It goes out at its slot.",
         "post_stage": null,
-        "where": "Feed"
+        "where": "Feed",
+        "lang": "both",
+        "caption_ar": null,
+        "caption_en": null
       },
       "actual": null,
       "minutes_late": null
@@ -115,7 +118,10 @@
         "post_state": "posted",
         "post_reason": "It went out.",
         "post_stage": null,
-        "where": "Trial reel"
+        "where": "Trial reel",
+        "lang": "both",
+        "caption_ar": null,
+        "caption_en": null
       },
       "actual": {
         "id": "instagram:17999999999999999",

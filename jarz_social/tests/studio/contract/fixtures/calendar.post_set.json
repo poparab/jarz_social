@@ -87,7 +87,10 @@
     "post_state": "needs_approval",
     "post_reason": "Waiting for Approve on the piece",
     "post_stage": null,
-    "where": "Feed"
+    "where": "Feed",
+    "lang": "ar",
+    "caption_ar": "مانجا ولا فستق؟ اختاري واحد، وإحنا نكمّل اللمّة.\n#JarzEgypt #Jarz",
+    "caption_en": null
   },
   "warnings": [
     {

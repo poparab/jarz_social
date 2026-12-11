@@ -348,6 +348,7 @@ class Loader:
 		final_wire = dict(zip(finals, self.verdict_with_fixes(list(finals.values())), strict=False))
 		posts = self.posts_of_versions(names)
 		published = self.published_versions(names)
+		group_members = self.variant_members([r.get("variant_group") for r in rows])
 		out = []
 		for r in rows:
 			piece = pieces.get(r["piece"]) or {}
@@ -379,6 +380,7 @@ class Loader:
 					people=self.people,
 					awaiting_review=awaiting,
 					roles=self.roles,
+					siblings=[n for n in group_members.get(r.get("variant_group") or "", ()) if n != r["name"]],
 					action_state={
 						"_piece_stage": piece.get("stage"),
 						"_mine": self.is_mine(piece) if piece else False,
@@ -387,6 +389,16 @@ class Loader:
 				)
 			)
 		return out
+
+	def variant_members(self, groups) -> dict[str, list[str]]:
+		"""``{variant_group: [version ids]}`` (oldest first) for the groups given; one read for all of them."""
+		wanted = sorted({g for g in groups if g})
+		if not wanted:
+			return {}
+		out: dict[str, list[str]] = {}
+		for r in get_all("Studio Version", filters={"variant_group": ["in", wanted]}, fields=["name", "variant_group", "creation"]):
+			out.setdefault(r["variant_group"], []).append(r)
+		return {g: [m["name"] for m in sorted(ms, key=lambda m: (str(m.get("creation") or ""), m["name"]))] for g, ms in out.items()}
 
 	def review_state(self, piece, version, published) -> dict:
 		"""What the founder may do with a version now, from the approval rules (``approval.approve_state_problems``,

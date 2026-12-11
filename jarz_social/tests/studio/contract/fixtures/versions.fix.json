@@ -108,5 +108,9 @@
   "actions": [
     "rate",
     "comment"
-  ]
+  ],
+  "langs": null,
+  "lang": null,
+  "variant_group": null,
+  "siblings": []
 }

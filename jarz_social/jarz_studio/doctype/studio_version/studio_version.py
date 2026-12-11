@@ -14,7 +14,7 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 from jarz_social.services.studio import flags, lifecycle, rejected
-from jarz_social.services.studio import assets, versions
+from jarz_social.services.studio import assets, language, versions
 from jarz_social.services.studio.common import blank, null_if_blank, refuse
 
 EARLY_STAGES = ("Idea", "Script")
@@ -37,6 +37,7 @@ class StudioVersion(Document):
 		importing = flags.importing()
 		before = None if self.is_new() else self.get_doc_before_save()
 		self.legacy_id = null_if_blank(self.legacy_id)
+		self.langs = language.langs_of(r.get("lang") for r in self.get("media") or []) or None  # derived, never typed
 		piece_format, piece_stage, piece_use = frappe.db.get_value(
 			"Studio Piece", self.piece, ["format", "stage", "use"]
 		) or (None, None, None)

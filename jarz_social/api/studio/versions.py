@@ -27,9 +27,11 @@ def add(
 	title: str | None = None,
 	rate_prompt: str | None = None,
 	tags: Json = None,
+	variant_group: str | None = None,
+	lang: str | None = None,
 	request_id: str = "",
 ):
-	return service.add(piece_id, kind, media_ids, langs, frames, title, rate_prompt, tags)
+	return service.add(piece_id, kind, media_ids, langs, frames, title, rate_prompt, tags, variant_group, lang)
 
 
 @studio_endpoint(roles=WRITERS, write=True, idempotent=True)

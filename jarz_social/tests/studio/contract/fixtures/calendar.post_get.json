@@ -123,5 +123,8 @@
   "post_state": "scheduled",
   "post_reason": "Approved. It goes out at its slot.",
   "post_stage": null,
-  "where": "Feed"
+  "where": "Feed",
+  "lang": "ar",
+  "caption_ar": "Jarz Gathering Box: 4 Medium، اختاري الـ flavors اللي تعجب ضيوفك.\n#JarzEgypt #Jarz",
+  "caption_en": null
 }

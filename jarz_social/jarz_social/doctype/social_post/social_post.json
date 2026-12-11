@@ -15,6 +15,10 @@
   "manual_steps_note",
   "sec_content",
   "caption",
+  "lang",
+  "caption_ar",
+  "caption_en",
+  "caption_legacy",
   "first_comment",
   "col_content",
   "persona",
@@ -192,6 +196,31 @@
    "fieldname": "caption",
    "fieldtype": "Text",
    "label": "Caption"
+  },
+  {
+   "fieldname": "lang",
+   "fieldtype": "Select",
+   "label": "Caption language",
+   "options": "ar\nen\nboth",
+   "default": "both"
+  },
+  {
+   "fieldname": "caption_ar",
+   "fieldtype": "Small Text",
+   "label": "Caption (Arabic)"
+  },
+  {
+   "fieldname": "caption_en",
+   "fieldtype": "Small Text",
+   "label": "Caption (English)"
+  },
+  {
+   "fieldname": "caption_legacy",
+   "fieldtype": "Small Text",
+   "label": "Caption (before the split)",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "The caption as it was before the language split. Written once by the migration."
   },
   {
    "fieldname": "first_comment",

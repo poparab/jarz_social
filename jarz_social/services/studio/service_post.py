@@ -53,7 +53,7 @@ def _version_piece(version_id) -> str:
 
 def post_set(
 	post_id, piece_id, version_id, channel, slot_time, caption, posting_mode, post_how, assignee, assignee_team, note,
-	base_modified,
+	base_modified, lang=None, caption_ar=None, caption_en=None,
 ) -> dict:  # fmt: skip
 	channel = choice(channel, CHANNELS, "channel")
 	posting_mode = choice(posting_mode, POSTING_MODES, "posting_mode")
@@ -71,7 +71,7 @@ def post_set(
 	sent = {
 		"piece_id": piece, "version_id": version, "channel": channel, "slot_time": slot_time, "posting_mode": posting_mode,
 		"caption": text(caption), "post_how": text(post_how), "assignee": text(assignee), "assignee_team": team,
-		"note": text(note),
+		"note": text(note), "lang": text(lang), "caption_ar": text(caption_ar), "caption_en": text(caption_en),
 	}  # fmt: skip
 	given = {k: v for k, v in sent.items() if not blank(v)}  # a bot leaves a field alone by not sending it
 	found = _find_post(post_id, piece, channel, slot_time)

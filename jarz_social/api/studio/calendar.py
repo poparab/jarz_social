@@ -48,6 +48,9 @@ def post_set(
 	channel: str | None = None,
 	slot_time: datetime | None = None,
 	caption: str | None = UNSET,
+	lang: str | None = UNSET,
+	caption_ar: str | None = UNSET,
+	caption_en: str | None = UNSET,
 	posting_mode: str | None = None,
 	post_how: str | None = UNSET,
 	moment_id: str | None = UNSET,
@@ -62,7 +65,7 @@ def post_set(
 	given = {k: v for k, v in sent.items() if v is not None}
 	given.update(  # "not sent" leaves a field alone, "sent as null" clears it
 		provided(
-			caption=caption, post_how=post_how, moment_id=moment_id, moment_offset_days=moment_offset_days,
+			caption=caption, lang=lang, caption_ar=caption_ar, caption_en=caption_en, post_how=post_how, moment_id=moment_id, moment_offset_days=moment_offset_days,
 			assignee=assignee, assignee_team=assignee_team, note=note,
 		)
 	)  # fmt: skip

@@ -13,7 +13,7 @@ POST_FIELDS = [
 	"fb_permalink", "caption", "post_how", "skip_reason", "studio_note", "posted_by", "posted_how", "last_error",
 	"modified", "preflight_ok", "preflight_report",
 	"post_to_instagram", "post_to_facebook", "post_to_tiktok", "tiktok_status", "tiktok_publish_id", "fb_post_id",
-	"approval_hash", "content_hash", "studio_fail_kind",
+	"approval_hash", "content_hash", "studio_fail_kind", "lang", "caption_ar", "caption_en",
 ]  # fmt: skip
 
 
@@ -70,6 +70,9 @@ def post_summary(row, *, piece, thumb, moment, blocker, people, state, roles=(),
 		"assignee_team": text_or_none(row.get("assignee_team")),
 		"thumb": thumb,
 		"caption_ready": bool(row.get("caption_ready")),
+		"lang": row.get("lang") or "both",  # additive 1.14
+		"caption_ar": text_or_none(row.get("caption_ar")),
+		"caption_en": text_or_none(row.get("caption_en")),
 		"moment": moment,
 		"posted_at": iso_dt(row.get("published_at")),
 		"permalink": permalink(row),
