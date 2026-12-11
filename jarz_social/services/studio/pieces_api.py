@@ -394,6 +394,11 @@ def _people_filter(assignee) -> dict:
 	return {"assignee": assignee}
 
 
+# Organic mode leaves Paid only pieces out of every stage but these two: they have no organic post, so the stage rule and the
+# founder's Approve are the only things that move them, and a piece hidden there is stuck unseen.
+ORGANIC_PAID_ONLY_STAGES = ("To edit", "In review")
+
+
 def _mode(mode):
 	if mode in (None, ""):
 		return None
@@ -410,7 +415,10 @@ def _filters(assignee=None, format=None, persona=None, situation=None, layer=Non
 	paid switch (organic leaves out Paid only; paid keeps the pieces whose use includes paid, creatives only)."""
 	f: dict = {"archived": ["!=", 1]}
 	if _mode(mode) == "organic":
-		f["use"] = ["!=", "Paid only"]
+		# a Paid only piece (no organic post) stays visible at the stages where it waits for a person (ORGANIC_PAID_ONLY_STAGES)
+		out = get_all(PIECE, filters={"use": "Paid only", "stage": ["not in", list(ORGANIC_PAID_ONLY_STAGES)]}, fields=["name"])
+		if out:
+			f["name"] = ["not in", sorted(r["name"] for r in out)]
 	elif mode == "paid":
 		f["use"] = ["like", "%paid%"]
 		f["format"] = ["in", list(PAID_FORMATS)]
@@ -439,7 +447,11 @@ def _filters(assignee=None, format=None, persona=None, situation=None, layer=Non
 		linked = get_all(
 			"Studio Piece Flavour", filters={"flavour": flavour_id}, fields=["parent"], parent_doctype=PIECE
 		)
-		f["name"] = ["in", sorted({r["parent"] for r in linked}) or ["-"]]
+		ids = sorted({r["parent"] for r in linked}) or ["-"]
+		if isinstance(f.get("name"), list):  # the organic switch already excludes some names
+			dropped = set(f["name"][1])
+			ids = [i for i in ids if i not in dropped] or ["-"]
+		f["name"] = ["in", ids]
 	return f
 
 
@@ -448,7 +460,7 @@ def _or_filters(q):
 	if not text:
 		return None
 	like = f"%{text}%"
-	return [["title", "like", like], ["title_ar", "like", like], ["legacy_id", "like", like]]
+	return [["title", "like", like], ["title_ar", "like", like], ["legacy_id", "like", like], ["name", "like", like]]
 
 
 def _count(filters, or_filters) -> int:
@@ -686,7 +698,7 @@ def _derived_page(filters, q, ask, limit, after) -> dict:
 def _in_mode(rows, mode) -> list[dict]:
 	"""``rows`` (pieces) the organic / paid switch keeps: organic leaves out Paid only; paid keeps creatives used for paid."""
 	if mode == "organic":
-		return [r for r in rows if r.get("use") != "Paid only"]
+		return [r for r in rows if r.get("use") != "Paid only" or r.get("stage") in ORGANIC_PAID_ONLY_STAGES]
 	if mode == "paid":
 		return [r for r in rows if "paid" in (r.get("use") or "").lower() and r.get("format") in PAID_FORMATS]
 	return list(rows)

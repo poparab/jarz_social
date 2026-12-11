@@ -584,6 +584,22 @@ class TestApprovalsClear(ReviewCase):
 			self.assertEqual((c["needs_hard_yes"], c["hard_yes_reason"]), (True, "price_or_box"), words)
 			assert_matches_shape(c, "ApproveCard")
 
+	def test_a_paid_only_piece_with_no_post_is_in_the_queue_under_its_own_group(self):
+		self.piece()["use"] = "Paid only"
+		self.piece()["ad_copy"] = self.post()["caption"]
+		self.site.row("Social Post", POST188)["status"] = "Cancelled"  # no live organic post
+		c = self.card(self.call(inbox.to_approve))
+		self.assertEqual((c["for_ads"], c["group_label"], c["posts"]), (True, "For ads (no date)", []))
+		self.assertEqual(self.call(inbox.counts)["to_approve"], len(self.call(inbox.to_approve)["items"]))  # badge and list agree
+		assert_matches_shape(c, "ApproveCard")
+		out = self.call(versions.approve, version_id=V188, request_id=self.rid())
+		self.assertIsNotNone(out, self.site.error)
+		self.assertEqual(out["piece"]["stage"], "Approved")  # no dated post, so it waits as Approved for paid
+
+	def test_a_feed_card_is_not_for_ads(self):
+		c = self.card(self.call(inbox.to_approve))
+		self.assertEqual((c["for_ads"], c["group_label"]), (False, None))
+
 	def test_a_launch_piece_needs_the_hard_yes(self):
 		self.piece()["launch"] = "MOM-0001"
 		c = self.card(self.call(inbox.to_approve))

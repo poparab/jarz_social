@@ -204,6 +204,7 @@ class TestHidden(RejectedCase):
 class TestModes(RejectedCase):
 	def test_organic_hides_paid_only_and_paid_keeps_creatives_used_for_paid(self):
 		self.site.row("Studio Piece", "PC-00163")["use"] = "Paid only"
+		self.site.row("Studio Piece", "PC-00163")["stage"] = "Approved"  # Paid only stays visible in Organic at To edit and In review
 		self.site.row("Studio Piece", "PC-00188")["use"] = "Feed + paid"
 		organic = {p["id"] for p in self.call(pieces.list, mode="organic", limit=50)["items"]}
 		self.assertNotIn("PC-00163", organic)
@@ -213,3 +214,16 @@ class TestModes(RejectedCase):
 		board = self.call(pieces.board, mode="paid")
 		self.assertEqual({i["id"] for c in board["columns"] for i in c["items"]}, {"PC-00163", "PC-00188"})
 		self.refused("VALIDATION", pieces.list, mode="nonsense")
+
+	def test_organic_still_shows_a_paid_only_piece_in_to_edit_and_in_review_and_finds_it_by_id(self):
+		row = self.site.row("Studio Piece", "PC-00163")
+		row["use"] = "Paid only"
+		for stage, shown in (("To edit", True), ("In review", True), ("Approved", False), ("Script", False)):
+			row["stage"] = stage
+			organic = {p["id"] for p in self.call(pieces.list, mode="organic", limit=50)["items"]}
+			self.assertEqual("PC-00163" in organic, shown, stage)
+			board = self.call(pieces.board, mode="organic")
+			self.assertEqual("PC-00163" in {i["id"] for c in board["columns"] for i in c["items"]}, shown, stage)
+		row["stage"] = "In review"
+		self.assertEqual([p["id"] for p in self.call(pieces.list, mode="organic", q="00163")["items"]], ["PC-00163"])
+		self.assertEqual([p["id"] for p in self.call(pieces.list, q="PC-00163")["items"]], ["PC-00163"])

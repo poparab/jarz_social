@@ -541,7 +541,7 @@ def gate_problems(piece, to_stage: str, facts: Mapping[str, Any] | None = None) 
 			out.append(problem("no_version", words.line("gate.no_version")))
 		if not (verdict and verdict.get("phase") == "final") and not any(p["code"] == "sell_needed" for p in out):
 			out.append(problem("final_verdict_needed", words.line("gate.final_verdict_needed")))
-		if not piece.get("parked") and not has_dated_post(facts.get("posts")):
+		if not piece.get("parked") and piece.get("use") != "Paid only" and not has_dated_post(facts.get("posts")):
 			out.append(problem("no_slot", words.line("gate.no_slot")))
 		drop_entry = bool(verdict) and sell_ok(verdict, piece.get("use"), vname, allow_drop=True) and not sell_ok(verdict, piece.get("use"), vname)
 		sell_said = drop_entry or any(q["code"] in ("sell_needed", "final_verdict_needed") for q in out)

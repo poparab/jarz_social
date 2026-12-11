@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 import frappe
 
 from jarz_social.services.studio import rules as rule_service
+from jarz_social.services.studio import words
 from jarz_social.services.studio import actor, approval_flags, assets_api, derived, hide, lifecycle_facts, paging, pieces_api
 from jarz_social.services.studio import gate as gate_rules
 from jarz_social.services.studio.wire import assets as asset_wire
@@ -59,6 +60,11 @@ def awaiting_versions(pieces_out: dict | None = None, hidden=()) -> list[dict]:
 		v for v in bulk("Studio Version", names, version_wire.VERSION_FIELDS).values()
 		if v.get("is_current") and not v.get("review_outcome")
 	]  # fmt: skip
+
+
+def for_ads(piece: dict) -> bool:
+	"""A Paid only piece has no organic post, so its card has no posting day: the app groups it under ``group_label``."""
+	return piece.get("use") == "Paid only"
 
 
 def _not_in(hidden) -> dict:
@@ -342,6 +348,8 @@ def to_approve(limit=None, after=None, scope=None, exclude_format=None) -> dict:
 				"needs_hard_yes": reason is not None,
 				"hard_yes_reason": reason,
 				"ran_as_trial": approval_flags.ran_as_trial(by_piece_posts.get(v["piece"], []), rows_of.get(v["name"], [])),
+				"for_ads": for_ads(piece_rows[v["piece"]]),
+				"group_label": words.line("inbox.group_ads") if for_ads(piece_rows[v["piece"]]) else None,
 			}
 		)
 	return {"items": items, "next": nxt}

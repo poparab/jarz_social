@@ -11,6 +11,7 @@ TEXT = {
 	# ---- Today: block titles (the app's own words)
 	"block.sent_back": "اللي اترجعلك",
 	"block.to_approve": "للموافقة",
+	"inbox.group_ads": "للإعلانات (من غير تاريخ)",
 	"block.decisions": "القرارات",
 	"block.ideas": "أفكار: احتفظ أو سيب",
 	"block.due_today": "ميعاده النهارده",

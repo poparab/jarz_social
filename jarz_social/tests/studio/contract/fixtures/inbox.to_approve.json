@@ -356,7 +356,9 @@
       "total": 3,
       "needs_hard_yes": false,
       "hard_yes_reason": null,
-      "ran_as_trial": true
+      "ran_as_trial": true,
+      "for_ads": false,
+      "group_label": null
     },
     {
       "version": {
@@ -700,7 +702,9 @@
       "total": 3,
       "needs_hard_yes": true,
       "hard_yes_reason": "price_or_box",
-      "ran_as_trial": false
+      "ran_as_trial": false,
+      "for_ads": false,
+      "group_label": null
     },
     {
       "version": {
@@ -1091,7 +1095,9 @@
       "total": 3,
       "needs_hard_yes": false,
       "hard_yes_reason": null,
-      "ran_as_trial": false
+      "ran_as_trial": false,
+      "for_ads": false,
+      "group_label": null
     }
   ],
   "next": null

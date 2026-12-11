@@ -8,6 +8,7 @@ TEXT = {
 	# ---- Today: block titles
 	"block.sent_back": "Sent back to you",
 	"block.to_approve": "To approve",
+	"inbox.group_ads": "For ads (no date)",
 	"block.decisions": "Decisions",
 	"block.ideas": "Ideas to keep or drop",
 	"block.due_today": "Due today",

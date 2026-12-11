@@ -471,6 +471,8 @@ total: int              # cards waiting
 needs_hard_yes: bool?    # launch or price-or-box post: the founder gives the hard yes
 hard_yes_reason: str?   # launch price_or_box
 ran_as_trial: bool?      # the piece already ran as a trial reel
+for_ads: bool?          # a Paid only piece: no organic post, so no posting day
+group_label: str?       # the group heading the app shows it under when for_ads (words, en or ar), else null
 """)
 S("RateCard", """
 target_type: TargetType
