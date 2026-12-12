@@ -40,7 +40,22 @@
           "hook_was": null,
           "angle": "The cost decision",
           "hook": "The number",
-          "evidence": "Priced against the regular jar in the reel's first line"
+          "evidence": "Priced against the regular jar in the reel's first line",
+          "thumb": "https://cdn.example.test/review/MED-000000170/thumb.jpg",
+          "changes": [
+            {
+              "field": "angle",
+              "label": "Angle",
+              "was": null,
+              "now": "The cost decision"
+            },
+            {
+              "field": "hook",
+              "label": "Hook",
+              "was": null,
+              "now": "The number"
+            }
+          ]
         }
       ],
       "truncated": false,

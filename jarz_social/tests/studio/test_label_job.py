@@ -61,7 +61,11 @@ class TestLabelJob(unittest.TestCase):
 			run["items"][0],
 			{
 				"id": "PC-00163", "piece_id": "PC-00163", "title": "#3 Thank you, me", "angle_was": None, "hook_was": None,
-				"angle": ANGLE, "hook": HOOK, "evidence": "first line is the price",
+				"angle": ANGLE, "hook": HOOK, "evidence": "first line is the price", "thumb": "https://cdn.example.test/review/MED-000000170/thumb.jpg",
+				"changes": [
+					{"field": "angle", "label": "Angle", "was": None, "now": ANGLE},
+					{"field": "hook", "label": "Hook", "was": None, "now": HOOK},
+				],
 			},
 		)  # fmt: skip
 		self.assertFalse(self.piece("PC-00163").get("angle"))  # a preview writes nothing

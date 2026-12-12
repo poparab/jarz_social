@@ -30,5 +30,21 @@
         "choices": null
       }
     ]
+  },
+  {
+    "key": "restore_archived",
+    "title": "Bring archived pieces back",
+    "description": "Un-archives the pieces you list and, when a row gives a use, sets it (Paid only is for a static or a carousel). The stage does not change. A piece that is not archived is skipped unless its use changes. An unknown or Rejected piece, a title that shows Lotus or a delayed launch, or a use that breaks the format rule is reported and never written. Founder only.",
+    "apply_policy": "founder",
+    "max_items": 200,
+    "params": [
+      {
+        "name": "rows",
+        "type": "list",
+        "required": true,
+        "default": null,
+        "choices": null
+      }
+    ]
   }
 ]

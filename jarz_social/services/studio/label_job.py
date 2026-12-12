@@ -14,11 +14,28 @@ from __future__ import annotations
 import frappe
 
 from jarz_social.services.studio import paid_cycle, pieces_api
+from jarz_social.services.studio.load import Loader
+from jarz_social.services.studio.wire import version as version_wire
 
 PIECE = "Studio Piece"
 LABELS = ("angle", "hook")
+LABEL_NAMES = {"angle": "Angle", "hook": "Hook"}
 EVIDENCE_CHARS = 300
 ERROR_ROWS_SHOWN = 100
+
+
+def item_thumbs(have) -> dict:
+	"""``{piece: url}`` for the pieces that have a current version with a file."""
+	loader = Loader()
+	versions = loader.bulk("Studio Version", [r.get("current_version") for r in have.values()], version_wire.VERSION_FIELDS)
+	media = loader.thumbs(list(versions.values()))
+	out = {}
+	for pid, r in have.items():
+		m = media.get(r.get("current_version")) if r.get("current_version") else None
+		url = (m or {}).get("thumb_url") or (m or {}).get("feed_url") or (m or {}).get("poster_url") or (m or {}).get("url")
+		if url:
+			out[pid] = url
+	return out
 
 
 def _clean_row(row):
@@ -51,7 +68,7 @@ def run(dry_run: bool, rows=None, **_params) -> dict:
 	ids = sorted({pid for _, pid, _, _, err in cleaned if pid and not err})
 	have = {}
 	if ids:
-		for r in frappe.get_all(PIECE, filters={"name": ["in", ids]}, fields=["name", "title", "angle", "hook", "stage", "archived"], limit_page_length=len(ids) + 1):
+		for r in frappe.get_all(PIECE, filters={"name": ["in", ids]}, fields=["name", "title", "angle", "hook", "stage", "archived", "current_version"], limit_page_length=len(ids) + 1):
 			have[r["name"]] = r
 	items, errors, unchanged, seen = [], [], 0, set()
 	for _i, pid, wanted, evidence, err in cleaned:
@@ -83,9 +100,16 @@ def run(dry_run: bool, rows=None, **_params) -> dict:
 				"angle": new["angle"],
 				"hook": new["hook"],
 				"evidence": evidence or None,
+				"thumb": None,
+				"changes": [
+					{"field": f, "label": LABEL_NAMES[f], "was": cur.get(f) or None, "now": v} for f, v in change.items()
+				],
 				"_change": change,
 			}
 		)
+	thumbs = item_thumbs({it["piece_id"]: have[it["piece_id"]] for it in items}) if items else {}
+	for it in items:
+		it["thumb"] = thumbs.get(it["piece_id"])
 	if not dry_run:
 		done = []
 		for it in items:

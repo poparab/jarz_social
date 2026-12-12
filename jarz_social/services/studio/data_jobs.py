@@ -209,3 +209,19 @@ register(
 	max_items=200,
 	params={"rows": {"type": "list", "required": True}},
 )
+
+
+def _restore_archived(dry_run: bool, rows=None, **_params) -> dict:
+	"""Bring archived pieces back, optionally setting their use. Apply goes through ``pieces_api.restore``."""
+	from jarz_social.services.studio import restore_job
+
+	return restore_job.run(dry_run, rows=rows)
+
+
+register(
+	"restore_archived",
+	_restore_archived,
+	FOUNDER,
+	max_items=200,
+	params={"rows": {"type": "list", "required": True}},
+)

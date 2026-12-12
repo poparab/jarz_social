@@ -1123,6 +1123,30 @@ def unpark(piece_id) -> dict:
 	return piece_full(piece_id, loader)
 
 
+def restore(piece_id, use=None, base_modified=None) -> dict:
+	"""Bring an archived piece back (``archived`` 1 to 0) and, when ``use`` is given, set its use. The stage is not touched.
+
+	Not an API method: the ``restore_archived`` data job calls it, so the Version log shows the caller's login and the
+	stale check, the Rejected refusal and the format rule of ``pieces.update`` bind it too. A piece that is not archived
+	only takes the use.
+	"""
+	rows = frappe.get_all(PIECE, filters={"name": piece_id}, fields=piece_wire.PIECE_FIELDS, limit_page_length=1)
+	if not rows:
+		raise StudioNotFoundError()
+	loader = Loader()
+	row = _open(rows[0])
+	_check_stale(row, base_modified, loader)
+	doc = frappe.get_doc(PIECE, piece_id)
+	if use not in (None, ""):
+		doc.set("use", _choice(use, content.USES, "use"))
+	errors = content.conflicts_of(doc.get("format"), doc.get("use"))
+	if errors:
+		raise StudioValidationError(errors[0], field="use")
+	doc.set("archived", 0)
+	doc.save(ignore_permissions=True)
+	return piece_full(piece_id, loader)
+
+
 def reject(piece_id, reason) -> dict:
 	"""Founder or Lead (API_CONTRACT 1.13): the piece will never be used. A reason is required."""
 	_one(piece_id)
