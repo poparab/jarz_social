@@ -351,11 +351,11 @@ class Notes(unittest.TestCase):
 		self.assertEqual(sorted(got), [1, 2, 3, 4])
 		self.assertEqual(got[1]["overlay_text"], "بجد عايزين نعرف: مين بيفضّي البرطمان في طبق؟")
 		self.assertEqual(got[1]["overlay_small"], "")
-		self.assertEqual(got[1]["sticker"], "poll: أنا / مستحيل")
+		self.assertEqual((got[1]["sticker"], got[1]["link"]), ("poll: أنا / مستحيل", ""))
 		self.assertEqual(got[2]["overlay_text"], "بص على اللمعة دي")
 		self.assertEqual(got[2]["overlay_small"], "حشوات معمولة بفاكهة حقيقية")
 		self.assertEqual(got[2]["sticker"], "")  # the missed-slot trail is not a sticker
-		self.assertEqual((got[3]["overlay_text"], got[3]["sticker"]), ("", "اطلب على واتساب"))
+		self.assertEqual((got[3]["overlay_text"], got[3]["sticker"], got[3]["link"]), ("", "", "اطلب على واتساب"))
 		self.assertEqual((got[4]["overlay_text"], got[4]["sticker"]), ("", ""))
 
 	def test_nothing_in_a_note_with_no_frame_lines(self):
@@ -377,25 +377,67 @@ class OverlayJob(unittest.TestCase):
 		items, counts = story_overlay_job._plan(
 			[self.post(Notes.NOTE, self.frames(("", ""), ("", ""), ("", ""), ("", "")))], overwrite=False
 		)
-		self.assertEqual([i["id"] for i in items], ["SP1#1", "SP1#2"])
+		self.assertEqual([i["id"] for i in items], ["SP1#1", "SP1#2", "SP1#3"])
 		self.assertEqual(items[1]["changes"][1]["now"], "حشوات معمولة بفاكهة حقيقية")
+		self.assertEqual((items[2]["changes"][0]["now"], items[2]["link_line"]), ("اطلب على واتساب", "main"))
 		self.assertEqual(items[0]["sticker"], "poll: أنا / مستحيل")
-		self.assertEqual(counts["stickers_dropped"], 2)  # the poll and the WhatsApp link on a screenshot
-		self.assertEqual(counts["frames"], 2)
+		self.assertEqual(counts["stickers_dropped"], 1)  # the poll; the WhatsApp link on a screenshot is baked
+		self.assertEqual(counts["frames"], 3)  # frame 3 (a screenshot) now carries the link as its line
+		self.assertEqual(counts["links_baked"], 1)
 
 	def test_a_frame_with_a_line_is_kept_unless_overwrite(self):
 		have = self.frames(("يدوي", ""), ("", ""), ("", ""), ("", ""))
 		items, counts = story_overlay_job._plan([self.post(Notes.NOTE, have)], overwrite=False)
-		self.assertEqual([i["id"] for i in items], ["SP1#2"])
+		self.assertEqual([i["id"] for i in items], ["SP1#2", "SP1#3"])
 		self.assertEqual(counts["kept"], 1)
 		items, _ = story_overlay_job._plan([self.post(Notes.NOTE, have)], overwrite=True)
-		self.assertEqual([i["id"] for i in items], ["SP1#1", "SP1#2"])
+		self.assertEqual([i["id"] for i in items], ["SP1#1", "SP1#2", "SP1#3"])
 
 	def test_the_same_line_is_unchanged_and_a_line_without_a_frame_is_counted(self):
 		have = self.frames(("بجد عايزين نعرف: مين بيفضّي البرطمان في طبق؟", ""))
 		items, counts = story_overlay_job._plan([self.post(Notes.NOTE, have)], overwrite=False)
 		self.assertEqual(items, [])
 		self.assertEqual((counts["unchanged"], counts["lines_without_frame"]), (1, 3))
+
+	def post_note(self, note, n=1):
+		return story_overlay_job._plan([self.post(note, self.frames(*[("", "")] * n))], overwrite=False)
+
+	def test_a_link_sticker_becomes_the_small_line_under_a_main_line(self):
+		items, counts = self.post_note("1. Type: «سطر»  ·  Sticker: link: اطلب على واتساب")
+		self.assertEqual([c["now"] for c in items[0]["changes"]], ["سطر", "اطلب على واتساب"])
+		self.assertEqual((items[0]["link_line"], items[0]["sticker"], counts["links_baked"], counts["stickers_dropped"]), ("small", None, 1, 0))
+
+	def test_a_link_sticker_on_a_screenshot_becomes_its_main_line(self):
+		items, _ = self.post_note("1. Customer review screenshot (as it is). Add the WhatsApp link sticker on it: اطلب على واتساب")
+		self.assertEqual([c["now"] for c in items[0]["changes"]], ["اطلب على واتساب", None])
+		self.assertEqual(items[0]["link_line"], "main")
+		items, _ = self.post_note("1. Customer review screenshot (as it is)\n2. Type: «سطر»  ·  Sticker: link: اطلب على واتساب", 2)
+		self.assertEqual([i["id"] for i in items], ["SP1#2"])
+
+	def test_a_frame_that_already_has_both_lines_cannot_take_the_link(self):
+		items, counts = self.post_note("1. Type: «سطر», smaller line: «صغير»  ·  Sticker: link: اطلب على واتساب")
+		self.assertEqual([c["now"] for c in items[0]["changes"]], ["سطر", "صغير"])
+		self.assertEqual((items[0]["link_line"], items[0]["link"], counts["links_dropped"], counts["links_baked"]), ("dropped", "اطلب على واتساب", 1, 0))
+
+	def test_polls_questions_quizzes_and_sliders_are_still_dropped(self):
+		for st in ("poll: أ / ب", "question: اكتب", "quiz: 5 / 7", "slider: 🤤"):
+			items, counts = self.post_note(f"1. Type: «سطر»  ·  Sticker: {st}")
+			self.assertEqual((items[0]["changes"][1]["now"], items[0]["sticker"], counts["stickers_dropped"]), (None, st, 1))
+
+	def test_the_link_is_first_fill_content_and_keeps_an_approved_post_approved(self):
+		# the lines (link included) are written like any first fill, so sync_posts restamps instead of reverting
+		fr = world(frames=(("a", "image"),))
+		fr.t["Social Post"][0].update(studio_note="1. Customer review screenshot (as it is). Add the WhatsApp link sticker on it: اطلب على واتساب", title="t", approval_hash="OLD", status="Scheduled")
+		from jarz_social.services.studio.publish import checks
+
+		hashes = {"": "OLD", None: "NEW"}
+		with fr.patches(), patch.object(story_overlay_job, "frappe", fr), patch.object(
+			checks, "recompute_hash", side_effect=lambda doc, story_lines=None: hashes[story_lines]
+		):
+			story_overlay_job.run(False, post_ids=["SP1"])
+		self.assertEqual(fr.t["Studio Version Frame"][0]["overlay_text"], "اطلب على واتساب")
+		self.assertEqual(fr.t["Social Post"][0]["approval_hash"], "NEW")
+		self.assertEqual(fr.saved, [])
 
 	def test_run_writes_only_on_apply_and_clears_stale_clips(self):
 		fr = world(frames=(("a", "video"), ("b", "video")))

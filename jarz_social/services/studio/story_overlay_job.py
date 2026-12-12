@@ -6,6 +6,10 @@ into the clip, ``publish/story_bake.py``), so the line has to live on the frame.
 job writes ``overlay_text`` / ``overlay_small`` on the Studio Version Frame at that position. A frame that already has a
 line is left as it is unless ``overwrite`` is true. A sticker named in the note (poll, question, quiz, link, slider) cannot
 be added through the Instagram API: it is dropped and its text is kept in the item (``sticker``) so the run log records it.
+The one exception is the order link (``link: ...``, e.g. اطلب على واتساب): it is baked as a typed line (founder, 12 Dec
+2026): the small line under a main line, or the main line of a frame that has none (a screenshot as it is). A frame whose
+note already gives both lines has no third line to put it in (a frame holds a main and a small line only), so the link is
+dropped and listed (``link_dropped``).
 
 Params: ``days`` (look-ahead, default 30), ``overwrite`` (default false), ``post_ids`` (optional list, to narrow it).
 Items are frames: ``id`` = ``<post>#<position>``, ``changes`` = was and now of each line.
@@ -28,7 +32,7 @@ def _plan(posts, overwrite) -> tuple[list[dict], dict]:
 	"""``(items, counts)``: ``posts`` are dicts with ``name``, ``title``, ``studio_version``, ``studio_note`` and ``frames``
 	(``story_bake.version_frames`` output). Pure given its input."""
 	items = []
-	counts = {"posts": 0, "frames": 0, "kept": 0, "unchanged": 0, "stickers_dropped": 0, "lines_without_frame": 0}
+	counts = {"posts": 0, "frames": 0, "kept": 0, "unchanged": 0, "stickers_dropped": 0, "links_baked": 0, "links_dropped": 0, "lines_without_frame": 0}
 	for p in posts:
 		lines = story_note.parse(p.get("studio_note"))
 		if not lines:
@@ -42,10 +46,19 @@ def _plan(posts, overwrite) -> tuple[list[dict], dict]:
 			if ln["sticker"]:
 				counts["stickers_dropped"] += 1
 			fr = frames[ln["position"] - 1]
-			if not ln["overlay_text"] and not ln["overlay_small"]:
-				continue  # a screenshot as it is: no line (its sticker, if any, is counted above)
+			text, small, link, link_state = ln["overlay_text"], ln["overlay_small"], ln.get("link") or "", None
+			if link:
+				if text and small:
+					counts["links_dropped"] += 1
+					link_state = "dropped"
+				elif text:
+					small, link_state = link, "small"
+				else:
+					text, link_state = link, "main"
+			if not text and not small:
+				continue  # a screenshot as it is: no line
 			have = (fr.get("overlay_text") or "", fr.get("overlay_small") or "")
-			want = (ln["overlay_text"], ln["overlay_small"])
+			want = (text, small)
 			if have == want:
 				counts["unchanged"] += 1
 				continue
@@ -56,7 +69,7 @@ def _plan(posts, overwrite) -> tuple[list[dict], dict]:
 				{
 					"id": f"{p['name']}#{ln['position']}", "kind": "story_frame", "post_id": p["name"], "position": ln["position"],
 					"title": p.get("title"), "thumb": None, "frame": fr["name"], "version": p["studio_version"], "media": fr.get("media"),
-					"sticker": ln["sticker"] or None,
+					"sticker": ln["sticker"] or None, "link": link or None, "link_line": link_state,
 					"changes": [
 						{"field": "overlay_text", "label": "Typed line", "was": have[0] or None, "now": want[0] or None},
 						{"field": "overlay_small", "label": "Smaller line", "was": have[1] or None, "now": want[1] or None},
@@ -64,6 +77,8 @@ def _plan(posts, overwrite) -> tuple[list[dict], dict]:
 				}
 			)  # fmt: skip
 			counts["frames"] += 1
+			if link_state in ("small", "main"):
+				counts["links_baked"] += 1
 	return items, counts
 
 
