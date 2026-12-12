@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.15). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.16). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.15"
+CONTRACT_VERSION = "1.16"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -1721,7 +1721,7 @@ ENUMS.update({
 })
 S("JobParam", """
 name: str
-type: str               # str int float bool date
+type: str               # str int float bool date list (1.16: list = a JSON array, e.g. label_angle_hook rows)
 required: bool
 default: json?          # null when none
 choices: [json]?       # null, or the list of allowed values
@@ -1751,6 +1751,7 @@ apply_policy: JobPolicy
 max_items: int
 preview_run: str?       # on an apply: the preview that allowed it
 valid_until: datetime?  # on a preview: until when an apply may use it (2 hours)
+expired?: bool          # additive 1.16: on a preview, true once valid_until has passed (an apply would be refused); false on an apply
 report_file: str?
 error: str?
 """)

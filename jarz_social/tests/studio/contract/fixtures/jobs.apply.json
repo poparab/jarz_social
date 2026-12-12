@@ -28,5 +28,6 @@
   "preview_run": "JOB-00012",
   "valid_until": null,
   "report_file": null,
-  "error": null
+  "error": null,
+  "expired": false
 }

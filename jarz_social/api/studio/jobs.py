@@ -28,5 +28,10 @@ def apply(job: str | None = None, params: Json = None, preview_run_id: str | Non
 
 
 @studio_endpoint(roles=roles.LEAD_UP)
-def runs(job: str | None = None, mode: str | None = None, limit: int | None = None, after: str | None = None):
-	return service.runs(job, mode, limit, after)
+def runs(
+	job: str | None = None, mode: str | None = None, limit: int | None = None, after: str | None = None, run_id: str | None = None
+):
+	"""The run log, newest first (contract 1.16: ``run_id`` returns that one run). A preview run carries everything an app needs
+	to apply it from the founder's login: ``params`` (send them as they are), ``items``, ``item_count``, ``valid_until`` (2 hours),
+	``expired`` and ``apply_policy``; then call ``jobs.apply(job, params, preview_run_id=run_id)``."""
+	return service.runs(job, mode, limit, after, run_id)

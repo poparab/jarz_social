@@ -1,6 +1,58 @@
 {
   "items": [
     {
+      "run_id": "JOB-00014",
+      "job": "label_angle_hook",
+      "job_title": "Set angle and hook labels on pieces",
+      "mode": "Preview",
+      "status": "Done",
+      "by": "studio-bot@jarz.test",
+      "at": "2026-12-12T10:00:00+02:00",
+      "params": {
+        "rows": [
+          {
+            "piece_id": "PC-01160",
+            "angle": "The cost decision",
+            "hook": "The number",
+            "evidence": "Priced against the regular jar in the reel's first line"
+          }
+        ]
+      },
+      "counts": {
+        "rows": 3,
+        "changed": 1,
+        "unchanged": 1,
+        "errors": 1,
+        "error_rows": [
+          {
+            "piece_id": "PC-09999",
+            "error": "There is no such piece."
+          }
+        ]
+      },
+      "item_count": 1,
+      "items": [
+        {
+          "id": "PC-01160",
+          "piece_id": "PC-01160",
+          "title": "Why one jar costs what it costs",
+          "angle_was": null,
+          "hook_was": null,
+          "angle": "The cost decision",
+          "hook": "The number",
+          "evidence": "Priced against the regular jar in the reel's first line"
+        }
+      ],
+      "truncated": false,
+      "apply_policy": "founder",
+      "max_items": 200,
+      "preview_run": null,
+      "valid_until": "2026-12-12T12:00:00+02:00",
+      "expired": false,
+      "report_file": null,
+      "error": null
+    },
+    {
       "run_id": "JOB-00013",
       "job": "paid_only_restage",
       "job_title": "Move Paid only pieces to In review",
@@ -30,7 +82,8 @@
       "preview_run": "JOB-00012",
       "valid_until": null,
       "report_file": null,
-      "error": null
+      "error": null,
+      "expired": false
     },
     {
       "run_id": "JOB-00012",
@@ -62,7 +115,8 @@
       "preview_run": null,
       "valid_until": "2026-12-12T00:10:00+02:00",
       "report_file": null,
-      "error": null
+      "error": null,
+      "expired": false
     }
   ],
   "next": null

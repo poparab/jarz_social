@@ -94,6 +94,7 @@ def _run_wire(row: dict) -> dict:
 		"max_items": job.max_items if job else 0,
 		"preview_run": row.get("preview_run") or None,
 		"valid_until": iso_dt(created + PREVIEW_VALID) if preview and created else None,
+		"expired": bool(preview and created and _now() - created > PREVIEW_VALID),
 		"report_file": row.get("report_file") or None,
 		"error": row.get("error") or None,
 	}
@@ -219,8 +220,10 @@ def apply(job_key, params, preview_run_id) -> dict:
 	return _log(job.key, "Apply", clean, result, by, preview_run=row["name"], cap=job.max_items)
 
 
-def runs(job_key=None, mode=None, limit=None, after=None) -> dict:
+def runs(job_key=None, mode=None, limit=None, after=None, run_id=None) -> dict:
 	filters: list = []
+	if run_id:
+		filters.append(["name", "=", run_id])
 	if job_key:
 		filters.append(["job", "=", job_key])
 	if mode:

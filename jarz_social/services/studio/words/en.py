@@ -504,6 +504,8 @@ TEXT = {
 	"job.paid_only_restage.desc": "Paid only pieces at To edit whose gates pass move to In review. Nothing else moves.",
 	"job.restructure_c_language.title": "Fill the language data for the restructure",
 	"job.restructure_c_language.desc": "Step A fills each version's languages and pairs the Arabic and English versions of one creative. Step B splits each stacked caption into its Arabic and English parts and keeps the original. Only empty fields are filled, nothing is deleted. Pairs to confirm and captions that need a human split are listed, not touched. Founder only; run again until nothing is left.",
+	"job.label_angle_hook.title": "Set angle and hook labels on pieces",
+	"job.label_angle_hook.desc": "Sets the angle and hook labels of the pieces you list. Each value must come from the fixed lists. A row that changes nothing is skipped and counted; a row that cannot be applied (unknown or Rejected piece, a value outside the list) is reported and never written. Founder only.",
 	# ---- paid cycle (contract 1.15)
 	"hist.ad_taken": "Taken into ads",
 	"hist.ad_refused": "Refused for ads",

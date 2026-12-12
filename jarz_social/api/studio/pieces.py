@@ -159,6 +159,10 @@ def create(
 
 @studio_endpoint(roles=(roles.F, roles.L, roles.C), write=True)
 def update(piece_id: str | None = None, fields: Json = None, base_modified: datetime | None = None):
+	"""``fields``: any of title, title_ar, use, series, persona, situation, layer, level, flavour_ids, no_flavour, launch_id, route,
+	lane, batch, due_date, own_text, ad_copy, note, why, angle, hook, script (object: length, opening, screen_ar, screen_en, block,
+	holds, notes, lines). ``angle`` and ``hook`` (1.15, listed here from 1.16) are blank or one of the fixed lists
+	(``paid_cycle.ANGLES``, ``HOOK_TYPES``); anything else is VALIDATION on ``fields``."""
 	return service.update(piece_id, fields, base_modified)
 
 

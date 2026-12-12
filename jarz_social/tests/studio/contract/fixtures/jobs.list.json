@@ -14,5 +14,21 @@
         "choices": null
       }
     ]
+  },
+  {
+    "key": "label_angle_hook",
+    "title": "Set angle and hook labels on pieces",
+    "description": "Sets the angle and hook labels of the pieces you list. Each value must come from the fixed lists. A row that changes nothing is skipped and counted; a row that cannot be applied (unknown or Rejected piece, a value outside the list) is reported and never written. Founder only.",
+    "apply_policy": "founder",
+    "max_items": 200,
+    "params": [
+      {
+        "name": "rows",
+        "type": "list",
+        "required": true,
+        "default": null,
+        "choices": null
+      }
+    ]
   }
 ]

@@ -28,5 +28,6 @@
   "preview_run": null,
   "valid_until": "2026-12-12T00:10:00+02:00",
   "report_file": null,
-  "error": null
+  "error": null,
+  "expired": false
 }

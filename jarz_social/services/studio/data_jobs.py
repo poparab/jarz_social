@@ -32,7 +32,7 @@ POLICIES = (BOT_AFTER_PREVIEW, FOUNDER)
 
 MAX_ITEMS_CEILING = 500  # the most items a run row keeps, so also the highest cap a job may register
 
-PARAM_TYPES = ("str", "int", "float", "bool", "date")
+PARAM_TYPES = ("str", "int", "float", "bool", "date", "list")
 
 
 @dataclass(frozen=True)
@@ -136,6 +136,15 @@ def _typed(name, value, kind):
 				raise bad("a whole number")
 			return int(f)
 		return f
+	if kind == "list":
+		if isinstance(value, str):
+			try:
+				value = json.loads(value)
+			except ValueError:
+				raise bad("a list") from None
+		if not isinstance(value, list):
+			raise bad("a list")
+		return value
 	if kind == "date":
 		try:
 			return date.fromisoformat(str(value).strip()[:10])
@@ -183,4 +192,20 @@ register(
 		"step_b": {"type": "bool", "default": True},
 		"batch": {"type": "int", "default": 400},
 	},
+)
+
+
+def _label_angle_hook(dry_run: bool, rows=None, **_params) -> dict:
+	"""Set the angle and hook labels on pieces from a list of rows. Apply goes through ``pieces_api.update``."""
+	from jarz_social.services.studio import label_job
+
+	return label_job.run(dry_run, rows=rows)
+
+
+register(
+	"label_angle_hook",
+	_label_angle_hook,
+	FOUNDER,
+	max_items=200,
+	params={"rows": {"type": "list", "required": True}},
 )
