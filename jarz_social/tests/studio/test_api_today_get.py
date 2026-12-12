@@ -568,11 +568,11 @@ class TestQueryCount(TodayBase):
 	def test_no_query_per_line(self):
 		founder = self.count(FOUNDER)
 		# v1.14: library_snapshot (the Library chip counts: posts, ads, versions, the rules) and pipeline_counts add a fixed 12 to 13 reads
-		# to every role, none per line: 35 -> 47, 34 -> 46, 25 -> 37, 18 -> 31
-		self.assertLessEqual(founder, 47, founder)  # 27 plus the thumbs: one read per kind of row a line points at
-		self.assertLessEqual(self.count(LEAD), 46)
-		self.assertLessEqual(self.count(CREATOR), 37)
-		self.assertLessEqual(self.count(STORY), 31)
+		# to every role, none per line: 35 -> 47, 34 -> 46, 25 -> 37, 18 -> 31; the Ready rule reads the final verdicts once more (+1 each)
+		self.assertLessEqual(founder, 48, founder)  # 27 plus the thumbs: one read per kind of row a line points at
+		self.assertLessEqual(self.count(LEAD), 47)
+		self.assertLessEqual(self.count(CREATOR), 38)
+		self.assertLessEqual(self.count(STORY), 32)
 		for i in range(20):  # 20 more waiting versions cost no more queries
 			self.site.add("Studio Piece", name=f"PC-9{i}", title=f"P{i}", format="static", stage="In review", current_version=f"PC-9{i}-v1", archived=0, modified=dt(24, 12))  # fmt: skip
 			self.site.add("Studio Version", name=f"PC-9{i}-v1", piece=f"PC-9{i}", kind="static", is_current=1)

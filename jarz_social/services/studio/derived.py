@@ -429,9 +429,39 @@ def piece_is_mine(piece: Mapping[str, Any], key: str | None, creator: bool = Fal
 
 NOT_USED_DAYS = 14  # the Studio rule ``library_not_used_days`` overrides it where rules are read
 UNUSED_STAGES = ("Approved",)  # the stage a creative sits in while it has neither a live post nor been posted
+APPROVED_STAGES = ("Approved", "Scheduled", "Posted", "Read")  # a piece is approved by its stage, not only by the review stamp
 USAGE_KEYS = ("posted", "scheduled", "in_ads", "ran_before", "ready", "not_used")
 POSTED_STATUSES = ("Published",)
 SCHEDULED_STATUSES = ("Scheduled", "Publishing")  # a Draft or Checked post does not count: it is not approved to go out
+FIX_VERDICTS = ("FIX", "DROP", "BLOCKED")  # a final sell verdict that is not RUN: the piece needs a fix before ads
+
+
+def uses_paid(use: str | None) -> bool:
+	"""True when the piece's use says paid: Feed + paid, Trial + paid, Paid only."""
+	return "paid" in (use or "").lower()
+
+
+def is_ready_for_paid(
+	*,
+	stage: str | None,
+	use: str | None,
+	verdict: str | None,
+	ever_spent: bool = False,
+	parked: Any = None,
+	ad_decision: str | None = None,
+) -> bool:
+	"""THE rule of "ready for ads, never used in ads" (``usage_flags.ready`` and ``pieces.paid_view``'s ``ready`` group):
+	approved or later (Approved, Scheduled, Posted, Read), use includes paid, the newest final sell verdict is RUN, the piece
+	is not parked, Ali did not refuse it or ask for an edit, and no ad of it ever spent (a Rejected piece is never ready:
+	Rejected is not an approved stage)."""
+	return bool(
+		stage in APPROVED_STAGES
+		and uses_paid(use)
+		and verdict == "RUN"
+		and not ever_spent
+		and blank(parked)
+		and ad_decision not in OUT_OF_ADS
+	)
 
 
 def usage_flags(
@@ -444,6 +474,9 @@ def usage_flags(
 	approved_on: date | datetime | str | None = None,
 	today: date | datetime | str | None = None,
 	not_used_days: int = NOT_USED_DAYS,
+	verdict: str | None = None,
+	parked: Any = None,
+	ad_decision: str | None = None,
 ) -> dict:
 	"""``{"flags": {posted, scheduled, in_ads, ran_before, ready, not_used}, "unused_since": date | None}`` of one piece.
 
@@ -451,9 +484,10 @@ def usage_flags(
 	* ``scheduled``: a post is Scheduled or Publishing (approved and going out). Draft, Checked, Failed and Cancelled do not count.
 	* ``in_ads``: a linked ad spent in the last 7 days (the ``in_ads`` group of ``pieces.paid_view``).
 	* ``ran_before``: a linked ad spent since 1 Nov and none in the last 7 days (the ``ran_before`` group).
-	* ``ready``: stage Approved, use is not Stories only (and is set), and none of posted, scheduled, in_ads.
-	* ``not_used``: ready, no ad ever spent (not ran_before), and approved more than ``not_used_days`` days ago.
-	* ``unused_since``: the day it was approved while ``ready`` or ``not_used``; else None.
+	* ``ready``: ``is_ready_for_paid``: approved or later, paid use, verdict RUN, not parked, not refused, never in an ad.
+	  A piece already on the feed is still ready: ready means "for ads and not yet used in ads".
+	* ``not_used``: ready, still only Approved (not posted, not scheduled) and approved more than ``not_used_days`` days ago.
+	* ``unused_since``: the day it was approved while it is ready and still only Approved; else None.
 
 	A Rejected piece is never ready or not_used. ``approved_on``: the day the current version was approved."""
 	statuses = {str(s) for s in post_statuses or ()}
@@ -461,17 +495,18 @@ def usage_flags(
 	scheduled = bool(statuses & set(SCHEDULED_STATUSES))
 	in_ads = float(week_spend or 0) > 0
 	ran_before = float(period_spend or 0) > 0 and not in_ads
-	use_ok = bool(use) and use != "Stories only"
-	free = stage in UNUSED_STAGES and use_ok and not (posted or scheduled or in_ads)
+	ready = is_ready_for_paid(
+		stage=stage, use=use, verdict=verdict, ever_spent=in_ads or float(period_spend or 0) > 0,
+		parked=parked, ad_decision=ad_decision,
+	)
+	free = ready and stage in UNUSED_STAGES and not (posted or scheduled)
 	since = to_date(approved_on)
 	now = to_date(today)
-	not_used = bool(
-		free and not ran_before and since is not None and now is not None and (now - since).days > int(not_used_days)
-	)
+	not_used = bool(free and since is not None and now is not None and (now - since).days > int(not_used_days))
 	return {
 		"flags": {
 			"posted": posted, "scheduled": scheduled, "in_ads": in_ads, "ran_before": ran_before,
-			"ready": free, "not_used": not_used,
+			"ready": ready, "not_used": not_used,
 		},  # fmt: skip
 		"unused_since": since if free else None,
 	}

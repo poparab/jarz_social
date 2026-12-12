@@ -7,8 +7,9 @@ is never in it. Each piece lands in the FIRST group that fits:
    7 days; the item carries the 7-day figures (spend, purchases, cost per purchase) of all its ads.
 2. ``ran_before``: a linked ad spent since 1 Nov (``since``) but none in the last 7 days; totals since then and the
    outcome (``scaled`` when the same creative also has an ad in the WIN campaign, else ``stopped``).
-3. ``needs_fix``: the newest FINAL sell verdict of the current version is FIX.
-4. ``ready``: Approved or later (Approved, Scheduled, Posted, Read), newest final verdict RUN, not already in ads.
+3. ``needs_fix``: the newest FINAL sell verdict is FIX (any stage), or DROP or BLOCKED on an approved-or-later piece.
+4. ``ready``: ``derived.is_ready_for_paid``: Approved or later (Approved, Scheduled, Posted, Read; a piece is approved by
+   its stage, not by the review stamp), newest final verdict RUN, never in an ad. The Library's ``ready`` flag is the same rule.
 
 Groups 3 and 4 hold pieces whose use includes paid ("Feed + paid", "Trial + paid", "Paid only"). A piece that ran in
 paid is shown in groups 1 and 2 whatever its use says (it did run). The read count is flat: the same handful of
@@ -20,39 +21,66 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from jarz_social.services.studio import derived, hide, paid_results, pieces_api, rejected
+from jarz_social.services.studio import verdicts as verdict_rules
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio.common import to_date
 from jarz_social.services.studio.load import Loader, get_all
 from jarz_social.services.studio.rules import today_cairo
 from jarz_social.services.studio.wire import piece as piece_wire
+from jarz_social.services.studio.wire import verdict as verdict_wire
 
-READY_STAGES = ("Approved", "Scheduled", "Posted", "Read")
+READY_STAGES = derived.APPROVED_STAGES
 GROUPS = ("ready", "in_ads", "ran_before", "needs_fix")
 CAP = 200  # rows each group lists; its count is always the full number
 
 
-def uses_paid(use) -> bool:
-	"""True when the piece's use says paid: Feed + paid, Trial + paid, Paid only."""
-	return "paid" in (use or "").lower()
+uses_paid = derived.uses_paid
+
+
+def final_verdicts(piece_rows) -> dict[str, str | None]:
+	"""``{piece: label}``: the newest FINAL sell verdict (RUN, FIX, DROP, BLOCKED) of each piece's current version. A piece
+	whose current version has no final verdict yet takes the newest one of its earlier versions (an approved piece whose
+	newest version was never re-judged is still the piece the judge passed); None when no version was ever judged. One
+	read, whatever the number of pieces. Shared by ``pieces.paid_view`` and the Library flags, so both agree."""
+	names = sorted({r["name"] for r in piece_rows})
+	if not names:
+		return {}
+	by_piece: dict[str, list] = {}
+	for v in get_all(
+		"Studio Verdict",
+		filters={"piece": ["in", names], "phase": "final"},
+		fields=["piece", "version", "verdict", "legacy_label", "judged_on", "creation"],
+	):
+		by_piece.setdefault(v["piece"], []).append(v)
+	out: dict[str, str | None] = {}
+	for r in piece_rows:
+		rows = by_piece.get(r["name"], [])
+		mine = [v for v in rows if v.get("version") == r.get("current_version")] or rows
+		final = verdict_rules.latest(mine)
+		out[r["name"]] = verdict_wire.label_of(final) if final else None
+	return out
 
 
 def classify(
 	*, week_spend: float, period_spend: float, verdict: str | None, stage: str | None, paid_use: bool,
-	ad_decision: str | None = None,
+	ad_decision: str | None = None, parked: object = None,
 ) -> str | None:
 	"""The group of one piece, or None (it is in none). Pure: the first group that fits.
 
 	Contract 1.15: a piece Ali refused or sent back for an edit is not For ads (``ready`` and ``needs_fix``); it is still
-	shown in ``in_ads`` and ``ran_before`` when an ad of it spent."""
+	shown in ``in_ads`` and ``ran_before`` when an ad of it spent. ``needs_fix``: a FIX verdict at any stage, or DROP or
+	BLOCKED once the piece is approved or later. ``ready`` is ``derived.is_ready_for_paid``, the Library's Ready flag."""
 	if week_spend > 0:
 		return "in_ads"
 	if period_spend > 0:
 		return "ran_before"
 	if not paid_use or ad_decision in derived.OUT_OF_ADS:
 		return None
-	if verdict == "FIX":
+	if verdict == "FIX" or (verdict in derived.FIX_VERDICTS and stage in READY_STAGES):
 		return "needs_fix"
-	if verdict == "RUN" and stage in READY_STAGES:
+	if derived.is_ready_for_paid(
+		stage=stage, use="paid" if paid_use else None, verdict=verdict, ever_spent=False, parked=parked, ad_decision=ad_decision
+	):
 		return "ready"
 	return None
 
@@ -126,17 +154,18 @@ def paid_view(exclude_format=None) -> dict:
 	)
 	pieces = [p for p in pieces if uses_paid(p.get("use")) or p["name"] in per_piece]
 	pieces = hide.keep_pieces(pieces, hidden)
-	facts = pieces_api.Derived(needs_verdict=False).facts(pieces)
+	verdicts = final_verdicts(pieces)
 
 	buckets: dict[str, list] = {g: [] for g in GROUPS}
 	for p in pieces:
 		acc = per_piece.get(p["name"]) or _blank()
-		verdict = facts[p["name"]]["verdict"]
+		verdict = verdicts[p["name"]]
 		if p.get("parked") and not (acc["week"]["spend"] > 0 or acc["period"]["spend"] > 0):
 			continue
 		group = classify(
 			week_spend=acc["week"]["spend"], period_spend=acc["period"]["spend"], verdict=verdict,
 			stage=p.get("stage"), paid_use=uses_paid(p.get("use")), ad_decision=p.get("ad_decision"),
+			parked=p.get("parked"),
 		)
 		if group:
 			buckets[group].append((p, acc, verdict))
