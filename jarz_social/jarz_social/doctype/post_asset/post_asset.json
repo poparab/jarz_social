@@ -18,7 +18,9 @@
   "studio_media",
   "ig_container_id",
   "ig_media_id",
-  "ig_posted_url"
+  "ig_posted_url",
+  "baked_media",
+  "bake_key"
  ],
  "fields": [
   {
@@ -115,6 +117,21 @@
    "fieldname": "ig_posted_url",
    "fieldtype": "Data",
    "label": "Ig Posted Url",
+   "read_only": 1
+  },
+  {
+   "description": "A story frame with typed text, or a photo, is posted as this rendered clip (Studio Media). Cleared when the source file or the text changes.",
+   "fieldname": "baked_media",
+   "fieldtype": "Link",
+   "label": "Baked media",
+   "options": "Studio Media",
+   "read_only": 1
+  },
+  {
+   "description": "Hash of source media id + overlay text + renderer version at the time baked_media was rendered. Not the current one = the clip is stale.",
+   "fieldname": "bake_key",
+   "fieldtype": "Data",
+   "label": "Bake key",
    "read_only": 1
   }
  ],

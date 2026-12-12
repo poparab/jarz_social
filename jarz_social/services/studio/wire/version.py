@@ -18,7 +18,7 @@ VERSION_FIELDS = [
 	"shelf", "is_current", "owner", "creation", "modified", "langs", "lang", "variant_group",
 ]  # fmt: skip
 MEDIA_ROW_FIELDS = ["parent", "media", "lang", "idx"]
-FRAME_ROW_FIELDS = ["name", "parent", "asset", "status", "reason", "set_by", "set_at", "idx"]
+FRAME_ROW_FIELDS = ["name", "parent", "asset", "status", "reason", "set_by", "set_at", "idx", "overlay_text", "overlay_small"]
 
 
 def piece_ref(row) -> dict:
@@ -69,6 +69,10 @@ def story_frames(frame_rows, assets, media_wire, comment_counts, people) -> list
 				"set_by": people.key(r.get("set_by")),
 				"set_at": iso_dt(r.get("set_at")),
 				"comments_count": int(comment_counts.get(r.get("name"), 0)),
+				"overlay_text": text_or_none(r.get("overlay_text")),
+				"overlay_small": text_or_none(r.get("overlay_small")),
+				"bake_key": None,  # a post fills these two (story_bake.decorate_frames); a version has no clips
+				"baked": None,
 			}
 		)
 	return out

@@ -105,16 +105,15 @@ class StoryPreflight(unittest.TestCase):
 		self.assertEqual((plan["post"], plan["hand"]), ([], ["S1"]))
 
 	def test_story_problems_reads_assets_and_duplicates(self):
-		fr = MagicMock()
-		fr.get_all.side_effect = [
-			[{"parent": "S1", "url": "u1", "media_type": "VIDEO", "width": 1080, "height": 1920, "duration_s": 10, "idx": 1},
-			 {"parent": "S1", "url": "u2", "media_type": "VIDEO", "width": 1080, "height": 1920, "duration_s": 10, "idx": 2},
-			 {"parent": "S2", "url": "u3", "media_type": "VIDEO", "width": 1080, "height": 1920, "duration_s": 10, "idx": 1}],
-			[],  # S1: duplicate lookup, nothing
-			[{"parent": "OLD", "url": "u3"}],  # S2: the file sits on another post ...
-			["OLD"],  # ... which is a published story
+		from jarz_social.tests.studio.test_story_multiclip import fake_db, patched
+
+		rows = [
+			{"parent": "S1", "url": "u1", "media_type": "VIDEO", "width": 1080, "height": 1920, "duration_s": 10, "idx": 1},
+			{"parent": "S1", "url": "u2", "media_type": "VIDEO", "width": 1080, "height": 1920, "duration_s": 10, "idx": 2},
+			{"parent": "S2", "url": "u3", "media_type": "VIDEO", "width": 1080, "height": 1920, "duration_s": 10, "idx": 1},
 		]
-		with patch.object(schedule, "frappe", fr):
+		fr = fake_db(rows, [{"parent": "OLD", "url": "u3"}], ["OLD"])  # S2's file sits on a published story
+		with patched(fr):
 			out = schedule.story_problems(["S1", "S2"])
 		self.assertNotIn("S1", out)  # two 9:16 clips of 10 s: the system posts them
 		self.assertIn("already posted", out["S2"][0])

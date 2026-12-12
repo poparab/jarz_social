@@ -12,6 +12,7 @@ import frappe
 from jarz_social.services.studio import actor, approval, calendar_facts, derived, hide, lifecycle_facts, paging, settings_api, tasks_api
 from jarz_social.services.studio.errors import StudioNotFoundError, StudioValidationError
 from jarz_social.services.studio.load import Loader, get_all
+from jarz_social.services.studio.publish import story_bake
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio.rules import get_rule
 from jarz_social.services.studio.lookups import bulk, child_rows
@@ -234,7 +235,8 @@ def files_and_frames(row, version, loader) -> tuple[list, list]:
 	if not version:
 		return [], []
 	if version.get("kind") == "story":
-		return [], _frames(version, loader)
+		frames = _frames(version, loader)
+		return [], story_bake.decorate_frames(row["name"], frames, loader=loader)
 	own = child_rows("Post Asset", "Social Post", [row["name"]], ["parent", "studio_media", "idx"]).get(row["name"], [])
 	names = [r["studio_media"] for r in own if r.get("studio_media")]
 	if not names:

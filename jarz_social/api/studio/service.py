@@ -12,7 +12,15 @@ from datetime import date, datetime, time
 
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import Json, studio_endpoint
-from jarz_social.services.studio import service_bulk, service_content, service_plan, service_post, service_review, service_scorecard
+from jarz_social.services.studio import (
+	service_bulk,
+	service_content,
+	service_plan,
+	service_post,
+	service_review,
+	service_scorecard,
+	service_story,
+)
 
 BOT = (roles.V,)
 BOT_AND_UPLOADER = (roles.V, roles.U)
@@ -248,3 +256,17 @@ def task_create(
 @studio_endpoint(roles=BOT, write=True, idempotent=True)
 def scorecard_set(week_start: date | None = None, values: Json = None, request_id: str = ""):
 	return service_scorecard.scorecard_set(week_start, values)
+
+
+@studio_endpoint(roles=BOT, write=True, idempotent=True)
+def story_frame_overlay_set(
+	post_id: str | None = None, position: int | None = None, overlay_text: str | None = None, overlay_small: str | None = None, request_id: str = ""
+):
+	return service_story.overlay_set(post_id, position, overlay_text, overlay_small)
+
+
+@studio_endpoint(roles=BOT, write=True, idempotent=True)
+def story_frame_bake_set(
+	post_id: str | None = None, position: int | None = None, media_id: str | None = None, bake_key: str | None = None, request_id: str = ""
+):
+	return service_story.bake_set(post_id, position, media_id, bake_key)

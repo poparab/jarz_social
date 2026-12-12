@@ -202,8 +202,17 @@ class SocialPost(Document):
 				medias.append(row)
 		rows = post_rules.asset_rows_from_media(medias)
 		if rows:  # a version with no usable file never wipes the files already on the post
+			old = [
+				{k: a.get(k) for k in ("studio_media", "baked_media", "bake_key")}
+				for a in (self.get("assets") or [])
+				if a.get("baked_media")
+			]
 			self.set("assets", [])
 			for row in rows:
+				kept = next((o for o in old if o["studio_media"] and o["studio_media"] == row.get("studio_media")), None)
+				if kept:  # the same source file keeps its rendered clip (a changed line makes the key stale, never the clip current)
+					old.remove(kept)
+					row = {**row, "baked_media": kept["baked_media"], "bake_key": kept["bake_key"]}
 				self.append("assets", row)
 
 	def _media_changed(self, before) -> bool:

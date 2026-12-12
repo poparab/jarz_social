@@ -70,7 +70,11 @@
         "full_name": "Reem"
       },
       "set_at": "2026-11-25T11:20:00+02:00",
-      "comments_count": 0
+      "comments_count": 0,
+      "overlay_text": null,
+      "overlay_small": null,
+      "bake_key": null,
+      "baked": null
     },
     {
       "position": 2,
@@ -97,7 +101,11 @@
         "full_name": "Reem"
       },
       "set_at": "2026-11-25T14:05:00+02:00",
-      "comments_count": 0
+      "comments_count": 0,
+      "overlay_text": null,
+      "overlay_small": null,
+      "bake_key": null,
+      "baked": null
     },
     {
       "position": 3,
@@ -121,7 +129,11 @@
       "reason": null,
       "set_by": null,
       "set_at": null,
-      "comments_count": 0
+      "comments_count": 0,
+      "overlay_text": null,
+      "overlay_small": null,
+      "bake_key": null,
+      "baked": null
     }
   ],
   "version": {

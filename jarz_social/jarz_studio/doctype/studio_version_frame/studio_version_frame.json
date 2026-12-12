@@ -9,7 +9,9 @@
   "status",
   "reason",
   "set_by",
-  "set_at"
+  "set_at",
+  "overlay_text",
+  "overlay_small"
  ],
  "fields": [
   {
@@ -44,6 +46,18 @@
    "fieldname": "set_at",
    "fieldtype": "Datetime",
    "label": "Set at"
+  },
+  {
+   "description": "The line typed on this story frame (casual, one line). Baked into the clip before the system posts it.",
+   "fieldname": "overlay_text",
+   "fieldtype": "Small Text",
+   "label": "Overlay text"
+  },
+  {
+   "description": "An optional smaller line under the main one.",
+   "fieldname": "overlay_small",
+   "fieldtype": "Small Text",
+   "label": "Overlay small line"
   }
  ],
  "index_web_pages_for_search": 0,

@@ -15,6 +15,7 @@ from jarz_social.services.studio import rejected
 from jarz_social.services.studio import actor, gate, gate_checks, lifecycle, lifecycle_facts, lookups
 from jarz_social.services.studio import ideas as idea_service
 from jarz_social.services.studio import pieces_api, readings, verdicts, versions_api
+from jarz_social.services.studio.publish import story_bake
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import StudioNotFoundError, StudioValidationError
 from jarz_social.services.studio.fixlines import fix_line
@@ -357,7 +358,7 @@ def version_add(piece_id, kind, media_ids, langs, frames, title, verdict, gates,
 	need(kind, "kind")
 	media_list = as_list(media_ids, "media_ids")
 	frame_list = as_list(frames, "frames")
-	version = _same_files(piece["name"], kind, media_list, frame_list)
+	version = _same_files(piece["name"], kind, media_list, story_bake.split_frames(frame_list)[0])
 	if version is None:
 		_advance_finished_file(piece, media_list)
 		wire = versions_api.add(piece["name"], kind, media_list, as_list(langs, "langs"), frame_list, title, variant_group=variant_group, lang=lang)

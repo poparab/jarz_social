@@ -11,6 +11,7 @@ import html
 import frappe
 
 from jarz_social.services.studio import actor, approval, gate, lifecycle, notify, paging, ratings, words
+from jarz_social.services.studio.publish import story_bake
 from jarz_social.services.studio import assets as asset_rules
 from jarz_social.services.studio import flags as flags_rules
 from jarz_social.services.studio import rejected
@@ -129,7 +130,7 @@ def add(
 		raise StudioValidationError("kind must be video, static, carousel or story.", field="kind")
 	group, version_lang = _variant_args(piece_id, variant_group, lang)
 	media_ids = _list_of(media_ids, "media_ids")
-	frames = _list_of(frames, "frames")
+	frames, frame_lines = story_bake.split_frames(_list_of(frames, "frames"))
 	langs = _list_of(langs, "langs")
 	if any(not isinstance(m, str) for m in media_ids) or any(not isinstance(f, str) for f in frames):
 		raise StudioValidationError("Ids must be text.", field="frames" if frames else "media_ids")
@@ -195,7 +196,10 @@ def add(
 			{"media": m, "lang": (langs[i] if langs and langs[i] else media_rows[m].get("lang")) or None}
 			for i, m in enumerate(media_ids)
 		],
-		"frames": [{"asset": f} for f in frames],
+		"frames": [
+			{"asset": f, "overlay_text": frame_lines[i]["overlay_text"] or None, "overlay_small": frame_lines[i]["overlay_small"] or None}
+			for i, f in enumerate(frames)
+		],
 	}
 	doc = frappe.get_doc(row)
 	with flags_rules.version_add():  # a finished file may enter the Library only here

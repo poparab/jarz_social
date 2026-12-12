@@ -26,7 +26,7 @@ from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 from jarz_social.services import meta_client
 from jarz_social.services.alerts import send_alert
 from jarz_social.services.meta_client import MetaAPIError
-from jarz_social.services.studio.publish import checks, config as publish_config, resume, schedule, story_frames, tell
+from jarz_social.services.studio.publish import checks, config as publish_config, resume, schedule, story_bake, story_frames, tell
 
 SETTINGS = "Social Account Settings"
 STUCK_MINUTES = 15
@@ -158,9 +158,14 @@ def build_carousel_child_params(asset) -> dict:
 
 
 def build_story_frame_params(doc, asset) -> dict:
-	"""``POST /{ig_user_id}/media`` parameters of ONE story item (a single-clip story, or one clip of several)."""
+	"""``POST /{ig_user_id}/media`` parameters of ONE story item (a single-clip story, or one clip of several). A frame
+	with a current rendered clip (``baked_url``, set by ``story_bake.attach_baked``) posts the clip, always a video."""
 	p = {"media_type": "STORIES"}
-	p["video_url" if _g(asset, "media_type") == "VIDEO" else "image_url"] = _g(asset, "url")
+	baked = _g(asset, "baked_url")
+	if baked:
+		p["video_url"] = baked
+	else:
+		p["video_url" if _g(asset, "media_type") == "VIDEO" else "image_url"] = _g(asset, "url")
 	if cint(_g(doc, "ai_label")):
 		p["is_ai_generated"] = True
 	return p
@@ -358,9 +363,11 @@ def publish_post(name):
 		return
 	if doc.post_type == "Story":
 		reasons = schedule.story_problems([name]).get(name)
-		if reasons:  # the old story poster's checks: one 9:16 video, 60 s or less, never the same file twice
-			schedule.route_story_to_hand(name, reasons)
-			frappe.db.rollback()
+		if reasons:  # every frame a 9:16 video of 60 s or less (or its rendered clip), never the same file twice
+			refused, _waiting = schedule.split_story_problems({name: reasons})
+			if refused:
+				schedule.route_story_to_hand(name, reasons)
+			frappe.db.rollback()  # waiting for the bake: stays Scheduled, the next tick looks again
 			return
 	if _tiktok_photo_only(doc):  # never posted here: ``tiktok_photo.send_due`` sends the draft, a person posts it (hand.tiktok_photo_reminders)
 		frappe.db.rollback()
@@ -489,6 +496,8 @@ def _publish_instagram(doc, settings, attempt):
 	ig = settings["ig_user_id"]
 	if not ig:
 		raise PublishError("Instagram user id is not set in Social Account Settings")
+	if _g(doc, "post_type") == "Story":
+		story_bake.attach_baked(doc)  # a frame with a rendered clip posts the clip, not its source file
 	if _is_multi_clip_story(doc):
 		return _publish_story_frames(doc, settings, attempt)
 	media_id = doc.ig_media_id

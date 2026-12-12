@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.17). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.18). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.17"
+CONTRACT_VERSION = "1.18"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -388,6 +388,10 @@ reason: str?
 set_by: PersonRef?
 set_at: datetime?
 comments_count: int
+overlay_text: str?       # 1.18: the line typed on the frame (baked into the clip before the system posts it)
+overlay_small: str?      # 1.18: the smaller line under it
+bake_key: str?           # 1.18: on a post: the key a rendered clip must be filed under; null = the frame is posted as it is
+baked: Media?            # 1.18: on a post: the current rendered clip; null = none yet (or stale)
 """)
 S("Version", """
 id: str
@@ -1711,6 +1715,8 @@ ENDPOINTS = {
     "service.assets_upsert": "UpsertSummary",
     "service.task_create": "Task",
     "service.scorecard_set": "Scorecard",  # v1.1
+    "service.story_frame_overlay_set": "Post",  # 1.18
+    "service.story_frame_bake_set": "Post",  # 1.18
 }
 
 # ==== BEGIN studio-jobs-api (additive; docs/CONTRACT_NOTE_jobs.md). Marketing repo: copy this block as it stands. ====

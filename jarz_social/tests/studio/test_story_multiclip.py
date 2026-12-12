@@ -15,7 +15,7 @@ _frappe_stub.install()
 from jarz_social.services import publisher as pub
 from jarz_social.services.meta_client import MetaAPIError
 from jarz_social.services.studio import post_rules
-from jarz_social.services.studio.publish import schedule, story_frames
+from jarz_social.services.studio.publish import schedule, story_bake, story_frames
 from jarz_social.tests import test_publisher as tp
 
 NOW = tp.NOW
@@ -44,10 +44,11 @@ class Qualification(unittest.TestCase):
 		self.assertTrue(out)
 		self.assertTrue(all("photo" in r for r in out))
 
-	def test_a_mix_of_images_and_videos_says_so(self):
+	def test_a_mix_of_images_and_videos_waits_for_the_bake_of_the_photo(self):
 		out = post_rules.story_auto_problems([video(), photo()])
 		self.assertEqual(len(out), 1)
-		self.assertIn("mixes photos and videos", out[0])
+		self.assertTrue(out[0].startswith("Frame 2: Waiting for the bake"))
+		self.assertTrue(post_rules.is_bake_wait(out[0]))
 
 	def test_one_long_clip_names_its_frame(self):
 		out = post_rules.story_auto_problems([video(url="a"), video(d=61, url="b"), video(url="c")])
@@ -74,42 +75,59 @@ class Qualification(unittest.TestCase):
 		self.assertTrue(post_rules.story_auto_problems([]))
 
 
+def fake_db(rows, other=None, live=()):
+	"""A frappe double for ``schedule.story_problems`` and ``story_bake``: Post Asset rows (all posts), the rows of OTHER posts
+	that carry one of the urls, and the names of those that are a live story. No version, so no typed lines."""
+	fr = MagicMock()
+
+	def get_all(doctype, filters=None, **kw):
+		filters = filters or {}
+		if doctype == "Post Asset":
+			if "url" in filters:
+				return list(other or [])
+			return list(rows)
+		if doctype == "Social Post":
+			return list(live)
+		return []
+
+	fr.get_all.side_effect = get_all
+	fr.db.get_value.return_value = None
+	return fr
+
+
+def patched(fr):
+	from contextlib import ExitStack
+
+	stack = ExitStack()
+	stack.enter_context(patch.object(schedule, "frappe", fr))
+	stack.enter_context(patch.object(story_bake, "frappe", fr))
+	return stack
+
+
 class StoryProblemsFromRows(unittest.TestCase):
 	def rows(self, *specs):
 		return [dict(parent="S1", url=u, media_type=t, width=w, height=h, duration_s=d, idx=i) for i, (u, t, w, h, d) in enumerate(specs, 1)]
 
 	def test_clips_posted_elsewhere_are_named_by_frame(self):
-		fr = MagicMock()
-		fr.get_all.side_effect = [
-			self.rows(("a", "VIDEO", 1080, 1920, 10), ("b", "VIDEO", 1080, 1920, 10)),
-			[{"parent": "OLD", "url": "b"}],  # file b sits on OLD ...
-			["OLD"],  # ... which is a Published story
-		]
-		with patch.object(schedule, "frappe", fr):
+		fr = fake_db(self.rows(("a", "VIDEO", 1080, 1920, 10), ("b", "VIDEO", 1080, 1920, 10)), [{"parent": "OLD", "url": "b"}], ["OLD"])
+		with patched(fr):
 			out = schedule.story_problems(["S1"])
 		self.assertEqual(len(out["S1"]), 1)
 		self.assertIn("Frame 2", out["S1"][0])
 
 	def test_a_file_on_a_post_that_is_not_a_live_story_does_not_count(self):
-		fr = MagicMock()
-		fr.get_all.side_effect = [
-			self.rows(("a", "VIDEO", 1080, 1920, 10), ("b", "VIDEO", 1080, 1920, 10)),
-			[{"parent": "OLD", "url": "b"}],
-			[],  # OLD is a Draft or a Failed story
-		]
-		with patch.object(schedule, "frappe", fr):
+		fr = fake_db(self.rows(("a", "VIDEO", 1080, 1920, 10), ("b", "VIDEO", 1080, 1920, 10)), [{"parent": "OLD", "url": "b"}], [])
+		with patched(fr):
 			self.assertEqual(schedule.story_problems(["S1"]), {})
 
 	def test_a_missing_length_is_probed_and_a_failed_probe_leaves_it_unknown(self):
-		fr = MagicMock()
-		fr.get_all.side_effect = [self.rows(("a", "VIDEO", 0, 0, 0)), []]
-		with patch.object(schedule, "frappe", fr), patch(
+		fr = fake_db(self.rows(("a", "VIDEO", 0, 0, 0)))
+		with patched(fr), patch(
 			"jarz_social.services.media_probe.probe_video", return_value={"ok": True, "width": 1080, "height": 1920, "duration_s": 12.5}
 		) as probe:
 			self.assertEqual(schedule.story_problems(["S1"]), {})
 		probe.assert_called_once_with("a")
-		fr.get_all.side_effect = [self.rows(("a", "VIDEO", 0, 0, 0)), []]
-		with patch.object(schedule, "frappe", fr), patch(
+		with patched(fr), patch(
 			"jarz_social.services.media_probe.probe_video", return_value={"ok": False, "error": "no moov"}
 		):
 			out = schedule.story_problems(["S1"])

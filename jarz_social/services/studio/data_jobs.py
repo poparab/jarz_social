@@ -247,6 +247,26 @@ register(
 )
 
 
+def _story_overlay_from_notes(dry_run: bool, days=30, overwrite=False, post_ids=None, **_params) -> dict:
+	"""Copy the typed lines of upcoming stories from their notes onto their frames (the system renders them into the clips)."""
+	from jarz_social.services.studio import story_overlay_job
+
+	return story_overlay_job.run(dry_run, days=days, overwrite=overwrite, post_ids=post_ids)
+
+
+register(
+	"story_overlay_from_notes",
+	_story_overlay_from_notes,
+	BOT_AFTER_PREVIEW,
+	max_items=200,
+	params={
+		"days": {"type": "int", "default": 30},
+		"overwrite": {"type": "bool", "default": False},
+		"post_ids": {"type": "list"},
+	},
+)
+
+
 def _retire_versions(dry_run: bool, version_ids=None, reason=None, **_params) -> dict:
 	"""Hide and retire stray versions (never deleted); the piece's current version is recomputed."""
 	from jarz_social.services.studio import tidy_jobs

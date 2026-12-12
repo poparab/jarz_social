@@ -12,7 +12,7 @@ from datetime import timedelta
 import frappe
 
 from jarz_social.services.studio import post_rules
-from jarz_social.services.studio.publish import config, resume, tell
+from jarz_social.services.studio.publish import config, resume, story_bake, tell
 
 SYSTEM_CHANNELS = ("Feed reel", "Trial reel", "Trial reel → feed", "TikTok")  # reels and TikTok videos
 HAND_ONLY_CHANNELS = ("Feed static", "Feed carousel")  # the founder posts them in the app (C3)
@@ -93,7 +93,7 @@ def backoff_over(next_attempt_at, now) -> bool:
 	return bool(next_attempt_at) and _dt(next_attempt_at) > _dt(now)
 
 
-def plan_tick(due_rows, stuck, now, grace_h, studio_live=True, asset_types=None, story_blocked=()) -> dict:
+def plan_tick(due_rows, stuck, now, grace_h, studio_live=True, asset_types=None, story_blocked=(), story_waiting=()) -> dict:
 	"""Decide the tick. ``due_rows``: Scheduled posts with ``slot_time <= now``. ``stuck``: names (or rows) of
 	Publishing posts stuck past the limit. Returns ``{"post": [(name, approval_hash)], "miss": [names],
 	"hand": [names]}``.
@@ -101,12 +101,18 @@ def plan_tick(due_rows, stuck, now, grace_h, studio_live=True, asset_types=None,
 	* not posted by the system -> ``hand`` (handled by hand-post detection, never enqueued);
 	* a Studio post while Studio is in Shadow mode -> left alone;
 	* inside the grace window and past any backoff -> ``post``; past the window -> ``miss``;
-	* a stuck Publishing post is resumed (it was claimed inside its window).
+	* a stuck Publishing post is resumed (it was claimed inside its window);
+	* a story whose clips are still being rendered (``story_waiting``) is not posted yet, and is missed when its window ends.
 	"""
 	asset_types = asset_types or {}
 	out = {"post": [], "miss": [], "hand": []}
+	waiting = set(story_waiting or ())
 	for r in due_rows or ():
 		name = _g(r, "name")
+		if name in waiting:
+			if slot_state(_g(r, "slot_time"), now, grace_h) == MISS:
+				out["miss"].append(name)
+			continue
 		if not posted_by_system(r, asset_types.get(name), name in set(story_blocked or ())):
 			out["hand"].append(name)
 			continue
@@ -145,33 +151,56 @@ def first_asset_types(names) -> dict:
 
 
 def story_problems(names) -> dict:
-	"""``{story post: [reasons]}`` for the named Story posts the system may NOT post: every frame must be a 9:16 video of
-	60 s or less, at most ``post_rules.STORY_AUTO_MAX_FRAMES`` frames, and none of the files posted as a story before
-	(``post_rules.story_auto_problems``). A video row with no size or length is probed (``media_probe``, ranged reads, no
-	ffprobe needed); when the probe cannot read it the length stays unknown and the story goes by hand with that
-	reason. Posts that pass are not in the answer."""
+	"""``{story post: [reasons]}`` for the named Story posts the system may NOT post yet: at most
+	``post_rules.STORY_AUTO_MAX_FRAMES`` frames, at least one video frame, every frame a postable clip (a 9:16 video of
+	60 s or less with no typed line, or its rendered clip made from this file and this line), and none of the files
+	posted as a story before (``post_rules.story_auto_problems``). A frame that is a photo or carries a typed line and has no
+	current clip gives "Waiting for the bake" (``post_rules.is_bake_wait``): not a refusal, the ``story-bake`` job makes the
+	clip. A video row with no size or length is probed (``media_probe``, ranged reads, no ffprobe needed); when the probe
+	cannot read it the length stays unknown and the story goes by hand with that reason. Posts that pass are not in the
+	answer."""
 	names = list(names or [])
 	if not names:
 		return {}
-	rows = frappe.get_all(
-		"Post Asset",
-		filters={"parent": ["in", names], "parenttype": "Social Post"},
-		fields=["parent", "url", "media_type", "width", "height", "duration_s", "idx"],
-		order_by="idx asc",
-		limit_page_length=0,
-	)
-	by_post: dict = {}
-	for r in rows or ():
-		by_post.setdefault(r.get("parent"), []).append(dict(r))
+	by_post = story_bake.post_rows(names)
 	out = {}
 	for name in names:
-		assets = [_with_probe(a) for a in by_post.get(name, [])]
+		specs = story_bake.frame_specs(name, rows=by_post.get(name, []))
+		clips = story_bake.baked_rows(specs)
+		assets = []
+		for s in specs:
+			a = _with_probe(dict(s["row"]))
+			a["overlay_text"] = s["overlay_text"]
+			a["bake_current"] = s["current"]
+			clip = clips.get(s["row"].get("baked_media")) if s["current"] else None
+			a["baked"] = (
+				{"width": clip.get("width"), "height": clip.get("height"), "duration_s": clip.get("duration_s")} if clip else None
+			)
+			assets.append(a)
 		posted = _posted_urls(name, [a.get("url") for a in assets])
 		frames = [i for i, a in enumerate(assets, 1) if a.get("url") and a.get("url") in posted]
 		reasons = post_rules.story_auto_problems(assets, frames)
 		if reasons:
 			out[name] = reasons
 	return out
+
+
+def split_story_problems(problems) -> tuple[dict, dict]:
+	"""``(refused, waiting)`` from ``story_problems``: a story with any reason that is not "Waiting for the bake" is refused
+	(goes by hand); a story with only waiting reasons waits for the renderer and stays Scheduled."""
+	refused, waiting = {}, {}
+	for name, reasons in (problems or {}).items():
+		(waiting if all(post_rules.is_bake_wait(r) for r in reasons) else refused)[name] = reasons
+	return refused, waiting
+
+
+def split_story_problems(problems) -> tuple[dict, dict]:
+	"""``(refused, waiting)`` from ``story_problems``: a story with any reason that is not "Waiting for the bake" is refused
+	(goes by hand); a story with only waiting reasons waits for the renderer and stays Scheduled."""
+	refused, waiting = {}, {}
+	for name, reasons in (problems or {}).items():
+		(waiting if all(post_rules.is_bake_wait(r) for r in reasons) else refused)[name] = reasons
+	return refused, waiting
 
 
 def _with_probe(asset: dict) -> dict:
@@ -250,20 +279,26 @@ def plan_due(due_rows, stuck, now) -> dict:
 	studio = any(_g(r, "studio_channel") or _g(r, "studio_piece") or _g(r, "studio_version") for r in rows)
 	stories = [_g(r, "name") for r in rows if _g(r, "studio_channel") == "Story" and (_g(r, "posting_mode") or "") != "By hand"]
 	tiktok = [_g(r, "name") for r in rows if _g(r, "studio_channel") == "TikTok"]
-	blocked = story_problems(stories)
+	problems = story_problems(stories)
+	blocked, waiting = split_story_problems(problems)
 	for name, reasons in blocked.items():
 		try:
 			route_story_to_hand(name, reasons)
 		except Exception:
 			_log("Studio publisher: story to hand failed")
+	types = first_asset_types(stories + tiktok)
+	for name in stories:  # a story with a video frame is posted as clips (its photo frames are rendered): never judged by frame 1
+		if name not in blocked:
+			types[name] = "VIDEO"
 	return plan_tick(
 		rows,
 		stuck,
 		now,
 		config.grace_hours(),
 		studio_live=studio_live() if studio else True,
-		asset_types=first_asset_types(stories + tiktok),
+		asset_types=types,
 		story_blocked=set(blocked),
+		story_waiting=set(waiting),
 	)
 
 

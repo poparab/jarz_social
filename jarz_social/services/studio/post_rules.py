@@ -8,6 +8,8 @@ Studio module behave exactly as before.
 
 from __future__ import annotations
 
+import re
+
 from jarz_social.services.studio import words
 
 POST_STATUSES = ("Draft", "Checked", "Scheduled", "Publishing", "Published", "Failed", "Cancelled")
@@ -238,9 +240,11 @@ def hand_feed_kind(studio_channel, post_how=None, note=None) -> bool:
 	return studio_channel in HAND_FEED_CHANNELS or is_trial_share(studio_channel, post_how, note)
 
 
-def default_posting_mode(channel, current=None, post_how=None, note=None) -> str:
-	"""The way a post goes out for a channel: videos By system, statics and carousels By hand. A story keeps ``current``
-	(By hand unless it was made By system for a video frame). A blank channel keeps ``current`` or By system."""
+def default_posting_mode(channel, current=None, post_how=None, note=None, story_has_video=None) -> str:
+	"""The way a post goes out for a channel: videos By system, statics and carousels By hand. A story keeps ``current``;
+	a story with no mode yet is By system when it has at least one video frame (``story_has_video`` True: its photo frames
+	are rendered into 5 s clips) and By hand otherwise (all photos, or frames not known). A blank channel keeps ``current``
+	or By system."""
 	if is_trial_share(channel, post_how, note):
 		return "By hand"
 	if channel in VIDEO_CHANNELS:
@@ -248,7 +252,7 @@ def default_posting_mode(channel, current=None, post_how=None, note=None) -> str
 	if channel in HAND_FEED_CHANNELS:
 		return "By hand"
 	if channel == "Story":
-		return current or "By hand"
+		return current or ("By system" if story_has_video else "By hand")
 	return current or "By system"
 
 
@@ -405,13 +409,37 @@ STORY_MAX_SECONDS = 60.0
 STORY_AUTO_MAX_FRAMES = 10
 
 
+BAKE_WAIT = "Waiting for the bake"  # a reason that starts with this is not a refusal: the clip is being rendered
+
+
+def frame_needs_bake(media_type, overlay_text=None) -> bool:
+	"""A story frame is rendered into its own clip before the system posts it when it is a photo (a still of 5 s) or a
+	video that carries a typed line (the line is burned into the clip). A video with no text is posted as it is."""
+	return str(media_type or "").upper() != "VIDEO" or bool(str(overlay_text or "").strip())
+
+
+def is_bake_wait(reason) -> bool:
+	"""True for the "Waiting for the bake" reasons (with or without the ``Frame N: `` tag)."""
+	text = str(reason or "")
+	return text.startswith(BAKE_WAIT) or bool(re.match(r"Frame \d+: " + BAKE_WAIT, text))
+
+
+def story_mode_for(media_types) -> str:
+	"""The way a story goes out when nothing says otherwise: By system when at least one frame is a video (its photo
+	frames are rendered into 5 s clips), By hand when every frame is a photo (or there are no frames yet)."""
+	return "By system" if any(str(t or "").upper() == "VIDEO" for t in media_types or ()) else "By hand"
+
+
 def story_auto_problems(assets, already_posted=False) -> list[str]:
-	"""Why a story may not be posted by the system (empty = it may). The system posts a story when EVERY frame is a 9:16
-	video of 60 s or less, there are 1 to ``STORY_AUTO_MAX_FRAMES`` frames, and none of its files was posted as a story
-	before. ``assets``: dicts with ``media_type``, ``width``, ``height``, ``duration_s`` in frame order. A photo frame, or
-	a mix of photos and videos, goes by hand (the team posts image stories). A missing size or length cannot be confirmed
-	and refuses. ``already_posted``: True (one file) or the 1-based frame numbers whose file was posted before.
-	A single-frame story keeps the plain wording; a longer one names the frame ("Frame 2: ...")."""
+	"""Why a story may not be posted by the system (empty = it may). The system posts a story when it has at least one
+	video frame, 1 to ``STORY_AUTO_MAX_FRAMES`` frames, every frame is a postable clip, and none of its files was posted
+	as a story before. ``assets``: dicts with ``media_type``, ``width``, ``height``, ``duration_s`` in frame order, and
+	optionally ``overlay_text``, ``baked`` (the rendered clip: ``width``, ``height``, ``duration_s``) and
+	``bake_current`` (the clip was rendered from this file and this text). A frame is postable when it is a 9:16 video of
+	60 s or less with no typed text, or when its rendered clip is current. A photo, or a video with typed text, with no
+	current clip is "Waiting for the bake" (not a refusal: the renderer makes it). A story of photos only goes by hand.
+	A missing size or length cannot be confirmed and refuses. ``already_posted``: True (one file) or the 1-based frame
+	numbers whose file was posted before. A single-frame story keeps the plain wording; a longer one names the frame."""
 	assets = list(assets or [])
 	n = len(assets)
 	out = []
@@ -419,32 +447,45 @@ def story_auto_problems(assets, already_posted=False) -> list[str]:
 		return ["A story posted by the system needs at least one video frame; this one has none."]
 	if n > STORY_AUTO_MAX_FRAMES:
 		out.append(f"A story posted by the system carries at most {STORY_AUTO_MAX_FRAMES} frames; this one has {n}.")
-	kinds = {str(a.get("media_type") or "").upper() == "VIDEO" for a in assets}
-	if kinds == {True, False}:
-		out.append("This story mixes photos and videos; the system posts stories made only of videos, so a person posts it.")
+	any_video = any(str(a.get("media_type") or "").upper() == "VIDEO" for a in assets)
 	for i, a in enumerate(assets, 1):
 		tag = f"Frame {i}: " if n > 1 else ""
 		is_video = str(a.get("media_type") or "").upper() == "VIDEO"
-		if not is_video:
-			if kinds != {True, False}:  # a mix is already said once above
-				out.append(f"{tag}The system posts story videos only; a photo story is posted by hand.")
+		if not any_video:
+			out.append(f"{tag}The system posts story videos only; a photo story is posted by hand.")
 			continue
-		w, h = float(a.get("width") or 0), float(a.get("height") or 0)
-		if not (w and h):
-			out.append(f"{tag}The story file's size is unknown, so 9:16 cannot be confirmed.")
-		elif abs(w / h - STORY_RATIO) > STORY_RATIO_TOL:
-			out.append(f"{tag}The story is {int(w)}x{int(h)}, not 9:16.")
-		d = float(a.get("duration_s") or 0)
-		if not d:
-			out.append(f"{tag}The story's length is unknown, so 60 s or less cannot be confirmed.")
-		elif d > STORY_MAX_SECONDS:
-			out.append(f"{tag}The story is {d:.0f} s; the limit is {STORY_MAX_SECONDS:.0f} s.")
+		if frame_needs_bake(a.get("media_type"), a.get("overlay_text")):
+			if a.get("bake_current") and a.get("baked"):
+				out += _clip_problems(a["baked"], tag, True)
+			else:
+				what = "a photo" if not is_video else "a typed line"
+				out.append(f"{tag}{BAKE_WAIT}: this frame has {what}, so it is rendered into a clip first.")
+			if is_video and not a.get("bake_current"):
+				out += _clip_problems(a, tag, False)
+			continue
+		out += _clip_problems(a, tag, True)
 	if already_posted is True:
 		out.append("This file was already posted as a story; the same file is never posted twice.")
 	elif already_posted:
 		for i in sorted(set(already_posted)):
 			tag = f"Frame {i}: " if n > 1 else ""
 			out.append(f"{tag}This file was already posted as a story; the same file is never posted twice.")
+	return out
+
+
+def _clip_problems(a, tag, check_shape) -> list[str]:
+	out = []
+	w, h = float(a.get("width") or 0), float(a.get("height") or 0)
+	if check_shape:
+		if not (w and h):
+			out.append(f"{tag}The story file's size is unknown, so 9:16 cannot be confirmed.")
+		elif abs(w / h - STORY_RATIO) > STORY_RATIO_TOL:
+			out.append(f"{tag}The story is {int(w)}x{int(h)}, not 9:16.")
+	d = float(a.get("duration_s") or 0)
+	if not d:
+		out.append(f"{tag}The story's length is unknown, so 60 s or less cannot be confirmed.")
+	elif d > STORY_MAX_SECONDS:
+		out.append(f"{tag}The story is {d:.0f} s; the limit is {STORY_MAX_SECONDS:.0f} s.")
 	return out
 
 

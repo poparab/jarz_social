@@ -25,6 +25,7 @@ REFERENCED_BY = (
 	("Studio Asset", "media"),
 	("Studio Asset", "consent_proof"),
 	("Post Asset", "studio_media"),
+	("Post Asset", "baked_media"),
 	("Studio Reference", "image"),
 	("Studio Competitor", "image"),
 )
