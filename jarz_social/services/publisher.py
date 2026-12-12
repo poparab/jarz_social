@@ -26,7 +26,7 @@ from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 from jarz_social.services import meta_client
 from jarz_social.services.alerts import send_alert
 from jarz_social.services.meta_client import MetaAPIError
-from jarz_social.services.studio.publish import checks, config as publish_config, resume, schedule, tell
+from jarz_social.services.studio.publish import checks, config as publish_config, resume, schedule, story_frames, tell
 
 SETTINGS = "Social Account Settings"
 STUCK_MINUTES = 15
@@ -157,6 +157,15 @@ def build_carousel_child_params(asset) -> dict:
 	return {"image_url": _g(asset, "url"), "is_carousel_item": True}
 
 
+def build_story_frame_params(doc, asset) -> dict:
+	"""``POST /{ig_user_id}/media`` parameters of ONE story item (a single-clip story, or one clip of several)."""
+	p = {"media_type": "STORIES"}
+	p["video_url" if _g(asset, "media_type") == "VIDEO" else "image_url"] = _g(asset, "url")
+	if cint(_g(doc, "ai_label")):
+		p["is_ai_generated"] = True
+	return p
+
+
 def build_container_params(doc, settings: dict | None = None, children: list | None = None, include_trial=True) -> dict:
 	"""Parameters for the parent ``POST /{ig_user_id}/media`` call of this post.
 
@@ -198,12 +207,7 @@ def build_container_params(doc, settings: dict | None = None, children: list | N
 		p.update({"media_type": "CAROUSEL", "children": ",".join(children or [])})
 		return p
 	if post_type == "Story":
-		a = assets[0]
-		p = {"media_type": "STORIES"}
-		p["video_url" if _g(a, "media_type") == "VIDEO" else "image_url"] = _g(a, "url")
-		if cint(_g(doc, "ai_label")):
-			p["is_ai_generated"] = True
-		return p
+		return build_story_frame_params(doc, assets[0])
 	raise PublishError(f"Unknown post type: {post_type}")
 
 
@@ -485,6 +489,8 @@ def _publish_instagram(doc, settings, attempt):
 	ig = settings["ig_user_id"]
 	if not ig:
 		raise PublishError("Instagram user id is not set in Social Account Settings")
+	if _is_multi_clip_story(doc):
+		return _publish_story_frames(doc, settings, attempt)
 	media_id = doc.ig_media_id
 	if not media_id:
 		container = doc.ig_container_id or _create_container(doc, settings, attempt)
@@ -521,6 +527,114 @@ def _publish_instagram(doc, settings, attempt):
 			send_alert("First comment failed", f"Post {name} is live but the first comment failed: {err}", name)
 
 
+# --------------------------------------------------------------------------- Instagram: a story of several clips
+
+
+def _is_multi_clip_story(doc) -> bool:
+	return _g(doc, "post_type") == "Story" and len(ordered_assets(doc)) > 1
+
+
+def _frame_error(err, i, n):
+	"""The same error with the clip named, so a Failed post says which clip stopped it (class and codes are kept, so
+	the retry decision stays the same)."""
+	label = story_frames.label(i, n)
+	if isinstance(err, MetaAPIError):
+		err.message = f"{label}: {err.message}"
+		return err
+	if isinstance(err, PublishError):
+		return PublishError(f"{label}: {err}")
+	return RuntimeError(f"{label}: {type(err).__name__}: {str(err)[:300]}")
+
+
+def _set_frame(asset, **fields):
+	"""Per-clip state, committed at once on the Post Asset row (and updated in memory)."""
+	if _g(asset, "name"):
+		frappe.db.set_value("Post Asset", _g(asset, "name"), fields, update_modified=False)
+		frappe.db.commit()
+	for k, v in fields.items():
+		setattr(asset, k, v)
+
+
+def _frame_log_rows(name, i) -> list:
+	steps = [story_frames.step(i, "publish"), resume.started_step(story_frames.step(i, "publish"))]
+	return list(
+		frappe.get_all(
+			"Publish Log",
+			filters={"social_post": name, "step": ["in", steps]},
+			fields=["step", "ok", "response", "error_code", "http_status"],
+			order_by="creation asc",
+			limit_page_length=0,
+		)
+		or []
+	)
+
+
+def _publish_story_frames(doc, settings, attempt):
+	"""A story with several clips: each clip is published as its own story item, in frame order, a short gap between
+	them. A clip already live (its media id is on its Post Asset row, or its answer is in the Publish Log) is never
+	posted again, so a retry after a failure carries on from the first clip that is not out. The post is Published
+	only when the last clip is out; the post keeps the first clip's id and permalink. A failure names the clip."""
+	name, ig = doc.name, settings["ig_user_id"]
+	assets = ordered_assets(doc)
+	n = len(assets)
+	posted_now = False
+	for i, asset in enumerate(assets, 1):
+		if story_frames.frame_done(asset):
+			continue
+		try:
+			if posted_now:
+				time.sleep(story_frames.GAP_SECONDS)
+			_publish_story_frame(doc, asset, i, n, ig, attempt)
+			posted_now = True
+		except KillSwitchOff:
+			raise
+		except Exception as err:
+			raise _frame_error(err, i, n) from err
+	first = assets[0]
+	if not doc.ig_media_id:
+		_set(name, ig_media_id=_g(first, "ig_media_id"), published_at=now_datetime())
+		doc.ig_media_id = _g(first, "ig_media_id")
+	if not doc.ig_permalink:
+		try:
+			info = _call(
+				meta_client.graph_get, str(doc.ig_media_id), {"fields": "permalink"},
+				name=name, attempt=attempt, step="permalink",
+			)
+			if info.get("permalink"):
+				_set(name, ig_permalink=info["permalink"])
+		except MetaAPIError:
+			pass
+
+
+def _publish_story_frame(doc, asset, i, n, ig, attempt):
+	name = doc.name
+	state, media_id = story_frames.frame_publish_state(i, _frame_log_rows(name, i))
+	if state == story_frames.UNSAFE:
+		_set_frame(asset, ig_container_id="")
+		raise PublishError(story_frames.unsafe_message(i, n))
+	if state == story_frames.DONE:  # live: Instagram answered, only the save was lost
+		_set_frame(asset, ig_media_id=media_id, ig_posted_url=_g(asset, "url"), ig_container_id="")
+		return
+	container = _g(asset, "ig_container_id")
+	if not container:
+		container = _create_one(ig, build_story_frame_params(doc, asset), name, attempt, story_frames.step(i, "create"))
+		_set_frame(asset, ig_container_id=container)  # a retry polls this, never recreates it
+	_poll_container(
+		name, container, attempt, step=story_frames.step(i, "poll"), on_error=lambda: _set_frame(asset, ig_container_id="")
+	)
+	_guard()
+	publish_step = story_frames.step(i, "publish")
+	resume.mark_started(name, "Instagram", publish_step, attempt)  # the call that makes this clip public
+	res = _call(
+		meta_client.graph_post, f"{ig}/media_publish", {"creation_id": container},
+		name=name, attempt=attempt, step=publish_step,
+	)
+	media_id = res.get("id")
+	if not media_id:
+		raise MetaAPIError("media_publish returned no id", code="no_id")
+	_set_frame(asset, ig_media_id=media_id, ig_posted_url=_g(asset, "url"), ig_container_id="")
+
+
 def _create_one(ig, params, name, attempt, step):
 	_guard()
 	res = _call(meta_client.graph_post, f"{ig}/media", params, name=name, attempt=attempt, step=step)
@@ -553,17 +667,20 @@ def _create_container(doc, settings, attempt) -> str:
 	return container
 
 
-def _poll_container(name, container, attempt):
+def _poll_container(name, container, attempt, step="poll_status", on_error=None):
 	for _ in range(POLL_MAX):
 		info = _call(
 			meta_client.graph_get, str(container), {"fields": "status_code"},
-			name=name, attempt=attempt, step="poll_status",
+			name=name, attempt=attempt, step=step,
 		)
 		state = interpret_status(info.get("status_code"))
 		if state == "done":
 			return
 		if state == "error":
-			_set(name, ig_container_id="")
+			if on_error:
+				on_error()
+			else:
+				_set(name, ig_container_id="")
 			raise PublishError(
 				f"Instagram rejected the media (container {info.get('status_code')}). Check the file and caption, then retry."
 			)
@@ -697,7 +814,7 @@ def _publish_tiktok(doc):
 	"""The TikTok part of a post. Returns None when it went out (or is a person's job), or the error when it failed;
 	the failure is recorded on the post (``tiktok_status`` Failed, ``tiktok_error``) and in the Publish Log. A post that
 	already has ``tiktok_publish_id`` is never sent twice. A photo is never sent as a video: it goes by hand."""
-	if not cint(_g(doc, "post_to_tiktok")):
+	if not cint(_g(doc, "post_to_tiktok")) or _g(doc, "post_type") == "Story":  # TikTok has no story API
 		return None
 	name = doc.name
 	if _g(doc, "tiktok_publish_id"):

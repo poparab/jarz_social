@@ -15,7 +15,10 @@
   "codec",
   "size_bytes",
   "check_note",
-  "studio_media"
+  "studio_media",
+  "ig_container_id",
+  "ig_media_id",
+  "ig_posted_url"
  ],
  "fields": [
   {
@@ -91,6 +94,27 @@
    "fieldtype": "Link",
    "label": "Studio media",
    "options": "Studio Media",
+   "read_only": 1
+  },
+  {
+   "description": "Instagram container of this clip, kept until the clip is published (a retry polls it, never recreates it).",
+   "fieldname": "ig_container_id",
+   "fieldtype": "Data",
+   "label": "Ig Container Id",
+   "read_only": 1
+  },
+  {
+   "description": "Instagram media id once this clip is live. A clip with an id is never posted again.",
+   "fieldname": "ig_media_id",
+   "fieldtype": "Data",
+   "label": "Ig Media Id",
+   "read_only": 1
+  },
+  {
+   "description": "The file url that was published as this clip (an edited url is a new clip).",
+   "fieldname": "ig_posted_url",
+   "fieldtype": "Data",
+   "label": "Ig Posted Url",
    "read_only": 1
   }
  ],

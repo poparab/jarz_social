@@ -400,35 +400,51 @@ def labels_from_piece(post, piece) -> dict:
 STORY_RATIO = 9 / 16
 STORY_RATIO_TOL = 0.02
 STORY_MAX_SECONDS = 60.0
+# Most clips one story post may carry when the system posts it (each clip is its own container, a poll and a publish, a
+# few minutes at worst, inside the 30 minute job). A post of 11 to 20 frames is still a valid story: a person posts it.
+STORY_AUTO_MAX_FRAMES = 10
 
 
-def story_auto_problems(assets, already_posted: bool = False) -> list[str]:
-	"""Why a story may not be posted by the system (empty = it may). The old story poster refused anything that was not
-	one 9:16 video of 60 s or less, and never posted the same file twice. ``assets``: dicts with ``media_type``, ``width``,
-	``height``, ``duration_s``. The system posts ONE frame; a multi-frame story is refused (posting frame 1 and marking
-	the post Published would drop the rest), so it goes by hand. A missing size or length cannot be confirmed and refuses."""
+def story_auto_problems(assets, already_posted=False) -> list[str]:
+	"""Why a story may not be posted by the system (empty = it may). The system posts a story when EVERY frame is a 9:16
+	video of 60 s or less, there are 1 to ``STORY_AUTO_MAX_FRAMES`` frames, and none of its files was posted as a story
+	before. ``assets``: dicts with ``media_type``, ``width``, ``height``, ``duration_s`` in frame order. A photo frame, or
+	a mix of photos and videos, goes by hand (the team posts image stories). A missing size or length cannot be confirmed
+	and refuses. ``already_posted``: True (one file) or the 1-based frame numbers whose file was posted before.
+	A single-frame story keeps the plain wording; a longer one names the frame ("Frame 2: ...")."""
 	assets = list(assets or [])
+	n = len(assets)
 	out = []
-	if len(assets) != 1:
-		out.append(f"A story posted by the system must be one frame; this one has {len(assets)}.")
-	if assets:
-		a = assets[0]
+	if n == 0:
+		return ["A story posted by the system needs at least one video frame; this one has none."]
+	if n > STORY_AUTO_MAX_FRAMES:
+		out.append(f"A story posted by the system carries at most {STORY_AUTO_MAX_FRAMES} frames; this one has {n}.")
+	kinds = {str(a.get("media_type") or "").upper() == "VIDEO" for a in assets}
+	if kinds == {True, False}:
+		out.append("This story mixes photos and videos; the system posts stories made only of videos, so a person posts it.")
+	for i, a in enumerate(assets, 1):
+		tag = f"Frame {i}: " if n > 1 else ""
 		is_video = str(a.get("media_type") or "").upper() == "VIDEO"
 		if not is_video:
-			out.append("The system posts story videos only; a photo story is posted by hand.")
+			if kinds != {True, False}:  # a mix is already said once above
+				out.append(f"{tag}The system posts story videos only; a photo story is posted by hand.")
+			continue
 		w, h = float(a.get("width") or 0), float(a.get("height") or 0)
 		if not (w and h):
-			out.append("The story file's size is unknown, so 9:16 cannot be confirmed.")
+			out.append(f"{tag}The story file's size is unknown, so 9:16 cannot be confirmed.")
 		elif abs(w / h - STORY_RATIO) > STORY_RATIO_TOL:
-			out.append(f"The story is {int(w)}x{int(h)}, not 9:16.")
+			out.append(f"{tag}The story is {int(w)}x{int(h)}, not 9:16.")
 		d = float(a.get("duration_s") or 0)
-		if is_video:
-			if not d:
-				out.append("The story's length is unknown, so 60 s or less cannot be confirmed.")
-			elif d > STORY_MAX_SECONDS:
-				out.append(f"The story is {d:.0f} s; the limit is {STORY_MAX_SECONDS:.0f} s.")
-	if already_posted:
+		if not d:
+			out.append(f"{tag}The story's length is unknown, so 60 s or less cannot be confirmed.")
+		elif d > STORY_MAX_SECONDS:
+			out.append(f"{tag}The story is {d:.0f} s; the limit is {STORY_MAX_SECONDS:.0f} s.")
+	if already_posted is True:
 		out.append("This file was already posted as a story; the same file is never posted twice.")
+	elif already_posted:
+		for i in sorted(set(already_posted)):
+			tag = f"Frame {i}: " if n > 1 else ""
+			out.append(f"{tag}This file was already posted as a story; the same file is never posted twice.")
 	return out
 
 

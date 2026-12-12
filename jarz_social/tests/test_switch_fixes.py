@@ -77,7 +77,7 @@ class StoryPreflight(unittest.TestCase):
 
 	def test_refusals(self):
 		cases = {
-			"two frames": [video(), video()],
+			"eleven frames": [video() for _ in range(11)],
 			"no frames": [],
 			"not 9:16": [video(1080, 1080)],
 			"too long": [video(d=61)],
@@ -111,19 +111,19 @@ class StoryPreflight(unittest.TestCase):
 			 {"parent": "S1", "url": "u2", "media_type": "VIDEO", "width": 1080, "height": 1920, "duration_s": 10, "idx": 2},
 			 {"parent": "S2", "url": "u3", "media_type": "VIDEO", "width": 1080, "height": 1920, "duration_s": 10, "idx": 1}],
 			[],  # S1: duplicate lookup, nothing
-			["OLD"],  # S2: the file sits on another post ...
+			[{"parent": "OLD", "url": "u3"}],  # S2: the file sits on another post ...
 			["OLD"],  # ... which is a published story
 		]
 		with patch.object(schedule, "frappe", fr):
 			out = schedule.story_problems(["S1", "S2"])
-		self.assertIn("one frame", out["S1"][0])
+		self.assertNotIn("S1", out)  # two 9:16 clips of 10 s: the system posts them
 		self.assertIn("already posted", out["S2"][0])
 
 
 class StoryPublish(tp.PublishPostBase):
 	def test_multi_frame_story_goes_by_hand_not_published(self):
 		self.doc.post_type = "Story"
-		with patch.object(schedule, "story_problems", return_value={"SP-1": ["A story posted by the system must be one frame; this one has 2."]}), \
+		with patch.object(schedule, "story_problems", return_value={"SP-1": ["A story posted by the system carries at most 10 frames; this one has 11."]}), \
 			patch.object(schedule, "route_story_to_hand") as route:
 			pub.publish_post("SP-1")
 		route.assert_called_once()

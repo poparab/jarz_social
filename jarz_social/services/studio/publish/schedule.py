@@ -145,8 +145,11 @@ def first_asset_types(names) -> dict:
 
 
 def story_problems(names) -> dict:
-	"""``{story post: [reasons]}`` for the named Story posts the system may NOT post (the old story poster's checks:
-	one 9:16 video, 60 s or less, the file never posted before). Posts that pass are not in the answer."""
+	"""``{story post: [reasons]}`` for the named Story posts the system may NOT post: every frame must be a 9:16 video of
+	60 s or less, at most ``post_rules.STORY_AUTO_MAX_FRAMES`` frames, and none of the files posted as a story before
+	(``post_rules.story_auto_problems``). A video row with no size or length is probed (``media_probe``, ranged reads, no
+	ffprobe needed); when the probe cannot read it the length stays unknown and the story goes by hand with that
+	reason. Posts that pass are not in the answer."""
 	names = list(names or [])
 	if not names:
 		return {}
@@ -162,33 +165,63 @@ def story_problems(names) -> dict:
 		by_post.setdefault(r.get("parent"), []).append(dict(r))
 	out = {}
 	for name in names:
-		assets = by_post.get(name, [])
-		reasons = post_rules.story_auto_problems(assets, _file_already_posted(name, [a.get("url") for a in assets]))
+		assets = [_with_probe(a) for a in by_post.get(name, [])]
+		posted = _posted_urls(name, [a.get("url") for a in assets])
+		frames = [i for i, a in enumerate(assets, 1) if a.get("url") and a.get("url") in posted]
+		reasons = post_rules.story_auto_problems(assets, frames)
 		if reasons:
 			out[name] = reasons
 	return out
 
 
-def _file_already_posted(name, urls) -> bool:
+def _with_probe(asset: dict) -> dict:
+	"""A video row missing its size or length gets them from a probe of the file (the preflight normally fills them at
+	save; a legacy row may not have them). Never raises: a failed probe leaves the row as it was."""
+	if str(asset.get("media_type") or "").upper() != "VIDEO" or not asset.get("url"):
+		return asset
+	if asset.get("width") and asset.get("height") and asset.get("duration_s"):
+		return asset
+	try:
+		from jarz_social.services import media_probe
+
+		info = media_probe.probe_video(asset["url"])
+	except Exception:
+		return asset
+	if not info.get("ok"):
+		return asset
+	out = dict(asset)
+	for key in ("width", "height", "duration_s"):
+		if not out.get(key) and info.get(key):
+			out[key] = info[key]
+	return out
+
+
+def _posted_urls(name, urls) -> set:
+	"""The urls among ``urls`` that sit on ANOTHER post which is a Published or Publishing story."""
 	urls = [u for u in urls if u]
 	if not urls:
-		return False
+		return set()
 	others = frappe.get_all(
 		"Post Asset",
 		filters={"url": ["in", urls], "parenttype": "Social Post", "parent": ["!=", name]},
-		pluck="parent",
-		limit_page_length=50,
+		fields=["parent", "url"],
+		limit_page_length=500,
 	)
 	if not others:
-		return False
-	return bool(
+		return set()
+	live = set(
 		frappe.get_all(
 			"Social Post",
-			filters={"name": ["in", others], "post_type": "Story", "status": ["in", ["Published", "Publishing"]]},
+			filters={
+				"name": ["in", sorted({o.get("parent") for o in others})],
+				"post_type": "Story",
+				"status": ["in", ["Published", "Publishing"]],
+			},
 			pluck="name",
-			limit_page_length=1,
+			limit_page_length=500,
 		)
 	)
+	return {o.get("url") for o in others if o.get("parent") in live}
 
 
 def route_story_to_hand(name, reasons) -> None:
