@@ -225,3 +225,23 @@ register(
 	max_items=200,
 	params={"rows": {"type": "list", "required": True}},
 )
+
+
+def _rename_flavour(dry_run: bool, flavour_id=None, new_name=None, replace_titles=False, **_params) -> dict:
+	"""Rename a flavour (same id), listing every title and script line that shows the old name."""
+	from jarz_social.services.studio import rename_job
+
+	return rename_job.run(dry_run, flavour_id=flavour_id, new_name=new_name, replace_titles=replace_titles)
+
+
+register(
+	"rename_flavour",
+	_rename_flavour,
+	FOUNDER,
+	max_items=MAX_ITEMS_CEILING,
+	params={
+		"flavour_id": {"type": "str", "required": True},
+		"new_name": {"type": "str", "required": True},
+		"replace_titles": {"type": "bool", "default": False},
+	},
+)

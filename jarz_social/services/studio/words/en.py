@@ -508,6 +508,8 @@ TEXT = {
 	"job.label_angle_hook.desc": "Sets the angle and hook labels of the pieces you list. Each value must come from the fixed lists. A row that changes nothing is skipped and counted; a row that cannot be applied (unknown or Rejected piece, a value outside the list) is reported and never written. Founder only.",
 	"job.restore_archived.title": "Bring archived pieces back",
 	"job.restore_archived.desc": "Un-archives the pieces you list and, when a row gives a use, sets it (Paid only is for a static or a carousel). The stage does not change. A piece that is not archived is skipped unless its use changes. An unknown or Rejected piece, a title that shows Lotus or a delayed launch, or a use that breaks the format rule is reported and never written. Founder only.",
+	"job.rename_flavour.title": "Rename a flavour",
+	"job.rename_flavour.desc": "Gives a flavour its new customer-facing name and keeps its id, so nothing is copied. The preview lists every version title, piece title and script line that still shows the old name. With replace_titles on, apply also replaces the old name in the version titles (each one shown as was and now); piece titles and script lines are only listed. A name that contains Lotus, or that another flavour already has, is refused. Founder only.",
 	# ---- paid cycle (contract 1.15)
 	"hist.ad_taken": "Taken into ads",
 	"hist.ad_refused": "Refused for ads",
