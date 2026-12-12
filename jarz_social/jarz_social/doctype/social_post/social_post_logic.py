@@ -38,10 +38,11 @@ HASH_FIELDS = (
 	"alt_text",
 	"location_id",
 	"studio_version",  # DATA_MODEL 5.1: changing the version after approval sends the post back to Draft
+	"story_lines",  # not a field: a digest of the typed lines of a story's frames (story_bake.lines_digest)
 )
 # Hashed only when set, so the hash of every post without a Studio version is byte-for-byte what it
 # was before this field existed (approved posts stay approved across the migrate).
-OPTIONAL_HASH_FIELDS = frozenset({"studio_version"})
+OPTIONAL_HASH_FIELDS = frozenset({"studio_version", "story_lines"})
 CHECK_FIELDS = frozenset({"trial_reel", "post_to_facebook", "post_to_instagram"})
 
 

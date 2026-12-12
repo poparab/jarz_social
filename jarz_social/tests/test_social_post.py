@@ -62,6 +62,7 @@ class ContentHashTests(unittest.TestCase):
 			"alt_text": "alt",
 			"location_id": "123",
 			"studio_version": "PC-00001-v1",
+			"story_lines": "abc123",
 		}
 		self.assertEqual(set(changes), set(logic.HASH_FIELDS))
 		for field, value in changes.items():

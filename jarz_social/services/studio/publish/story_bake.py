@@ -19,7 +19,7 @@ import frappe
 
 from jarz_social.services.studio import post_rules
 
-RENDERER_VERSION = "1"  # bump when the look of the typed line changes: every clip is re-rendered
+RENDERER_VERSION = "2"  # bump when the look of the typed line changes: every clip is re-rendered (2: highlight boxes)
 PHOTO_SECONDS = 5
 MAX_LINE = 300
 
@@ -185,6 +185,44 @@ def attach_baked(doc) -> None:
 		clip = clips.get(s["row"]["baked_media"]) if s and s["current"] else None
 		url = ((clip or {}).get("feed_url") or (clip or {}).get("cdn_url") or "").strip()
 		asset.baked_url = url or None
+
+
+def lines_digest(version) -> str:
+	"""A digest of the typed lines of a version's frames, in order; "" when no frame has a line (so a story with no lines
+	hashes exactly as it did before lines existed). Part of a story post's content hash: a line edited after approval
+	sends the post back for approval, the way a changed file does."""
+	lines = [[f["overlay_text"], f["overlay_small"]] for f in version_frames(version)]
+	if not any(t or s for t, s in lines):
+		return ""
+	return hashlib.sha256(json.dumps(lines, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()[:24]
+
+
+def sync_posts(version, old_digest, first_fill=False) -> dict:
+	"""After the lines of ``version`` changed from ``old_digest`` to what they are now: every Checked or Scheduled post that
+	carries it. A FIRST FILL (``first_fill``: the frames had no line before; the job copies what the approved note already
+	said) keeps an approved post approved: its stored hashes are re-stamped when they matched the hash without lines. Any
+	other change is a changed post: it is saved, and the controller sends an approved or checked post back to Draft
+	("Changed after approval"). Returns ``{"restamped": [...], "reverted": [...]}``."""
+	from jarz_social.services.studio.publish import checks
+
+	out = {"restamped": [], "reverted": []}
+	new_digest = lines_digest(version)
+	if new_digest == old_digest:
+		return out
+	posts = frappe.get_all(
+		"Social Post", filters={"studio_version": version, "status": ["in", ["Checked", "Scheduled"]]}, pluck="name", limit_page_length=0
+	)
+	for name in posts:
+		doc = frappe.get_doc("Social Post", name)
+		if first_fill and not old_digest:
+			if doc.get("approval_hash") and doc.get("approval_hash") == checks.recompute_hash(doc, story_lines=""):
+				new_hash = checks.recompute_hash(doc)
+				frappe.db.set_value("Social Post", name, {"approval_hash": new_hash, "content_hash": new_hash}, update_modified=False)
+				out["restamped"].append(name)
+			continue
+		doc.save(ignore_permissions=True)  # validate sees the new hash and sends it back for approval
+		out["reverted"].append(name)
+	return out
 
 
 def clear_stale(version) -> int:

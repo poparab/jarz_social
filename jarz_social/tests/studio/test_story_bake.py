@@ -69,7 +69,17 @@ class FakeDB:
 		row = next(r for r in self.t[doctype] if r.get("name") == name)
 		row.update(fields if isinstance(fields, dict) else {fields: value})
 
+	def get_doc(self, doctype, name):
+		row = next(r for r in self.t[doctype] if r.get("name") == name)
+		doc = SimpleNamespace(**row)
+		doc.get = lambda k, d=None: getattr(doc, k, d)
+		doc.save = lambda **kw: self.saved.append(name)
+		return doc
+
+	saved: list = []
+
 	def patches(self):
+		self.saved = []
 		stack = ExitStack()
 		for mod in (story_bake, service_story, schedule):
 			stack.enter_context(patch.object(mod, "frappe", self))
@@ -187,7 +197,7 @@ class Keys(unittest.TestCase):
 		self.assertNotEqual(k, story_bake.bake_key("MED1", "سطر ثاني", "صغير"))  # another main line
 		self.assertNotEqual(k, story_bake.bake_key("MED1", "سطر", "صغير تاني"))  # another small line
 		self.assertNotEqual(k, story_bake.bake_key("MED1", "سطر", ""))
-		self.assertNotEqual(k, story_bake.bake_key("MED1", "سطر", "صغير", renderer="2"))  # a new look re-renders everything
+		self.assertNotEqual(k, story_bake.bake_key("MED1", "سطر", "صغير", renderer="9"))  # a new look re-renders everything
 
 	def test_spacing_alone_does_not_change_the_key(self):
 		self.assertEqual(story_bake.bake_key("M", " سطر   كده "), story_bake.bake_key("M", "سطر كده"))
@@ -391,7 +401,7 @@ class OverlayJob(unittest.TestCase):
 		fr = world(frames=(("a", "video"), ("b", "video")))
 		fr.t["Social Post"][0].update(studio_note="1. Type: «واحد»\n2. Type: «اتنين», smaller line: «صغير»", title="t")
 		fr.t["Post Asset"][0].update(baked_media="OLD", bake_key="old")
-		with fr.patches(), patch.object(story_overlay_job, "frappe", fr):
+		with fr.patches(), patch.object(story_overlay_job, "frappe", fr), patch.object(story_bake, "sync_posts", return_value={}):
 			dry = story_overlay_job.run(True, post_ids=["SP1"])
 			self.assertEqual(len(dry["items"]), 2)
 			self.assertFalse(fr.t["Studio Version Frame"][0]["overlay_text"])
@@ -413,7 +423,9 @@ class OverlayJob(unittest.TestCase):
 
 class Writes(unittest.TestCase):
 	def run_with(self, fr, fn, *a):
-		with fr.patches(), patch.object(service_story, "post_get", side_effect=lambda pid: {"id": pid}):
+		with fr.patches(), patch.object(service_story, "post_get", side_effect=lambda pid: {"id": pid}), patch.object(
+			story_bake, "sync_posts", return_value={"restamped": [], "reverted": []}
+		):
 			return fn(*a)
 
 	def test_overlay_set_writes_the_lines_and_clears_a_clip_made_under_other_lines(self):
@@ -476,6 +488,110 @@ class Writes(unittest.TestCase):
 		with self.assertRaises(StudioValidationError):
 			self.run_with(fr, service_story.bake_set, "SP1", 2, "SQUARE", key)
 		self.assertFalse(fr.t["Post Asset"][1]["baked_media"])
+
+
+class Approval(unittest.TestCase):
+	"""A line edited after approval needs approval again; the job's first fill does not un-approve."""
+
+	def test_the_digest_is_empty_without_lines_so_old_hashes_stay(self):
+		from jarz_social.jarz_social.doctype.social_post import social_post_logic as logic
+
+		fr = world()
+		with fr.patches():
+			self.assertEqual(story_bake.lines_digest("V1"), "")
+		base = {"post_type": "Story", "caption": "c", "studio_version": "V1"}
+		self.assertEqual(logic.compute_content_hash({**base, "story_lines": ""}, ["u"]), logic.compute_content_hash(base, ["u"]))
+
+	def test_a_line_changes_the_digest_and_the_hash(self):
+		from jarz_social.jarz_social.doctype.social_post import social_post_logic as logic
+
+		a, b, c = world(overlays={1: ("سطر", "")}), world(overlays={1: ("سطر ثاني", "")}), world(overlays={1: ("سطر", "صغير")})
+		got = []
+		for fr in (a, b, c):
+			with fr.patches():
+				got.append(story_bake.lines_digest("V1"))
+		self.assertEqual(len(set(got)), 3)
+		base = {"post_type": "Story", "studio_version": "V1"}
+		approved = logic.compute_content_hash({**base, "story_lines": got[0]}, ["u"])
+		changed = logic.compute_content_hash({**base, "story_lines": got[1]}, ["u"])
+		self.assertTrue(logic.needs_revert("Scheduled", changed, approved))
+		self.assertFalse(logic.needs_revert("Scheduled", approved, approved))
+
+	def post_world(self, lines, status="Scheduled", approved=True):
+		fr = world(overlays=lines)
+		fr.t["Social Post"][0].update(status=status, approval_hash="OLD" if approved else None)
+		return fr
+
+	def test_a_first_fill_restamps_an_approved_post(self):
+		from jarz_social.services.studio.publish import checks
+
+		fr = self.post_world({1: ("سطر", "")})
+		fr.db.set_value = lambda *a, **k: FakeDB.set_value(fr, *a, **k)
+		hashes = {"": "OLD", None: "NEW"}
+		with fr.patches(), patch.object(checks, "recompute_hash", side_effect=lambda doc, story_lines=None: hashes[story_lines]):
+			out = story_bake.sync_posts("V1", "", first_fill=True)
+		self.assertEqual(out, {"restamped": ["SP1"], "reverted": []})
+		self.assertEqual((fr.t["Social Post"][0]["approval_hash"], fr.t["Social Post"][0]["content_hash"]), ("NEW", "NEW"))
+		self.assertEqual(fr.saved, [])  # nothing was saved: the post stays Scheduled
+
+	def test_a_first_fill_leaves_an_unapproved_post_alone(self):
+		from jarz_social.services.studio.publish import checks
+
+		fr = self.post_world({1: ("سطر", "")}, approved=False)
+		with fr.patches(), patch.object(checks, "recompute_hash", return_value="X"):
+			self.assertEqual(story_bake.sync_posts("V1", "", first_fill=True), {"restamped": [], "reverted": []})
+		self.assertEqual(fr.saved, [])
+
+	def test_an_edit_after_the_first_fill_saves_the_post_so_it_goes_back_for_approval(self):
+		fr = self.post_world({1: ("سطر جديد", "")})
+		old = story_bake.bake_key("x")  # any digest unlike the current one
+		with fr.patches():
+			out = story_bake.sync_posts("V1", old)
+		self.assertEqual(out, {"restamped": [], "reverted": ["SP1"]})
+		self.assertEqual(fr.saved, ["SP1"])
+
+	def test_an_overwrite_of_existing_lines_is_not_a_first_fill(self):
+		fr = self.post_world({1: ("سطر جديد", "")})
+		with fr.patches():
+			out = story_bake.sync_posts("V1", "someolddigest", first_fill=True)
+		self.assertEqual(out["reverted"], ["SP1"])
+
+	def test_no_change_touches_nothing_and_drafts_and_published_posts_are_skipped(self):
+		fr = self.post_world({})
+		with fr.patches():
+			self.assertEqual(story_bake.sync_posts("V1", ""), {"restamped": [], "reverted": []})
+		fr = self.post_world({1: ("x", "")}, status="Draft")
+		with fr.patches():
+			self.assertEqual(story_bake.sync_posts("V1", "old")["reverted"], [])
+
+	def test_overlay_set_and_the_job_ask_for_the_sync(self):
+		fr = world()
+		with fr.patches(), patch.object(service_story, "post_get", return_value={}), patch.object(
+			story_bake, "sync_posts", return_value={}
+		) as sync:
+			service_story.overlay_set("SP1", 1, "سطر", None)
+		self.assertEqual(sync.call_args.args, ("V1", ""))
+		self.assertFalse(sync.call_args.kwargs.get("first_fill"))
+		fr = world(frames=(("a", "video"),))
+		fr.t["Social Post"][0].update(studio_note="1. Type: «واحد»", title="t")
+		with fr.patches(), patch.object(story_overlay_job, "frappe", fr), patch.object(story_bake, "sync_posts", return_value={}) as sync:
+			story_overlay_job.run(False, post_ids=["SP1"])
+		self.assertEqual((sync.call_args.args, sync.call_args.kwargs), (("V1", ""), {"first_fill": True}))
+
+	def test_recompute_hash_includes_the_lines_of_a_story_only(self):
+		from jarz_social.services.studio.publish import checks
+
+		fr = world(overlays={1: ("سطر", "")})
+		doc = SimpleNamespace(post_type="Story", studio_version="V1", assets=[], slot_time=None)
+		doc.get = lambda k, d=None: getattr(doc, k, d)
+		with fr.patches():
+			with_lines = checks.recompute_hash(doc)
+			without = checks.recompute_hash(doc, story_lines="")
+			self.assertNotEqual(with_lines, without)
+			doc.post_type = "Image"  # a non-story ignores the lines
+			with_lines_image = checks.recompute_hash(doc)
+		with world().patches():
+			self.assertEqual(checks.recompute_hash(doc), with_lines_image)
 
 
 class Schema(unittest.TestCase):

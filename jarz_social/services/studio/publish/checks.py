@@ -49,7 +49,7 @@ def summary(problems) -> str:
 	return " ".join(str(p.get("message") or p.get("code")) for p in problems or ())[:900]
 
 
-def recompute_hash(doc) -> str:
+def recompute_hash(doc, story_lines=None) -> str:
 	"""The content hash of the post as it is now (the stored one may be stale), as the controller computes it."""
 	from frappe.utils import get_datetime
 
@@ -59,6 +59,10 @@ def recompute_hash(doc) -> str:
 	values = {name: get(name) for name in logic.HASH_FIELDS}
 	if values.get("slot_time"):
 		values["slot_time"] = get_datetime(values["slot_time"])
+	if get("post_type") == "Story":
+		from jarz_social.services.studio.publish import story_bake
+
+		values["story_lines"] = story_bake.lines_digest(get("studio_version")) if story_lines is None else story_lines
 	assets = sorted(list(get("assets") or []), key=lambda a: int(getattr(a, "idx", 0) or 0))
 	return logic.compute_content_hash(values, [getattr(a, "url", None) for a in assets])
 

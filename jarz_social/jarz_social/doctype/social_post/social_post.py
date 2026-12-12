@@ -302,6 +302,10 @@ class SocialPost(Document):
 		values = {name: self.get(name) for name in logic.HASH_FIELDS}
 		if self.slot_time:
 			values["slot_time"] = get_datetime(self.slot_time)
+		if self.get("post_type") == "Story":
+			from jarz_social.services.studio.publish import story_bake
+
+			values["story_lines"] = story_bake.lines_digest(self.get("studio_version"))  # a line edited after approval is a change
 		return logic.compute_content_hash(values, [a.url for a in self.get("assets") or []])
 
 	def _normalise_options(self):

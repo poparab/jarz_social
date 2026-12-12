@@ -27,7 +27,7 @@ BASE = {
 
 def _legacy_hash(values, urls):
 	"""The hash exactly as it was computed before studio_version existed."""
-	names = [n for n in logic.HASH_FIELDS if n != "studio_version"]
+	names = [n for n in logic.HASH_FIELDS if n not in ("studio_version", "story_lines")]
 	payload = [[n, logic._norm(n, values.get(n))] for n in names]
 	payload.append(["assets", list(urls)])
 	raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))

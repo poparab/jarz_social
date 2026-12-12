@@ -92,16 +92,19 @@ def run(dry_run: bool, days=30, overwrite=False, post_ids=None, **_params) -> di
 	for it in items:
 		it["thumb"] = thumbs.get(it.pop("media", None))
 	if not dry_run:
-		versions = set()
+		versions = {}
+		for it in items:
+			versions.setdefault(it["version"], story_bake.lines_digest(it["version"]))
 		for it in items:
 			frappe.db.set_value(
 				FRAME, it["frame"],
 				{"overlay_text": it["changes"][0]["now"], "overlay_small": it["changes"][1]["now"]},
 				update_modified=False,
 			)  # fmt: skip
-			versions.add(it["version"])
-		for v in versions:
+		for v, old_digest in versions.items():
 			story_bake.clear_stale(v)
+			# the lines are copied from the note the post was approved with: a first fill keeps an approved post approved
+			story_bake.sync_posts(v, old_digest, first_fill=True)
 	for it in items:
 		it.pop("frame", None)
 		it.pop("version", None)

@@ -64,8 +64,10 @@ def overlay_set(post_id, position, overlay_text, overlay_small) -> dict:
 		raise StudioValidationError("A smaller line needs a main line.", field="overlay_text")
 	if frame["overlay_text"] == text and frame["overlay_small"] == small:
 		raise StudioAlreadyDoneError(current=post_get(post_id))
+	old_digest = story_bake.lines_digest(row["studio_version"])
 	frappe.db.set_value(FRAME, frame["name"], {"overlay_text": text or None, "overlay_small": small or None}, update_modified=False)
 	story_bake.clear_stale(row["studio_version"])
+	story_bake.sync_posts(row["studio_version"], old_digest)  # a line edited after approval needs approval again
 	return post_get(post_id)
 
 
