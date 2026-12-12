@@ -16389,7 +16389,7 @@
     "not_used": 0,
     "posted": 9,
     "ran_before": 0,
-    "ready": 0,
+    "ready": 4,
     "refused": 0,
     "scheduled": 11
    },
@@ -17040,7 +17040,7 @@
     "not_used": 0,
     "posted": 9,
     "ran_before": 0,
-    "ready": 0,
+    "ready": 4,
     "refused": 0,
     "scheduled": 11
    },
@@ -17817,7 +17817,7 @@
     "not_used": 0,
     "posted": 9,
     "ran_before": 0,
-    "ready": 0,
+    "ready": 4,
     "refused": 0,
     "scheduled": 11
    },
@@ -18004,7 +18004,7 @@
     "not_used": 0,
     "posted": 9,
     "ran_before": 0,
-    "ready": 0,
+    "ready": 4,
     "refused": 0,
     "scheduled": 11
    },

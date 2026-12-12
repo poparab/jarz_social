@@ -24,10 +24,12 @@ def not_used_days() -> int:
 	return int(rule_service.get_rule(NOT_USED_RULE))
 
 
-def approved_on(version: dict | None):
-	"""The day the current version was approved: the review stamp, else (an imported creative with no stamp) the day it
-	last changed. None when there is no approved current version."""
-	if not version or version.get("review_outcome") != "Approved":
+def approved_on(version: dict | None, stage: str | None = None):
+	"""The day the current version was approved: the review stamp, else (a creative with no stamp whose stage says it is
+	approved) the day it last changed. None when there is no approved current version."""
+	if not version:
+		return None
+	if version.get("review_outcome") != "Approved" and stage not in derived.APPROVED_STAGES:
 		return None
 	return to_date(version.get("reviewed_at")) or to_date(version.get("modified"))
 
@@ -54,11 +56,12 @@ def load(piece_rows, loader: Loader, ads: dict | None = None) -> dict[str, dict]
 		if p["studio_piece"] in wanted:
 			posts.setdefault(p["studio_piece"], []).append(p)
 	versions = loader.bulk("Studio Version", [r.get("current_version") for r in piece_rows], VERSION_FIELDS)
+	verdicts = paid_view.final_verdicts(piece_rows)
 	out = {}
 	for r in piece_rows:
 		mine = posts.get(r["name"], [])
 		acc = ads.get(r["name"]) or {}
-		since = approved_on(versions.get(r.get("current_version")))
+		since = approved_on(versions.get(r.get("current_version")), r.get("stage"))
 		got = derived.usage_flags(
 			stage=r.get("stage"),
 			use=r.get("use"),
@@ -68,14 +71,14 @@ def load(piece_rows, loader: Loader, ads: dict | None = None) -> dict[str, dict]
 			approved_on=since,
 			today=today,
 			not_used_days=days,
+			verdict=verdicts.get(r["name"]),
+			parked=r.get("parked"),
+			ad_decision=r.get("ad_decision"),
 		)
 		published = [parse_dt(p.get("published_at") or p.get("slot_time")) for p in mine if p.get("status") == "Published"]
 		published = [d for d in published if d is not None]
 		got["posted_at"] = iso_dt(max(published)) if published else None
 		decision = r.get("ad_decision")
 		got["flags"]["refused"] = decision == "refused"  # contract 1.15
-		if decision in derived.OUT_OF_ADS and r.get("use") == "Paid only":  # a Paid only piece has no other home: it is not "ready" while out of For ads
-			got["flags"]["ready"] = got["flags"]["not_used"] = False
-			got["unused_since"] = None
 		out[r["name"]] = got
 	return out

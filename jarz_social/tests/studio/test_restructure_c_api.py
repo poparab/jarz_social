@@ -43,6 +43,10 @@ class LibraryCase(ViewCase):
 		self.n += 1
 		return name
 
+	def judge(self, name, verdict="RUN", version=None):
+		self.site.add("Studio Verdict", name=f"VRD-{name}-{verdict}", piece=name, version=version or f"{name}-v1", phase="final", verdict=verdict,
+			sell=4, pct=80, stale=0, judged_on=date(2026, 11, 24), creation=datetime(2026, 11, 24, 9))  # fmt: skip
+
 	def setUp(self):
 		super().setUp()
 		self.lib("L-POSTED", stage="Posted", posts=["Published"])
@@ -50,12 +54,20 @@ class LibraryCase(ViewCase):
 		self.lib("L-INADS", use="Feed + paid")
 		self.lib("L-RAN", use="Trial + paid", fmt="trial")
 		self.lib("L-READY", use="Paid only", approved=date(2026, 11, 22))
-		self.lib("L-OLD", approved=date(2026, 11, 1))  # approved 24 days ago, never used
+		self.lib("L-OLD", use="Feed + paid", approved=date(2026, 11, 1))  # approved 24 days ago, never used
 		self.lib("L-STORY", use="Stories only", fmt="story")
 		self.lib("L-REJ", stage="Rejected", approved=None, rejected_reason="never")
 		self.lib("L-REVIEW", stage="In review", approved=None)
 		self.lib("L-IDEA", stage="Idea", approved=None)
 		self.lib("L-ARCH", archived=1)
+		self.lib("L-READ", stage="Read", use="Feed + paid", posts=["Published"])  # read results, never in an ad
+		self.lib("L-UNSTAMPED", use="Feed + paid", approved=None)  # Approved by stage, no review stamp
+		self.lib("L-FIXV", use="Feed + paid")
+		self.lib("L-REFUSED", use="Feed + paid", ad_decision="refused")
+		self.lib("L-NOVERDICT", stage="Posted", use="Feed + paid", posts=["Published"])
+		for n in ("L-INADS", "L-RAN", "L-READY", "L-OLD", "L-READ", "L-UNSTAMPED", "L-REFUSED"):
+			self.judge(n)
+		self.judge("L-FIXV", "FIX")
 		self.ad("LA1", "L-INADS", TEST, [(date(2026, 11, 24), 100, 1)])
 		self.ad("LA2", "L-RAN", TEST, [(date(2026, 11, 5), 100, 1)], effective_status="PAUSED")
 		self.login("abdelrahman")
@@ -77,7 +89,7 @@ class LibraryCase(ViewCase):
 class TestLibraryRows(LibraryCase):
 	def test_every_piece_from_review_on_is_listed_newest_change_first(self):
 		out = self.library(include_rejected=False)
-		self.assertEqual(sorted(self.ids(out)), sorted(["L-POSTED", "L-SCHED", "L-INADS", "L-RAN", "L-READY", "L-OLD", "L-STORY", "L-REVIEW"]))
+		self.assertEqual(sorted(self.ids(out)), sorted(["L-POSTED", "L-SCHED", "L-INADS", "L-RAN", "L-READY", "L-OLD", "L-STORY", "L-REVIEW", "L-READ", "L-UNSTAMPED", "L-FIXV", "L-REFUSED", "L-NOVERDICT"]))
 		self.assertEqual(self.ids(out), sorted(self.ids(out), key=lambda n: self.site.row("Studio Piece", n)["modified"], reverse=True))
 		every = [i["piece"]["id"] for i in out["items"]]
 		self.assertEqual(every, sorted(every, key=lambda n: (self.site.row("Studio Piece", n)["modified"], n), reverse=True))
@@ -99,9 +111,14 @@ class TestLibraryRows(LibraryCase):
 		self.assertEqual(on("L-POSTED"), ["posted"])
 		self.assertEqual(on("L-SCHED"), ["scheduled"])
 		self.assertEqual(on("L-INADS"), ["in_ads"])  # in ads: not ready
-		self.assertEqual(on("L-RAN"), ["ran_before", "ready"])
+		self.assertEqual(on("L-RAN"), ["ran_before"])  # ready means never in an ad
 		self.assertEqual(on("L-READY"), ["ready"])
 		self.assertEqual(on("L-OLD"), ["not_used", "ready"])
+		self.assertEqual(on("L-READ"), ["posted", "ready"])  # stage Read counts
+		self.assertEqual(on("L-UNSTAMPED"), ["ready"])  # approved by its stage, not only by the stamp
+		self.assertEqual(on("L-FIXV"), [])  # a FIX verdict is not ready
+		self.assertEqual(on("L-REFUSED"), ["refused"])
+		self.assertEqual(on("L-NOVERDICT"), ["posted"])  # no sell verdict, not ready
 		self.assertEqual(on("L-STORY"), [])
 		self.assertEqual(on("L-REVIEW"), [])
 
@@ -116,6 +133,7 @@ class TestLibraryRows(LibraryCase):
 		self.assertEqual(self.row(out, "L-READY")["unused_since"], "2026-11-22")
 		self.assertEqual(self.row(out, "L-OLD")["unused_since"], "2026-11-01")
 		self.assertIsNone(self.row(out, "L-POSTED")["unused_since"])
+		self.assertIsNone(self.row(out, "L-READ")["unused_since"])
 		self.assertEqual(self.row(out, "L-POSTED")["posted_at"], "2026-11-20T13:00:00+02:00")
 		self.assertIsNone(self.row(out, "L-READY")["posted_at"])
 
@@ -123,7 +141,7 @@ class TestLibraryRows(LibraryCase):
 		p = self.row(self.library(), "L-INADS")["piece"]
 		self.assertEqual((p["use_lane"], p["waiting_for"]), ("both", None))
 		self.assertEqual(self.row(self.library(), "L-READY")["piece"]["use_lane"], "paid")
-		self.assertEqual(self.row(self.library(), "L-OLD")["piece"]["use_lane"], "organic")
+		self.assertEqual(self.row(self.library(), "L-OLD")["piece"]["use_lane"], "both")
 		self.assertEqual(self.row(self.library(), "L-REVIEW")["piece"]["waiting_for"], "founder")
 
 	def test_the_rows_carry_no_money(self):
@@ -135,21 +153,23 @@ class TestLibraryFilters(LibraryCase):
 	def test_counts_are_the_chips(self):
 		self.assertEqual(
 			self.library()["counts"],
-			{"all": 10, "posted": 1, "scheduled": 1, "in_ads": 1, "ran_before": 1, "ready": 3, "not_used": 1, "refused": 0}  # all: the 8 L- pieces and the two pieces In review of the world,
+			{"all": 15, "posted": 3, "scheduled": 1, "in_ads": 1, "ran_before": 1, "ready": 4, "not_used": 1, "refused": 1}  # all: the 13 L- pieces and the two pieces In review of the world,
 		)
 
 	def test_each_flag_filter_lists_its_pieces(self):
 		for flag, want in (
-			("posted", ["L-POSTED"]), ("scheduled", ["L-SCHED"]), ("in_ads", ["L-INADS"]), ("ran_before", ["L-RAN"]),
-			("ready", ["L-RAN", "L-READY", "L-OLD"]), ("not_used", ["L-OLD"]),
+			("posted", ["L-POSTED", "L-READ", "L-NOVERDICT"]), ("scheduled", ["L-SCHED"]), ("in_ads", ["L-INADS"]), ("ran_before", ["L-RAN"]),
+			("ready", ["L-READY", "L-OLD", "L-READ", "L-UNSTAMPED"]), ("not_used", ["L-OLD"]), ("refused", ["L-REFUSED"]),
 		):  # fmt: skip
 			with self.subTest(flag=flag):
 				self.assertEqual(sorted(self.ids(self.library(flag=flag))), sorted(want))
 
 	def test_the_chip_counts_ignore_the_flag_but_keep_the_other_filters(self):
-		out = self.library(flag="posted", use="Feed + paid")
+		out = self.library(flag="in_ads", use="Feed + paid")
+		self.assertEqual(self.ids(out), ["L-INADS"])
+		out = self.library(flag="scheduled", use="Feed + paid")
 		self.assertEqual(self.ids(out), [])
-		self.assertEqual(out["counts"]["all"], 1)  # L-INADS only
+		self.assertEqual(out["counts"]["all"], 7)  # L-INADS, L-OLD, L-READ, L-UNSTAMPED, L-FIXV, L-REFUSED, L-NOVERDICT
 		self.assertEqual(out["counts"]["in_ads"], 1)
 
 	def test_use_format_and_search(self):

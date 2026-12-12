@@ -12,7 +12,7 @@ TODAY = date(2026, 11, 25)
 
 
 def flags(**kw):
-	base = {"stage": "Approved", "use": "Feed only", "post_statuses": [], "approved_on": date(2026, 11, 20), "today": TODAY}
+	base = {"stage": "Approved", "use": "Feed + paid", "post_statuses": [], "approved_on": date(2026, 11, 20), "today": TODAY, "verdict": "RUN"}
 	base.update(kw)
 	return usage_flags(**base)
 
@@ -81,24 +81,35 @@ class TestUsageFlags(unittest.TestCase):
 		)
 		self.assertFalse(flags()["flags"]["ran_before"])
 
-	def test_ready_is_approved_and_unused(self):
+	def test_ready_is_approved_or_later_paid_run_and_never_in_an_ad(self):
 		self.assertTrue(flags()["flags"]["ready"])
-		for kw in ({"post_statuses": ["Published"]}, {"post_statuses": ["Scheduled"]}, {"week_spend": 1}):
+		for stage in ("Approved", "Scheduled", "Posted", "Read"):  # a piece is approved by its stage
+			self.assertTrue(flags(stage=stage)["flags"]["ready"], stage)
+		for kw in ({"week_spend": 1}, {"period_spend": 1}, {"verdict": "FIX"}, {"verdict": "DROP"}, {"verdict": "BLOCKED"}, {"verdict": None}):
 			self.assertFalse(flags(**kw)["flags"]["ready"], kw)
 
-	def test_ready_needs_a_use_that_is_not_stories_only(self):
-		self.assertFalse(flags(use="Stories only")["flags"]["ready"])
-		self.assertFalse(flags(use=None)["flags"]["ready"])
-		for use in ("Feed only", "Feed + paid", "Trial only", "Trial + paid", "Paid only"):
+	def test_a_piece_already_on_the_feed_is_still_ready(self):
+		for kw in ({"post_statuses": ["Published"]}, {"post_statuses": ["Scheduled"]}):
+			self.assertTrue(flags(stage="Posted", **kw)["flags"]["ready"], kw)
+
+	def test_ready_needs_a_paid_use(self):
+		for use in ("Stories only", "Feed only", "Trial only", None):
+			self.assertFalse(flags(use=use)["flags"]["ready"], use)
+		for use in ("Feed + paid", "Trial + paid", "Paid only"):
 			self.assertTrue(flags(use=use)["flags"]["ready"], use)
 
-	def test_ready_is_only_the_approved_stage(self):
-		for stage in ("In review", "To edit", "Scheduled", "Posted", "Read", "Rejected", "Idea"):
+	def test_ready_is_only_approved_or_later(self):
+		for stage in ("In review", "To edit", "Rejected", "Idea", "Script", "To shoot"):
 			self.assertFalse(flags(stage=stage)["flags"]["ready"], stage)
 
-	def test_a_piece_that_ran_before_can_be_ready_again(self):
+	def test_a_refused_or_parked_piece_is_not_ready(self):
+		for kw in ({"ad_decision": "refused"}, {"ad_decision": "edit_asked"}, {"parked": "Waits"}):
+			self.assertFalse(flags(**kw)["flags"]["ready"], kw)
+		self.assertTrue(flags(ad_decision="taken")["flags"]["ready"])
+
+	def test_a_piece_that_ran_before_is_not_ready(self):
 		out = flags(period_spend=50)["flags"]
-		self.assertTrue(out["ready"] and out["ran_before"])
+		self.assertTrue(out["ran_before"] and not out["ready"])
 
 	def test_not_used_after_more_than_14_days(self):
 		self.assertFalse(flags(approved_on=date(2026, 11, 11))["flags"]["not_used"])  # exactly 14 days
@@ -109,6 +120,10 @@ class TestUsageFlags(unittest.TestCase):
 		old = date(2026, 1, 1)
 		for kw in ({"post_statuses": ["Published"]}, {"post_statuses": ["Scheduled"]}, {"week_spend": 1}, {"period_spend": 1}):
 			self.assertFalse(flags(approved_on=old, **kw)["flags"]["not_used"], kw)
+
+	def test_not_used_is_only_a_piece_still_at_approved(self):
+		self.assertFalse(flags(stage="Posted", approved_on=date(2026, 1, 1))["flags"]["not_used"])
+		self.assertFalse(flags(approved_on=date(2026, 1, 1), verdict="FIX")["flags"]["not_used"])
 
 	def test_not_used_needs_a_known_approval_day(self):
 		self.assertFalse(flags(approved_on=None)["flags"]["not_used"])
@@ -122,8 +137,9 @@ class TestUsageFlags(unittest.TestCase):
 	def test_unused_since_is_the_approval_day_while_ready(self):
 		self.assertEqual(flags()["unused_since"], date(2026, 11, 20))
 		self.assertEqual(flags(approved_on="2026-11-02T10:00:00")["unused_since"], date(2026, 11, 2))
-		self.assertIsNone(flags(post_statuses=["Published"])["unused_since"])
+		self.assertIsNone(flags(post_statuses=["Published"], stage="Posted")["unused_since"])
 		self.assertIsNone(flags(stage="In review")["unused_since"])
+		self.assertIsNone(flags(verdict="FIX")["unused_since"])
 
 
 class TestRateParking(unittest.TestCase):

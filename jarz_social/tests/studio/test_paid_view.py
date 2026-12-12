@@ -26,6 +26,12 @@ class TestPure(unittest.TestCase):
 		self.assertEqual(c(verdict="RUN", paid_use=False), None)  # not used for paid
 		self.assertEqual(c(verdict="RUN", paid_use=False, period_spend=1), "ran_before")  # it did run
 		self.assertEqual(c(verdict=None), None)
+		self.assertEqual(c(verdict="RUN", stage="Read"), "ready")  # Read still counts
+		self.assertEqual(c(verdict="DROP"), "needs_fix")
+		self.assertEqual(c(verdict="BLOCKED", stage="Posted"), "needs_fix")
+		self.assertEqual(c(verdict="DROP", stage="In review"), None)  # only FIX shows before approval
+		self.assertEqual(c(verdict="RUN", ad_decision="refused"), None)
+		self.assertEqual(c(verdict="FIX", ad_decision="edit_asked"), None)
 
 	def test_use_that_includes_paid(self):
 		for use in ("Feed + paid", "Trial + paid", "Paid only"):
@@ -106,6 +112,25 @@ class TestGroups(ViewCase):
 		self.assertEqual(self.ids(out["needs_fix"]), ["P-FIX"])
 		self.assertEqual([out[g]["count"] for g in ("ready", "in_ads", "ran_before", "needs_fix")], [1, 1, 2, 1])
 		self.assertEqual((out["since"], out["week_start"], out["until"]), ("2026-11-01", "2026-11-19", "2026-11-25"))
+
+	def test_the_cases_of_the_for_ads_rule(self):
+		self.piece("P-READ", "RUN", stage="Read")
+		self.piece("P-DROP", "DROP", stage="Posted")
+		self.piece("P-REFUSED", "RUN", ad_decision="refused")
+		s = self.site
+		# approved by its stage: the current version (v2) has no review stamp and no verdict of its own; v1 was judged RUN
+		self.piece("P-UNSTAMPED", "RUN")
+		s.add("Studio Version", name="P-UNSTAMPED-v2", piece="P-UNSTAMPED", version_no=2, kind="static", is_current=1, rating_open=1, hidden=0,
+			locked=0, ready_for_ads=0, creation=datetime(2026, 11, 23), modified=datetime(2026, 11, 24))  # fmt: skip
+		s.row("Studio Piece", "P-UNSTAMPED")["current_version"] = "P-UNSTAMPED-v2"
+		out = self.view()
+		self.assertEqual(sorted(self.ids(out["ready"])), ["P-READ", "P-READY", "P-UNSTAMPED"])
+		self.assertEqual(sorted(self.ids(out["needs_fix"])), ["P-DROP", "P-FIX"])
+		for g in out:
+			if isinstance(out[g], dict) and "items" in out[g]:
+				self.assertNotIn("P-REFUSED", self.ids(out[g]))
+		self.assertIn("P-INADS", self.ids(out["in_ads"]))  # in ads is in no other group
+		self.assertNotIn("P-INADS", self.ids(out["ready"]))
 
 	def test_in_ads_carries_the_7_day_figures_over_both_ads(self):
 		item = self.view()["in_ads"]["items"][0]
