@@ -245,3 +245,35 @@ register(
 		"replace_titles": {"type": "bool", "default": False},
 	},
 )
+
+
+def _retire_versions(dry_run: bool, version_ids=None, reason=None, **_params) -> dict:
+	"""Hide and retire stray versions (never deleted); the piece's current version is recomputed."""
+	from jarz_social.services.studio import tidy_jobs
+
+	return tidy_jobs.retire_versions(dry_run, version_ids=version_ids, reason=reason)
+
+
+register(
+	"retire_versions",
+	_retire_versions,
+	FOUNDER,
+	max_items=200,
+	params={"version_ids": {"type": "list", "required": True}, "reason": {"type": "str"}},
+)
+
+
+def _archive_pieces(dry_run: bool, piece_ids=None, reason=None, **_params) -> dict:
+	"""Archive pieces (never deleted); the stage does not change."""
+	from jarz_social.services.studio import tidy_jobs
+
+	return tidy_jobs.archive_pieces(dry_run, piece_ids=piece_ids, reason=reason)
+
+
+register(
+	"archive_pieces",
+	_archive_pieces,
+	FOUNDER,
+	max_items=200,
+	params={"piece_ids": {"type": "list", "required": True}, "reason": {"type": "str", "required": True}},
+)

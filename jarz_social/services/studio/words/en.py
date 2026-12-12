@@ -510,6 +510,10 @@ TEXT = {
 	"job.restore_archived.desc": "Un-archives the pieces you list and, when a row gives a use, sets it (Paid only is for a static or a carousel). The stage does not change. A piece that is not archived is skipped unless its use changes. An unknown or Rejected piece, a title that shows Lotus or a delayed launch, or a use that breaks the format rule is reported and never written. Founder only.",
 	"job.rename_flavour.title": "Rename a flavour",
 	"job.rename_flavour.desc": "Gives a flavour its new customer-facing name and keeps its id, so nothing is copied. The preview lists every version title, piece title and script line that still shows the old name. With replace_titles on, apply also replaces the old name in the version titles (each one shown as was and now); piece titles and script lines are only listed. A name that contains Lotus, or that another flavour already has, is refused. Founder only.",
+	"job.retire_versions.title": "Retire stray versions",
+	"job.retire_versions.desc": "Hides the versions you list and tags them Retired, so they leave the version pager and the review and paid queues and the piece's current version is recomputed. Nothing is deleted. A version already retired is skipped; a piece's last live version, an unknown version or a version named twice is reported and never written. Founder only.",
+	"job.archive_pieces.title": "Archive pieces",
+	"job.archive_pieces.desc": "Archives the pieces you list, with a reason kept in the run log. The stage does not change and nothing is deleted; Bring archived pieces back reverses it. A piece already archived is skipped; an unknown piece, one with an unpublished post or a live ad is reported and never written. Founder only.",
 	# ---- paid cycle (contract 1.15)
 	"hist.ad_taken": "Taken into ads",
 	"hist.ad_refused": "Refused for ads",

@@ -318,6 +318,11 @@ def piece_full(name, loader: Loader | None = None) -> dict:
 		fields=version_wire.VERSION_FIELDS,
 		order_by="version_no desc",
 	)
+	# a version the retire_versions job hid and tagged Retired leaves the version pager (it is never deleted)
+	version_rows = [
+		v for v in version_rows
+		if not (v.get("hidden") and derived.is_retired_by_tag(v.get("tags")) and v["name"] != row.get("current_version"))
+	]  # fmt: skip
 	version_names = [v["name"] for v in version_rows]
 	loader.seed_bulk(PIECE, piece_wire.PIECE_FIELDS, [row])
 	loader.seed_bulk("Studio Version", version_wire.VERSION_FIELDS, version_rows)
