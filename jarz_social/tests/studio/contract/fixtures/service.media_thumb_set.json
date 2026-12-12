@@ -1,0 +1,11 @@
+{
+  "id": "MED-000000345",
+  "kind": "video",
+  "thumb_url": "https://cdn.example.test/review/2026-12-12-thumb-3f9a1c0b7d2e/MED-000000163.jpg",
+  "poster_url": "https://cdn.example.test/review/MED-000000345/poster.jpg",
+  "feed_url": null,
+  "url": "https://cdn.example.test/review/MED-000000345/main.mp4",
+  "width": 1080,
+  "height": 1920,
+  "duration_s": 11.0
+}

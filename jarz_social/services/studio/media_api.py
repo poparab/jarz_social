@@ -41,8 +41,8 @@ DOWNLOAD_SECONDS = 10 * 60
 RATE_WINDOW_SECONDS = 60 * 60
 RATE_LIMIT = 200  # begin_upload calls per person per hour; the Colab robot (Studio Uploader) and the bot (Studio Service) are exempt
 
-PURPOSES = ("version_file", "story_frame", "asset", "consent_proof", "reference_image")
-IMAGE_ONLY_PURPOSES = ("consent_proof", "reference_image")
+PURPOSES = ("version_file", "story_frame", "asset", "consent_proof", "reference_image", "thumb")
+IMAGE_ONLY_PURPOSES = ("consent_proof", "reference_image", "thumb")  # thumb (1.19): a small JPEG the media-thumbs job makes
 # Sound files (the listen-back check of a rendered reel). Stored as Studio Media ``kind = "audio"``: that kind is
 # refused wherever a file joins the library (Studio Asset), a version, a reference, a consent proof or a post, so it
 # never reaches the library, the rating feed or a post. Only the uploader and service roles may send one, and only

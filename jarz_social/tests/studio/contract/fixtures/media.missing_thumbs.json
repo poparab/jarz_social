@@ -1,0 +1,35 @@
+{
+  "items": [
+    {
+      "media": {
+        "id": "MED-000000163",
+        "kind": "image",
+        "thumb_url": null,
+        "poster_url": null,
+        "feed_url": null,
+        "url": "https://cdn.example.test/review/MED-000000163/main.jpg",
+        "width": 1080,
+        "height": 1350,
+        "duration_s": null
+      },
+      "needs_thumb": true,
+      "needs_poster": false
+    },
+    {
+      "media": {
+        "id": "MED-000000201",
+        "kind": "video",
+        "thumb_url": null,
+        "poster_url": null,
+        "feed_url": null,
+        "url": "https://cdn.example.test/review/MED-000000201/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 14.5
+      },
+      "needs_thumb": true,
+      "needs_poster": true
+    }
+  ],
+  "next": "WyIiLCJNRUQtMDAwMDAwMjAxIl0"
+}

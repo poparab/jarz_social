@@ -5,6 +5,7 @@ from __future__ import annotations
 from jarz_social.api.studio import roles
 from jarz_social.api.studio._endpoint import Json, studio_endpoint
 from jarz_social.services.studio import media_api as service
+from jarz_social.services.studio import media_thumbs
 
 UPLOADERS = (*roles.PEOPLE, roles.V, roles.U)  # contract v1.1: the bot uploads with its own key
 
@@ -34,6 +35,11 @@ def complete_upload(
 @studio_endpoint(roles=UPLOADERS, write=True)
 def abort_upload(upload_id: str | None = None):
 	return service.abort_upload(upload_id)
+
+
+@studio_endpoint(roles=(roles.V,))
+def missing_thumbs(after: str | None = None, limit: int | None = None, kind: str | None = None):
+	return media_thumbs.missing_thumbs(after, limit, kind)
 
 
 @studio_endpoint(roles=roles.PEOPLE_AND_BOT)

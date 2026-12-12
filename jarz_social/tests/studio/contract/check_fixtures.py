@@ -23,9 +23,9 @@ Exit code 0 = every fixture parses and matches its shape.
 """
 # ---------------------------------------------------------------------------------------------
 # VENDORED COPY. Source of truth: systems/studio-rebuild/contract/check_fixtures.py in the Jarz marketing
-# repo (API_CONTRACT.md v1.18). Do not edit here: when the contract version changes, copy the file
+# repo (API_CONTRACT.md v1.19). Do not edit here: when the contract version changes, copy the file
 # again, bump CONTRACT_VERSION and re-copy the fixtures of the groups you touch.
-CONTRACT_VERSION = "1.18"
+CONTRACT_VERSION = "1.19"
 # ---------------------------------------------------------------------------------------------
 import json
 import re
@@ -915,6 +915,11 @@ part_size: int?         # multipart only: 8388608
 put: UploadPut?         # single mode
 parts: [UploadPart]     # multipart mode
 """)
+S("MediaGap", """
+media: Media
+needs_thumb: bool     # 1.19: no real thumb yet (none, or the original's own link)
+needs_poster: bool    # 1.19: a video with no real poster yet; always false for an image
+""")
 S("DownloadLink", """
 url: str
 expires_at: datetime
@@ -1641,6 +1646,7 @@ ENDPOINTS = {
     "media.complete_upload": "Media",
     "media.abort_upload": "Ok",
     "media.download_link": "DownloadLink",
+    "media.missing_thumbs": "Page<MediaGap>",  # 1.19
     # references
     "references.list": "Page<Reference>",
     "references.get": "Reference",
@@ -1717,6 +1723,7 @@ ENDPOINTS = {
     "service.scorecard_set": "Scorecard",  # v1.1
     "service.story_frame_overlay_set": "Post",  # 1.18
     "service.story_frame_bake_set": "Post",  # 1.18
+    "service.media_thumb_set": "Media",  # 1.19
 }
 
 # ==== BEGIN studio-jobs-api (additive; docs/CONTRACT_NOTE_jobs.md). Marketing repo: copy this block as it stands. ====

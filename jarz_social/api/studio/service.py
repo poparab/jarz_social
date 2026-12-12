@@ -21,6 +21,7 @@ from jarz_social.services.studio import (
 	service_scorecard,
 	service_story,
 )
+from jarz_social.services.studio import media_thumbs
 
 BOT = (roles.V,)
 BOT_AND_UPLOADER = (roles.V, roles.U)
@@ -270,3 +271,10 @@ def story_frame_bake_set(
 	post_id: str | None = None, position: int | None = None, media_id: str | None = None, bake_key: str | None = None, request_id: str = ""
 ):
 	return service_story.bake_set(post_id, position, media_id, bake_key)
+
+
+@studio_endpoint(roles=BOT, write=True, idempotent=True)
+def media_thumb_set(
+	media_id: str | None = None, thumb_media_id: str | None = None, poster_media_id: str | None = None, request_id: str = ""
+):
+	return media_thumbs.thumb_set(media_id, thumb_media_id, poster_media_id)
