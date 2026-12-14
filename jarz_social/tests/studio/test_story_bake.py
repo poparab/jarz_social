@@ -531,6 +531,30 @@ class Writes(unittest.TestCase):
 			self.run_with(fr, service_story.bake_set, "SP1", 2, "SQUARE", key)
 		self.assertFalse(fr.t["Post Asset"][1]["baked_media"])
 
+	def test_bake_set_probes_a_newly_uploaded_clip_when_dimensions_are_zero(self):
+		fr = world()
+		key = story_bake.bake_key("a", "", "")
+		fr.t["Studio Media"].append(
+			{"name": "CLIP_NEW", "kind": "video", "width": 0, "height": 0, "duration_s": 0, "cdn_url": "https://cdn/clip.mp4"}
+		)
+		with patch("jarz_social.services.media_probe.probe_video", return_value={"ok": True, "width": 1080, "height": 1920, "duration_s": 5.0}) as probe:
+			self.run_with(fr, service_story.bake_set, "SP1", 1, "CLIP_NEW", key)
+		probe.assert_called_once_with("https://cdn/clip.mp4")
+		clip = next(m for m in fr.t["Studio Media"] if m["name"] == "CLIP_NEW")
+		self.assertEqual((clip["width"], clip["height"], clip["duration_s"]), (1080, 1920, 5.0))
+		self.assertEqual((fr.t["Post Asset"][0]["baked_media"], fr.t["Post Asset"][0]["bake_key"]), ("CLIP_NEW", key))
+
+	def test_bake_set_refuses_when_probe_fails_on_unknown_dimensions(self):
+		fr = world()
+		key = story_bake.bake_key("a", "", "")
+		fr.t["Studio Media"].append(
+			{"name": "CLIP_BAD", "kind": "video", "width": 0, "height": 0, "duration_s": 0, "cdn_url": "https://cdn/bad.mp4"}
+		)
+		with patch("jarz_social.services.media_probe.probe_video", return_value={"ok": False, "error": "timeout"}):
+			with self.assertRaises(StudioValidationError):
+				self.run_with(fr, service_story.bake_set, "SP1", 1, "CLIP_BAD", key)
+		self.assertFalse(fr.t["Post Asset"][0]["baked_media"])
+
 
 class Approval(unittest.TestCase):
 	"""A line edited after approval needs approval again; the job's first fill does not un-approve."""

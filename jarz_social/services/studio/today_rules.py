@@ -295,7 +295,13 @@ def _posts(c: _Ctx):
 		route = f"/calendar/post/{post['name']}"
 		pref = wire.ref("Social Post", post["name"])
 		on_my_plate = c.poster_is_me(post)
-		story_today = c.role == STORY and channel == "Story" and slot.date() == c.today and on_my_plate
+		story_today = (
+			c.role == STORY
+			and channel == "Story"
+			and (post.get("posting_mode") or "") == "By hand"
+			and slot.date() == c.today
+			and on_my_plate
+		)
 
 		if story_today:
 			frames = (c.f.get("frames") or {}).get(post.get("studio_version")) or []

@@ -442,6 +442,22 @@ class TestActionRules(unittest.TestCase):
 			a(self.S, status="Scheduled", posting_mode="By hand", studio_channel="Story"),
 			["wont_post", "mark_posted", "frame_set"],
 		)
+		self.assertEqual(
+			a(self.S, status="Published", posting_mode="By hand", studio_channel="Story"),
+			[],
+		)
+		self.assertEqual(
+			a(self.S, status="Scheduled", posting_mode="By system", studio_channel="Story"),
+			["wont_post"],
+		)
+		self.assertEqual(
+			a(self.S, status="Failed", posting_mode="By system", studio_channel="Story"),
+			["wont_post"],
+		)
+		self.assertEqual(
+			a(self.L, status="Scheduled", posting_mode="By system", studio_channel="Story"),
+			["edit", "move", "wont_post", "set_caption"],
+		)
 		self.assertEqual(a(self.S, **hand), [])
 		self.assertEqual(a(self.C, **hand), [])
 		self.assertEqual(a(self.V, **hand), [])

@@ -71,6 +71,28 @@ def overlay_set(post_id, position, overlay_text, overlay_small) -> dict:
 	return post_get(post_id)
 
 
+def _probe_clip(media: dict) -> dict:
+	"""Fill missing dimensions/duration on a newly uploaded story clip by probing its URL once."""
+	if media.get("width") and media.get("height") and media.get("duration_s"):
+		return media
+	url = media.get("feed_url") or media.get("cdn_url")
+	if not url:
+		return media
+	try:
+		from jarz_social.services import media_probe
+
+		info = media_probe.probe_video(url)
+	except Exception:
+		return media
+	if not info.get("ok"):
+		return media
+	updates = {k: info[k] for k in ("width", "height", "duration_s") if not media.get(k) and info.get(k)}
+	if updates:
+		frappe.db.set_value("Studio Media", media["name"], updates, update_modified=False)
+		return {**media, **updates}
+	return media
+
+
 def bake_set(post_id, position, media_id, bake_key) -> dict:
 	row = _story_post(post_id)
 	frames = story_bake.version_frames(row["studio_version"])
@@ -84,7 +106,10 @@ def bake_set(post_id, position, media_id, bake_key) -> dict:
 	if key != spec["key"]:
 		raise StudioStaleError(post_get(post_id), message="The frame changed while the clip was made. Render it again.")
 	media = frappe.db.get_value(
-		"Studio Media", str(media_id or "").strip(), ["name", "kind", "width", "height", "duration_s"], as_dict=True
+		"Studio Media",
+		str(media_id or "").strip(),
+		["name", "kind", "width", "height", "duration_s", "feed_url", "cdn_url"],
+		as_dict=True,
 	)
 	if not media:
 		raise StudioValidationError("That clip is not uploaded.", field="media_id")
@@ -92,6 +117,7 @@ def bake_set(post_id, position, media_id, bake_key) -> dict:
 		raise StudioValidationError("A rendered story clip is a video.", field="media_id")
 	if spec["row"].get("baked_media") == media["name"] and spec["row"].get("bake_key") == key:
 		raise StudioAlreadyDoneError(current=post_get(post_id))
+	media = _probe_clip(media)
 	problems = post_rules.story_auto_problems(
 		[{"media_type": "VIDEO", "width": media.get("width"), "height": media.get("height"), "duration_s": media.get("duration_s")}]
 	)

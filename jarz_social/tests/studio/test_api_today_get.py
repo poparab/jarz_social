@@ -331,6 +331,23 @@ class TestStoryLead(TodayBase):
 		self.assertEqual(self.keys(self.out), ["stories", "due_today"])
 		self.assertEqual(self.ids(self.out, "due_today")[0], "TASK-000203")
 
+	def test_by_system_story_is_not_in_her_hand_stories_list(self):
+		self.site.add(
+			"Social Post", name="SP-SYS-STORY", title="System story", studio_piece="PC-00310",
+			studio_version="PC-00310-v1", studio_channel="Story", status="Scheduled",
+			posting_mode="By system", slot_time=dt(25, 16), assignee="reem", caption_ready=1, caption="x",
+		)  # fmt: skip
+		self.site.add(
+			"Social Post", name="SP-SYS-FAIL", title="Missed system story", studio_piece="PC-00310",
+			studio_version="PC-00310-v1", studio_channel="Story", status="Failed",
+			studio_fail_kind="Missed", posting_mode="By system", slot_time=dt(25, 11),
+			assignee="reem", caption_ready=1, caption="x",
+		)  # fmt: skip
+		out = api.get()
+		self.assertEqual(self.ids(out, "stories"), ["SP-2026-00310"])
+		self.assertEqual(self.ids(out, "didnt_go_out"), ["SP-SYS-FAIL"])
+		self.assertEqual(self.block(out, "didnt_go_out")["lines"][0]["actions"], ["wont_post", "open"])
+
 
 class TestTimingAndRules(TodayBase):
 	"""Each line appears exactly when its rule says."""
