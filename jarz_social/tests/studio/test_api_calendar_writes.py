@@ -605,6 +605,51 @@ class TestFrameSet(Base):
 		b = self.call(calendar.frame_set, post_id="SP-STORY", position=1, status="posted", request_id="fr-1")
 		self.assertEqual(a, b)
 
+	def test_post_actions_match_calendar_write_endpoints(self):
+		self.approve_reel()
+		self.site.row("Studio Version", "PC-00003-v1")["review_outcome"] = "Approved"
+		self.site.row("Studio Piece", "PC-00003")["stage"] = "Approved"
+		for who in ("abdelrahman", "ali", "reem", "kareem"):
+			for channel in ("Story", "Feed reel"):
+				pid = "SP-STORY" if channel == "Story" else "SP-2026-00224"
+				for mode in ("By hand", "By system"):
+					for status in ("Draft", "Scheduled", "Failed", "Published", "Cancelled"):
+						with self.subTest(who=who, channel=channel, mode=mode, status=status):
+							self.login(who)
+							self.row(pid).update(studio_channel=channel, posting_mode=mode, status=status, workflow_state=status)
+							for fn in (1, 2):
+								self.frame(fn).update(status="", reason=None)
+							actions = set(self.call(calendar.post_get, post_id=pid)["actions"])
+
+							# frame_set
+							res = self.call(calendar.frame_set, post_id=pid, position=1, status="posted")
+							if "frame_set" in actions:
+								self.assertIsNotNone(res)
+							else:
+								self.assertIsNone(res)
+								self.assertIn(self.site.error["error"]["code"], ("NOT_PERMITTED", "VALIDATION", "ALREADY_DONE"))
+
+							# wont_post
+							self.row(pid).update(status=status, workflow_state=status)
+							res = self.call(calendar.post_wont_post, post_id=pid, reason="matrix check")
+							if "wont_post" in actions:
+								self.assertIsNotNone(res)
+							else:
+								self.assertIsNone(res)
+								self.assertIn(self.site.error["error"]["code"], ("NOT_PERMITTED", "ALREADY_DONE"))
+
+							# mark_posted
+							self.row(pid).update(status=status, workflow_state=status)
+							res = self.call(calendar.post_mark_posted, post_id=pid)
+							if "mark_posted" in actions:
+								if res is None:
+									self.assertNotEqual(self.site.error["error"]["code"], "NOT_PERMITTED")
+							elif status in ("Draft", "Checked", "Scheduled", "Failed") and (
+								mode == "By system" or who == "kareem" or (who == "reem" and channel != "Story")
+							):
+								self.assertIsNone(res)
+								self.assertEqual(self.site.error["error"]["code"], "NOT_PERMITTED")
+
 
 if __name__ == "__main__":
 	unittest.main()

@@ -555,6 +555,34 @@ class Writes(unittest.TestCase):
 				self.run_with(fr, service_story.bake_set, "SP1", 1, "CLIP_BAD", key)
 		self.assertFalse(fr.t["Post Asset"][0]["baked_media"])
 
+	def test_complete_upload_row_without_dimensions_passes_bake_set_and_story_problems(self):
+		fr = world(frames=(("a", "image"), ("b", "video")))
+		key = story_bake.bake_key("a", "", "")
+		fr.t["Studio Media"].append(
+			{"name": "CLIP_UPLOADED", "kind": "video", "cdn_url": "https://cdn/uploaded.mp4"}
+		)
+		with fr.patches(), patch.object(service_story, "post_get", side_effect=lambda pid: {"id": pid}), patch.object(
+			story_bake, "sync_posts", return_value={"restamped": [], "reverted": []}
+		), patch(
+			"jarz_social.services.media_probe.probe_video",
+			return_value={"ok": True, "width": 1080, "height": 1920, "duration_s": 5.0},
+		):
+			service_story.bake_set("SP1", 1, "CLIP_UPLOADED", key)
+			self.assertEqual(schedule.story_problems(["SP1"]), {})
+
+	def test_story_problems_probes_baked_clip_when_dimensions_are_missing(self):
+		key = story_bake.bake_key("a", "", "")
+		fr = world(frames=(("a", "image"), ("b", "video")), baked={1: ("CLIP_RAW", key)})
+		fr.t["Studio Media"].append(
+			{"name": "CLIP_RAW", "kind": "video", "width": 0, "height": 0, "duration_s": 0, "cdn_url": "https://cdn/raw.mp4"}
+		)
+		with fr.patches(), patch(
+			"jarz_social.services.media_probe.probe_video",
+			return_value={"ok": True, "width": 1080, "height": 1920, "duration_s": 5.0},
+		) as probe:
+			self.assertEqual(schedule.story_problems(["SP1"]), {})
+		probe.assert_called_once_with("https://cdn/raw.mp4")
+
 
 class Approval(unittest.TestCase):
 	"""A line edited after approval needs approval again; the job's first fill does not un-approve."""

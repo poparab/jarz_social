@@ -173,6 +173,16 @@ def story_problems(names) -> dict:
 			a["overlay_text"] = s["overlay_text"]
 			a["bake_current"] = s["current"]
 			clip = clips.get(s["row"].get("baked_media")) if s["current"] else None
+			if clip:
+				clip = _with_probe(
+					{
+						"media_type": "VIDEO",
+						"url": clip.get("feed_url") or clip.get("cdn_url"),
+						"width": clip.get("width"),
+						"height": clip.get("height"),
+						"duration_s": clip.get("duration_s"),
+					}
+				)
 			a["baked"] = (
 				{"width": clip.get("width"), "height": clip.get("height"), "duration_s": clip.get("duration_s")} if clip else None
 			)
@@ -183,15 +193,6 @@ def story_problems(names) -> dict:
 		if reasons:
 			out[name] = reasons
 	return out
-
-
-def split_story_problems(problems) -> tuple[dict, dict]:
-	"""``(refused, waiting)`` from ``story_problems``: a story with any reason that is not "Waiting for the bake" is refused
-	(goes by hand); a story with only waiting reasons waits for the renderer and stays Scheduled."""
-	refused, waiting = {}, {}
-	for name, reasons in (problems or {}).items():
-		(waiting if all(post_rules.is_bake_wait(r) for r in reasons) else refused)[name] = reasons
-	return refused, waiting
 
 
 def split_story_problems(problems) -> tuple[dict, dict]:

@@ -151,7 +151,7 @@ def _post(roles, obj):
 		out.append("send_tiktok_now")
 	if lead and status != "Published":
 		out.append("set_caption")
-	if (lead or story_lead) and story and by_hand and status not in ("Published", "Cancelled"):
+	if (lead or story_lead) and story and by_hand and status in PLANNED:
 		out.append("frame_set")
 	return out
 
