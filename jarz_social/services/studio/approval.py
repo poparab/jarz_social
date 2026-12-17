@@ -84,7 +84,7 @@ def publishable(post: Mapping[str, Any], facts: Mapping[str, Any]) -> list[dict]
 	Checks: Studio is Live; the piece is not parked; the post's version is the current one and its review
 	outcome is Approved; the approval hash still matches the content; the machine gate still passes (a piece
 	still carrying ``legacy_gate_waived`` skips only the attestation and reading checks). A post with no Studio piece, version or channel is not a
-	Studio post and is never affected; a hand-posted story needs no review outcome.
+	Studio post and is never affected; a story needs no review outcome.
 	"""
 	if not post_rules.is_studio_post(post.get("studio_piece"), post.get("studio_version"), post.get("studio_channel")):
 		return []

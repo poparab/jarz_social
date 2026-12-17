@@ -72,11 +72,12 @@ class StudioPerson(Document):
 				words_lang.forget(user)  # the language is read again from this row, however it was edited
 		if before and before.user and before.user != self.user:
 			self._sync_roles(before.user, None)  # the old login loses every Studio role
-		if self.user:
-			self._sync_roles(self.user, self.studio_role)
+		if self.user:  # every save re-syncs, so flipping only "Also Marketing Lead" is picked up too
+			self._sync_roles(self.user, self.studio_role, bool(self.get("also_marketing_lead")))
 
-	def _sync_roles(self, user, studio_role):
-		"""Give ``user`` the Frappe roles of ``studio_role`` and strip every other Studio role.
+	def _sync_roles(self, user, studio_role, also_lead=False):
+		"""Give ``user`` the Frappe roles of ``studio_role`` (plus Marketing Lead when ``also_lead``) and strip every
+		other Studio role.
 
 		Only ever adds Studio roles and Social Approver / Social Editor: never a role on any ERPNext
 		or POS DocType.
@@ -85,10 +86,10 @@ class StudioPerson(Document):
 			return
 		u = frappe.get_doc("User", user)
 		if u.get("role_profiles") or u.get("role_profile_name"):
-			self._sync_profiles(u, studio_role)
+			self._sync_profiles(u, studio_role, also_lead)
 			return
 		current = [r.role for r in u.get("roles")]
-		add, remove = role_changes(studio_role, current)
+		add, remove = role_changes(studio_role, current, also_lead)
 		if not add and not remove:
 			return
 		if add:
@@ -96,20 +97,20 @@ class StudioPerson(Document):
 		if remove:
 			u.remove_roles(*remove)
 
-	def _sync_profiles(self, u, studio_role):
+	def _sync_profiles(self, u, studio_role, also_lead=False):
 		"""A login whose roles come from role profiles gets the Studio role through a ``Studio <role>`` profile beside
 		its own (``settings_checks.profile_changes``); the profile is made from the role map when it is missing. When
 		no profile is left, Frappe stops rebuilding the roles, so leftover Studio roles are stripped directly."""
-		add, remove = profile_changes(studio_role, [r.role_profile for r in u.get("role_profiles") or []])
+		add, remove = profile_changes(studio_role, [r.role_profile for r in u.get("role_profiles") or []], also_lead)
 		for name in add:
-			_ensure_studio_profile(name, ROLE_MAP[studio_role])
+			_ensure_studio_profile(name, ROLE_MAP[name.removeprefix("Studio ")])
 		if add or remove:
 			u.set("role_profiles", [r for r in u.get("role_profiles") or [] if r.role_profile not in remove])
 			for name in add:
 				u.append("role_profiles", {"role_profile": name})
 			u.save(ignore_permissions=True)
 		if not u.get("role_profiles"):
-			_, leftover = role_changes(studio_role, [r.role for r in u.get("roles")])
+			_, leftover = role_changes(studio_role, [r.role for r in u.get("roles")], also_lead)
 			if leftover:
 				u.remove_roles(*leftover)
 

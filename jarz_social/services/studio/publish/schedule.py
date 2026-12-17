@@ -288,7 +288,7 @@ def plan_due(due_rows, stuck, now) -> dict:
 		except Exception:
 			_log("Studio publisher: story to hand failed")
 	types = first_asset_types(stories + tiktok)
-	for name in stories:  # a story with a video frame is posted as clips (its photo frames are rendered): never judged by frame 1
+	for name in stories:  # a story that reached here is all videos (a photo one went by hand above): never judged by frame 1
 		if name not in blocked:
 			types[name] = "VIDEO"
 	return plan_tick(

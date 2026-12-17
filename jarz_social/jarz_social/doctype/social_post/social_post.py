@@ -147,6 +147,11 @@ class SocialPost(Document):
 				or old_lang != (self.get("studio_lang") or "")
 			):
 				self._rebuild_assets_from_version()
+		forced = post_rules.story_mode_guard(
+			self.get("studio_channel"), self.get("posting_mode"), [a.media_type for a in self.get("assets") or []]
+		)
+		if forced:
+			self.posting_mode = forced  # a story with a photo frame is posted by hand, never by the system
 		if self.get("studio_piece"):
 			self._labels_from_piece()
 

@@ -26,6 +26,29 @@ class TestPerson(unittest.TestCase):
 	def test_role_changes_none_strips_all(self):
 		self.assertEqual(c.role_changes(None, ["Studio Story Lead"]), ([], ["Studio Story Lead"]))
 
+	def test_role_changes_also_lead_keeps_both_role_sets(self):
+		add, remove = c.role_changes("Story Lead", ["Studio Story Lead"], also_lead=True)
+		self.assertEqual((add, remove), (["Social Editor", "Studio Marketing Lead"], []))
+		add, remove = c.role_changes("Creator", ["Studio Creator", "Studio Marketing Lead", "Social Editor", "Studio Founder"], also_lead=True)
+		self.assertEqual((add, remove), ([], ["Studio Founder"]))
+
+	def test_role_changes_without_also_lead_strips_the_lead_role(self):
+		self.assertEqual(c.role_changes("Story Lead", ["Studio Story Lead", "Studio Marketing Lead"]), ([], ["Studio Marketing Lead"]))
+
+	def test_role_changes_also_lead_is_nothing_new_for_founder_or_lead_or_no_role(self):
+		self.assertEqual(c.role_changes("Marketing Lead", [], also_lead=True), c.role_changes("Marketing Lead", []))
+		self.assertEqual(c.role_changes("Founder", [], also_lead=True), c.role_changes("Founder", []))
+		self.assertEqual(c.role_changes(None, ["Studio Marketing Lead"], also_lead=True), ([], ["Studio Marketing Lead"]))
+
+	def test_profile_changes_also_lead_carries_both_profiles(self):
+		self.assertEqual(
+			c.profile_changes("Creator", ["Jarz POS Manager"], also_lead=True),
+			(["Studio Creator", "Studio Marketing Lead"], []),
+		)
+		self.assertEqual(c.profile_changes("Creator", ["Studio Creator", "Studio Marketing Lead"], also_lead=True), ([], []))
+		self.assertEqual(c.profile_changes("Creator", ["Studio Creator", "Studio Marketing Lead"]), ([], ["Studio Marketing Lead"]))
+		self.assertEqual(c.profile_changes("Founder", [], also_lead=True), (["Studio Founder"], []))
+
 	def test_profile_changes_adds_the_studio_profile_beside_the_logins_own(self):
 		# 8 Dec 2026: a login on "Jarz POS Manager" lost every role added straight to it.
 		self.assertEqual(c.profile_changes("Story Lead", ["Jarz POS Manager"]), (["Studio Story Lead"], []))

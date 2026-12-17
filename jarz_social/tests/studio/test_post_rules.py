@@ -126,9 +126,15 @@ class ApprovalRuleTests(unittest.TestCase):
 					_approval(new_state=new, studio_channel="Story", posting_mode="By hand", review_outcome=""), []
 				)
 
-	def test_system_story_follows_the_rule(self):
-		self.assertTrue(_approval(studio_channel="Story", posting_mode="By system", review_outcome=""))
-		self.assertEqual(_approval(studio_channel="Story", posting_mode="By system"), [])
+	def test_system_story_needs_no_outcome_either(self):
+		for new in ("Checked", "Scheduled", "Published"):
+			with self.subTest(new=new):
+				self.assertEqual(
+					_approval(new_state=new, studio_channel="Story", posting_mode="By system", review_outcome=""), []
+				)
+		self.assertFalse(r.review_required("By system", "Story"))
+		self.assertFalse(r.review_required("By hand", "Story"))
+		self.assertTrue(r.review_required("By system", "Feed reel"))
 
 	def test_hand_posted_non_story_still_needs_approval_to_publish(self):
 		errs = _approval(

@@ -89,6 +89,17 @@ class TestPublishable(unittest.TestCase):
 		p, f = self.good()
 		self.assertEqual(approval.publishable(p, f), [])
 
+	def test_a_system_story_needs_no_review_caption_or_verdict(self):
+		p = F.post(status="Scheduled", studio_channel="Story", posting_mode="By system", caption="", studio_piece="PC-00001", studio_version=V1)
+		f = F.facts(version=version_facts(""))
+		f["verdict"] = None
+		self.assertEqual(approval.publishable(p, f), [])
+
+	def test_a_system_feed_reel_still_needs_review(self):
+		p = F.post(status="Scheduled", studio_channel="Feed reel", posting_mode="By system", studio_piece="PC-00001", studio_version=V1)
+		f = F.facts(version=version_facts(""))
+		self.assertIn("not_approved", codes(approval.publishable(p, f)))
+
 	def test_a_post_without_studio_links_is_never_affected(self):
 		self.assertEqual(approval.publishable({"status": "Scheduled"}, {"studio_live": False}), [])
 

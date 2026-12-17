@@ -133,21 +133,18 @@ class Rules(unittest.TestCase):
 	def test_a_plain_video_story_is_unchanged(self):
 		self.assertEqual(post_rules.story_auto_problems([vid(), vid()]), [])
 
-	def test_a_photo_in_a_story_with_a_video_waits_for_its_clip(self):
+	def test_a_photo_in_a_story_with_a_video_sends_it_by_hand(self):
 		out = post_rules.story_auto_problems([vid(), img()])
 		self.assertEqual(len(out), 1)
-		self.assertTrue(post_rules.is_bake_wait(out[0]), out)
+		self.assertFalse(post_rules.is_bake_wait(out[0]), out)  # a refusal, not a wait: the publisher routes it by hand
 		self.assertIn("Frame 2", out[0])
+		self.assertIn("by hand", out[0])
 
-	def test_a_current_clip_makes_a_photo_frame_postable(self):
+	def test_a_clip_does_not_make_a_photo_frame_postable(self):
 		clip = {"width": 1080, "height": 1920, "duration_s": 5}
-		self.assertEqual(post_rules.story_auto_problems([vid(), img(bake_current=True, baked=clip)]), [])
-
-	def test_a_stale_clip_is_the_same_as_none(self):
-		clip = {"width": 1080, "height": 1920, "duration_s": 5}
-		out = post_rules.story_auto_problems([img(bake_current=False, baked=clip), vid()])
+		out = post_rules.story_auto_problems([vid(), img(bake_current=True, baked=clip)])
 		self.assertEqual(len(out), 1)
-		self.assertTrue(post_rules.is_bake_wait(out[0]))
+		self.assertFalse(post_rules.is_bake_wait(out[0]))
 
 	def test_a_video_with_a_typed_line_waits_until_it_is_rendered(self):
 		self.assertTrue(post_rules.is_bake_wait(post_rules.story_auto_problems([vid(overlay_text="سطر")])[0]))
@@ -160,7 +157,7 @@ class Rules(unittest.TestCase):
 		self.assertTrue(any(not post_rules.is_bake_wait(r) for r in out))  # refused, not waiting
 
 	def test_a_current_clip_that_is_not_9_16_is_refused(self):
-		out = post_rules.story_auto_problems([img(bake_current=True, baked={"width": 1080, "height": 1080, "duration_s": 5}), vid()])
+		out = post_rules.story_auto_problems([vid(overlay_text="x", bake_current=True, baked={"width": 1080, "height": 1080, "duration_s": 5}), vid()])
 		self.assertTrue(any("not 9:16" in r for r in out))
 
 	def test_a_story_of_photos_only_stays_by_hand(self):
@@ -179,14 +176,33 @@ class Rules(unittest.TestCase):
 		self.assertFalse(post_rules.is_bake_wait("Frame 3: The story is 61 s; the limit is 60 s."))
 
 	def test_default_mode_of_a_new_story(self):
-		self.assertEqual(post_rules.default_posting_mode("Story", None, story_has_video=True), "By system")
-		self.assertEqual(post_rules.default_posting_mode("Story", None, story_has_video=False), "By hand")
+		self.assertEqual(post_rules.default_posting_mode("Story", None, story_all_video=True), "By system")
+		self.assertEqual(post_rules.default_posting_mode("Story", None, story_all_video=False), "By hand")
 		self.assertEqual(post_rules.default_posting_mode("Story", None), "By hand")
-		self.assertEqual(post_rules.default_posting_mode("Story", "By hand", story_has_video=True), "By hand")  # a set mode is kept
+		self.assertEqual(post_rules.default_posting_mode("Story", "By hand", story_all_video=True), "By hand")  # a set mode is kept
+		self.assertEqual(post_rules.default_posting_mode("Story", "By system", story_all_video=False), "By hand")  # a photo frame wins
+		self.assertEqual(post_rules.default_posting_mode("Story", "By system"), "By system")  # frames not known: kept
 		self.assertEqual(post_rules.default_posting_mode("Feed static"), "By hand")  # feed rules unchanged
 		self.assertEqual(post_rules.default_posting_mode("Feed reel"), "By system")
-		self.assertEqual(post_rules.story_mode_for(["IMAGE", "VIDEO"]), "By system")
+		self.assertEqual(post_rules.story_mode_for(["IMAGE", "VIDEO"]), "By hand")  # a mixed story goes by hand
+		self.assertEqual(post_rules.story_mode_for(["VIDEO", "VIDEO"]), "By system")
 		self.assertEqual(post_rules.story_mode_for(["IMAGE", "IMAGE"]), "By hand")
+		self.assertEqual(post_rules.story_mode_for([]), "By hand")
+
+	def test_story_mode_guard_turns_a_photo_story_to_hand(self):
+		g = post_rules.story_mode_guard
+		self.assertEqual(g("Story", "By system", ["VIDEO", "IMAGE"]), "By hand")
+		self.assertIsNone(g("Story", "By system", ["VIDEO", "VIDEO"]))
+		self.assertIsNone(g("Story", "By system", []))
+		self.assertIsNone(g("Story", "By hand", ["IMAGE"]))
+		self.assertIsNone(g("Feed static", "By system", ["IMAGE"]))
+
+	def test_a_story_with_a_photo_is_refused_for_the_system(self):
+		video = {"media_type": "VIDEO", "width": 1080, "height": 1920, "duration_s": 10}
+		photo = {"media_type": "IMAGE", "width": 1080, "height": 1920}
+		self.assertEqual(post_rules.story_auto_problems([video, video]), [])
+		got = post_rules.story_auto_problems([video, photo])
+		self.assertTrue(got and not any(post_rules.is_bake_wait(r) for r in got))
 
 
 class Keys(unittest.TestCase):
@@ -264,7 +280,7 @@ class Specs(unittest.TestCase):
 			self.assertFalse(story_bake.frame_specs("SP1")[0]["current"])
 
 	def test_story_problems_waits_then_passes_once_the_clip_is_filed(self):
-		fr = world(frames=(("a", "image"), ("b", "video")))
+		fr = world(frames=(("a", "video"), ("b", "video")), overlays={1: ("سطر", "")})
 		with fr.patches():
 			out = schedule.story_problems(["SP1"])
 			self.assertEqual(len(out["SP1"]), 1)
@@ -272,8 +288,14 @@ class Specs(unittest.TestCase):
 			refused, waiting = schedule.split_story_problems(out)
 			self.assertEqual((refused, list(waiting)), ({}, ["SP1"]))
 			fr.t["Studio Media"].append({"name": "CLIP1", "kind": "video", "width": 1080, "height": 1920, "duration_s": 5, "feed_url": "https://cdn/clip1.mp4", "cdn_url": "https://cdn/clip1.mp4"})
-			fr.t["Post Asset"][0].update(baked_media="CLIP1", bake_key=story_bake.bake_key("a", "", ""))
+			fr.t["Post Asset"][0].update(baked_media="CLIP1", bake_key=story_bake.bake_key("a", "سطر", ""))
 			self.assertEqual(schedule.story_problems(["SP1"]), {})
+
+	def test_a_story_with_a_photo_is_refused_not_waiting(self):
+		fr = world(frames=(("a", "image"), ("b", "video")))
+		with fr.patches():
+			refused, waiting = schedule.split_story_problems(schedule.story_problems(["SP1"]))
+		self.assertEqual((list(refused), waiting), (["SP1"], {}))
 
 	def test_a_story_of_photos_only_is_refused_not_waiting(self):
 		fr = world(frames=(("a", "image"), ("b", "image")))
@@ -556,8 +578,8 @@ class Writes(unittest.TestCase):
 		self.assertFalse(fr.t["Post Asset"][0]["baked_media"])
 
 	def test_complete_upload_row_without_dimensions_passes_bake_set_and_story_problems(self):
-		fr = world(frames=(("a", "image"), ("b", "video")))
-		key = story_bake.bake_key("a", "", "")
+		fr = world(frames=(("a", "video"), ("b", "video")), overlays={1: ("سطر", "")})
+		key = story_bake.bake_key("a", "سطر", "")
 		fr.t["Studio Media"].append(
 			{"name": "CLIP_UPLOADED", "kind": "video", "cdn_url": "https://cdn/uploaded.mp4"}
 		)
@@ -571,8 +593,8 @@ class Writes(unittest.TestCase):
 			self.assertEqual(schedule.story_problems(["SP1"]), {})
 
 	def test_story_problems_probes_baked_clip_when_dimensions_are_missing(self):
-		key = story_bake.bake_key("a", "", "")
-		fr = world(frames=(("a", "image"), ("b", "video")), baked={1: ("CLIP_RAW", key)})
+		key = story_bake.bake_key("a", "سطر", "")
+		fr = world(frames=(("a", "video"), ("b", "video")), overlays={1: ("سطر", "")}, baked={1: ("CLIP_RAW", key)})
 		fr.t["Studio Media"].append(
 			{"name": "CLIP_RAW", "kind": "video", "width": 0, "height": 0, "duration_s": 0, "cdn_url": "https://cdn/raw.mp4"}
 		)

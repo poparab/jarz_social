@@ -306,8 +306,8 @@ def _plan(post_id, given: dict, base_modified, *, move: bool, bot: bool = False)
 	note_text = _text(given["note"], "note", MAX_NOTE) if "note" in given else (row or {}).get("studio_note")
 	if not given.get("posting_mode") and (not mode or (row and (channel != row.get("studio_channel") or post_rules.is_trial_share(channel, how_text, note_text)))):
 		mode = post_rules.default_posting_mode(
-			channel, None, how_text, note_text, story_has_video=channel == "Story" and _story_has_video(version_name)
-		)  # the channel sets the way it goes out; a trial share stays By hand; a story with a video frame is By system
+			channel, None, how_text, note_text, story_all_video=_story_all_video(version_name) if channel == "Story" else None
+		)  # the channel sets the way it goes out; a trial share stays By hand; a story of videos only is By system, any photo makes it By hand
 	for err in post_rules.video_by_hand_errors(channel, mode, how_text, note_text):
 		if row is None or channel != row.get("studio_channel") or mode != row.get("posting_mode"):  # an old post left as stored is not refused
 			raise StudioValidationError(err, field="posting_mode")
@@ -480,17 +480,21 @@ def _link_field(link: str) -> str:
 	return "fb_permalink" if ("facebook." in host or host.startswith("fb.")) else "ig_permalink"
 
 
-def _story_has_video(version_name) -> bool:
-	"""A story version with at least one video frame (the system posts it; its photo frames are rendered into clips)."""
+def _story_all_video(version_name) -> bool:
+	"""A story version with at least one frame where every frame is a video (the only story the system posts)."""
 	if not version_name:
 		return False
 	from jarz_social.services.studio.publish import story_bake
 
 	frames = story_bake.version_frames(version_name)
-	kinds = frappe.get_all(
-		"Studio Media", filters={"name": ["in", [f["media"] for f in frames if f.get("media")] or [""]]}, fields=["kind"], limit_page_length=0
-	)
-	return any(k.get("kind") == "video" for k in kinds or ())
+	media = sorted({f["media"] for f in frames if f.get("media")})
+	if not frames:
+		return False
+	kinds = {
+		k["name"]: k.get("kind")
+		for k in frappe.get_all("Studio Media", filters={"name": ["in", media or [""]]}, fields=["name", "kind"], limit_page_length=0) or ()
+	}
+	return all(f.get("media") and kinds.get(f["media"]) == "video" for f in frames)
 
 
 def _frame_rows(version_name) -> list[dict]:

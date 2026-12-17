@@ -21,7 +21,7 @@ class PersonLangCacheTest(unittest.TestCase):
 	def _person(self, before=None, **fields):
 		doc = _Doc(fields)
 		doc["get_doc_before_save"] = lambda: before
-		doc["_sync_roles"] = lambda user, role: None
+		doc["_sync_roles"] = lambda user, role, also_lead=False: None
 		return doc
 
 	def test_a_saved_person_forgets_the_language_of_its_login_and_of_the_login_it_left(self):

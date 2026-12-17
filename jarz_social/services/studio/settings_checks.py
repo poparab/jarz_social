@@ -39,12 +39,22 @@ def check_person_key(new_key, old_key=None) -> list[str]:
 	return out
 
 
-def role_changes(studio_role, current_roles) -> tuple[list[str], list[str]]:
+def _also_lead_role(studio_role, also_lead) -> str | None:
+	"""``"Marketing Lead"`` when a person with ``studio_role`` also holds it on top (``also_lead``); else None. A
+	Founder or Marketing Lead already has it."""
+	return "Marketing Lead" if also_lead and studio_role in ROLE_MAP and studio_role not in ("Founder", "Marketing Lead") else None
+
+
+def role_changes(studio_role, current_roles, also_lead=False) -> tuple[list[str], list[str]]:
 	"""(to_add, to_remove) Frappe roles for a user whose person has ``studio_role``.
 
-	Every ``Studio *`` role the role map does not name is removed; the Social roles are only added.
+	Every ``Studio *`` role the role map does not name is removed; the Social roles are only added. ``also_lead``
+	(the person's "Also Marketing Lead" check) keeps the Marketing Lead roles on top of the person's own role.
 	"""
 	want = set(ROLE_MAP.get(studio_role, ()))
+	extra = _also_lead_role(studio_role, also_lead)
+	if extra:
+		want |= set(ROLE_MAP[extra])
 	have = set(current_roles or ())
 	studio_have = {r for r in have if r.startswith("Studio ")}
 	return sorted(want - have), sorted(studio_have - want)
@@ -58,18 +68,18 @@ def studio_profile_name(studio_role) -> str | None:
 STUDIO_PROFILES = frozenset(studio_profile_name(r) for r in ROLE_MAP)
 
 
-def profile_changes(studio_role, current_profiles) -> tuple[list[str], list[str]]:
+def profile_changes(studio_role, current_profiles, also_lead=False) -> tuple[list[str], list[str]]:
 	"""(to_add, to_remove) Role Profiles for a login that has role profiles and whose person has ``studio_role``.
 
 	Frappe rebuilds such a login's roles from its profiles on every save, so a role added straight to it is wiped
 	(8 Dec 2026: a login on the "Jarz POS Manager" profile never kept its Studio role). The Studio role rides on one
 	``Studio <role>`` profile beside the login's own profiles; every other Studio profile is removed, the others are
-	never touched.
+	never touched. ``also_lead`` adds the ``Studio Marketing Lead`` profile beside the person's own.
 	"""
-	want = studio_profile_name(studio_role)
+	wanted = [n for n in (studio_profile_name(studio_role), studio_profile_name(_also_lead_role(studio_role, also_lead))) if n]
 	have = set(current_profiles or ())
-	add = [want] if want and want not in have else []
-	remove = sorted((have & STUDIO_PROFILES) - ({want} if want else set()))
+	add = [w for w in wanted if w not in have]
+	remove = sorted((have & STUDIO_PROFILES) - set(wanted))
 	return add, remove
 
 

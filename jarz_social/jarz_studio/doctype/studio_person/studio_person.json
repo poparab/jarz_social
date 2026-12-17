@@ -10,6 +10,7 @@
   "full_name",
   "user",
   "studio_role",
+  "also_marketing_lead",
   "must_rate",
   "sort_order",
   "enabled",
@@ -55,6 +56,14 @@
    "reqd": 1,
    "permlevel": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "also_marketing_lead",
+   "fieldtype": "Check",
+   "label": "Also Marketing Lead",
+   "default": "0",
+   "description": "Gives this person the Marketing Lead powers on top of their own role.",
+   "permlevel": 1
   },
   {
    "fieldname": "must_rate",
@@ -121,7 +130,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-25 12:00:00.000000",
+ "modified": "2026-12-17 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Jarz Studio",
  "name": "Studio Person",

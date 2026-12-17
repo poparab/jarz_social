@@ -5,7 +5,7 @@ After the founder approves a version, every dated Draft post of it moves on with
 1. the existing pre-flight runs (``services/preflight.py``; it probes media URLs over the network, so ``advance`` is
    never run inside a request: ``request`` enqueues it as a background job, one per post, a double enqueue is the
    same job);
-2. it passes and the version is Approved (a hand-posted story needs no review): the post becomes Checked;
+2. it passes and the version is Approved (a story needs no review): the post becomes Checked;
 3. then Scheduled through the Social Post controller, which stamps ``approved_by``, ``approved_at`` and
    ``approval_hash`` (``approval.schedule_post``).
 
@@ -119,7 +119,7 @@ SYSTEM_APPROVER = "Administrator"
 
 def _approver(post: dict) -> str:
 	"""Who the schedule step stamps as ``approved_by``. ``_review_ok`` has already found the founder's Approve on the
-	version (or a hand-posted story, which needs none), and that is what stands in for the Social Approver check: never
+	version (or a story, which needs none), and that is what stands in for the Social Approver check: never
 	the user whose change enqueued this job, who is often the Studio service user and has no approver role (8 Dec 2026:
 	every post the service moved stayed a Draft, the job refused with "Only a Social Approver can approve or schedule a
 	post"). The version's reviewer; else the Studio Person the old Studio recorded as reviewer (an approval brought by

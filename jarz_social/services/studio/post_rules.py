@@ -120,8 +120,9 @@ def channel_format_error(channel, piece_format, piece_use) -> str | None:
 
 
 def review_required(posting_mode, studio_channel) -> bool:
-	"""A hand-posted story needs no review outcome (its piece is created Approved)."""
-	return not (studio_channel == "Story" and posting_mode == "By hand")
+	"""A story needs no review outcome, posted by hand or by the system: a hand story's piece is created Approved, and a
+	system story (every frame a video) has no caption or sell verdict to approve. Everything else does."""
+	return studio_channel != "Story"
 
 
 def hand_post_ready(*, status, posting_mode, studio_channel, review_outcome=None, post_how=None, note=None) -> bool:
@@ -130,7 +131,7 @@ def hand_post_ready(*, status, posting_mode, studio_channel, review_outcome=None
 
 	A post the person posts by hand (a static, a carousel or a story) that the plan has let through: ``Scheduled`` (what
 	``scheduling.advance`` leaves a hand post at, stamped by the controller), or ``Checked`` with an Approved version (the
-	state between the pre-flight and the schedule step; a hand-posted story needs no review outcome). A ``Draft`` or a
+	state between the pre-flight and the schedule step; a story needs no review outcome). A ``Draft`` or a
 	``Failed`` post is planned but not ready. Time is not part of it: the lists add the one-hour lead, the reminders the
 	slot. (``hand_check`` MATCHES a hand post against the account over the wider net ``PLANNED_STATES``, so a post that
 	was posted without being scheduled is still found.)"""
@@ -211,7 +212,7 @@ def approval_errors(
 ) -> list[str]:
 	"""The approved-version rule (5.1, 12.3). Empty list = fine.
 
-	* Checked or Scheduled needs the version's review_outcome = Approved (not for a hand-posted story).
+	* Checked or Scheduled needs the version's review_outcome = Approved (not for a story).
 	* Published by a person ("Mark posted") needs it too, except a post matched from the account.
 	Posts with no Studio piece or version are never affected.
 	"""
@@ -240,11 +241,11 @@ def hand_feed_kind(studio_channel, post_how=None, note=None) -> bool:
 	return studio_channel in HAND_FEED_CHANNELS or is_trial_share(studio_channel, post_how, note)
 
 
-def default_posting_mode(channel, current=None, post_how=None, note=None, story_has_video=None) -> str:
-	"""The way a post goes out for a channel: videos By system, statics and carousels By hand. A story keeps ``current``;
-	a story with no mode yet is By system when it has at least one video frame (``story_has_video`` True: its photo frames
-	are rendered into 5 s clips) and By hand otherwise (all photos, or frames not known). A blank channel keeps ``current``
-	or By system."""
+def default_posting_mode(channel, current=None, post_how=None, note=None, story_all_video=None) -> str:
+	"""The way a post goes out for a channel: videos By system, statics and carousels By hand. A story with no mode yet is
+	By system only when every frame is a video (``story_all_video`` True) and By hand otherwise (any photo frame, or
+	frames not known). A story never keeps By system when it has a photo frame (``story_all_video`` False): that is By
+	hand; with ``story_all_video`` None (not known) it keeps ``current``. A blank channel keeps ``current`` or By system."""
 	if is_trial_share(channel, post_how, note):
 		return "By hand"
 	if channel in VIDEO_CHANNELS:
@@ -252,7 +253,9 @@ def default_posting_mode(channel, current=None, post_how=None, note=None, story_
 	if channel in HAND_FEED_CHANNELS:
 		return "By hand"
 	if channel == "Story":
-		return current or ("By system" if story_has_video else "By hand")
+		if story_all_video is False:
+			return "By hand"
+		return current or ("By system" if story_all_video else "By hand")
 	return current or "By system"
 
 
@@ -425,19 +428,31 @@ def is_bake_wait(reason) -> bool:
 
 
 def story_mode_for(media_types) -> str:
-	"""The way a story goes out when nothing says otherwise: By system when at least one frame is a video (its photo
-	frames are rendered into 5 s clips), By hand when every frame is a photo (or there are no frames yet)."""
-	return "By system" if any(str(t or "").upper() == "VIDEO" for t in media_types or ()) else "By hand"
+	"""The way a story goes out (owner's rule, 17 Dec 2026): By system only when it has at least one frame and every frame
+	is a video; any photo frame (or no frames yet) means By hand."""
+	kinds = [str(t or "").upper() for t in media_types or ()]
+	return "By system" if kinds and all(k == "VIDEO" for k in kinds) else "By hand"
+
+
+def story_mode_guard(studio_channel, posting_mode, media_types) -> str | None:
+	"""The mode a story must be forced to, or None to leave it. A story with a photo frame is never By system (the owner's
+	rule: the system posts story videos only): By system with any non-video asset gives "By hand". A story with no
+	assets yet, a hand story and every other channel are left alone."""
+	kinds = [str(t or "").upper() for t in media_types or ()]
+	if studio_channel == "Story" and posting_mode == "By system" and kinds and any(k != "VIDEO" for k in kinds):
+		return "By hand"
+	return None
 
 
 def story_auto_problems(assets, already_posted=False) -> list[str]:
 	"""Why a story may not be posted by the system (empty = it may). The system posts a story when it has at least one
-	video frame, 1 to ``STORY_AUTO_MAX_FRAMES`` frames, every frame is a postable clip, and none of its files was posted
+	video frame, 1 to ``STORY_AUTO_MAX_FRAMES`` frames, every frame is a video that is a postable clip, and none of its files was posted
 	as a story before. ``assets``: dicts with ``media_type``, ``width``, ``height``, ``duration_s`` in frame order, and
 	optionally ``overlay_text``, ``baked`` (the rendered clip: ``width``, ``height``, ``duration_s``) and
 	``bake_current`` (the clip was rendered from this file and this text). A frame is postable when it is a 9:16 video of
-	60 s or less with no typed text, or when its rendered clip is current. A photo, or a video with typed text, with no
-	current clip is "Waiting for the bake" (not a refusal: the renderer makes it). A story of photos only goes by hand.
+	60 s or less with no typed text, or when its rendered clip is current. A video with typed text and no
+	current clip is "Waiting for the bake" (not a refusal: the renderer makes it). A story with any photo frame goes by
+	hand (a refusal that routes it there).
 	A missing size or length cannot be confirmed and refuses. ``already_posted``: True (one file) or the 1-based frame
 	numbers whose file was posted before. A single-frame story keeps the plain wording; a longer one names the frame."""
 	assets = list(assets or [])
@@ -447,12 +462,13 @@ def story_auto_problems(assets, already_posted=False) -> list[str]:
 		return ["A story posted by the system needs at least one video frame; this one has none."]
 	if n > STORY_AUTO_MAX_FRAMES:
 		out.append(f"A story posted by the system carries at most {STORY_AUTO_MAX_FRAMES} frames; this one has {n}.")
-	any_video = any(str(a.get("media_type") or "").upper() == "VIDEO" for a in assets)
+	all_video = all(str(a.get("media_type") or "").upper() == "VIDEO" for a in assets)
 	for i, a in enumerate(assets, 1):
 		tag = f"Frame {i}: " if n > 1 else ""
 		is_video = str(a.get("media_type") or "").upper() == "VIDEO"
-		if not any_video:
-			out.append(f"{tag}The system posts story videos only; a photo story is posted by hand.")
+		if not all_video:
+			if not is_video:
+				out.append(f"{tag}The system posts stories of videos only; a story with a photo is posted by hand.")
 			continue
 		if frame_needs_bake(a.get("media_type"), a.get("overlay_text")):
 			if a.get("bake_current") and a.get("baked"):

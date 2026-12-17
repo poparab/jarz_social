@@ -44,11 +44,10 @@ class Qualification(unittest.TestCase):
 		self.assertTrue(out)
 		self.assertTrue(all("photo" in r for r in out))
 
-	def test_a_mix_of_images_and_videos_waits_for_the_bake_of_the_photo(self):
+	def test_a_mix_of_images_and_videos_goes_by_hand(self):
 		out = post_rules.story_auto_problems([video(), photo()])
 		self.assertEqual(len(out), 1)
-		self.assertTrue(out[0].startswith("Frame 2: Waiting for the bake"))
-		self.assertTrue(post_rules.is_bake_wait(out[0]))
+		self.assertTrue(out[0].startswith("Frame 2: ") and not post_rules.is_bake_wait(out[0]))
 
 	def test_one_long_clip_names_its_frame(self):
 		out = post_rules.story_auto_problems([video(url="a"), video(d=61, url="b"), video(url="c")])
