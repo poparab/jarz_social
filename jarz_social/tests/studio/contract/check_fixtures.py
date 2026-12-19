@@ -1780,6 +1780,7 @@ ENDPOINTS.update({
 ENUMS.update({
     "RequirementField": ["persona", "situation", "layer", "level", "flavours", "title_ar", "script", "caption"],
     "RequirementMode": ["Warn", "Block"],
+    "RequirementScope": ["From this stage on", "Only entering this stage"],
 })
 S("Requirement", """
 id: str
@@ -1787,6 +1788,7 @@ from_stage: Stage       # required from this stage and every later one
 format: str?            # null = every format
 use: str?               # null = every use
 field: RequirementField
+scope: RequirementScope # From this stage on: that stage and every later one; Only entering this stage: the move into it only
 mode: RequirementMode   # Warn shows on Today; Block also refuses the move and an edit that empties the field
 valid_from: date
 note: str?

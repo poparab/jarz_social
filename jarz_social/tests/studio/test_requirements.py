@@ -26,17 +26,27 @@ def row(field, stage="Script", mode="Block", fmt=None, use=None, valid_from=date
 
 
 class TestSeed(unittest.TestCase):
-	def test_the_seed_is_todays_old_label_check_and_nothing_else(self):
+	def test_the_seed_is_todays_check_on_entering_script_plus_warnings_from_to_shoot(self):
 		rows = requirements.DEFAULT_ROWS
-		self.assertEqual([r["field"] for r in rows], ["persona", "situation", "layer", "level", "flavours"])
-		self.assertTrue(all(r["stage"] == "Script" and r["mode"] == "Block" and r["valid_from"] == date(2026, 12, 19) for r in rows))
+		labels = ["persona", "situation", "layer", "level", "flavours"]
+		block = [r for r in rows if r["mode"] == "Block"]
+		warn = [r for r in rows if r["mode"] == "Warn"]
+		self.assertEqual([r["field"] for r in block], labels)
+		self.assertTrue(all(r["stage"] == "Script" and r["scope"] == requirements.SCOPE_ENTER for r in block))
+		self.assertEqual([r["field"] for r in warn], labels)
+		self.assertTrue(all(r["stage"] == "To shoot" and r["scope"] == requirements.SCOPE_FROM for r in warn))
+		self.assertTrue(all(r["valid_from"] == date(2026, 12, 19) for r in rows))
 		self.assertEqual(json.loads(requirements.SEED_FILE.read_text("utf-8"))[0]["valid_from"], "2026-12-19")
 
 	def test_the_seed_asks_what_the_old_check_asked(self):
 		empty = {"stage": "Idea", "format": "reel", "use": "Feed only", "flavours": []}
-		got = [m["field"] for m in requirements.missing(empty, "Script", requirements.DEFAULT_ROWS, ON)]
+		got = [m["field"] for m in requirements.missing(empty, "Script", requirements.DEFAULT_ROWS, ON, entering=True)]
 		self.assertEqual(got, ["persona", "situation", "layer", "level", "flavours"])
-		self.assertEqual(requirements.missing(FULL, "Script", requirements.DEFAULT_ROWS, ON), [])
+		self.assertEqual(requirements.missing(FULL, "Script", requirements.DEFAULT_ROWS, ON, entering=True), [])
+		self.assertEqual(requirements.missing(empty, "Script", requirements.DEFAULT_ROWS, ON), [])  # not entering: nothing asked
+		later = [(m["field"], m["mode"]) for m in requirements.missing(empty, "In review", requirements.DEFAULT_ROWS, ON)]
+		self.assertEqual({mode for _, mode in later}, {"Warn"})  # past Script the seed only warns
+		self.assertEqual(requirements.blocking(empty, "In review", requirements.DEFAULT_ROWS, ON, entering=True), [])
 
 
 class TestRequiredFields(unittest.TestCase):
@@ -70,6 +80,29 @@ class TestRequiredFields(unittest.TestCase):
 
 	def test_a_row_with_a_bad_field_or_mode_is_ignored(self):
 		self.assertEqual(requirements.required_fields(FULL, "Script", [row("colour"), row("title_ar", mode="Maybe")], ON), {})
+
+
+class TestScope(unittest.TestCase):
+	def test_an_entering_row_counts_only_on_the_move_into_its_stage(self):
+		rows = [row("title_ar", "Script", scope=requirements.SCOPE_ENTER)]
+		self.assertEqual(requirements.required_fields(FULL, "Script", rows, ON, entering=True), {"title_ar": "Block"})
+		self.assertEqual(requirements.required_fields(FULL, "Script", rows, ON), {})  # not a move into it
+		self.assertEqual(requirements.required_fields(FULL, "To shoot", rows, ON, entering=True), {})  # nor a later move
+		self.assertEqual(requirements.required_fields(FULL, "Idea", rows, ON, entering=True), {})
+
+	def test_an_edit_never_reads_an_entering_row(self):
+		rows = [row("title_ar", "Script", scope=requirements.SCOPE_ENTER)]
+		self.assertEqual(requirements.made_worse(FULL, {**FULL, "title_ar": ""}, "Script", rows, ON), [])
+
+	def test_scope_is_checked_defaulted_and_not_rewritable(self):
+		self.assertTrue(requirements.row_errors({**row("title_ar"), "scope": "Sometimes"}))
+		self.assertEqual(requirements.row_errors({**row("title_ar"), "scope": requirements.SCOPE_ENTER}), [])
+		self.assertEqual(requirements.wire(row("title_ar"))["scope"], requirements.SCOPE_FROM)
+		before = {**row("title_ar"), "name": "REQ-1"}
+		self.assertTrue(requirements.edit_errors(before, {**before, "scope": requirements.SCOPE_ENTER}, False))
+		self.assertEqual(requirements.edit_errors(before, {**before, "scope": requirements.SCOPE_FROM}, False), [])
+		a, b = row("title_ar", name="A"), row("title_ar", name="B", scope=requirements.SCOPE_ENTER)
+		self.assertEqual(requirements.row_errors(b, [a]), [])  # another scope is another row
 
 
 class TestMissing(unittest.TestCase):
@@ -156,6 +189,24 @@ class TestGate(unittest.TestCase):
 		self.assertNotIn("requirement_missing", self.codes(back))
 		self.assertNotIn("labels_missing", self.codes(back))
 
+	def test_the_seed_does_not_stall_a_piece_already_past_script(self):
+		bare = {"stage": "To edit", "format": "reel", "use": "Feed only", "flavours": []}
+		facts = {"version": {"name": "V-1", "is_current": 1}}
+		for rows in (None, list(requirements.DEFAULT_ROWS)):
+			f = dict(facts) if rows is None else {**facts, "requirements": rows}
+			for to in ("To shoot", "In review"):
+				ps = gate.gate_problems({**bare, "stage": "Script" if to == "To shoot" else "To edit"}, to, f)
+				self.assertNotIn("labels_missing", self.codes(ps), (rows is None, to))
+		# the system move To edit -> In review on a migrated piece with no labels
+		ps = gate.gate_problems(bare, "In review", {"requirements": list(requirements.DEFAULT_ROWS)})
+		self.assertNotIn("labels_missing", self.codes(ps))
+		self.assertNotIn("requirement_missing", self.codes(ps))
+
+	def test_moving_into_script_still_needs_the_labels_with_the_seed(self):
+		bare = {"stage": "Idea", "format": "reel", "use": "Feed only", "flavours": []}
+		ps = gate.gate_problems(bare, "Script", {"requirements": list(requirements.DEFAULT_ROWS)})
+		self.assertEqual(self.codes(ps)[0], "labels_missing")
+
 	def test_an_emptied_table_asks_for_nothing_but_format_and_use(self):
 		ps = self.problems({"stage": "Idea", "format": "reel", "use": "Feed only", "flavours": []}, "Script", [])
 		self.assertNotIn("labels_missing", self.codes(ps))
@@ -169,11 +220,16 @@ class TestGate(unittest.TestCase):
 
 
 class TestBlockedTerms(unittest.TestCase):
-	def test_found(self):
-		for t in ("Lotus cheesecake", "لوتس", "Carrot Cheesecake", "كاروت", "Apple  Pie crumble", "Hot chocolate cups", "cookie jar"):
+	def test_live_writes_refuse_lotus_only_and_the_delayed_names_are_advice(self):
+		for t in ("Lotus cheesecake", "لوتس"):
 			self.assertTrue(blocked_terms.found(t), t)
-		for t in ("Mango", None, "", "Speculoos"):
+		for t in ("Carrot Cheesecake", "كاروت", "Apple  Pie crumble", "Hot chocolate cups", "cookie jar", "Mango", None, "", "Speculoos"):
 			self.assertIsNone(blocked_terms.found(t), t)
+		for t in ("Carrot Cheesecake", "كاروت", "Apple  Pie crumble", "Hot chocolate cups", "cookie jar"):
+			self.assertTrue(blocked_terms.delayed(t), t)
+		self.assertIsNone(blocked_terms.delayed("Lotus"))
+		for t in ("Lotus x", "Carrot x", "cookie jar"):  # the restore job keeps the full list
+			self.assertTrue(blocked_terms.RESTORE_BLOCKED.search(t), t)
 
 	def test_the_restore_job_still_reads_the_same_pattern(self):
 		from jarz_social.services.studio import restore_job
@@ -243,16 +299,22 @@ class TestPieceWrites(WorldCase):
 		self.assertIn("Persona", err["message"])
 		self.assertIsNotNone(self.w.call(pieces.create, request_id="c3", persona="Household", **args))
 
-	def test_titles_naming_lotus_or_a_delayed_launch_are_refused(self):
+	def test_titles_naming_lotus_are_refused_and_delayed_launches_are_not(self):
 		args = {"format": "reel", "use": "Feed only"}
-		for i, t in enumerate(("Lotus cheesecake spoon", "Carrot Cheesecake reveal", "Apple Pie Crumble")):
+		for i, t in enumerate(("Carrot Cheesecake reveal", "Apple Pie Crumble")):
+			self.assertIsNotNone(self.w.call(pieces.create, title=t, request_id=f"d{i}", **args), t)
+		self.assertIsNotNone(self.update_title("Carrot tease v2"))
+		for i, t in enumerate(("Lotus cheesecake spoon", "Speculoos or Lotus")):
 			err = self.refused(pieces.create, title=t, request_id=f"t{i}", **args)
 			self.assertEqual(err["code"], "VALIDATION")
 			self.assertIn("The title shows", err["message"])
-		err = self.refused(pieces.create, title="Fine", title_ar="كاروت", request_id="t9", **args)
-		self.assertIn("كاروت", err["message"])
+		err = self.refused(pieces.create, title="Fine", title_ar="لوتس", request_id="t9", **args)
+		self.assertIn("لوتس", err["message"])
 		self.assertEqual(err["field"], "title")
 		self.assertIsNotNone(self.w.call(pieces.create, title="Speculoos spoon", request_id="ok", **args))
+
+	def update_title(self, title):
+		return self.w.call(pieces.update, piece_id="PC-00163", fields={"title": title})
 
 	def test_update_refuses_a_blocked_title_but_leaves_unrelated_edits_of_such_a_piece_alone(self):
 		self.refused(pieces.update, piece_id="PC-00163", fields={"title": "Lotus again"})
@@ -261,10 +323,10 @@ class TestPieceWrites(WorldCase):
 		self.assertIsNotNone(self.update({"note": "only a note"}))
 
 	def test_version_add_refuses_a_blocked_title(self):
-		err = self.refused(versions.add, piece_id="PC-00004", kind="static", media_ids='["MED-000000100"]', title="Carrot teaser", request_id="v1")
+		err = self.refused(versions.add, piece_id="PC-00004", kind="static", media_ids='["MED-000000100"]', title="Lotus teaser", request_id="v1")
 		self.assertEqual(err["code"], "VALIDATION")
 		self.assertEqual(err["field"], "title")
-		self.assertIn("Carrot", err["message"])
+		self.assertIn("Lotus", err["message"])
 
 	def test_the_words_exist_in_both_languages(self):
 		for lang in ("en", "ar"):

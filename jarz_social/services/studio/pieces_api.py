@@ -933,7 +933,7 @@ def create(values: dict, extra: dict | None = None) -> dict:
 		data["assignee"] = loader.me  # a creator's own piece stays theirs to edit
 	data.update({k: v for k, v in (extra or {}).items() if v not in (None, "")})
 	_refuse_blocked_title(data.get("title"), data.get("title_ar"))
-	lacking = [m["field"] for m in requirements.blocking(data, "Idea", requirements.rows_or_default()) if m["field"] != "caption"]
+	lacking = [m["field"] for m in requirements.blocking(data, "Idea", requirements.rows_or_default(), entering=True) if m["field"] != "caption"]
 	if lacking:  # a Block row at Idea: the piece is born with it
 		raise StudioValidationError(
 			words.line("gate.requirement_missing", field=words.joined(words.term("reqfield", f) for f in lacking)), field=lacking[0]

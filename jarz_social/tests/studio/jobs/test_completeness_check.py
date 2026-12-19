@@ -57,6 +57,11 @@ class TestDecide(unittest.TestCase):
 		out = completeness_check.decide(pieces, [row("title_ar", "Idea")], TODAY)
 		self.assertEqual([(r["key"], r["owner"]) for r in out], [("completeness:total", "Ali"), ("completeness:PC-4", "Noor"), ("completeness:PC-5", "Ali")])
 
+	def test_delayed_launch_titles_get_one_advice_signal_and_no_other_effect(self):
+		pieces = [piece("PC-1", "Approved", title="Carrot tease"), piece("PC-2", "Script", title_ar="كاروت"), piece("PC-3", "Posted", title="Mango"), piece("PC-4", "Script", title="Lotus", archived=1)]
+		out = completeness_check.decide(pieces, [], TODAY)
+		self.assertEqual([(r["key"], r["level"], r["ids"]) for r in out], [("completeness:delayed-titles", "warn", {"count": 2})])
+
 	def test_a_caption_row_reads_the_posts_when_they_are_given(self):
 		rows = [row("caption", "In review")]
 		p = piece("PC-1", "In review")

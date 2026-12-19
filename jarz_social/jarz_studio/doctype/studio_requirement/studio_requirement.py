@@ -8,7 +8,7 @@ from frappe.model.document import Document
 
 from jarz_social.services.studio import actor, flags, requirements
 
-ROW_FIELDS = ("name", "stage", "format", "use", "field", "mode", "valid_from", "note", "archived")
+ROW_FIELDS = ("name", "stage", "format", "use", "field", "mode", "scope", "valid_from", "note", "archived")
 
 
 def _row(doc):

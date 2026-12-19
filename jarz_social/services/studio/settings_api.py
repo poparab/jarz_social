@@ -166,12 +166,12 @@ def requirements() -> list[dict]:
 	return [requirement_service.wire(r) for r in rows]
 
 
-def requirement_set(requirement_id=None, stage=None, format=None, use=None, field=None, mode=None, valid_from=None, note=None, archived=None) -> dict:
+def requirement_set(requirement_id=None, stage=None, format=None, use=None, field=None, mode=None, valid_from=None, note=None, archived=None, scope=None) -> dict:
 	"""Add a requirement row, or archive (or un-archive) one by ``requirement_id``. A row is never deleted and its stage,
 	format, use, field, mode and date are never rewritten here: archive it and add a new one."""
 	if requirement_id:
 		rid = str(requirement_id).strip()
-		if any(v not in (None, "") for v in (stage, format, use, field, mode, valid_from)):
+		if any(v not in (None, "") for v in (stage, format, use, field, mode, valid_from, scope)):
 			raise StudioValidationError(
 				"A saved requirement only takes archived and note. To change it, archive it and add a new one.", field="requirement_id"
 			)
@@ -191,6 +191,7 @@ def requirement_set(requirement_id=None, stage=None, format=None, use=None, fiel
 		"use": use or None,
 		"field": _need(field, "field"),
 		"mode": _need(mode, "mode"),
+		"scope": scope or requirement_service.SCOPE_FROM,
 		"valid_from": _need(valid_from, "valid_from"),
 		"note": (str(note).strip() or None) if note else None,
 		"archived": 1 if archived else 0,

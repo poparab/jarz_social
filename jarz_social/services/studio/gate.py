@@ -420,7 +420,7 @@ def requirement_problems(piece: Mapping[str, Any], to_stage: str, facts: Mapping
 	if to_stage == requirements.STRUCTURE_FROM:
 		labels += [f for f in requirements.STRUCTURE_FIELDS if requirements.is_missing(f, p)]
 	rest: list[dict] = []
-	for m in requirements.blocking(p, to_stage, requirements.DEFAULT_ROWS if rows is None else rows, facts.get("today"), posts):
+	for m in requirements.blocking(p, to_stage, requirements.DEFAULT_ROWS if rows is None else rows, facts.get("today"), posts, entering=True):
 		if m["code"] == requirements.LABELS_CODE:
 			labels.append(m["field"])
 		else:

@@ -46,6 +46,14 @@ class TestRequirements(Rows):
 		self.assertEqual(again["mode"], "Warn")
 		self.assertEqual(len(api.requirements()), 2)
 
+	def test_scope_defaults_to_cumulative_and_can_be_entering_only(self):
+		self.assertEqual(self.new()["scope"], "From this stage on")
+		out = self.new(field="script", scope="Only entering this stage")
+		assert_matches_shape(out, "settings.requirement_set")
+		self.assertEqual(out["scope"], "Only entering this stage")
+		self.assertIsNone(self.new(field="layer", scope="Sometimes"))
+		self.assertFails("VALIDATION", 422)
+
 	def test_archive_and_unarchive_by_id_only_and_a_saved_row_is_not_rewritten(self):
 		rid = self.new()["id"]
 		out = api.requirement_set(requirement_id=rid, archived=True, request_id=self.rid())
@@ -86,14 +94,18 @@ class TestRequirements(Rows):
 
 
 class TestSeed(Rows):
-	def test_seed_adds_the_five_label_rows_once_and_never_touches_an_existing_one(self):
+	def test_seed_adds_the_ten_rows_once_and_never_touches_an_existing_one(self):
+		labels = ["persona", "situation", "layer", "level", "flavours"]
 		out = requirements.seed_requirements()
-		self.assertEqual(out["created"], ["persona", "situation", "layer", "level", "flavours"])
+		self.assertEqual(out["created"], labels + labels)
 		rows = self.site.rows("Studio Requirement")
-		self.assertEqual({(r["stage"], r["mode"], r["valid_from"]) for r in rows}, {("Script", "Block", date(2026, 12, 19))})
+		self.assertEqual(
+			{(r["stage"], r["mode"], r["scope"], r["valid_from"]) for r in rows},
+			{("Script", "Block", "Only entering this stage", date(2026, 12, 19)), ("To shoot", "Warn", "From this stage on", date(2026, 12, 19))},
+		)
 		self.site.row("Studio Requirement", rows[0]["name"])["archived"] = 1  # the founder archived one
 		again = requirements.seed_requirements()
-		self.assertEqual((again["created"], len(self.site.rows("Studio Requirement"))), ([], 5))
+		self.assertEqual((again["created"], len(self.site.rows("Studio Requirement"))), ([], 10))
 
 	def test_an_empty_table_means_the_seed_rows_and_archived_rows_mean_no_requirement(self):
 		self.assertEqual(requirements.rows_or_default(), list(requirements.DEFAULT_ROWS))

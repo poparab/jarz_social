@@ -5,6 +5,7 @@ stage (Warn and Block rows both; ``requirements.missing``) and writes warnings f
 rows replaced on every run, so the list shrinks as pieces are completed):
 
 * one aggregate signal a day: "N pieces miss required data", with the count per field;
+* one advice signal when titles name a delayed launch (never refused anywhere);
 * one signal per piece at In review, Approved or Scheduled (those matter most: they are about to go out).
 
 Only reads pieces and writes signals, so it runs in Shadow too. The ``caption`` field is judged only when a row asks for it.
@@ -18,7 +19,7 @@ from typing import Any, Iterable, Mapping
 
 import frappe
 
-from jarz_social.services.studio import lifecycle_facts, requirements, words
+from jarz_social.services.studio import blocked_terms, lifecycle_facts, requirements, words
 from jarz_social.services.studio.jobs import base
 
 SRC = "jobs-completeness"
@@ -40,10 +41,13 @@ def decide(
 	rows = list(requirements.DEFAULT_ROWS if rows is None else rows)
 	per_field: Counter = Counter()
 	short = 0
+	delayed = 0
 	out: list[dict] = []
 	for p in sorted(pieces, key=lambda r: str(r.get("name"))):
 		if requirements.exempt(p):
 			continue
+		if blocked_terms.delayed(p.get("title")) or blocked_terms.delayed(p.get("title_ar")):
+			delayed += 1
 		miss = requirements.missing(p, p.get("stage"), rows, today, None if posts is None else posts.get(p["name"], []))
 		if not miss:
 			continue
@@ -64,6 +68,16 @@ def decide(
 					"ids": {"piece": p["name"]},
 				}
 			)
+	if delayed:  # advice only: nothing refuses a delayed-launch title (Carrot is in production)
+		out.append(
+			{
+				"key": "completeness:delayed-titles",
+				"level": "warn",
+				"text": words.line("sig.title_delayed", n=delayed),
+				"owner": "Ali",
+				"ids": {"count": delayed},
+			}
+		)
 	if short:
 		counts = words.joined(
 			[f"{words.term('reqfield', f)} {per_field[f]}" for f in requirements.FIELDS if per_field[f]],
@@ -131,7 +145,7 @@ def _run(ctx: base.Ctx) -> None:
 	pieces, rows, posts = load()
 	ctx.count("checked", len(pieces))
 	out = decide(pieces, rows, ctx.today, posts)
-	ctx.count("flagged", sum(1 for r in out if r["key"] != "completeness:total"))
+	ctx.count("flagged", sum(1 for r in out if r["key"] not in ("completeness:total", "completeness:delayed-titles")))
 	base.write_signals(SRC, out, ctx.today, ctx)
 
 

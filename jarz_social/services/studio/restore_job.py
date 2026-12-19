@@ -17,7 +17,7 @@ from jarz_social.services.studio import blocked_terms, content, label_job, piece
 
 PIECE = "Studio Piece"
 ERROR_ROWS_SHOWN = label_job.ERROR_ROWS_SHOWN
-BLOCKED_TITLE = blocked_terms.BLOCKED_TITLE  # kept here for callers that read it from this module
+BLOCKED_TITLE = blocked_terms.RESTORE_BLOCKED  # kept here for callers that read it from this module
 BLOCKED_WHY = blocked_terms.BLOCKED_WHY
 
 

@@ -5,8 +5,9 @@
   "use": null,
   "field": "persona",
   "mode": "Block",
+  "scope": "Only entering this stage",
   "valid_from": "2026-12-19",
-  "note": "Today's Idea to Script check (19 Dec 2026).",
+  "note": "Today's Idea to Script check (19 Dec 2026): checked on the move into Script only.",
   "archived": 0
  },
  {
@@ -15,8 +16,9 @@
   "use": null,
   "field": "situation",
   "mode": "Block",
+  "scope": "Only entering this stage",
   "valid_from": "2026-12-19",
-  "note": "Today's Idea to Script check (19 Dec 2026).",
+  "note": "Today's Idea to Script check (19 Dec 2026): checked on the move into Script only.",
   "archived": 0
  },
  {
@@ -25,8 +27,9 @@
   "use": null,
   "field": "layer",
   "mode": "Block",
+  "scope": "Only entering this stage",
   "valid_from": "2026-12-19",
-  "note": "Today's Idea to Script check (19 Dec 2026).",
+  "note": "Today's Idea to Script check (19 Dec 2026): checked on the move into Script only.",
   "archived": 0
  },
  {
@@ -35,8 +38,9 @@
   "use": null,
   "field": "level",
   "mode": "Block",
+  "scope": "Only entering this stage",
   "valid_from": "2026-12-19",
-  "note": "Today's Idea to Script check (19 Dec 2026).",
+  "note": "Today's Idea to Script check (19 Dec 2026): checked on the move into Script only.",
   "archived": 0
  },
  {
@@ -45,8 +49,64 @@
   "use": null,
   "field": "flavours",
   "mode": "Block",
+  "scope": "Only entering this stage",
   "valid_from": "2026-12-19",
-  "note": "Today's Idea to Script check (19 Dec 2026).",
+  "note": "Today's Idea to Script check (19 Dec 2026): checked on the move into Script only.",
+  "archived": 0
+ },
+ {
+  "stage": "To shoot",
+  "format": null,
+  "use": null,
+  "field": "persona",
+  "mode": "Warn",
+  "scope": "From this stage on",
+  "valid_from": "2026-12-19",
+  "note": "Reported by the daily check on pieces past Script; refuses nothing.",
+  "archived": 0
+ },
+ {
+  "stage": "To shoot",
+  "format": null,
+  "use": null,
+  "field": "situation",
+  "mode": "Warn",
+  "scope": "From this stage on",
+  "valid_from": "2026-12-19",
+  "note": "Reported by the daily check on pieces past Script; refuses nothing.",
+  "archived": 0
+ },
+ {
+  "stage": "To shoot",
+  "format": null,
+  "use": null,
+  "field": "layer",
+  "mode": "Warn",
+  "scope": "From this stage on",
+  "valid_from": "2026-12-19",
+  "note": "Reported by the daily check on pieces past Script; refuses nothing.",
+  "archived": 0
+ },
+ {
+  "stage": "To shoot",
+  "format": null,
+  "use": null,
+  "field": "level",
+  "mode": "Warn",
+  "scope": "From this stage on",
+  "valid_from": "2026-12-19",
+  "note": "Reported by the daily check on pieces past Script; refuses nothing.",
+  "archived": 0
+ },
+ {
+  "stage": "To shoot",
+  "format": null,
+  "use": null,
+  "field": "flavours",
+  "mode": "Warn",
+  "scope": "From this stage on",
+  "valid_from": "2026-12-19",
+  "note": "Reported by the daily check on pieces past Script; refuses nothing.",
   "archived": 0
  }
 ]

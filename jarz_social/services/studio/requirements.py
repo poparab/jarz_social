@@ -38,6 +38,9 @@ FIELDS = ("persona", "situation", "layer", "level", "flavours", "title_ar", "scr
 LABEL_FIELDS = ("persona", "situation", "layer", "level", "flavours")  # judged by content.missing_labels
 STRUCTURE_FIELDS = ("format", "use")  # always needed to move into Script (the row filters read them)
 MODES = ("Warn", "Block")
+SCOPE_FROM = "From this stage on"  # cumulative: the stage and every later one (the default)
+SCOPE_ENTER = "Only entering this stage"  # checked on the move INTO the stage only, never later, never on an edit
+SCOPES = (SCOPE_FROM, SCOPE_ENTER)
 WARN, BLOCK = MODES
 LABELS_CODE = "labels_missing"
 REQUIREMENT_CODE = "requirement_missing"
@@ -57,7 +60,7 @@ def _seed_rows() -> tuple[dict, ...]:
 
 DEFAULT_ROWS: tuple[dict, ...] = _seed_rows()
 
-ROW_FIELDS = ["name", "stage", "format", "use", "field", "mode", "valid_from", "note", "archived"]
+ROW_FIELDS = ["name", "stage", "format", "use", "field", "mode", "scope", "valid_from", "note", "archived"]
 
 
 # ------------------------------------------------------------------ pure: what a piece is missing
@@ -105,14 +108,18 @@ def is_missing(field: str, piece: Mapping[str, Any], posts=None) -> bool:
 	return False
 
 
-def applies(row: Mapping[str, Any], stage: str, fmt: str | None, use: str | None, on) -> bool:
-	"""The row is in force for a piece of this format and use at ``stage`` on day ``on``."""
+def applies(row: Mapping[str, Any], stage: str, fmt: str | None, use: str | None, on, entering: bool = False) -> bool:
+	"""The row is in force for a piece of this format and use at ``stage`` on day ``on``. A row of scope "Only entering this
+	stage" is in force only when ``entering`` (the move into its stage); a cumulative row is in force at its stage and later."""
 	if row.get("archived") or stage not in STAGES or row.get("stage") not in STAGES:
 		return False
 	vf = to_date(row.get("valid_from"))
 	if vf is None or vf > to_date(on):
 		return False
-	if STAGES.index(row["stage"]) > STAGES.index(stage):
+	if row.get("scope") == SCOPE_ENTER:
+		if not entering or row["stage"] != stage:
+			return False
+	elif STAGES.index(row["stage"]) > STAGES.index(stage):
 		return False
 	if not blank(row.get("format")) and row["format"] != fmt:
 		return False
@@ -121,15 +128,16 @@ def applies(row: Mapping[str, Any], stage: str, fmt: str | None, use: str | None
 	return row.get("field") in FIELDS and row.get("mode") in MODES
 
 
-def required_fields(piece: Mapping[str, Any], stage: str, rows: Iterable[Mapping[str, Any]] | None, on=None) -> dict[str, str]:
-	"""``{field: mode}`` the piece must have at ``stage`` on day ``on``; Block wins where two rows ask for one field."""
+def required_fields(piece: Mapping[str, Any], stage: str, rows: Iterable[Mapping[str, Any]] | None, on=None, entering: bool = False) -> dict[str, str]:
+	"""``{field: mode}`` the piece must have at ``stage`` on day ``on``; Block wins where two rows ask for one field.
+	``entering``: the move into ``stage`` is being judged, so the "Only entering this stage" rows count too."""
 	if exempt(piece, stage) or stage not in STAGES:
 		return {}
 	rows = DEFAULT_ROWS if rows is None else rows
 	on = to_date(on) or _today()
 	out: dict[str, str] = {}
 	for r in rows:
-		if not applies(r, stage, piece.get("format"), piece.get("use"), on):
+		if not applies(r, stage, piece.get("format"), piece.get("use"), on, entering):
 			continue
 		f = r["field"]
 		if f == "flavours" and piece.get("no_flavour"):
@@ -139,10 +147,10 @@ def required_fields(piece: Mapping[str, Any], stage: str, rows: Iterable[Mapping
 	return out
 
 
-def missing(piece: Mapping[str, Any], stage: str, rows: Iterable[Mapping[str, Any]] | None, on=None, posts=None) -> list[dict]:
+def missing(piece: Mapping[str, Any], stage: str, rows: Iterable[Mapping[str, Any]] | None, on=None, posts=None, entering: bool = False) -> list[dict]:
 	"""What the piece lacks of what is required at ``stage``: ``[{field, mode, code, message}]`` in the order of ``FIELDS``.
 	``code`` is ``labels_missing`` for the label fields (the old code) and ``requirement_missing`` for the rest."""
-	req = required_fields(piece, stage, rows, on)
+	req = required_fields(piece, stage, rows, on, entering)
 	out = []
 	for f in FIELDS:
 		if f in req and is_missing(f, piece, posts):
@@ -157,12 +165,12 @@ def missing(piece: Mapping[str, Any], stage: str, rows: Iterable[Mapping[str, An
 	return out
 
 
-def blocking(piece, stage, rows, on=None, posts=None) -> list[dict]:
-	return [m for m in missing(piece, stage, rows, on, posts) if m["mode"] == BLOCK]
+def blocking(piece, stage, rows, on=None, posts=None, entering: bool = False) -> list[dict]:
+	return [m for m in missing(piece, stage, rows, on, posts, entering) if m["mode"] == BLOCK]
 
 
 def made_worse(before: Mapping[str, Any], after: Mapping[str, Any], stage: str, rows, on=None) -> list[str]:
-	"""Block fields required at ``stage`` that the edit EMPTIED: present before, missing after. A field that was already
+	"""Cumulative Block fields required at ``stage`` that the edit EMPTIED (an "Only entering" row never counts on an edit): present before, missing after. A field that was already
 	missing and stays missing does not count, so an edit never fails because the piece was already incomplete. ``caption``
 	is a post field and is never judged here."""
 	req = required_fields(after, stage, rows, on)
@@ -177,11 +185,13 @@ def made_worse(before: Mapping[str, Any], after: Mapping[str, Any], stage: str, 
 
 
 def _norm(v):
+	if v == SCOPE_FROM:
+		return None
 	return None if v in (None, "") else (to_date(v).isoformat() if isinstance(v, (date, datetime)) else v)
 
 
 def row_key(row: Mapping[str, Any]) -> tuple:
-	return (row.get("stage"), row.get("format") or None, row.get("use") or None, row.get("field"))
+	return (row.get("stage"), row.get("format") or None, row.get("use") or None, row.get("field"), row.get("scope") or SCOPE_FROM)
 
 
 def row_errors(row: Mapping[str, Any], others: Iterable[Mapping[str, Any]] = ()) -> list[str]:
@@ -194,6 +204,8 @@ def row_errors(row: Mapping[str, Any], others: Iterable[Mapping[str, Any]] = ())
 		out.append("The field must be one of: " + ", ".join(FIELDS) + ".")
 	if row.get("mode") not in MODES:
 		out.append("The mode must be Warn or Block.")
+	if not blank(row.get("scope")) and row["scope"] not in SCOPES:
+		out.append("The scope must be one of: " + ", ".join(SCOPES) + ".")
 	if not blank(row.get("format")) and row["format"] not in content.FORMATS:
 		out.append("The format must be blank or one of: " + ", ".join(content.FORMATS) + ".")
 	if not blank(row.get("use")) and row["use"] not in content.USES:
@@ -213,7 +225,7 @@ def edit_errors(before: Mapping[str, Any] | None, after: Mapping[str, Any], is_f
 	(A new row needs no check here.)"""
 	if before is None or is_founder:
 		return []
-	for f in ("stage", "format", "use", "field", "mode", "valid_from"):
+	for f in ("stage", "format", "use", "field", "mode", "scope", "valid_from"):
 		if _norm(before.get(f)) != _norm(after.get(f)):
 			return ["Only the Founder can change an existing requirement; archive it and add a new one instead."]
 	return []
@@ -229,6 +241,7 @@ def wire(row: Mapping[str, Any]) -> dict:
 		"use": row.get("use") or None,
 		"field": row.get("field"),
 		"mode": row.get("mode"),
+		"scope": row.get("scope") or SCOPE_FROM,
 		"valid_from": vf.isoformat() if vf else None,
 		"note": row.get("note") or None,
 		"archived": bool(row.get("archived")),

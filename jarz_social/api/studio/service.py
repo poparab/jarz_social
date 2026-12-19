@@ -233,9 +233,10 @@ def requirement_set(
 	valid_from: date | None = None,
 	note: str | None = None,
 	archived: bool | None = None,
+	scope: str | None = None,
 	request_id: str = "",
 ):
-	return service_plan.requirement_set(requirement_id, from_stage, format, use, field, mode, valid_from, note, archived)
+	return service_plan.requirement_set(requirement_id, from_stage, format, use, field, mode, valid_from, note, archived, scope)
 
 
 @studio_endpoint(roles=BOT, write=True, idempotent=True)

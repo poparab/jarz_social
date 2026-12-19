@@ -11,6 +11,7 @@
   "use",
   "field",
   "mode",
+  "scope",
   "valid_from",
   "note",
   "archived"
@@ -57,6 +58,15 @@
    "reqd": 1,
    "in_list_view": 1,
    "description": "Warn shows on Today. Block also refuses the move."
+  },
+  {
+   "fieldname": "scope",
+   "fieldtype": "Select",
+   "label": "Scope",
+   "options": "From this stage on\nOnly entering this stage",
+   "default": "From this stage on",
+   "reqd": 1,
+   "description": "Only entering this stage: checked on the move into the stage, never on later moves or edits."
   },
   {
    "fieldname": "valid_from",
