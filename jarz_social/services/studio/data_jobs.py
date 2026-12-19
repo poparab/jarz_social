@@ -221,7 +221,7 @@ def _restore_archived(dry_run: bool, rows=None, **_params) -> dict:
 register(
 	"restore_archived",
 	_restore_archived,
-	FOUNDER,
+	BOT_AFTER_PREVIEW,
 	max_items=200,
 	params={"rows": {"type": "list", "required": True}},
 )

@@ -16,6 +16,7 @@ MODULES = (
 	"reconcile",
 	"used_check",
 	"caption_check",
+	"completeness_check",
 	"health",
 )
 

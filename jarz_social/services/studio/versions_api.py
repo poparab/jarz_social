@@ -10,7 +10,7 @@ import html
 
 import frappe
 
-from jarz_social.services.studio import actor, approval, gate, lifecycle, notify, paging, ratings, words
+from jarz_social.services.studio import actor, approval, blocked_terms, gate, lifecycle, notify, paging, ratings, words
 from jarz_social.services.studio.publish import story_bake
 from jarz_social.services.studio import assets as asset_rules
 from jarz_social.services.studio import flags as flags_rules
@@ -128,6 +128,8 @@ def add(
 		raise StudioNotPermittedError(story_errors[0])
 	if kind not in version_rules.KINDS:
 		raise StudioValidationError("kind must be video, static, carousel or story.", field="kind")
+	if blocked_terms.found(title):
+		raise StudioValidationError(words.line("piece.title_blocked", term=blocked_terms.found(title).strip()), field="title")
 	group, version_lang = _variant_args(piece_id, variant_group, lang)
 	media_ids = _list_of(media_ids, "media_ids")
 	frames, frame_lines = story_bake.split_frames(_list_of(frames, "frames"))

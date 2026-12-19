@@ -12,6 +12,7 @@ import frappe
 
 from jarz_social.services.studio import (
 	actor,
+	blocked_terms,
 	content,
 	derived,
 	lifecycle,
@@ -19,6 +20,7 @@ from jarz_social.services.studio import (
 	notify,
 	paging,
 	paid_cycle,
+	requirements,
 	tasks_api,
 	words,
 )
@@ -930,6 +932,12 @@ def create(values: dict, extra: dict | None = None) -> dict:
 	elif actor.CREATOR in loader.roles and not actor.can_review(loader.roles) and loader.me:
 		data["assignee"] = loader.me  # a creator's own piece stays theirs to edit
 	data.update({k: v for k, v in (extra or {}).items() if v not in (None, "")})
+	_refuse_blocked_title(data.get("title"), data.get("title_ar"))
+	lacking = [m["field"] for m in requirements.blocking(data, "Idea", requirements.rows_or_default()) if m["field"] != "caption"]
+	if lacking:  # a Block row at Idea: the piece is born with it
+		raise StudioValidationError(
+			words.line("gate.requirement_missing", field=words.joined(words.term("reqfield", f) for f in lacking)), field=lacking[0]
+		)
 	doc = frappe.get_doc(data)
 	doc.insert(ignore_permissions=True)
 	return piece_full(doc.name, loader)
@@ -950,6 +958,7 @@ def update(piece_id, fields, base_modified=None) -> dict:
 	_check_stale(row, base_modified, loader)
 	doc = frappe.get_doc(PIECE, piece_id)
 	changed = set()
+	before = _requirement_view(doc)
 
 	def put(field, value):
 		if (doc.get(field) or None) != (value or None):
@@ -960,6 +969,8 @@ def update(piece_id, fields, base_modified=None) -> dict:
 		if f in ("title", "title_ar", "series", "lane", "batch", "own_text", "ad_copy", "note", "why"):
 			if f == "title":
 				_need(v, "fields")
+			if f in ("title", "title_ar") and v:
+				_refuse_blocked_title(v)
 			put(f, (str(v).strip() or None) if v is not None else None)
 		elif f == "use":
 			use = _choice(v, content.USES, "use")
@@ -996,6 +1007,12 @@ def update(piece_id, fields, base_modified=None) -> dict:
 	errors = content.conflicts_of(doc.get("format"), doc.get("use"))
 	if errors:
 		raise StudioValidationError(errors[0], field="fields")
+	emptied = requirements.made_worse(before, _requirement_view(doc), doc.get("stage"), requirements.rows_or_default())
+	if emptied:  # never make it worse: an edit may not blank what the stage requires, but may leave an old gap alone
+		raise StudioValidationError(
+			words.line("piece.requirement_blank", field=words.joined(words.term("reqfield", f) for f in emptied), stage=words.term("stage", doc.get("stage"))),
+			field="fields",
+		)
 	if {"angle", "hook"} & set(fields):
 		errors = paid_cycle.label_errors(doc.get("angle"), doc.get("hook"))
 		if errors:
@@ -1004,6 +1021,34 @@ def update(piece_id, fields, base_modified=None) -> dict:
 	if changed & set(STALE_FIELDS):
 		_mark_script_stale(piece_id)
 	return piece_full(piece_id, loader)
+
+
+def _refuse_blocked_title(*texts) -> None:
+	"""A title (or Arabic title) may not show Lotus or a delayed launch (``blocked_terms``)."""
+	for t in texts:
+		hit = blocked_terms.found(t)
+		if hit:
+			raise StudioValidationError(words.line("piece.title_blocked", term=hit.strip()), field="title")
+
+
+def _requirement_view(doc) -> dict:
+	"""The piece fields the requirements read, as plain values (``flavours`` as names)."""
+	return {
+		"title_ar": doc.get("title_ar"),
+		"persona": doc.get("persona"),
+		"situation": doc.get("situation"),
+		"layer": doc.get("layer"),
+		"level": doc.get("level"),
+		"no_flavour": doc.get("no_flavour"),
+		"flavours": [r.get("flavour") for r in doc.get("flavours") or []],
+		"script_opening": doc.get("script_opening"),
+		"script_lines": [{"line": r.get("line")} for r in doc.get("script_lines") or []],
+		"format": doc.get("format"),
+		"use": doc.get("use"),
+		"stage": doc.get("stage"),
+		"archived": doc.get("archived"),
+		"parked": doc.get("parked"),
+	}
 
 
 def _apply_script(doc, script, changed):

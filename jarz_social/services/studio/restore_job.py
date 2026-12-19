@@ -11,18 +11,14 @@ refusal, the format rule). The stage never changes.
 
 from __future__ import annotations
 
-import re
-
 import frappe
 
-from jarz_social.services.studio import content, label_job, pieces_api
+from jarz_social.services.studio import blocked_terms, content, label_job, pieces_api
 
 PIECE = "Studio Piece"
 ERROR_ROWS_SHOWN = label_job.ERROR_ROWS_SHOWN
-BLOCKED_TITLE = re.compile(
-	r"lotus|لوتس|carrot|كاروت|apple\s*pie|hot\s*chocolate\s*cups?|cookie\s*jar", re.IGNORECASE
-)
-BLOCKED_WHY = "The title shows Lotus or a delayed launch (Carrot Cheesecake, Apple Pie Crumble, Hot chocolate cups, Cookie Jar)."
+BLOCKED_TITLE = blocked_terms.BLOCKED_TITLE  # kept here for callers that read it from this module
+BLOCKED_WHY = blocked_terms.BLOCKED_WHY
 
 
 def _clean_row(row):

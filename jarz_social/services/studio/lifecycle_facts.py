@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import frappe
 
+from jarz_social.services.studio import requirements
 from jarz_social.services.studio import settings as studio_settings
 from jarz_social.services.studio import shoot, verdicts
 from jarz_social.services.studio.lookups import FLAVOUR_FIELDS, bulk, child_rows
@@ -87,6 +88,7 @@ def load_facts_many(piece_names, pieces: dict | None = None, reader=None) -> dic
 	banned, claims = _banned_words(), _claims()
 	shots = _shots(names)
 	flavours = _flavours(have, names, reader)
+	reqs = requirements.load_rows()  # None = the table is not there or never seeded: the gate falls back to the seed rows
 	return {
 		n: {
 			"piece": have[n],
@@ -100,6 +102,7 @@ def load_facts_many(piece_names, pieces: dict | None = None, reader=None) -> dic
 			"claims": [dict(c) for c in claims],
 			"shots": shots.get(n, []),
 			"flavours": flavours.get(n, []),
+			"requirements": reqs,
 		}
 		for n in names
 	}

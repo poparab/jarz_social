@@ -77,6 +77,7 @@ class TestTables(unittest.TestCase):
 			"scstatus": ("Not started", "Filling", "Ready", "Reviewed"),
 			"work": ("Script", "To shoot", "To edit"),
 			"team": ("creators", "claude"),
+			"reqfield": ("persona", "situation", "layer", "level", "flavours", "title_ar", "script", "caption"),
 		}.items():
 			for v in values:
 				self.assertIn(f"{prefix}.{v}", ar_words.TEXT)

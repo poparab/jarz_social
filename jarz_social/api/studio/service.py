@@ -223,6 +223,22 @@ def rule_set(
 
 
 @studio_endpoint(roles=BOT, write=True, idempotent=True)
+def requirement_set(
+	requirement_id: str | None = None,
+	from_stage: str | None = None,
+	format: str | None = None,
+	use: str | None = None,
+	field: str | None = None,
+	mode: str | None = None,
+	valid_from: date | None = None,
+	note: str | None = None,
+	archived: bool | None = None,
+	request_id: str = "",
+):
+	return service_plan.requirement_set(requirement_id, from_stage, format, use, field, mode, valid_from, note, archived)
+
+
+@studio_endpoint(roles=BOT, write=True, idempotent=True)
 def shoot_upsert(
 	source_key: str | None = None,
 	shoot_id: str | None = None,

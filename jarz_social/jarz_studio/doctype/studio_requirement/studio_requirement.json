@@ -1,0 +1,115 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "REQ-.#####",
+ "creation": "2026-12-19 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "stage",
+  "format",
+  "use",
+  "field",
+  "mode",
+  "valid_from",
+  "note",
+  "archived"
+ ],
+ "fields": [
+  {
+   "fieldname": "stage",
+   "fieldtype": "Select",
+   "label": "From stage",
+   "options": "\nIdea\nScript\nTo shoot\nTo edit\nIn review\nApproved\nScheduled\nPosted\nRead",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Required from this stage and every later one."
+  },
+  {
+   "fieldname": "format",
+   "fieldtype": "Select",
+   "label": "Format",
+   "options": "\nreel\ntrial\nstatic\ncarousel\nstory",
+   "description": "Blank = every format.",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "use",
+   "fieldtype": "Select",
+   "label": "Use",
+   "options": "\nFeed only\nFeed + paid\nTrial only\nTrial + paid\nPaid only\nStories only",
+   "description": "Blank = every use."
+  },
+  {
+   "fieldname": "field",
+   "fieldtype": "Select",
+   "label": "Field",
+   "options": "\npersona\nsituation\nlayer\nlevel\nflavours\ntitle_ar\nscript\ncaption",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "mode",
+   "fieldtype": "Select",
+   "label": "Mode",
+   "options": "Warn\nBlock",
+   "default": "Warn",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Warn shows on Today. Block also refuses the move."
+  },
+  {
+   "fieldname": "valid_from",
+   "fieldtype": "Date",
+   "label": "Valid from",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "archived",
+   "fieldtype": "Check",
+   "label": "Archived",
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-19 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "name": "Studio Requirement",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1
+  }
+ ],
+ "search_fields": "field,stage",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

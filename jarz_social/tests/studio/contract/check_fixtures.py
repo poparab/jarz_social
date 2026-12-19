@@ -1776,6 +1776,29 @@ ENDPOINTS.update({
 })
 # ==== END studio-jobs-api ====
 
+# ==== BEGIN studio-requirements-api (additive; docs/CONTRACT_NOTE_requirements.md). Marketing repo: copy this block as it stands. ====
+ENUMS.update({
+    "RequirementField": ["persona", "situation", "layer", "level", "flavours", "title_ar", "script", "caption"],
+    "RequirementMode": ["Warn", "Block"],
+})
+S("Requirement", """
+id: str
+from_stage: Stage       # required from this stage and every later one
+format: str?            # null = every format
+use: str?               # null = every use
+field: RequirementField
+mode: RequirementMode   # Warn shows on Today; Block also refuses the move and an edit that empties the field
+valid_from: date
+note: str?
+archived: bool
+""")
+ENDPOINTS.update({
+    "settings.requirements": "[Requirement]",
+    "settings.requirement_set": "Requirement",
+    "service.requirement_set": "Requirement",
+})
+# ==== END studio-requirements-api ====
+
 # Fixtures that are not endpoint results: file -> type
 EXTRA_FIXTURES = {
     "errors.json": "map[ErrorExample]",

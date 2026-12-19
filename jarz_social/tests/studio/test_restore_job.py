@@ -52,14 +52,14 @@ class TestRestoreJob(unittest.TestCase):
 	def piece(self, pid):
 		return self.site.row("Studio Piece", pid)
 
-	def test_registered_for_the_founder_cap_200_both_languages(self):
+	def test_registered_bot_after_preview_cap_200_both_languages(self):
 		job = data_jobs.REGISTRY["restore_archived"]
-		self.assertEqual((job.apply_policy, job.max_items), (data_jobs.FOUNDER, 200))
+		self.assertEqual((job.apply_policy, job.max_items), (data_jobs.BOT_AFTER_PREVIEW, 200))
 		for lang in ("en", "ar"):
 			self.assertTrue(data_jobs.words.say("job.restore_archived.title", lang))
 			self.assertTrue(data_jobs.words.say("job.restore_archived.desc", lang))
 
-	def test_bot_previews_but_not_permitted_to_apply_founder_applies(self):
+	def test_bot_previews_and_applies_after_its_own_matching_preview(self):
 		rows = [{"piece_id": "PC-A1", "use": "Paid only"}]
 		run = self.preview(rows)
 		assert_matches_shape(run, "jobs.preview")
@@ -71,10 +71,7 @@ class TestRestoreJob(unittest.TestCase):
 		self.assertIn("thumb", it)
 		self.assertIn("verdict", it)
 		self.assertEqual(self.piece("PC-A1")["archived"], 1)  # a preview writes nothing
-		self.assertIsNone(self.apply(run["run_id"], rows))
-		assert_error_envelope(self.site.error, "NOT_PERMITTED")
-		self.founder()
-		done = self.apply(run["run_id"], rows)
+		done = self.apply(run["run_id"], rows)  # bot_after_preview (19 Dec 2026): the bot applies what it previewed
 		assert_matches_shape(done, "jobs.apply")
 		self.assertEqual(done["item_count"], 1)
 		p = self.piece("PC-A1")

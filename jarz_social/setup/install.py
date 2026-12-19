@@ -164,3 +164,11 @@ def after_migrate() -> None:
 		import frappe
 
 		frappe.log_error(title="jarz_social: seed_rules failed")
+	try:
+		from jarz_social.services.studio.requirements import seed_requirements
+
+		seed_requirements()  # adds the seed requirement rows once; an existing row (archived or not) is never touched
+	except Exception:
+		import frappe
+
+		frappe.log_error(title="jarz_social: seed_requirements failed")

@@ -24,6 +24,7 @@ Nothing here posts anything publicly. `actuals_pull` is the one job that opens a
 | `reconcile` | `50 * * * *` | yes | signals `jobs-reconcile` | nobody (signals) |
 | `used_check` | `15 5 * * *` | yes | signals `jobs-used` | nobody (signals) |
 | `caption_check` | `45 7 * * *` | yes | signals `jobs-captions` | nobody (signals) |
+| `completeness_check` | `50 7 * * *` | yes | signals `jobs-completeness` | nobody (signals) |
 | `job_health` | `*/30 * * * *` | yes (no alerts in Shadow) | job health signals | founder and lead when a job missed twice its interval |
 
 Check jobs replace the day's rows of their own `src` on every run: a problem that is fixed resolves, it is never

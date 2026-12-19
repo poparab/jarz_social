@@ -28,7 +28,7 @@ import hashlib
 import re
 from typing import Any, Iterable, Mapping
 
-from jarz_social.services.studio import content, words
+from jarz_social.services.studio import content, requirements, words
 from jarz_social.services.studio.common import blank, to_date
 
 STAGES = content.STAGES
@@ -405,13 +405,35 @@ def _flavour_names(piece) -> list:
 	return out
 
 
-def label_problems(piece: Mapping[str, Any]) -> list[dict]:
+def requirement_problems(piece: Mapping[str, Any], to_stage: str, facts: Mapping[str, Any] | None = None) -> list[dict]:
+	"""The Block requirements (``requirements.py``) the piece does not meet at ``to_stage``, which is every Block row of
+	that stage and of the stages before it. The label fields come as ONE ``labels_missing`` problem (with ``format`` and
+	``use``, always needed to move into Script); any other field is its own ``requirement_missing`` problem naming the field.
+	``facts["requirements"]``: the table rows (the loader sets it); without it the seed rows (today's old behaviour) apply.
+	A Warn row never refuses a move."""
+	facts = facts or {}
+	rows = facts.get("requirements")
+	posts = facts.get("posts") if "posts" in facts else None
 	p = dict(piece)
 	p["flavours"] = [{"flavour": f} for f in _flavour_names(piece)]
-	missing = content.missing_labels(p)
-	if not missing:
-		return []
-	return [problem("labels_missing", words.line("gate.labels_missing", missing=words.joined(missing, sep=words.line("sep.comma"))))]
+	labels: list[str] = []
+	if to_stage == requirements.STRUCTURE_FROM:
+		labels += [f for f in requirements.STRUCTURE_FIELDS if requirements.is_missing(f, p)]
+	rest: list[dict] = []
+	for m in requirements.blocking(p, to_stage, requirements.DEFAULT_ROWS if rows is None else rows, facts.get("today"), posts):
+		if m["code"] == requirements.LABELS_CODE:
+			labels.append(m["field"])
+		else:
+			rest.append({**problem(m["code"], m["message"]), "field": m["field"]})
+	out = []
+	if labels:
+		out.append(problem("labels_missing", words.line("gate.labels_missing", missing=words.joined(labels, sep=words.line("sep.comma")))))
+	return out + rest
+
+
+def label_problems(piece: Mapping[str, Any]) -> list[dict]:
+	"""The old Idea to Script label check: the ``labels_missing`` problem the seed rows give at Script."""
+	return [p for p in requirement_problems(piece, "Script") if p["code"] == "labels_missing"]
 
 
 def has_script(piece: Mapping[str, Any]) -> bool:
@@ -501,8 +523,9 @@ def gate_problems(piece, to_stage: str, facts: Mapping[str, Any] | None = None) 
 	vname = (ver or {}).get("name")
 	verdict = facts.get("verdict")
 
+	if to_i > cur_i:  # a move back (to In review) is not held up by missing data
+		out += requirement_problems(piece, to_stage, facts)
 	if to_stage == "Script":
-		out += label_problems(piece)
 		if not has_script(piece):
 			out.append(problem("script_missing", words.line("gate.script_missing")))
 		cap = gate_caption(piece, facts.get("posts"))[1]

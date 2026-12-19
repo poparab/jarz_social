@@ -30,6 +30,27 @@ def rule_set(
 	return service.rule_set(rule_key, value, valid_from, note)
 
 
+@studio_endpoint(roles=roles.LEAD_UP)
+def requirements():
+	return service.requirements()
+
+
+@studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
+def requirement_set(
+	requirement_id: str | None = None,
+	from_stage: str | None = None,
+	format: str | None = None,
+	use: str | None = None,
+	field: str | None = None,
+	mode: str | None = None,
+	valid_from: date | None = None,
+	note: str | None = None,
+	archived: bool | None = None,
+	request_id: str = "",
+):
+	return service.requirement_set(requirement_id, from_stage, format, use, field, mode, valid_from, note, archived)
+
+
 @studio_endpoint(roles=roles.PEOPLE_AND_BOT)
 def flavours():
 	return service.flavours()

@@ -1,0 +1,52 @@
+[
+ {
+  "stage": "Script",
+  "format": null,
+  "use": null,
+  "field": "persona",
+  "mode": "Block",
+  "valid_from": "2026-12-19",
+  "note": "Today's Idea to Script check (19 Dec 2026).",
+  "archived": 0
+ },
+ {
+  "stage": "Script",
+  "format": null,
+  "use": null,
+  "field": "situation",
+  "mode": "Block",
+  "valid_from": "2026-12-19",
+  "note": "Today's Idea to Script check (19 Dec 2026).",
+  "archived": 0
+ },
+ {
+  "stage": "Script",
+  "format": null,
+  "use": null,
+  "field": "layer",
+  "mode": "Block",
+  "valid_from": "2026-12-19",
+  "note": "Today's Idea to Script check (19 Dec 2026).",
+  "archived": 0
+ },
+ {
+  "stage": "Script",
+  "format": null,
+  "use": null,
+  "field": "level",
+  "mode": "Block",
+  "valid_from": "2026-12-19",
+  "note": "Today's Idea to Script check (19 Dec 2026).",
+  "archived": 0
+ },
+ {
+  "stage": "Script",
+  "format": null,
+  "use": null,
+  "field": "flavours",
+  "mode": "Block",
+  "valid_from": "2026-12-19",
+  "note": "Today's Idea to Script check (19 Dec 2026).",
+  "archived": 0
+ }
+]

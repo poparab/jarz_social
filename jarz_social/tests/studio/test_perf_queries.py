@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 from jarz_social.api.studio import calendar, inbox, paid, pieces, results, today
-from jarz_social.services.studio import rules, words
+from jarz_social.services.studio import requirements, rules, words
 from jarz_social.tests.studio import _perf_world as world
 from jarz_social.tests.studio._paid_world import PaidCase
 from jarz_social.tests.studio._querycount import QueryCounter
@@ -31,10 +31,10 @@ REGEN = bool(os.environ.get("JARZ_PERF_REGEN"))
 # The ceilings are what the batching reached on this data (the original aim was 25 for the first three and 20 for the
 # others); each is the number of distinct kinds of row the endpoint has to read, so a lower one would drop data.
 CALLS = {  # name: (who, call, contract shape, ceiling)
-	"inbox.to_approve": ("abdelrahman", lambda: inbox.to_approve(), "inbox.to_approve", 32),  # 1.15: the paid result of each piece (the linked ads) is 2 more flat reads
+	"inbox.to_approve": ("abdelrahman", lambda: inbox.to_approve(), "inbox.to_approve", 33),  # 1.15: the paid result of each piece (the linked ads) is 2 more flat reads; the requirement rows are 1 more
 	"pieces.board": ("ali", lambda: pieces.board(), "pieces.board", 25),
-	"pieces.get": ("ali", lambda: pieces.get(piece_id="PF-00001"), "pieces.get", 36),  # 1.15: the paid result and the variations of the piece are 3 more flat reads
-	"pieces.get story": ("ali", lambda: pieces.get(piece_id="PF-00004"), "pieces.get", 38),  # 1.15: as pieces.get
+	"pieces.get": ("ali", lambda: pieces.get(piece_id="PF-00001"), "pieces.get", 37),  # 1.15: the paid result and the variations of the piece are 3 more flat reads; the requirement rows are 1 more
+	"pieces.get story": ("ali", lambda: pieces.get(piece_id="PF-00004"), "pieces.get", 39),  # 1.15: as pieces.get
 	"paid.overview": ("abdelrahman", lambda: paid.overview(), "paid.overview", 20),
 	"calendar.range": ("ali", lambda: calendar.range(from_date="2026-11-01", to_date="2026-12-31"), "calendar.range", 20),
 	"results.by_piece": ("ali", lambda: results.by_piece(**{"from": "2026-11-01", "to": "2026-11-30"}), "results.by_piece", 20),
@@ -81,6 +81,7 @@ class TestContentReads(PaidCase):
 		who, fn, shape, _ = (CALLS.get(name) or EXTRA[name] + (0,))[:4]
 		self.login(who)
 		rules.clear_cache()  # a new request starts with no rules read
+		requirements.clear_cache()  # ... and no requirement rows
 		words.caller_lang()  # ... and finds the person's language in the site cache (not a query of the read)
 		self.site.response.clear()
 		with QueryCounter() as q:

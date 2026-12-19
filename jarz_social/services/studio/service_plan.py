@@ -21,6 +21,7 @@ from jarz_social.services.studio import (
 	paid,
 	reports,
 	reports_api,
+	requirements,
 	shoots_api,
 	tasks_api,
 )
@@ -192,6 +193,21 @@ def rule_set(rule_key, value, valid_from, note) -> dict:
 				field="valid_from",
 			)
 	return settings_api.rule_set(key, value, day, text(note) or "")
+
+
+def requirement_set(requirement_id, stage, format, use, field, mode, valid_from, note, archived) -> dict:
+	"""Add a requirement row or archive one (never deleted). The same row asked for twice is a repeat: the active row is returned."""
+	if not requirement_id and stage and field:
+		day = to_date(valid_from)
+		for row in frappe.get_all("Studio Requirement", fields=requirements.ROW_FIELDS, limit_page_length=0):
+			if (
+				not row.get("archived")
+				and requirements.row_key(row) == (stage, format or None, use or None, field)
+				and row.get("mode") == mode
+				and to_date(row.get("valid_from")) == day
+			):
+				return requirements.wire(row)
+	return settings_api.requirement_set(requirement_id, stage, format, use, field, mode, to_date(valid_from) if valid_from else None, text(note), archived)
 
 
 def _rule_wire(key) -> dict:

@@ -8,6 +8,7 @@ import frappe
 from jarz_social.services.studio import actor, notify, paging, words
 from jarz_social.services.studio import flavours as flavour_service
 from jarz_social.services.studio import options as option_lists
+from jarz_social.services.studio import requirements as requirement_service
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio.errors import (
 	StudioNotFoundError,
@@ -152,6 +153,55 @@ def rule_set(rule_key, value, valid_from, note="") -> dict:
 		raise StudioNotFoundError()
 	rule_service.set_rule(key, value, valid_from, note or "")
 	return _rule_wire_list([_one("Studio Rule", key, RULE_FIELDS)], today_cairo(), _roles())[0]
+
+
+# ---- requirements ----------------------------------------------------------------------------
+
+
+def requirements() -> list[dict]:
+	"""Every requirement row, archived ones too (an archived row is history), by stage, field and date."""
+	rows = frappe.get_all("Studio Requirement", fields=requirement_service.ROW_FIELDS, limit_page_length=0)
+	order = {s: i for i, s in enumerate(requirement_service.STAGES)}
+	rows.sort(key=lambda r: (order.get(r.get("stage"), 99), str(r.get("field")), str(r.get("valid_from"))))
+	return [requirement_service.wire(r) for r in rows]
+
+
+def requirement_set(requirement_id=None, stage=None, format=None, use=None, field=None, mode=None, valid_from=None, note=None, archived=None) -> dict:
+	"""Add a requirement row, or archive (or un-archive) one by ``requirement_id``. A row is never deleted and its stage,
+	format, use, field, mode and date are never rewritten here: archive it and add a new one."""
+	if requirement_id:
+		rid = str(requirement_id).strip()
+		if any(v not in (None, "") for v in (stage, format, use, field, mode, valid_from)):
+			raise StudioValidationError(
+				"A saved requirement only takes archived and note. To change it, archive it and add a new one.", field="requirement_id"
+			)
+		if archived is None and note is None:
+			raise StudioValidationError("Say what to change: archived or note.", field="archived")
+		_one("Studio Requirement", rid, ["name"])
+		doc = frappe.get_doc("Studio Requirement", rid)
+		if archived is not None:
+			doc.archived = 1 if archived else 0
+		if note is not None:
+			doc.note = str(note).strip() or None
+		doc.save(ignore_permissions=True)
+		return requirement_service.wire(_one("Studio Requirement", rid, requirement_service.ROW_FIELDS))
+	row = {
+		"stage": _need(stage, "from_stage"),
+		"format": format or None,
+		"use": use or None,
+		"field": _need(field, "field"),
+		"mode": _need(mode, "mode"),
+		"valid_from": _need(valid_from, "valid_from"),
+		"note": (str(note).strip() or None) if note else None,
+		"archived": 1 if archived else 0,
+	}
+	errors = requirement_service.row_errors(row, frappe.get_all("Studio Requirement", fields=requirement_service.ROW_FIELDS, limit_page_length=0))
+	if errors:
+		raise StudioValidationError(errors[0], field="from_stage" if "stage" in errors[0].lower() else "field")
+	doc = frappe.get_doc({"doctype": "Studio Requirement", **row})
+	doc.insert(ignore_permissions=True)
+	requirement_service.clear_cache()
+	return requirement_service.wire(_one("Studio Requirement", doc.name, requirement_service.ROW_FIELDS))
 
 
 # ---- flavours --------------------------------------------------------------------------------
