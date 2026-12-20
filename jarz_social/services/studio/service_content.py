@@ -1,4 +1,5 @@
-"""Ideas and pieces written by ``studio-bot`` (API_CONTRACT 3.18): ``ideas_propose`` and ``piece_upsert``.
+"""Ideas and pieces written by ``studio-bot`` (API_CONTRACT 3.18): ``ideas_propose``, ``piece_upsert`` and
+``piece_reject`` (1.20).
 
 Both call the services the app's own endpoints use (``ideas`` helpers, ``pieces_api.create`` / ``update`` /
 ``assign``) and add only what is the bot's: an idea's ``source`` is ``claude``, a piece is found by its key. A
@@ -10,8 +11,13 @@ from __future__ import annotations
 import frappe
 
 from jarz_social.services.studio import ideas as idea_service
-from jarz_social.services.studio import pieces_api
-from jarz_social.services.studio.errors import StudioNotFoundError, StudioValidationError
+from jarz_social.services.studio import pieces_api, rejected, words
+from jarz_social.services.studio.errors import (
+	StudioAlreadyDoneError,
+	StudioNotFoundError,
+	StudioNotPermittedError,
+	StudioValidationError,
+)
 from jarz_social.services.studio.service_common import (
 	MAX_IDEAS,
 	as_object,
@@ -157,3 +163,38 @@ def piece_upsert(piece_id, source_key, fields) -> dict:
 	if sent:
 		out = pieces_api.assign(name, sent)
 	return out or pieces_api.piece_full(name)
+
+
+# ---- reject (1.20) ---------------------------------------------------------------------------
+
+CLAUDE_PREFIX = "Claude: "  # the reason the app shows starts with it, so a rejection by the bot reads as Claude's
+BOT_KEEPS_STAGES = ("Scheduled", "Posted", "Read")  # the bot never rejects a piece that is going out or has gone out
+LIVE_POST_STATES = ("Scheduled", "Publishing", "Published")
+
+
+def piece_reject(piece_id, reason) -> dict:
+	"""The bot rejects a piece, as ``pieces.reject`` does (posts not gone out Cancelled, its Library files Retired,
+	the stage Rejected), inside tighter rules: a reason is required and is stored as ``Claude: <reason>``; never a
+	Scheduled, Posted or Read piece, nor one with a post that is scheduled, sending or published (NOT_PERMITTED:
+	the founder or lead decides those); nothing is deleted, and only the founder un-rejects (``pieces.unreject``)."""
+	piece_id = text(piece_id)
+	need(piece_id, "piece_id")
+	name = _find(piece_id, None)
+	why = text(reason)
+	if not why:
+		raise StudioValidationError(rejected.reason_errors(why)[0], field="reason")
+	stage = frappe.db.get_value(PIECE, name, "stage")
+	if stage == rejected.REJECTED:
+		raise StudioAlreadyDoneError()
+	if stage in BOT_KEEPS_STAGES:
+		raise StudioNotPermittedError(words.line("service.reject_stage", stage=words.term("stage", stage)))
+	posts = frappe.get_all(
+		"Social Post", filters={"studio_piece": name}, fields=["name", "status", "workflow_state"], limit_page_length=0
+	)
+	live = sorted(p["name"] for p in posts if (p.get("workflow_state") or p.get("status")) in LIVE_POST_STATES)
+	if live:
+		raise StudioNotPermittedError(words.line("service.reject_live_post", posts=", ".join(live)))
+	if not why.lower().startswith(CLAUDE_PREFIX.strip().lower()):
+		why = CLAUDE_PREFIX + why
+	rejected.reject(name, why, by_service=True)
+	return pieces_api.piece_full(name)

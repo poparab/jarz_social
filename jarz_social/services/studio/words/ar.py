@@ -184,6 +184,8 @@ TEXT = {
 	"post.video_by_hand": "الفيديو بينزل من الـ Studio، فمينفعش البوست ده يتنشر بالإيد.",
 	"piece.title_blocked": "العنوان فيه {term}. جارز خسرت حق اسم Lotus، فمفيش عنوان ينفع يبقى فيه (الـ flavour اسمه Speculoos).",
 	"sig.title_delayed": "{n} قطعة عنوانها فيه اسم منتج مأجّل (Carrot Cheesecake أو Apple Pie Crumble أو Hot chocolate cups أو Cookie Jar). راجع إنه المفروض يظهر.",
+	"service.reject_stage": "Claude مينفعش يرفض قطعة في مرحلة {stage}: هي نازلة أو نزلت خلاص. القرار ده للمؤسس أو الـ lead.",
+	"service.reject_live_post": "Claude مينفعش يرفض قطعة ليها بوست متجدول أو بيتبعت أو اتنشر ({posts}). القرار ده للمؤسس أو الـ lead.",
 	"piece.requirement_blank": "{field} مطلوب من مرحلة {stage} وما بعدها، فمينفعش يتفضّى.",
 	"gate.requirement_missing": "{field} لازم يتحدد الأول.",
 	"reqfield.persona": "الـ persona", "reqfield.situation": "الموقف", "reqfield.layer": "الـ layer", "reqfield.level": "مستوى الوعي",

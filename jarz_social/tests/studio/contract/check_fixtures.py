@@ -1801,6 +1801,12 @@ ENDPOINTS.update({
 })
 # ==== END studio-requirements-api ====
 
+# ==== BEGIN studio-bot-reject-api (additive, proposed 1.20; docs/CONTRACT_NOTE_bot_reject.md). Marketing repo: copy this block as it stands. ====
+ENDPOINTS.update({
+    "service.piece_reject": "Piece",  # V only; reason stored as "Claude: <reason>"; never Scheduled/Posted/Read or a live post
+})
+# ==== END studio-bot-reject-api ====
+
 # Fixtures that are not endpoint results: file -> type
 EXTRA_FIXTURES = {
     "errors.json": "map[ErrorExample]",

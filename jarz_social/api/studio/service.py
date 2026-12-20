@@ -3,6 +3,8 @@
 Role V (``studio-bot``) only; ``version_add`` is also open to U (the Colab uploader), which may add files and
 nothing else. A person calling any of these is refused (``NOT_PERMITTED``), and no function here approves, sends
 back, answers, keeps, drops, rates or sets a stage or an ad's state: those live in other groups and refuse role V.
+The one exception is ``piece_reject`` (1.20, founder decision 20 Dec 2026): Rejected, inside narrower rules than
+``pieces.reject``; un-rejecting stays the founder's.
 Every write takes a ``request_id``; the logic is in ``services/studio/service_*.py``.
 """
 
@@ -35,6 +37,13 @@ def ideas_propose(ideas: Json = None, request_id: str = ""):
 @studio_endpoint(roles=BOT, write=True, idempotent=True)
 def piece_upsert(piece_id: str | None = None, source_key: str | None = None, fields: Json = None, request_id: str = ""):
 	return service_content.piece_upsert(piece_id, source_key, fields)
+
+
+@studio_endpoint(roles=BOT, write=True, idempotent=True)
+def piece_reject(piece_id: str | None = None, reason: str | None = None, request_id: str = ""):
+	"""1.20: the bot rejects a piece (soft, terminal; only the founder un-rejects). Reason required, stored as
+	``Claude: <reason>``; refused on a Scheduled, Posted or Read piece or one with a live post."""
+	return service_content.piece_reject(piece_id, reason)
 
 
 @studio_endpoint(roles=BOT_AND_UPLOADER, write=True, idempotent=True)

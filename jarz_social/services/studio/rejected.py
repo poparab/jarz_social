@@ -158,14 +158,18 @@ def _retire_assets(piece_name: str, actor) -> list[str]:
 	return done
 
 
-def reject(piece_name: str, reason: str, actor=None) -> dict:
-	"""Founder or Lead: the piece will never be used. Returns what changed (the posts cancelled, the files retired)."""
+def reject(piece_name: str, reason: str, actor=None, by_service: bool = False) -> dict:
+	"""Founder or Lead: the piece will never be used. Returns what changed (the posts cancelled, the files retired).
+
+	``by_service`` is ``service.piece_reject`` (API_CONTRACT 1.20): the caller must then be the service login (role V),
+	and that call has already refused a Scheduled, Posted or Read piece and a piece with a live post."""
 	from frappe.utils import now_datetime
 
 	from jarz_social.services.studio import lifecycle
 
 	actor = actor if actor is not None else lifecycle.make_actor()
-	if not actors.can_review(_roles(actor)):
+	allowed = actors.is_service(_roles(actor)) if by_service else actors.can_review(_roles(actor))
+	if not allowed:
 		raise StudioNotPermittedError()
 	errors = reason_errors(reason)
 	if errors:

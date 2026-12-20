@@ -171,6 +171,8 @@ TEXT = {
 	"post.video_by_hand": "Videos are posted by the Studio, so this post cannot be By hand.",
 	"piece.title_blocked": "The title shows {term}. Jarz lost the right to the Lotus name, so no title can show it (the flavour is Speculoos).",
 	"sig.title_delayed": "{n} pieces have a title that names a delayed launch (Carrot Cheesecake, Apple Pie Crumble, Hot chocolate cups or Cookie Jar). Check that it should be shown.",
+	"service.reject_stage": "Claude cannot reject a piece at {stage}: it is going out or has gone out. The founder or the lead decides that.",
+	"service.reject_live_post": "Claude cannot reject a piece with a post that is scheduled, sending or published ({posts}). The founder or the lead decides that.",
 	"piece.requirement_blank": "{field} is required from {stage} on, so it cannot be emptied.",
 	"gate.requirement_missing": "{field} is required first.",
 	"reqfield.persona": "Persona", "reqfield.situation": "Situation", "reqfield.layer": "Layer", "reqfield.level": "Awareness level",
