@@ -147,7 +147,7 @@ def add(
 		)
 	for err in version_rules.file_count_errors(kind, len(media_ids), langs):
 		raise StudioValidationError(err, field="media_ids")
-	if piece.get("stage") in ("Idea", "Script"):
+	if piece.get("stage") in ("Idea", "Script") and not flags_rules.early_story_allowed(piece.get("format"), piece.get("use")):
 		raise StudioValidationError(
 			"A version can be added from To shoot on, not while the piece is still an idea or a script.",
 			field="piece_id",

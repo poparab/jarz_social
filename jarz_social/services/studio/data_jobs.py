@@ -297,3 +297,19 @@ register(
 	max_items=200,
 	params={"piece_ids": {"type": "list", "required": True}, "reason": {"type": "str", "required": True}},
 )
+
+
+def _stories_load(dry_run: bool, rows=None, **_params) -> dict:
+	"""Load finished story batches into calendar slots: piece, story version, Approved (as this job), one By hand post."""
+	from jarz_social.services.studio import stories_load_job
+
+	return stories_load_job.run(dry_run, rows=rows)
+
+
+register(
+	"stories_load",
+	_stories_load,
+	BOT_AFTER_PREVIEW,
+	max_items=200,
+	params={"rows": {"type": "list", "required": True}},
+)

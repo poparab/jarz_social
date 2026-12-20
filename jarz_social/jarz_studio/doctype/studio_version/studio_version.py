@@ -46,7 +46,7 @@ class StudioVersion(Document):
 		errors += versions.kind_errors(
 			piece_format, self.kind, len(self.get("media") or []), len(self.get("frames") or []), importing
 		)
-		if before is None and not importing and piece_stage in EARLY_STAGES:
+		if before is None and not importing and piece_stage in EARLY_STAGES and not flags.early_story_allowed(piece_format, piece_use):
 			errors.append("A version can be added from To shoot on, not while the piece is still an idea or a script.")
 		refuse(errors)
 

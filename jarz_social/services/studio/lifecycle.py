@@ -473,6 +473,56 @@ def advance_finished_file(piece_name: str, actor=None, reason: str | None = None
 	return frappe.db.get_value(PIECE, piece_name, "stage")
 
 
+# Data jobs that may approve a story for Stories only from Idea or Script (Abdelrahman, 20 Dec 2026: "build the
+# stories_load job"). Each is registered in ``data_jobs``; nothing else reaches this move.
+STORY_APPROVING_JOBS = ("stories_load",)
+
+
+def story_job_problems(piece: Mapping[str, Any], facts: Mapping[str, Any]) -> list[dict]:
+	"""What stops a data job approving this story from Idea or Script: the Story Lead's own rule (a story for Stories
+	only, a current version with frames, no post By system, ``gate.approval_problems``) and the Block requirements
+	of Approved. The script gate of Idea to Script is not asked: a finished story has no script to write."""
+	if piece.get("stage") == rejected.REJECTED:
+		return [rejected.problem()]
+	if piece.get("archived"):
+		return [gate.problem("archived", words.line("gate.archived_move"))]
+	if piece.get("parked"):
+		return [gate.problem("parked", words.line("gate.parked"))]
+	if piece.get("stage") not in ("Idea", "Script"):
+		return [gate.problem("no_such_move", words.line("gate.no_such_move", stage=words.term("stage", piece.get("stage")), to=words.term("stage", "Approved")))]
+	out = gate.approval_problems({**dict(piece), "stage": "Script"}, facts)
+	out += gate.requirement_problems(piece, "Approved", facts)
+	return out
+
+
+def approve_story_by_job(piece_name: str, job: str, reason: str, actor=None) -> str:
+	"""A registered data job approves a story for Stories only from Idea or Script: the Story Lead's Script to Approved
+	move, made by the job. Written the way ``move`` writes a move (``_apply_stage``: one save, so the piece's history
+	and the notifications are the same), with a line in the piece's note naming the job and the reason. Only the
+	studio-bot or the founder may run it. Returns the stage the piece ends at."""
+	actor = actor if actor is not None else make_actor()
+	if job not in STORY_APPROVING_JOBS:
+		raise StudioNotPermittedError(f"{job} may not approve a story.")
+	roles = _roles(actor)
+	if not (actors.is_service(roles) or actors.is_founder(roles)):
+		raise StudioNotPermittedError()
+	if blank(reason):
+		raise StudioValidationError("Say why the story is approved.", field="reason")
+	piece = lifecycle_facts.piece_dict(piece_name)
+	facts = lifecycle_facts.load_facts(piece_name, piece)
+	problems = story_job_problems(piece, facts)
+	if problems:
+		raise StudioGateError(problems, message=problems[0]["message"])
+	line = f"Approved by the {job} job: {reason.strip()}"
+	note = piece.get("note") or ""
+	extra: dict = {}
+	if line not in note.splitlines():
+		extra["note"] = (note + "\n" if note else "") + line
+	_apply_stage(piece, facts, "Approved", extra)
+	restage(piece_name)
+	return frappe.db.get_value(PIECE, piece_name, "stage")
+
+
 def park(piece_name: str, reason: str, actor=None) -> None:
 	"""Take the piece off the path without deleting it (a reason is required)."""
 	actor = actor if actor is not None else make_actor()

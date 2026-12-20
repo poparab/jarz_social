@@ -15,6 +15,7 @@ IMPORT_FLAG = "in_import_studio"
 SERVICE_FLAG = "in_studio_service"
 UNINSTALL_FLAG = "in_uninstall"
 VERSION_ADD_FLAG = "in_studio_version_add"  # set by versions.add while it files a version's media (API_CONTRACT 1.13)
+STORY_JOB_FLAG = "in_studio_story_job"  # set by the stories_load data job while it files a story at Idea or Script
 
 
 def _flag(name: str) -> bool:
@@ -45,6 +46,30 @@ def version_add():
 	finally:
 		if store is not None:
 			setattr(store, VERSION_ADD_FLAG, prev)
+
+
+def in_story_job() -> bool:
+	return _flag(STORY_JOB_FLAG)
+
+
+@contextmanager
+def story_job():
+	"""Set ``in_studio_story_job`` for the block: the ``stories_load`` data job files the frames of a story for Stories
+	only on an Idea or a Script, because such a story is approved from there by its own rule (``lifecycle.approve_story_by_job``)."""
+	store = getattr(frappe, "flags", None)
+	prev = getattr(store, STORY_JOB_FLAG, False)
+	if store is not None:
+		setattr(store, STORY_JOB_FLAG, True)
+	try:
+		yield
+	finally:
+		if store is not None:
+			setattr(store, STORY_JOB_FLAG, prev)
+
+
+def early_story_allowed(piece_format, piece_use) -> bool:
+	"""A version on an Idea or a Script is allowed only inside the ``stories_load`` job, for a story for Stories only."""
+	return in_story_job() and piece_format == "story" and piece_use == "Stories only"
 
 
 def privileged() -> bool:
