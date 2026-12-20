@@ -42,7 +42,13 @@ class TestApproveProblems(unittest.TestCase):
 
 	def test_only_a_piece_in_review(self):
 		self.assertEqual(codes(self.problems(stage="To edit")), ["not_in_review"])
-		self.assertEqual(codes(self.problems(stage="Approved")), ["not_in_review"])
+		self.assertEqual(codes(self.problems(stage="Posted")), ["not_in_review"])
+
+	def test_a_newer_unreviewed_version_on_an_approved_piece_can_be_approved(self):
+		# PC-00269: the piece stays Approved on its older approved version, the post moved to v2 and waits for v2
+		self.assertEqual(self.problems(stage="Approved"), [])
+		self.assertEqual(self.problems(stage="Scheduled"), [])
+		self.assertEqual(codes(self.problems(stage="Approved", outcome="Fix")), ["not_in_review"])
 
 	def test_changing_his_mind_on_a_version_sent_back(self):
 		self.assertEqual(self.problems(stage="To edit", outcome="Fix"), [])
@@ -262,8 +268,8 @@ class ApprovalSite(unittest.TestCase):
 
 	def add_post(self, status, **kw):
 		return self.site.add(
-			"Social Post", studio_version=V1, studio_piece="PC-00001", status=status, workflow_state=status,
-			content_hash="h1", **kw,
+			"Social Post", **{"studio_version": V1, "studio_piece": "PC-00001", "status": status, "workflow_state": status,
+			"content_hash": "h1", **kw},
 		)["name"]
 
 	def stage(self):
@@ -312,6 +318,18 @@ class TestApproveFixClear(ApprovalSite):
 		self.assertEqual(self.post(sched)["approval_hash"], "h1")
 		self.assertEqual(sorted(out["posts"]["pending"]), sorted([draft, unchecked]))
 		self.assertEqual(self.post(draft)["status"], "Draft")
+
+	def test_approve_moves_a_post_left_on_an_older_version_onto_the_approved_one(self):
+		# PC-00387 (20 Dec 2026): v2 approved, its post still on v1, so the calendar kept asking for an approval
+		self.site.add("Studio Version", name="PC-00001-v0", piece="PC-00001", review_outcome="", review_reason="", is_current=0)
+		old = self.add_post("Draft", studio_version="PC-00001-v0")
+		sched = self.add_post("Scheduled", studio_version="PC-00001-v0", approval_hash="h1")
+		published = self.add_post("Published", studio_version="PC-00001-v0")
+		out = approval.approve(V1, FOUNDER)
+		self.assertEqual(sorted(out["posts"]["adopted"]), sorted([old, sched]))
+		self.assertEqual((self.post(old)["studio_version"], self.post(old)["status"]), (V1, "Draft"))
+		self.assertEqual((self.post(sched)["studio_version"], self.post(sched)["status"]), (V1, "Draft"))  # re-checked on the new files
+		self.assertEqual(self.post(published)["studio_version"], "PC-00001-v0")  # history is never touched
 
 	def test_a_post_that_will_not_schedule_never_breaks_the_approval(self):
 		pid = self.add_post("Checked", preflight_ok=1)

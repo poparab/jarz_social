@@ -140,8 +140,16 @@ def _restage(piece: str) -> str | None:
 	return lifecycle.restage(piece)
 
 
+def _adopt() -> int:
+	from jarz_social.services.studio import approval
+
+	return len(approval.adopt_all_superseded()["adopted"])
+
+
 def _run(ctx: base.Ctx) -> None:
 	if ctx.live:
+		# a post left on an older version of a piece whose current version is approved moves onto it (PC-00387)
+		ctx.count("adopted", ctx.item("adopt superseded posts", _adopt) or 0)
 		for p in frappe.get_all("Studio Piece", filters={"archived": 0, "parked": ["is", "not set"]}, fields=["name"], limit_page_length=0):
 			ctx.count("pieces")
 			if ctx.item(f"restage {p['name']}", _restage, p["name"]):

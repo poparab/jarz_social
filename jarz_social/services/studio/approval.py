@@ -49,7 +49,10 @@ def approve_state_problems(piece: Mapping[str, Any], version: Mapping[str, Any],
 		return [gate.problem("parked", "This piece is parked. Unpark it first.")]
 	out: list[dict] = []
 	changing_mind = version.get("review_outcome") == "Fix" and piece.get("stage") == "To edit"
-	if piece.get("stage") != "In review" and not changing_mind:
+	# A newer version made after the piece was approved keeps the piece Approved (stage_rules), but its posts move onto
+	# it and wait for its approval: without this it could never be approved (PC-00269, 20 Dec 2026).
+	newer_on_approved = piece.get("stage") in ("Approved", "Scheduled") and not version.get("review_outcome")
+	if piece.get("stage") != "In review" and not changing_mind and not newer_on_approved:
 		out.append(gate.problem("not_in_review", "Only a piece In review can be approved."))
 	named = version.get("name") if current is None else current
 	if named != version.get("name") or not version.get("is_current", True):
@@ -226,6 +229,67 @@ def stamp_posts(version_name: str, approver: str | None = None) -> dict:
 	return out
 
 
+ADOPT_STATUSES = ("Draft", "Checked", "Scheduled")
+
+
+def adopt_superseded_posts(version_name: str) -> dict:
+	"""The piece's current version was approved: every not-yet-published post of the piece still tied to an OLDER
+	version moves onto it. A post on a superseded version can never go out (``publishable`` needs the current version)
+	and ``stamp_posts`` only looks at the approved version's posts, so such a post stayed a Draft forever while the
+	piece read Approved: the calendar asked for an approval the piece screen said was given (PC-00387, 20 Dec 2026).
+
+	Saved through the Social Post controller, which rebuilds the post's files from the new version and recomputes its
+	hash; the post's own ``on_update`` then hands it to ``scheduling`` (pre-flight, Checked, Scheduled)."""
+	out = {"adopted": [], "errors": []}
+	ver = frappe.db.get_value(VERSION, version_name, ["piece", "is_current", "review_outcome"], as_dict=True) or {}
+	if not ver.get("piece") or not ver.get("is_current") or ver.get("review_outcome") != "Approved":
+		return out
+	older = [v for v in frappe.get_all(VERSION, filters={"piece": ver["piece"]}, pluck="name", limit_page_length=0) if v != version_name]
+	if not older:
+		return out
+	rows = frappe.get_all(
+		POST,
+		filters={"studio_piece": ver["piece"], "studio_version": ["in", older], "status": ["in", list(ADOPT_STATUSES)]},
+		pluck="name",
+		limit_page_length=0,
+	)
+	for name in rows:
+		try:
+			doc = frappe.get_doc(POST, name)
+			doc.studio_version = version_name
+			if doc.workflow_state != "Draft":
+				doc.workflow_state = "Draft"  # what was checked or approved was the old version's files
+			doc.flags.ignore_workflow = True
+			doc.save(ignore_permissions=True)
+			out["adopted"].append(name)
+		except Exception as exc:  # one bad post never stops the others, or the approval
+			out["errors"].append({"post": name, "error": str(exc)})
+			lifecycle._safe(frappe.log_error, title="Studio approval: post not moved to the approved version", message=frappe.get_traceback())
+	return out
+
+
+def adopt_all_superseded() -> dict:
+	"""Nightly repair: ``adopt_superseded_posts`` for every piece whose current version is Approved and that still has
+	an unpublished post on an older version."""
+	out = {"adopted": [], "errors": []}
+	rows = frappe.db.sql(
+		"""select distinct pc.current_version
+		from `tabSocial Post` p
+		join `tabStudio Piece` pc on pc.name = p.studio_piece
+		join `tabStudio Version` cv on cv.name = pc.current_version
+		where pc.archived = 0 and ifnull(pc.parked, '') = '' and cv.review_outcome = 'Approved'
+		  and p.studio_version is not null and p.studio_version != pc.current_version
+		  and p.status in %(statuses)s""",
+		{"statuses": ADOPT_STATUSES},
+		as_dict=True,
+	)
+	for r in rows:
+		res = adopt_superseded_posts(r["current_version"])
+		out["adopted"] += res["adopted"]
+		out["errors"] += res["errors"]
+	return out
+
+
 def _withdraw(filters: dict) -> dict:
 	out = {"withdrawn": [], "in_flight": []}
 	rows = frappe.get_all(
@@ -297,7 +361,9 @@ def apply_effects(version_name: str, before: str | None, approver: str | None = 
 	before = before or ""
 	posts: dict = {}
 	if after == "Approved" and before != "Approved":
+		adopted = adopt_superseded_posts(version_name)  # a post left on an older version follows the approved one
 		posts = stamp_posts(version_name, approver)
+		posts["adopted"], posts["errors"] = adopted["adopted"], posts["errors"] + adopted["errors"]
 	elif before == "Approved" and after != "Approved":
 		posts = withdraw_posts(version_name)
 	stage = lifecycle.on_review_changed(version_name)
