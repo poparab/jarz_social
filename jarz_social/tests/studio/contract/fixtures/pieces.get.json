@@ -58,7 +58,8 @@
       "width": 1080,
       "height": 1350,
       "duration_s": null
-    }
+    },
+    "round": 2
   },
   "next_post": {
     "id": "SP-2026-00218",
@@ -213,7 +214,8 @@
       "langs": "ar+en",
       "lang": null,
       "variant_group": null,
-      "siblings": []
+      "siblings": [],
+      "round": 1
     },
     {
       "id": "PC-00163-v2",
@@ -345,7 +347,8 @@
       "langs": "ar+en",
       "lang": null,
       "variant_group": null,
-      "siblings": []
+      "siblings": [],
+      "round": 2
     }
   ],
   "posts": [
@@ -569,5 +572,9 @@
   "angle": null,
   "hook": null,
   "paid_result": null,
-  "variations": []
+  "variations": [],
+  "campaign": "CMP-00007",
+  "campaign_title": "Carrot Cheesecake · Launch · Dec 2026",
+  "idea_group": "Pour reveal",
+  "hook_no": "h1"
 }

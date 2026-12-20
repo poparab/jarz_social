@@ -1,0 +1,36 @@
+{
+  "id": "CMP-00009",
+  "title": "Mango Cheesecake · Shoot batch · Dec 2026",
+  "topic": "Mango Cheesecake",
+  "kind": "Shoot batch",
+  "month": "2026-12-01",
+  "flavour": {
+    "id": "mango-cheesecake",
+    "name": "Mango Cheesecake"
+  },
+  "launch": null,
+  "launch_date": null,
+  "no_date": false,
+  "status": "Making",
+  "closed": false,
+  "owner": null,
+  "drive_folder": null,
+  "current_round": 1,
+  "last_activity": "2026-12-21T11:00:00+02:00",
+  "totals": {
+    "pieces": 0,
+    "approved": 0,
+    "waiting": 0,
+    "posted": 0,
+    "in_ads": 0,
+    "not_used": 0,
+    "idea_groups": 0
+  },
+  "cover_thumb": null,
+  "note": null,
+  "shoots": [],
+  "rounds": [
+    1
+  ],
+  "pieces": []
+}

@@ -307,6 +307,10 @@ class TestR9(unittest.TestCase):
 		for kw in ({"parked": "Waiting for the shoot"}, {"archived": 1}, {"has_dated_post": True}):
 			self.assertEqual(c.run_checks(facts(pieces=self.pieces(**kw))), [], kw)
 
+	def test_a_campaign_piece_needs_no_dated_post(self):
+		self.assertEqual(c.run_checks(facts(pieces=self.pieces(campaign="CMP-00001"))), [])
+		self.assertEqual(codes(c.run_checks(facts(pieces=self.pieces(campaign=None)))), [("R9", "block")])
+
 
 class TestOrderAndDiff(unittest.TestCase):
 	def test_blocks_come_first_then_date_then_code(self):

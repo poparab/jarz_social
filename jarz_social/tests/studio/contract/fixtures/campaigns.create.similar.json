@@ -1,0 +1,52 @@
+{
+  "similar": [
+    {
+      "id": "CMP-00007",
+      "title": "Carrot Cheesecake · Launch · Dec 2026",
+      "topic": "Carrot Cheesecake",
+      "kind": "Launch",
+      "month": "2026-12-01",
+      "flavour": {
+        "id": "carrot-cheesecake",
+        "name": "Carrot Cheesecake"
+      },
+      "launch": {
+        "id": "MOM-00031",
+        "title": "Carrot Cheesecake launch",
+        "kind": "launch",
+        "effective_date": null
+      },
+      "launch_date": null,
+      "no_date": true,
+      "status": "In review",
+      "closed": false,
+      "owner": {
+        "key": "ali",
+        "full_name": "Ali"
+      },
+      "drive_folder": "JARZ designs/Raw/carrot-launch-2026-12",
+      "current_round": 2,
+      "last_activity": "2026-12-21T10:30:00+02:00",
+      "totals": {
+        "pieces": 4,
+        "approved": 1,
+        "waiting": 1,
+        "posted": 0,
+        "in_ads": 0,
+        "not_used": 0,
+        "idea_groups": 2
+      },
+      "cover_thumb": {
+        "id": "MED-000000101",
+        "kind": "video",
+        "thumb_url": "https://cdn.example.test/review/MED-000000101/thumb.jpg",
+        "poster_url": "https://cdn.example.test/review/MED-000000101/poster.jpg",
+        "feed_url": "https://cdn.example.test/review/MED-000000101/feed.mp4",
+        "url": "https://cdn.example.test/review/MED-000000101/main.mp4",
+        "width": 1080,
+        "height": 1920,
+        "duration_s": 14.0
+      }
+    }
+  ]
+}

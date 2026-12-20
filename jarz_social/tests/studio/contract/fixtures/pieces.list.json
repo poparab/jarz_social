@@ -60,7 +60,8 @@
           "width": 1080,
           "height": 1350,
           "duration_s": null
-        }
+        },
+        "round": 1
       },
       "next_post": {
         "id": "SP-2026-00218",
@@ -93,7 +94,11 @@
       "reference": null,
       "why_it_won": null,
       "angle": null,
-      "hook": null
+      "hook": null,
+      "campaign": "CMP-00006",
+      "campaign_title": "One-offs · One-offs · Dec 2026",
+      "idea_group": null,
+      "hook_no": null
     },
     {
       "id": "PC-00188",
@@ -159,7 +164,8 @@
           "width": 1080,
           "height": 1920,
           "duration_s": 24.0
-        }
+        },
+        "round": 1
       },
       "next_post": {
         "id": "SP-2026-00224",
@@ -192,7 +198,11 @@
       "reference": null,
       "why_it_won": null,
       "angle": null,
-      "hook": null
+      "hook": null,
+      "campaign": "CMP-00006",
+      "campaign_title": "One-offs · One-offs · Dec 2026",
+      "idea_group": null,
+      "hook_no": null
     },
     {
       "id": "PC-00147",
@@ -254,7 +264,8 @@
           "width": 1080,
           "height": 1350,
           "duration_s": null
-        }
+        },
+        "round": 1
       },
       "next_post": {
         "id": "SP-2026-00226",
@@ -287,7 +298,11 @@
       "reference": null,
       "why_it_won": null,
       "angle": null,
-      "hook": null
+      "hook": null,
+      "campaign": "CMP-00006",
+      "campaign_title": "One-offs · One-offs · Dec 2026",
+      "idea_group": null,
+      "hook_no": null
     }
   ],
   "next": "c:In review:3",

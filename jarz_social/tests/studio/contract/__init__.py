@@ -20,6 +20,7 @@ CONTRACT_VERSION = _cf.CONTRACT_VERSION
 ENUMS = _cf.ENUMS
 SHAPES = _cf.SHAPES
 ENDPOINTS = _cf.ENDPOINTS
+VARIANT_TYPES = _cf.VARIANT_TYPES
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 

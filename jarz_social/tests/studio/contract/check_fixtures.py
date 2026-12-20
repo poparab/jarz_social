@@ -2081,6 +2081,117 @@ ENDPOINTS.update({
 # =============================================================================================
 
 
+# ==== BEGIN studio-campaigns-api (additive, proposed 1.22; docs/CONTRACT_NOTE_campaigns.md). Marketing repo: copy this block as it stands. ====
+# One Campaign per shoot topic (a launch, a tease, a shoot batch, a series season); every new piece belongs to one.
+# New group ``campaigns`` (list, get, topics, create, update, close, reopen); new optional keys on the piece and version
+# shapes (``name?`` as in the 1.14 and 1.15 blocks). Spec: systems/studio-rebuild/CAMPAIGNS_SPEC.md.
+ENUMS["StudioCampaignKind"] = ["Launch", "Tease", "Shoot batch", "Series season", "Seasonal", "One-offs"]
+ENUMS["StudioCampaignStatus"] = ["Making", "In review", "Ready", "Live", "Done"]
+S("CampaignTotals", """
+pieces: int         # pieces in play: not rejected and not marked Not used
+approved: int
+waiting: int        # current version In review, waiting for the founder
+posted: int
+in_ads: int
+not_used: int       # marked "Campaign closed: not used" plus the Library's Not used
+idea_groups: int    # distinct idea_group values among the pieces in play
+""")
+S("CampaignShoot", """
+id: str
+title: str
+shoot_date: date?
+""")
+S("CampaignVersion", """
+id: str
+number: int
+round: int?          # the campaign round the version was made in; null for a piece with no campaign
+thumb: Media?
+outcome: ReviewOutcome?   # null while it waits | Approved | Fix
+""")
+S("CampaignSell", """
+score: float?
+verdict: VerdictLabel
+""")
+S("CampaignPiece", """
+id: str
+title: str
+format: Format
+flavour: FlavourRef?      # the piece's first flavour
+idea_group: str?          # the idea a hook belongs to, e.g. "Pour reveal"
+hook: str?                # h1, h2, h3 (Studio Piece.hook_no; the piece's own ``hook`` stays the hook-type label)
+stage: Stage
+use: Use?
+parked: str?              # reason; null = not parked
+rejected: str?
+current_version: CampaignVersion?
+waiting: bool             # current version In review with no outcome yet
+posted: bool
+in_ads: bool
+sell: CampaignSell?       # newest verdict of the piece; null = never judged
+""")
+S("CampaignRow", """
+id: str
+title: str                # built by the server: <topic> · <kind> · <Mon YYYY>
+topic: str
+kind: StudioCampaignKind
+month: date?
+flavour: FlavourRef?
+launch: MomentRef?
+launch_date: date?
+no_date: bool             # on hold with no date: a launch with no date, or a Launch / Tease campaign with no launch
+status: StudioCampaignStatus    # derived: Done | In review | Making | Live | Ready
+closed: bool
+owner: PersonRef?
+drive_folder: str?
+current_round: int
+last_activity: datetime?
+totals: CampaignTotals
+cover_thumb: Media?       # the picture of the newest version
+""")
+S("Campaign", """
++CampaignRow
+note: str?
+shoots: [CampaignShoot]
+rounds: [int]             # 1..current_round
+pieces: [CampaignPiece]   # every piece that is not archived, grouped by idea_group then hook
+""")
+S("CampaignList", """
+items: [CampaignRow]      # newest activity first
+next_cursor: str?
+""")
+S("CampaignTopics", """
+topics: [str]             # the controlled list: flavours, the series, Brand, One-offs
+kinds: [StudioCampaignKind]
+""")
+S("CampaignSimilar", """
+similar: [CampaignRow]    # campaigns.create answer when an open campaign with the same topic and kind exists and confirm_new is not set; nothing was created
+""")
+SHAPES["PieceSummary"] += """
+campaign?: str?           # additive 1.22: the Studio Campaign id; null on a piece made before campaigns
+campaign_title?: str?     # additive 1.22
+idea_group?: str?         # additive 1.22: the idea a hook belongs to
+hook_no?: str?            # additive 1.22: h1, h2, h3 (``hook`` stays the hook-type label of 1.15)
+"""
+SHAPES["VersionBrief"] += """
+round?: int?              # additive 1.22: the campaign round the version was made in
+"""
+SHAPES["Version"] += """
+round?: int?              # additive 1.22
+"""
+ENDPOINTS.update({
+    "campaigns.list": "CampaignList",
+    "campaigns.get": "Campaign",
+    "campaigns.topics": "CampaignTopics",
+    "campaigns.create": "Campaign",     # or CampaignSimilar (fixture campaigns.create.similar.json)
+    "campaigns.update": "Campaign",
+    "campaigns.close": "Campaign",
+    "campaigns.reopen": "Campaign",
+})
+# A variant fixture <group>.<fn>.<variant>.json is checked against its endpoint's type unless it is listed here.
+VARIANT_TYPES = {"campaigns.create.similar": "CampaignSimilar"}
+# ==== END studio-campaigns-api ====
+
+
 RE_DT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?[+-]\d{2}:\d{2}$")
 RE_TIME = re.compile(r"^\d{2}:\d{2}(:\d{2})?$")
 
@@ -2221,7 +2332,7 @@ def main(base=None):
         key = fx.stem
         if key not in ENDPOINTS and fx.name not in EXTRA_FIXTURES:
             key = ".".join(key.split(".")[:2])  # variants: <group>.<fn>.<variant>.json
-        typ = EXTRA_FIXTURES.get(fx.name) or ENDPOINTS.get(key)
+        typ = EXTRA_FIXTURES.get(fx.name) or VARIANT_TYPES.get(fx.stem) or ENDPOINTS.get(key)
         if fx.name == "errors.json":
             typ = "map[ErrorExample]"
         if fx.name == "push.payloads.json":

@@ -287,7 +287,7 @@ class TestContractHelper(unittest.TestCase):
 			if stem in ("errors", "push.payloads"):
 				continue
 			key = stem if stem in contract.ENDPOINTS else ".".join(stem.split(".")[:2])
-			typ = {"me": "Me"}.get(stem.split(".")[0]) or key
+			typ = {"me": "Me"}.get(stem.split(".")[0]) or contract.VARIANT_TYPES.get(stem) or key
 			assert_matches_shape(load_fixture(stem), typ)
 
 	def test_catches_missing_unknown_wrong_type_enum_and_null(self):

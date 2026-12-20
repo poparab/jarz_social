@@ -1,0 +1,199 @@
+{
+  "id": "CMP-00007",
+  "title": "Carrot Cheesecake · Launch · Dec 2026",
+  "topic": "Carrot Cheesecake",
+  "kind": "Launch",
+  "month": "2026-12-01",
+  "flavour": {
+    "id": "carrot-cheesecake",
+    "name": "Carrot Cheesecake"
+  },
+  "launch": {
+    "id": "MOM-00031",
+    "title": "Carrot Cheesecake launch",
+    "kind": "launch",
+    "effective_date": null
+  },
+  "launch_date": null,
+  "no_date": false,
+  "status": "Done",
+  "closed": true,
+  "owner": {
+    "key": "ali",
+    "full_name": "Ali"
+  },
+  "drive_folder": "JARZ designs/Raw/carrot-launch-2026-12",
+  "current_round": 2,
+  "last_activity": "2026-12-21T10:30:00+02:00",
+  "totals": {
+    "pieces": 2,
+    "approved": 1,
+    "waiting": 1,
+    "posted": 0,
+    "in_ads": 0,
+    "not_used": 2,
+    "idea_groups": 1
+  },
+  "cover_thumb": {
+    "id": "MED-000000101",
+    "kind": "video",
+    "thumb_url": "https://cdn.example.test/review/MED-000000101/thumb.jpg",
+    "poster_url": "https://cdn.example.test/review/MED-000000101/poster.jpg",
+    "feed_url": "https://cdn.example.test/review/MED-000000101/feed.mp4",
+    "url": "https://cdn.example.test/review/MED-000000101/main.mp4",
+    "width": 1080,
+    "height": 1920,
+    "duration_s": 14.0
+  },
+  "note": "Launch reels for the Carrot Cheesecake return",
+  "shoots": [
+    {
+      "id": "SHOOT-0042",
+      "title": "Carrot launch shoot",
+      "shoot_date": "2026-12-19"
+    }
+  ],
+  "rounds": [
+    1,
+    2
+  ],
+  "pieces": [
+    {
+      "id": "PC-01201",
+      "title": "Pour reveal",
+      "format": "reel",
+      "flavour": {
+        "id": "carrot-cheesecake",
+        "name": "Carrot Cheesecake"
+      },
+      "idea_group": "Pour reveal",
+      "hook": "h1",
+      "stage": "In review",
+      "use": "Feed + paid",
+      "parked": null,
+      "rejected": null,
+      "current_version": {
+        "id": "PC-01201-v2",
+        "number": 2,
+        "round": 2,
+        "thumb": {
+          "id": "MED-000000101",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000101/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000101/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000101/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000101/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 14.0
+        },
+        "outcome": null
+      },
+      "waiting": true,
+      "posted": false,
+      "in_ads": false,
+      "sell": {
+        "score": 4.1,
+        "verdict": "RUN"
+      }
+    },
+    {
+      "id": "PC-01202",
+      "title": "Pour reveal",
+      "format": "reel",
+      "flavour": {
+        "id": "carrot-cheesecake",
+        "name": "Carrot Cheesecake"
+      },
+      "idea_group": "Pour reveal",
+      "hook": "h2",
+      "stage": "Approved",
+      "use": "Feed + paid",
+      "parked": null,
+      "rejected": null,
+      "current_version": {
+        "id": "PC-01202-v1",
+        "number": 1,
+        "round": 1,
+        "thumb": {
+          "id": "MED-000000101",
+          "kind": "video",
+          "thumb_url": "https://cdn.example.test/review/MED-000000101/thumb.jpg",
+          "poster_url": "https://cdn.example.test/review/MED-000000101/poster.jpg",
+          "feed_url": "https://cdn.example.test/review/MED-000000101/feed.mp4",
+          "url": "https://cdn.example.test/review/MED-000000101/main.mp4",
+          "width": 1080,
+          "height": 1920,
+          "duration_s": 14.0
+        },
+        "outcome": "Approved"
+      },
+      "waiting": false,
+      "posted": false,
+      "in_ads": false,
+      "sell": {
+        "score": 3.8,
+        "verdict": "RUN"
+      }
+    },
+    {
+      "id": "PC-01203",
+      "title": "First spoon",
+      "format": "reel",
+      "flavour": {
+        "id": "carrot-cheesecake",
+        "name": "Carrot Cheesecake"
+      },
+      "idea_group": "First spoon",
+      "hook": "h1",
+      "stage": "To edit",
+      "use": "Feed + paid",
+      "parked": "Campaign closed: not used",
+      "rejected": null,
+      "current_version": {
+        "id": "PC-01203-v1",
+        "number": 1,
+        "round": 1,
+        "thumb": {
+          "id": "MED-000000100",
+          "kind": "image",
+          "thumb_url": "https://cdn.example.test/review/MED-000000100/thumb.jpg",
+          "poster_url": null,
+          "feed_url": "https://cdn.example.test/review/MED-000000100/feed.jpg",
+          "url": "https://cdn.example.test/review/MED-000000100/main.jpg",
+          "width": 1080,
+          "height": 1350,
+          "duration_s": null
+        },
+        "outcome": "Fix"
+      },
+      "waiting": false,
+      "posted": false,
+      "in_ads": false,
+      "sell": {
+        "score": 2.9,
+        "verdict": "FIX"
+      }
+    },
+    {
+      "id": "PC-01204",
+      "title": "Loose idea",
+      "format": "reel",
+      "flavour": {
+        "id": "carrot-cheesecake",
+        "name": "Carrot Cheesecake"
+      },
+      "idea_group": null,
+      "hook": null,
+      "stage": "Idea",
+      "use": "Feed + paid",
+      "parked": "Campaign closed: not used",
+      "rejected": null,
+      "current_version": null,
+      "waiting": false,
+      "posted": false,
+      "in_ads": false,
+      "sell": null
+    }
+  ]
+}
