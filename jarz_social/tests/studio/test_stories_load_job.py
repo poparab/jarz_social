@@ -10,6 +10,8 @@ import frappe
 
 from jarz_social.api.studio import jobs
 from jarz_social.services.studio import data_jobs, data_jobs_api, lifecycle, stories_load_job
+from jarz_social.services.studio.errors import StudioValidationError
+from jarz_social.services.studio.jobs import base
 from jarz_social.tests.studio._content_world import World, media_row
 
 BOT = ("bot@jarz.test", ["Studio Service"])
@@ -301,6 +303,39 @@ class TestStoriesLoadJob(unittest.TestCase):
 		self.assertEqual([i["id"] for i in done["items"]], ["f:1", "f:3"])
 		self.assertEqual(self.pieces("f:2"), [])
 		self.assertEqual(done["counts"]["error_rows"], [{"source_key": "f:2", "error": "broke half way"}])
+
+	# ---- one apply at a time (20 Dec 2026: a retried apply ran 4 times at once, 94 duplicates) ----------
+
+	def test_an_apply_while_another_runs_is_refused_and_writes_nothing(self):
+		token = base.acquire_lock(stories_load_job.APPLY_LOCK, 600)
+		before = self.counts()
+		with self.assertRaises(StudioValidationError) as cm:
+			stories_load_job.run(False, rows=[self.row()])
+		self.assertIn("still running", str(cm.exception))
+		self.assertEqual(self.counts(), before)
+		base.release_lock(stories_load_job.APPLY_LOCK, token)
+		done = stories_load_job.run(False, rows=[self.row()])
+		self.assertEqual(done["counts"]["create"], 1)
+
+	def test_a_preview_takes_no_lock_and_runs_while_an_apply_holds_it(self):
+		token = base.acquire_lock(stories_load_job.APPLY_LOCK, 600)
+		self.addCleanup(base.release_lock, stories_load_job.APPLY_LOCK, token)
+		self.assertEqual(stories_load_job.run(True, rows=[self.row()])["counts"]["create"], 1)
+
+	def test_the_lock_is_freed_after_an_apply_even_one_that_breaks(self):
+		stories_load_job.run(False, rows=[self.row()])
+		with mock.patch.object(stories_load_job, "_plan", mock.Mock(side_effect=RuntimeError("down"))):
+			with self.assertRaises(RuntimeError):
+				stories_load_job.run(False, rows=[self.row("f:9")])
+		token = base.acquire_lock(stories_load_job.APPLY_LOCK, 600)
+		self.assertIsNotNone(token)
+		base.release_lock(stories_load_job.APPLY_LOCK, token)
+
+	def test_a_retried_apply_after_the_first_finds_its_rows_unchanged(self):
+		stories_load_job.run(False, rows=[self.row()])
+		again = stories_load_job.run(False, rows=[self.row()])
+		self.assertEqual((again["counts"]["create"], again["counts"]["unchanged"]), (0, 1))
+		self.assertEqual(len(self.pieces("sdj:2026-12-21:a")), 1)
 
 	# ---- the lifecycle move ---------------------------------------------------------------------------
 

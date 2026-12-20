@@ -435,8 +435,32 @@ def _apply_row(it: dict) -> dict:
 	}
 
 
+APPLY_LOCK = "stories_load_apply"
+APPLY_LOCK_TTL_S = 3600  # well past 200 rows; released as soon as the apply ends
+BUSY = "Another stories_load apply is still running. Nothing was changed: try again when it has finished."
+
+
 def run(dry_run: bool, rows=None, **_params) -> dict:
 	rows = rows or []
+	if dry_run:
+		return _run(True, rows)
+	# One apply at a time. A client that times out and retries, or two people applying at once, would otherwise plan
+	# against the same empty state and each create the same pieces (20 Dec 2026: 94 duplicates on production).
+	from jarz_social.services.studio.errors import StudioValidationError
+	from jarz_social.services.studio.jobs.base import acquire_lock, release_lock
+
+	token = acquire_lock(APPLY_LOCK, APPLY_LOCK_TTL_S)
+	if not token:
+		raise StudioValidationError(BUSY)
+	try:
+		return _run(
+			False, rows
+		)  # planned inside the lock: a retry after the first apply finds those rows unchanged
+	finally:
+		release_lock(APPLY_LOCK, token)
+
+
+def _run(dry_run: bool, rows: list) -> dict:
 	items, errors, unchanged = _plan(rows)
 	if not dry_run:
 		done = []
