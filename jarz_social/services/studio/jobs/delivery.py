@@ -46,6 +46,7 @@ KIND_ROUTES = {
 	"ready_to_post": "/calendar",
 	"post_published": "/calendar",
 	"post_failed": "/calendar",
+	"post_blocked": "/calendar",
 	"job_failed": "/today",
 	"paid_due": "/paid",
 	"read_due": "/today",

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from jarz_social import hooks
 from jarz_social.services.studio import jobs
-from jarz_social.services.studio.jobs import base, delivery, health, reminders
+from jarz_social.services.studio.jobs import base, delivery, health, post_watch, reminders
 from jarz_social.tests.studio.jobs._world import NOW, World
 
 SEED = Path(__file__).resolve().parents[3].joinpath("jarz_studio", "seed", "rules.json")
@@ -117,7 +117,7 @@ class TestRegistry(unittest.TestCase):
 		seed = {r["rule_key"] for r in json.loads(SEED.read_text(encoding="utf-8"))}
 		for key, _default, _unit in reminders.RULES:
 			self.assertIn(key, seed)
-		for key in ("read_72h_offset", "read_fetch_max_tries", "drift_missing_min", "drift_late_min", "drift_days", "check_repeat_days", "caption_days"):
+		for key in ("read_72h_offset", "read_fetch_max_tries", "drift_missing_min", "drift_late_min", "drift_days", "check_repeat_days", "caption_days", post_watch.RULE_KEY):
 			self.assertIn(key, seed)
 
 

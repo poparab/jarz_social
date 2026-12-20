@@ -25,6 +25,7 @@ Nothing here posts anything publicly. `actuals_pull` is the one job that opens a
 | `used_check` | `15 5 * * *` | yes | signals `jobs-used` | nobody (signals) |
 | `caption_check` | `45 7 * * *` | yes | signals `jobs-captions` | nobody (signals) |
 | `completeness_check` | `50 7 * * *` | yes | signals `jobs-completeness` | nobody (signals) |
+| `post_watch` | `10 * * * *` | yes: writes the lines, tells nobody | signals `jobs-post-watch` (level `stop`, no owner: the founder's and the lead's Today) | founder and lead (`post_blocked`), once per post a day, Live only |
 | `job_health` | `*/30 * * * *` | yes (no alerts in Shadow) | job health signals | founder and lead when a job missed twice its interval |
 
 Check jobs replace the day's rows of their own `src` on every run: a problem that is fixed resolves, it is never
@@ -39,6 +40,14 @@ cross midnight) it is held until they end; a person with the digest on gets no s
 The push itself goes through `transport.push`, which calls the dotted path in site config `studio_push_sender`
 (`fn(user, payload) -> bool`, payload = the FCM data message). Until that is set, rows stay in-app only. Delivery state is
 the `studio_delivered_at` field of the Notification Log row (the cache is a speed-up only); rows older than 30 hours are never pushed.
+
+## Post watch (`post_watch`)
+
+A post `By system`, Draft, Checked or Scheduled, with its slot from now to `slot_lookahead_h` hours ahead, is checked
+with `calendar_api.post_checks`, the same `Post.checks` the post screen shows (what `approval.publishable` says, the R1
+to R10 rows about the post, a stopped pre-flight; the calendar checks run once per job run, not once per post). Any
+`severity: block` raises one Today line (key `post-watch:<post>`) and one `post_blocked` notification to the founder and
+the lead per post and day. Added after SP-2026-00256 (20 Dec 2026) went unposted: it pointed at v3 while v4 to v6 existed.
 
 ## Rules the jobs read
 
@@ -59,6 +68,7 @@ the app: the missing-post minutes are `drift_missing_min` (also Today), the late
 | `drift_days` | 7 | days | how far back reconcile, the drift and Today look |
 | `check_repeat_days` | 14 | days | the same asset or piece used again sooner than this is flagged |
 | `caption_days` | 7 | days | how far ahead the caption check looks |
+| `slot_lookahead_h` | 48 | hours | how far ahead a planned slot is flagged (Today's blocked posts and `post_watch`) |
 
 `ads_match` reads `drift_days` as the window of the unplanned-ad line (created within that many days). `paid_rules` reads the test-round, retire, step and extra-cost rules of `jarz_studio/seed/rules.json` (`paid_rulebook.RULE_KEYS`); the numbers the old script had written into its code are rules now (`base_daily_spend`, `base_daily_orders`, `hook_min_rate_pct`, `hook_min_impressions`, `ctr_min_pct`, `ctr_min_impressions`, `decay_fall_parts`, `decay_min_impressions`, `decay_min_age_days`, `step_back_extra_pct`, `budget_round_step`, `retire_window_days`, `decay_window_days`, `paid_lookback_days`).
 

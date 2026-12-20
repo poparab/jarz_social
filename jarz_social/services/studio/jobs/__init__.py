@@ -17,6 +17,7 @@ MODULES = (
 	"used_check",
 	"caption_check",
 	"completeness_check",
+	"post_watch",
 	"health",
 )
 

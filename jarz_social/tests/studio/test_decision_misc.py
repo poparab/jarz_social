@@ -163,9 +163,9 @@ class TestNotifyDedupe(unittest.TestCase):
 		with self.assertRaises(ValueError):
 			notify.dedupe_key("a", "D", "n", "bogus", "2026-11-25")
 
-	def test_thirteen_events(self):
-		self.assertEqual(len(notify.EVENTS), 13)
-		self.assertEqual(len(set(notify.EVENTS)), 13)
+	def test_fourteen_events(self):
+		self.assertEqual(len(notify.EVENTS), 14)  # post_blocked (post watch, 21 Dec 2026)
+		self.assertEqual(len(set(notify.EVENTS)), 14)
 
 
 if __name__ == "__main__":

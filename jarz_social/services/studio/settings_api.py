@@ -53,11 +53,11 @@ _WARNING_PROVIDERS: dict[str, list] = {"flavour": [], "moment": []}
 # What each studio_role is told about (settings.my_notifications.events).
 EVENTS_BY_ROLE = {
 	"Founder": (
-		"version_waiting", "decision_waiting", "post_published", "post_failed", "job_failed",
+		"version_waiting", "decision_waiting", "post_published", "post_failed", "post_blocked", "job_failed",
 		"read_due", "waited_too_long", "shoot_tomorrow", "scorecard_ready", "digest",
 	),
 	"Marketing Lead": (
-		"assigned", "ready_to_post", "post_published", "post_failed", "job_failed", "paid_due", "waited_too_long",
+		"assigned", "ready_to_post", "post_published", "post_failed", "post_blocked", "job_failed", "paid_due", "waited_too_long",
 		"shoot_tomorrow", "scorecard_ready", "digest",
 	),
 	"Creator": ("sent_back", "rated", "commented", "assigned", "ready_to_post", "waited_too_long", "shoot_tomorrow", "digest"),

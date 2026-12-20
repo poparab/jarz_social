@@ -269,7 +269,7 @@ class TestNotify(unittest.TestCase):
 
 	def test_every_contract_event_is_known_and_has_a_label(self):
 		for code in ("version_waiting", "decision_waiting", "sent_back", "rated", "commented", "assigned", "shoot_tomorrow", "ready_to_post",
-		             "post_published", "post_failed", "job_failed", "paid_due", "read_due", "waited_too_long", "digest"):  # fmt: skip
+		             "post_published", "post_failed", "post_blocked", "job_failed", "paid_due", "read_due", "waited_too_long", "digest"):  # fmt: skip
 			self.assertEqual(notify.wire_event(code), "studio_" + code)
 			self.assertTrue(notify.CONTRACT_EVENTS[code][0])
 		push_events = {ex["event"] for ex in load_fixture("push.payloads")}

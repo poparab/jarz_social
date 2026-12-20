@@ -114,5 +114,6 @@ scheduler_events = {
 		"40 6 * * *": ["jarz_social.services.studio.jobs.scorecard_fill.run"],
 		"45 7 * * *": ["jarz_social.services.studio.jobs.caption_check.run"],
 		"50 7 * * *": ["jarz_social.services.studio.jobs.completeness_check.run"],
+		"10 * * * *": ["jarz_social.services.studio.jobs.post_watch.run"],
 	}
 }

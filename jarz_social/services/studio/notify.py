@@ -19,6 +19,7 @@ SHOOT_TOMORROW = "shoot_tomorrow"
 READY_TO_POST = "ready_to_post"
 POST_FAILED = "post_failed"
 POST_MISSED = "post_missed"
+POST_BLOCKED = "post_blocked"
 JOB_FAILED = "job_failed"
 PAID_DUE = "paid_due"
 WAITED_TOO_LONG = "waited_too_long"
@@ -34,6 +35,7 @@ EVENTS = (
 	READY_TO_POST,
 	POST_FAILED,
 	POST_MISSED,
+	POST_BLOCKED,
 	JOB_FAILED,
 	PAID_DUE,
 	WAITED_TOO_LONG,
@@ -53,6 +55,7 @@ CONTRACT_EVENTS = {
 	"ready_to_post": (words.line("event.ready_to_post"), words.line("audience.ready_to_post")),
 	"post_published": (words.line("event.post_published"), words.line("audience.post_published")),
 	"post_failed": (words.line("event.post_failed"), words.line("audience.post_failed")),
+	"post_blocked": (words.line("event.post_blocked"), words.line("audience.post_blocked")),
 	"job_failed": (words.line("event.job_failed"), words.line("audience.job_failed")),
 	"paid_due": (words.line("event.paid_due"), words.line("audience.paid_due")),
 	"read_due": (words.line("event.read_due"), words.line("audience.read_due")),

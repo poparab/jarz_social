@@ -195,12 +195,14 @@ QUIET_CODES = ("shadow_mode", "not_scheduled")
 CHECK_DAYS = 60
 
 
-def post_checks(post_id, row=None) -> list[dict]:
+def post_checks(post_id, row=None, check_rows=None) -> list[dict]:
 	"""``[CheckItem]`` for one post, the union the contract describes (2.5, ``CheckItem``): the consistency checks
 	R1 to R10 that are about this post (``calendar_checks``; a block is a stop sign, a warning a warning) and what
 	stops it going out, as ``approval.publishable`` says (approval withdrawn, changed after approval, a newer
 	version, the machine gate failing; each a stop sign). The R checks look at the window of the calendar checks
-	(a few days back, ``CHECK_DAYS`` ahead); a post outside it has only the second kind."""
+	(a few days back, ``CHECK_DAYS`` ahead); a post outside it has only the second kind. ``check_rows``: the rows of one
+	``calendar_facts.run(CHECK_DAYS)`` already made, for a caller that checks many posts (the post watch job); None runs
+	the checks for this post."""
 	post, facts = lifecycle_facts.load_post_facts(post_id)
 	history = post.get("status") in approval.HISTORY_STATUSES  # posted or won't post: pre-publish problems are over
 	problems = [] if history else approval.publishable(post, facts)
@@ -213,7 +215,12 @@ def post_checks(post_id, row=None) -> list[dict]:
 		and not (p["code"] == "changed_after_approval" and "not_approved" in codes)
 	]
 	if (row or post).get("studio_channel"):
-		out = [post_wire.check_item(r) for r in calendar_facts.rows_for_post(post_id, CHECK_DAYS)] + out
+		rows = (
+			calendar_facts.rows_for_post(post_id, CHECK_DAYS)
+			if check_rows is None
+			else [r for r in check_rows if r.get("post") == post_id]
+		)
+		out = [post_wire.check_item(r) for r in rows] + out
 	return ([] if history else _preflight_items(post_id)) + out
 
 
