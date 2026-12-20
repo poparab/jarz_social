@@ -43,6 +43,7 @@
   {
    "fieldname": "cdn_url",
    "fieldtype": "Data",
+   "length": 500,
    "label": "CDN URL",
    "options": "URL",
    "reqd": 1
@@ -50,18 +51,21 @@
   {
    "fieldname": "thumb_url",
    "fieldtype": "Data",
+   "length": 500,
    "label": "Thumbnail URL",
    "options": "URL"
   },
   {
    "fieldname": "poster_url",
    "fieldtype": "Data",
+   "length": 500,
    "label": "Poster URL",
    "options": "URL"
   },
   {
    "fieldname": "feed_url",
    "fieldtype": "Data",
+   "length": 500,
    "label": "Feed rendition URL",
    "options": "URL"
   },
@@ -126,7 +130,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-25 12:00:00.000000",
+ "modified": "2026-12-20 21:20:39.000000",
  "modified_by": "Administrator",
  "module": "Jarz Studio",
  "name": "Studio Media",
