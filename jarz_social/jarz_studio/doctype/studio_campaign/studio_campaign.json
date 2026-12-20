@@ -1,0 +1,199 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-21 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-21 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Jarz Studio",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "name": "Studio Campaign",
+ "autoname": "CMP-.#####",
+ "naming_rule": "Expression",
+ "title_field": "title",
+ "search_fields": "title,topic,kind",
+ "track_changes": 1,
+ "field_order": [
+  "title",
+  "topic",
+  "kind",
+  "month",
+  "flavour",
+  "launch",
+  "campaign_owner",
+  "drive_folder",
+  "note",
+  "shoots",
+  "current_round",
+  "round_bumped_at",
+  "closed",
+  "closed_on",
+  "closed_by",
+  "last_activity",
+  "legacy_batch"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "Built by the server: topic, kind and month. Never typed."
+  },
+  {
+   "fieldname": "topic",
+   "fieldtype": "Data",
+   "label": "Topic",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1,
+   "description": "From the controlled list (campaigns.topics)."
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "Launch\nTease\nShoot batch\nSeries season\nSeasonal\nOne-offs",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "month",
+   "fieldtype": "Date",
+   "label": "Month",
+   "search_index": 1,
+   "description": "First day of the month it was opened."
+  },
+  {
+   "fieldname": "flavour",
+   "fieldtype": "Link",
+   "label": "Flavour",
+   "options": "Studio Flavour"
+  },
+  {
+   "fieldname": "launch",
+   "fieldtype": "Link",
+   "label": "Launch",
+   "options": "Studio Moment",
+   "description": "A launch Moment (root)."
+  },
+  {
+   "fieldname": "campaign_owner",
+   "fieldtype": "Link",
+   "label": "Owner",
+   "options": "Studio Person"
+  },
+  {
+   "fieldname": "drive_folder",
+   "fieldtype": "Data",
+   "label": "Drive folder",
+   "description": "Where the raw footage is."
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "description": "One line on the goal."
+  },
+  {
+   "fieldname": "shoots",
+   "fieldtype": "Table",
+   "label": "Shoots",
+   "options": "Studio Campaign Shoot"
+  },
+  {
+   "fieldname": "current_round",
+   "fieldtype": "Int",
+   "label": "Current round",
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "round_bumped_at",
+   "fieldtype": "Datetime",
+   "label": "Round bumped at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "closed",
+   "fieldtype": "Check",
+   "label": "Closed",
+   "search_index": 1
+  },
+  {
+   "fieldname": "closed_on",
+   "fieldtype": "Datetime",
+   "label": "Closed on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "closed_by",
+   "fieldtype": "Link",
+   "label": "Closed by",
+   "options": "Studio Person",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_activity",
+   "fieldtype": "Datetime",
+   "label": "Last activity",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "legacy_batch",
+   "fieldtype": "Data",
+   "label": "Legacy batch",
+   "description": "The old free-text batch value this was seeded from."
+  }
+ ],
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Studio Founder",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Studio Marketing Lead",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Studio Creator",
+   "read": 1
+  },
+  {
+   "role": "Studio Story Lead",
+   "read": 1
+  },
+  {
+   "role": "Studio Service",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ]
+}

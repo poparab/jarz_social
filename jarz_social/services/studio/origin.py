@@ -12,6 +12,8 @@ Both return the new ``Piece``; the app opens it in Make. Nothing is scripted or 
 
 from __future__ import annotations
 
+import frappe
+
 from jarz_social.services.studio import content, words
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import (
@@ -61,7 +63,7 @@ def variation_from(piece_id, brief, use=None) -> dict:
 	rows = get_all(
 		PIECE,
 		filters={"name": piece_id},
-		fields=["name", "title", "title_ar", "format", "use", "persona", "situation", "layer", "level", "no_flavour", "angle", "hook"],
+		fields=["name", "title", "title_ar", "format", "use", "persona", "situation", "layer", "level", "no_flavour", "angle", "hook", "campaign"],
 	)
 	if not rows:
 		raise StudioNotFoundError()
@@ -83,6 +85,9 @@ def variation_from(piece_id, brief, use=None) -> dict:
 		"note": str(words.line("origin.variation_note", parent=f"{parent.get('title') or piece_id} ({piece_id})", brief=brief)),
 	}
 	extra = {"origin": "variation", "parent_piece": piece_id, "angle": parent.get("angle"), "hook": parent.get("hook")}
+	parent_campaign = parent.get("campaign")
+	if parent_campaign and not frappe.db.get_value("Studio Campaign", parent_campaign, "closed"):
+		values["campaign"] = parent_campaign  # a variation stays in its parent's campaign while that is open
 	if flavours:
 		extra["flavours"] = [{"flavour": f} for f in flavours]
 	return _create(values, extra)

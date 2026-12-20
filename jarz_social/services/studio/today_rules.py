@@ -41,7 +41,7 @@ RULE_KEYS = (
 	"test_round_weekday", "test_round_weekday_2", "read_72h_offset", "read_d4_offset", "read_d7_offset", "trial_grace_h",
 	"slot_lookahead_h", "today_line_cap", "ready_post_lead_min", "drift_missing_min", "drift_days",
 	"today_unplanned_days", "today_task_days", "today_prep_days", "today_shoot_days", "today_approve_warn_days",
-	"today_parked_days", "today_reads_days", "today_ads_days",
+	"today_parked_days", "today_reads_days", "today_ads_days", "campaign_quiet_days",
 )  # fmt: skip
 
 PLANNED = ("Draft", "Checked", "Scheduled", "Failed")
@@ -617,6 +617,21 @@ def _parked(c: _Ctx):
 			)  # fmt: skip
 
 
+def _campaigns_quiet(c: _Ctx):
+	"""One line per open campaign with no activity for ``campaign_quiet_days`` days (founder and lead): close it?"""
+	if not c.manager:
+		return
+	limit = c.rule("campaign_quiet_days")
+	for cp in c.f.get("campaigns_quiet") or ():
+		days = _days_since(cp.get("last_activity"), c.now)
+		if days >= limit:
+			yield wire.line(
+				"advice", f"campaign:{cp['name']}", "summary",
+				words.line("today.campaign_quiet", title=cp.get("title") or cp["name"], days=words.count_days(days)),
+				f"/library/campaign/{cp['name']}", level="info", ref=wire.ref("Studio Campaign", cp["name"]),
+			)  # fmt: skip
+
+
 def _loose_assets(c: _Ctx):
 	"""One line for the Lead: finished creatives in the Library that no piece holds (API_CONTRACT 1.13)."""
 	if c.role != LEAD:
@@ -714,9 +729,9 @@ def today_lines(person: dict, facts: dict, now: datetime) -> list[dict]:
 	role = person["role"]
 	makers = [_my_pieces, _tasks, _shoots, _posts, _to_rate]
 	if role == FOUNDER:
-		makers += [_to_approve, _decisions, _ideas, _reads, _actuals, _ads, _signals, _scorecard, _rules_changed]
+		makers += [_to_approve, _decisions, _ideas, _reads, _actuals, _ads, _signals, _scorecard, _campaigns_quiet, _rules_changed]
 	elif role == LEAD:
-		makers += [_reads, _ads, _signals, _scorecard, _parked, _loose_assets, _rules_changed]
+		makers += [_reads, _ads, _signals, _scorecard, _parked, _loose_assets, _campaigns_quiet, _rules_changed]
 	elif role == CREATOR:
 		makers += [_reads]
 	lines = [l for make in makers for l in make(c) if l["_block"] in order]

@@ -66,6 +66,7 @@ TEXT = {
 	"today.sent_back_fix": "Sent back for a fix",
 	"today.work_due": "{work} · due {day}",
 	"today.parked": "Parked for {days} at {stage}",
+	"today.campaign_quiet": "{title}: quiet for {days}. Close it?",
 	"today.loose_assets": "Not in a piece: {n} finished in the Library",
 	"today.loose_assets_sub": "A finished creative belongs in a piece, as a version. Put it in one, or retire it.",
 	"today.scorecard": "Sunday scorecard",

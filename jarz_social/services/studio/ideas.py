@@ -12,7 +12,7 @@ from contextlib import contextmanager
 
 import frappe
 
-from jarz_social.services.studio import actor, content, flags, lookups, notify, paging, words
+from jarz_social.services.studio import actor, campaigns, content, flags, lookups, notify, paging, words
 from jarz_social.services.studio.errors import (
 	StudioAlreadyDoneError,
 	StudioNotFoundError,
@@ -211,9 +211,10 @@ def _decided(row):
 		raise StudioAlreadyDoneError(_hydrate([row])[0], f"This idea was already {str(row['status']).lower()}.")
 
 
-def keep(idea_id, assignee=None, use=None) -> dict:
+def keep(idea_id, assignee=None, use=None, campaign=None) -> dict:
 	"""Kept: create the piece at stage Idea from the idea and link both ways. Returns ``{idea, piece}``. ``use`` (one of
-	``content.USES``) is the piece's use; required once ``KEEP_REQUIRES_USE`` is on."""
+	``content.USES``) is the piece's use; required once ``KEEP_REQUIRES_USE`` is on. ``campaign`` is the campaign the piece
+	belongs to; none given, it goes to this month's One-offs campaign (CAMPAIGNS_SPEC)."""
 	idea_id = _need(idea_id, "idea_id")
 	row = _row(idea_id)
 	_decided(row)
@@ -239,6 +240,7 @@ def keep(idea_id, assignee=None, use=None) -> dict:
 		errs = content.conflicts_of(row["format"], use)
 		if errs:
 			raise StudioValidationError(errs[0], field="use")
+	campaign_name = campaigns.resolve_for_new_piece(campaign)
 	idea = frappe.get_doc("Studio Idea", idea_id)
 	flavours = [r.get("flavour") for r in idea.get("flavours") or [] if r.get("flavour")]
 	with _service_flag():
@@ -255,9 +257,11 @@ def keep(idea_id, assignee=None, use=None) -> dict:
 				"script_opening": row.get("hook"),
 				"why": row.get("angle"),
 				"source_key": f"idea:{idea_id}",
+				"campaign": campaign_name,
 			}
 		)
 		piece.insert()
+		campaigns.touch(campaign_name)
 		idea.set("status", "Kept")
 		idea.set("kept_piece", piece.get("name"))
 		idea.save()

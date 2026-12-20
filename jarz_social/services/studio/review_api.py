@@ -84,7 +84,7 @@ def counts(loader: Loader, hidden=(), founder=None, approve=None) -> dict:
 # ---- the approve queue -----------------------------------------------------------------------
 
 
-def _approve_entries(loader: Loader, hidden, batch=None, format=None, flavour_id=None, sort=None) -> list[dict]:
+def _approve_entries(loader: Loader, hidden, batch=None, format=None, flavour_id=None, sort=None, campaign=None) -> list[dict]:
 	"""The founder's waiting versions as ``{"version": row, "piece": row, "since", "slot", "key"}`` in order: next slot first
 	(a version with no dated post last), then the longest wait. ``sort="wait"`` puts the longest wait first."""
 	pieces: dict[str, dict] = {}
@@ -93,6 +93,8 @@ def _approve_entries(loader: Loader, hidden, batch=None, format=None, flavour_id
 		queue = [q for q in queue if q["version"].get("batch") == batch]
 	if format:
 		queue = [q for q in queue if pieces[q["version"]["piece"]].get("format") == format]
+	if campaign:  # contract 1.22: the pieces of one campaign
+		queue = [q for q in queue if pieces[q["version"]["piece"]].get("campaign") == campaign]
 	if flavour_id:
 		linked = {
 			r["parent"]
@@ -254,7 +256,7 @@ def _rate_rows(loader: Loader, page) -> list[dict]:
 
 def queue(
 	queue=None, after=None, limit=None, sort=None, batch=None, format=None, flavour_id=None, exclude_format=None,
-	rated_by_me=False, parked=False,
+	rated_by_me=False, parked=False, campaign=None,
 ) -> dict:
 	"""``ReviewQueue``: ``queue`` (the one asked for), ``items``, ``next``, ``counts`` (all four queues). ``approve`` is
 	ordered by the next slot (soonest first), then the longest wait (``sort=wait``: the longest wait first). ``decisions``
@@ -273,8 +275,8 @@ def queue(
 		sort = None if sort in (None, "") else str(sort).strip().lower()
 		if sort is not None and sort not in APPROVE_SORTS:
 			raise StudioValidationError("sort must be slot or wait.", field="sort")
-		entries = _approve_entries(loader, hidden, batch or None, format or None, flavour_id or None, sort)
-		approve_total = len(entries) if not (batch or format or flavour_id) else None
+		entries = _approve_entries(loader, hidden, batch or None, format or None, flavour_id or None, sort, campaign or None)
+		approve_total = len(entries) if not (batch or format or flavour_id or campaign) else None
 		page, nxt = _page_after(entries, after, n)
 		items = _approve_rows(loader, page)
 	elif name == "decisions":
@@ -296,7 +298,7 @@ def queue(
 def _neighbours(loader: Loader, queue_name, version_id, hidden, **asks):
 	"""``(position, total, prev id, next id)`` of the version in the queue; position is None when it is not in it."""
 	if queue_name == "approve":
-		ids = [e["version"]["name"] for e in _approve_entries(loader, hidden, asks.get("batch"), asks.get("format"), asks.get("flavour_id"), asks.get("sort"))]
+		ids = [e["version"]["name"] for e in _approve_entries(loader, hidden, asks.get("batch"), asks.get("format"), asks.get("flavour_id"), asks.get("sort"), asks.get("campaign"))]
 	else:
 		cands = inbox_api.rate_candidates(
 			loader, "version", hidden, batch=asks.get("batch"), format=asks.get("format"), flavour_id=asks.get("flavour_id"),
@@ -310,7 +312,8 @@ def _neighbours(loader: Loader, queue_name, version_id, hidden, **asks):
 
 
 def item(
-	version_id=None, queue=None, sort=None, batch=None, format=None, flavour_id=None, exclude_format=None, rated_by_me=False, parked=False
+	version_id=None, queue=None, sort=None, batch=None, format=None, flavour_id=None, exclude_format=None, rated_by_me=False, parked=False,
+	campaign=None,
 ) -> dict:
 	"""``ReviewItem``: one read for the Review middle and right columns (replaces ``versions.get``, ``pieces.get``,
 	the gate and ``calendar.post_get``): the version, its piece summary, the dated posts it carries, the newest final
@@ -355,7 +358,7 @@ def item(
 	slots = sorted(parse_dt(p["slot_time"]) for p in carried if p.get("slot_time") and p.get("status") in inbox_api.POST_OPEN)
 	position, total, prev_id, next_id = _neighbours(
 		loader, name, row["name"], hidden, batch=batch or None, format=format or None, flavour_id=flavour_id or None, sort=sort,
-		rated_by_me=rated_by_me, parked=parked,
+		rated_by_me=rated_by_me, parked=parked, campaign=campaign or None,
 	)  # fmt: skip
 	return {
 		"queue": name,

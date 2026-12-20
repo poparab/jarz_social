@@ -29,5 +29,5 @@ def to_rate(
 
 
 @studio_endpoint(roles=roles.FOUNDER_ONLY, personal=True)
-def to_approve(limit: int | None = None, after: str | None = None, scope: str | None = None, exclude_format: str | None = None):
-	return service.to_approve(limit, after, scope, exclude_format)
+def to_approve(limit: int | None = None, after: str | None = None, scope: str | None = None, exclude_format: str | None = None, campaign: str | None = None):
+	return service.to_approve(limit, after, scope, exclude_format, campaign)

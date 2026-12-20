@@ -24,8 +24,9 @@ def queue(
 	exclude_format: str | None = None,
 	rated_by_me: bool | None = None,
 	parked: bool | None = None,
+	campaign: str | None = None,
 ):
-	return service.queue(queue, after, limit, sort, batch, format, flavour_id, exclude_format, bool(rated_by_me), bool(parked))
+	return service.queue(queue, after, limit, sort, batch, format, flavour_id, exclude_format, bool(rated_by_me), bool(parked), campaign)
 
 
 @studio_endpoint(roles=roles.PEOPLE, personal=True)
@@ -39,5 +40,6 @@ def item(
 	exclude_format: str | None = None,
 	rated_by_me: bool | None = None,
 	parked: bool | None = None,
+	campaign: str | None = None,
 ):
-	return service.item(version_id, queue, sort, batch, format, flavour_id, exclude_format, bool(rated_by_me), bool(parked))
+	return service.item(version_id, queue, sort, batch, format, flavour_id, exclude_format, bool(rated_by_me), bool(parked), campaign)

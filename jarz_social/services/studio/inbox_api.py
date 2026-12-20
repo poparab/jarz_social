@@ -442,7 +442,7 @@ def to_rate(
 	return {"items": rate_cards(loader, page), "next": nxt}
 
 
-def to_approve(limit=None, after=None, scope=None, exclude_format=None) -> dict:
+def to_approve(limit=None, after=None, scope=None, exclude_format=None, campaign=None) -> dict:
 	"""``Page<ApproveCard>``: one card per version. ``scope`` ``waiting`` (the default): versions waiting for the
 	founder's yes, oldest wait first. ``approved``: versions he approved that go out in the next 7 days, earliest slot
 	first. The cursor is the last card's sort key plus its version id."""
@@ -455,6 +455,8 @@ def to_approve(limit=None, after=None, scope=None, exclude_format=None) -> dict:
 	loader = Loader(memo=True)
 	pieces_in_scope: dict[str, dict] = {}
 	queue = approve_queue(pieces_in_scope, hidden) if scope == "waiting" else approved_queue(pieces_in_scope, hidden=hidden)
+	if campaign:  # contract 1.22: the pieces of one campaign
+		queue = [q for q in queue if (pieces_in_scope.get(q["version"]["piece"]) or {}).get("campaign") == campaign]
 	total = len(queue)
 	start = 0
 	if after:

@@ -13,7 +13,7 @@ import frappe
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from jarz_social.services.studio import flags, lifecycle, rejected
+from jarz_social.services.studio import campaigns, flags, lifecycle, rejected
 from jarz_social.services.studio import assets, language, versions
 from jarz_social.services.studio.common import blank, null_if_blank, refuse
 
@@ -31,6 +31,10 @@ class StudioVersion(Document):
 				frappe.get_all(versions.VERSION, filters={"piece": self.piece}, pluck="version_no")
 			)
 		self.name = versions.version_name(self.piece, self.version_no)
+
+	def before_insert(self):
+		if blank(self.get("round")) and not flags.importing():
+			self.round = campaigns.round_for_piece(self.piece)  # the campaign's current round when the version is made
 
 	# ------------------------------------------------------------------ validate
 	def validate(self):
@@ -115,6 +119,7 @@ class StudioVersion(Document):
 
 	# ------------------------------------------------------------------ after save
 	def after_insert(self):
+		campaigns.touch_for_piece(self.piece)
 		versions.refresh_current(self.piece)
 		lifecycle.fire(lifecycle.on_version_added, self)
 

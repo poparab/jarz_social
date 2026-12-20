@@ -33,7 +33,7 @@ IDEA_KEYS = ("title", "title_ar", "hook", "format", "angle", "flavour_ids", "sou
 # What ``piece_upsert`` may write: what ``pieces.update`` may, plus what a new piece starts with.
 CREATE_KEYS = (
 	"title", "title_ar", "format", "use", "persona", "situation", "layer", "level", "series", "flavour_ids",
-	"no_flavour", "route", "lane", "note", "due_date", "assignee", "assignee_team",
+	"no_flavour", "route", "lane", "note", "due_date", "assignee", "assignee_team", "campaign", "idea_group", "hook_no",
 )  # fmt: skip
 ASSIGN_KEYS = ("assignee", "assignee_team")
 PIECE_KEYS = tuple(dict.fromkeys((*pieces_api.UPDATABLE, *CREATE_KEYS)))

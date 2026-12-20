@@ -46,8 +46,8 @@ def update(idea_id: str | None = None, fields: Json = None, base_modified: datet
 
 
 @studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)
-def keep(idea_id: str | None = None, assignee: str | None = None, use: str | None = None, request_id: str = ""):
-	return service.keep(idea_id, assignee, use)
+def keep(idea_id: str | None = None, assignee: str | None = None, use: str | None = None, campaign: str | None = None, request_id: str = ""):
+	return service.keep(idea_id, assignee, use, campaign)
 
 
 @studio_endpoint(roles=roles.FOUNDER_ONLY, write=True, idempotent=True)

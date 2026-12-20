@@ -211,7 +211,7 @@ def load_check_facts(days: int = 60, override: dict | None = None, on: date | No
 	review_pieces = get_all(
 		"Studio Piece",
 		filters=[["archived", "!=", 1], ["stage", "in", list(checks.REVIEW_STAGES)]],
-		fields=["name", "title", "stage", "parked", "archived"],
+		fields=["name", "title", "stage", "parked", "archived", "campaign"],
 	)
 	review_names = [p["name"] for p in review_pieces if not p.get("parked")]
 	if review_names:
@@ -326,6 +326,7 @@ def load_check_facts(days: int = 60, override: dict | None = None, on: date | No
 			{
 				"id": p["name"], "title": p.get("title"), "stage": p.get("stage"), "parked": p.get("parked"),
 				"archived": p.get("archived"), "has_dated_post": by_piece_dated.get(p["name"], False),
+				"campaign": p.get("campaign"),
 			}
 			for p in review_pieces
 		],

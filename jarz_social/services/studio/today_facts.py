@@ -12,7 +12,7 @@ from datetime import timedelta
 
 import frappe
 
-from jarz_social.services.studio import loose_assets, rule_changes, today_rules, today_thumbs
+from jarz_social.services.studio import campaigns, loose_assets, rule_changes, today_rules, today_thumbs
 from jarz_social.services.studio import actor, derived, inbox_api, results
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio import versions as version_rules
@@ -348,6 +348,7 @@ def load(loader: Loader, person: dict, now) -> dict:
 		else []
 	)
 	facts["loose_assets"] = loose_assets.loose_assets() if role == LEAD else []  # "Not in a piece" (API_CONTRACT 1.13)
+	facts["campaigns_quiet"] = campaigns.quiet_open(now, rule("campaign_quiet_days")) if manager else []  # CAMPAIGNS_SPEC
 	facts["rule_changes"] = rule_changes.recent(now) if manager else []
 	facts["scorecard"] = None
 	if manager and today.weekday() == 6:

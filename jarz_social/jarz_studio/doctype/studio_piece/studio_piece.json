@@ -31,6 +31,9 @@
   "route",
   "lane",
   "batch",
+  "campaign",
+  "idea_group",
+  "hook_no",
   "legacy_gate_waived",
   "skip_shoot_reason",
   "script_len",
@@ -455,6 +458,25 @@
    "hidden": 1,
    "no_copy": 1,
    "description": "Old key, exactly as it was. NULL when empty."
+  },
+  {
+   "fieldname": "campaign",
+   "fieldtype": "Link",
+   "label": "Campaign",
+   "options": "Studio Campaign",
+   "search_index": 1
+  },
+  {
+   "fieldname": "idea_group",
+   "fieldtype": "Data",
+   "label": "Idea group",
+   "description": "The idea a hook belongs to; hooks are separate pieces sharing it."
+  },
+  {
+   "fieldname": "hook_no",
+   "fieldtype": "Data",
+   "label": "Hook number",
+   "description": "h1, h2, h3: which hook of the idea group this piece is. (The Hook type label is the field hook.)"
   }
  ],
  "index_web_pages_for_search": 0,

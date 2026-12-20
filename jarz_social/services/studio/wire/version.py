@@ -15,7 +15,7 @@ VERSION_FIELDS = [
 	"name", "piece", "version_no", "title", "kind", "review_outcome", "review_reason", "reviewed_by", "reviewed_at",
 	"legacy_reviewed_by", "locked", "rating_open", "hidden", "ad_route", "theme", "tags", "rate_prompt", "team_note",
 	"batch", "batch_name", "legacy_group", "legacy_id", "rating_n", "rating_avg", "rating_sd", "ready_for_ads",
-	"shelf", "is_current", "owner", "creation", "modified", "langs", "lang", "variant_group",
+	"shelf", "is_current", "owner", "creation", "modified", "langs", "lang", "variant_group", "round",
 ]  # fmt: skip
 MEDIA_ROW_FIELDS = ["parent", "media", "lang", "idx"]
 FRAME_ROW_FIELDS = ["name", "parent", "asset", "status", "reason", "set_by", "set_at", "idx", "overlay_text", "overlay_small"]
@@ -78,6 +78,12 @@ def story_frames(frame_rows, assets, media_wire, comment_counts, people) -> list
 	return out
 
 
+def _round(row):
+	"""The campaign round the version was made in (contract 1.22), or None for a piece with no campaign."""
+	value = row.get("round")
+	return int(value) if value not in (None, "", 0) else None
+
+
 def version_brief(row, awaiting_review: bool, thumb) -> dict:
 	"""``VersionBrief``; ``thumb`` is the ``Media`` of the first file (or frame) or None."""
 	return {
@@ -88,6 +94,7 @@ def version_brief(row, awaiting_review: bool, thumb) -> dict:
 		"awaiting_review": bool(awaiting_review),
 		"is_current": bool(row.get("is_current")),
 		"thumb": thumb,
+		"round": _round(row),
 	}
 
 
@@ -131,6 +138,7 @@ def version(
 		"langs": text_or_none(row.get("langs")) or language.langs_of(f.get("lang") for f in files) or None,  # additive 1.14
 		"lang": text_or_none(row.get("lang")),
 		"variant_group": text_or_none(row.get("variant_group")),
+		"round": _round(row),  # contract 1.22
 		"siblings": list(siblings or ()),  # the other versions of the same variant group
 		"is_current": bool(row.get("is_current")),
 		"awaiting_review": bool(awaiting_review),

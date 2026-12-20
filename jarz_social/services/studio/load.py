@@ -542,6 +542,10 @@ class Loader:
 		next_posts = self.bulk("Social Post", [r.get("next_post") for r in rows], post_wire.POST_FIELDS)
 		published = self.published_pieces(names)
 		cur_files = self.version_media_rows(list(cur))
+		campaign_titles = {
+			n: c.get("title")
+			for n, c in self.bulk("Studio Campaign", [r.get("campaign") for r in rows], ["title"]).items()
+		}
 		lookahead = float(get_rule("slot_lookahead_h"))
 		results = None
 		if with_paid:
@@ -590,6 +594,7 @@ class Loader:
 						r.get("ad_decision"),
 					),
 					ad_decision=piece_wire.ad_decision_wire(r, self.people),
+					campaign_title=campaign_titles.get(r.get("campaign")),
 					**({"paid_result": results.get(r["name"])} if results is not None else {}),
 					roles=self.roles,
 					action_state={

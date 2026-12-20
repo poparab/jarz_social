@@ -21,7 +21,7 @@ PIECE_FIELDS = [
 	"source_key", "current_version", "verdict_label", "verdict_phase", "verdict_stale", "next_post", "paid_state",
 	"archived", "owner", "creation", "modified",
 	"ad_decision", "ad_decision_reason", "ad_decision_by", "ad_decision_at", "ad_decision_version", "origin", "parent_piece",
-	"reference", "why_it_won", "angle", "hook",
+	"reference", "why_it_won", "angle", "hook", "campaign", "idea_group", "hook_no",
 ]  # fmt: skip
 SCRIPT_LINE_FIELDS = ["parent", "lang", "t", "line", "idx"]
 
@@ -83,6 +83,7 @@ def summary(
 	waiting_for=None,
 	ad_decision=None,
 	paid_result=_NOT_ASKED,
+	campaign_title=None,
 ) -> dict:
 	"""``PieceSummary``. ``flavours``: ``[FlavourRef]``; ``assignee``: ``PersonRef``; ``picture``: ``Media``;
 	``verdict``: ``VerdictBrief``; ``current_version``: ``VersionBrief``; ``next_post``: ``PostBrief``;
@@ -127,6 +128,11 @@ def summary(
 		"why_it_won": text_or_none(row.get("why_it_won")),
 		"angle": text_or_none(row.get("angle")),
 		"hook": text_or_none(row.get("hook")),
+		# contract 1.22 (campaigns): additive
+		"campaign": text_or_none(row.get("campaign")),
+		"campaign_title": text_or_none(campaign_title),
+		"idea_group": text_or_none(row.get("idea_group")),
+		"hook_no": text_or_none(row.get("hook_no")),  # h1, h2, h3 (``hook`` stays the hook-type label)
 	}
 	if paid_result is not _NOT_ASKED:  # only where the contract lists it (get, library, paid_view, review): the reads cost queries
 		out["paid_result"] = paid_result

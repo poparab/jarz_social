@@ -43,7 +43,8 @@
   "shelf",
   "is_current",
   "ad_primary",
-  "legacy_id"
+  "legacy_id",
+  "round"
  ],
  "fields": [
   {
@@ -295,6 +296,13 @@
    "hidden": 1,
    "no_copy": 1,
    "description": "Old key, exactly as it was. NULL when empty."
+  },
+  {
+   "fieldname": "round",
+   "fieldtype": "Int",
+   "label": "Round",
+   "read_only": 1,
+   "description": "The campaign's current round when this version was made; blank when the piece has no campaign."
   }
  ],
  "index_web_pages_for_search": 0,

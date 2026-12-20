@@ -74,6 +74,7 @@ TEXT = {
 	"today.sent_back_fix": "اترجّع للتعديل",
 	"today.work_due": "{work} · ميعاده {day}",
 	"today.parked": "مؤجّلة من {days} · المرحلة: {stage}",
+	"today.campaign_quiet": "{title}: ساكتة من {days}. نقفلها؟",
 	"today.loose_assets": "مش في قطعة: {n} جاهز في المكتبة",
 	"today.loose_assets_sub": "الكرييتف الجاهز مكانه قطعة، كنسخة. حطّه في قطعة أو اسحبه من المكتبة.",
 	"today.scorecard": "scorecard الأحد",

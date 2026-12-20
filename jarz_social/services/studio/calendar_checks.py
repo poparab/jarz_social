@@ -409,7 +409,7 @@ def run_checks(facts) -> list[dict]:
 			)  # fmt: skip
 	# R9 a piece at In review or later has a post with a date, a time and a channel, or is parked on purpose
 	for pc in facts.get("pieces") or []:
-		if pc.get("archived") or pc.get("parked") or pc.get("stage") not in REVIEW_STAGES or pc.get("has_dated_post"):
+		if pc.get("archived") or pc.get("parked") or pc.get("stage") not in REVIEW_STAGES or pc.get("has_dated_post") or pc.get("campaign"):
 			continue
 		add(
 			"R9", BLOCK,

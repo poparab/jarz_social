@@ -10,7 +10,7 @@ import html
 
 import frappe
 
-from jarz_social.services.studio import actor, approval, blocked_terms, gate, lifecycle, notify, paging, ratings, words
+from jarz_social.services.studio import actor, approval, blocked_terms, campaigns, gate, lifecycle, notify, paging, ratings, words
 from jarz_social.services.studio.publish import story_bake
 from jarz_social.services.studio import assets as asset_rules
 from jarz_social.services.studio import flags as flags_rules
@@ -194,6 +194,7 @@ def add(
 		"tags": "\n".join(tag_list) or None,
 		"variant_group": group,
 		"lang": version_lang,
+		"round": campaigns.round_for_piece(piece_id),  # the campaign's current round, blank without a campaign
 		"media": [
 			{"media": m, "lang": (langs[i] if langs and langs[i] else media_rows[m].get("lang")) or None}
 			for i, m in enumerate(media_ids)

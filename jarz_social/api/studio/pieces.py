@@ -62,10 +62,11 @@ def list(
 	exclude_format: str | None = None,
 	mode: str | None = None,
 	use: str | None = None,
+	campaign: str | None = None,
 ):
 	return service.list_(
 		stage, assignee, format, q, parked, due_before, limit, after,
-		batch, situation, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format, mode, use,
+		batch, situation, week, verdict, route, ready_for_ads, needs_verdict, sort, exclude_format, mode, use, campaign,
 	)  # fmt: skip
 
 
@@ -92,11 +93,13 @@ def library(
 	include_rejected: bool | None = None,
 	exclude_format: str | None = None,
 	lang: str | None = None,
+	campaign: str | None = None,
 ):
-	"""The Library (API_CONTRACT 1.14): every finished piece with its usage flags; replaces ``ready`` and ``paid_view``."""
+	"""The Library (API_CONTRACT 1.14): every finished piece with its usage flags; replaces ``ready`` and ``paid_view``.
+	``campaign`` (1.22) keeps the pieces of one campaign."""
 	from jarz_social.services.studio import library_api
 
-	return library_api.library(flag, use, format, flavour_id, q, after, limit, bool(include_rejected), exclude_format, lang)
+	return library_api.library(flag, use, format, flavour_id, q, after, limit, bool(include_rejected), exclude_format, lang, campaign)
 
 
 @studio_endpoint(roles=(roles.F, roles.L))
@@ -132,6 +135,9 @@ def create(
 	route: str | None = None,
 	lane: str | None = None,
 	note: str | None = None,
+	campaign: str | None = None,
+	idea_group: str | None = None,
+	hook_no: str | None = None,
 	request_id: str = "",
 ):
 	return service.create(
@@ -153,6 +159,9 @@ def create(
 			"route": route,
 			"lane": lane,
 			"note": note,
+			"campaign": campaign,
+			"idea_group": idea_group,
+			"hook_no": hook_no,
 		}  # fmt: skip
 	)
 
@@ -161,8 +170,10 @@ def create(
 def update(piece_id: str | None = None, fields: Json = None, base_modified: datetime | None = None):
 	"""``fields``: any of title, title_ar, use, series, persona, situation, layer, level, flavour_ids, no_flavour, launch_id, route,
 	lane, batch, due_date, own_text, ad_copy, note, why, angle, hook, script (object: length, opening, screen_ar, screen_en, block,
-	holds, notes, lines). ``angle`` and ``hook`` (1.15, listed here from 1.16) are blank or one of the fixed lists
-	(``paid_cycle.ANGLES``, ``HOOK_TYPES``); anything else is VALIDATION on ``fields``."""
+	holds, notes, lines), campaign, idea_group, hook_no. ``angle`` and ``hook`` (1.15, listed here from 1.16) are blank or one of
+	the fixed lists (``paid_cycle.ANGLES``, ``HOOK_TYPES``); anything else is VALIDATION on ``fields``. ``campaign`` (1.22) moves
+	the piece to another open campaign (founder, lead; never blank); ``idea_group`` is the idea a hook belongs to and
+	``hook_no`` is ``h1``, ``h2``, ``h3``."""
 	return service.update(piece_id, fields, base_modified)
 
 

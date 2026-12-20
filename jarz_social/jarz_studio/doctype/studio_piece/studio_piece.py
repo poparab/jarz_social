@@ -11,7 +11,7 @@ from __future__ import annotations
 import frappe
 from frappe.model.document import Document
 
-from jarz_social.services.studio import flags
+from jarz_social.services.studio import campaigns, flags
 from jarz_social.services.studio import content, rejected
 from jarz_social.services.studio.common import blank, null_if_blank, refuse
 
@@ -49,6 +49,11 @@ class StudioPiece(Document):
 
 		if not importing and not is_new and self._flavours_changed(before):
 			refuse(content.flavour_date_problems(*self._flavour_date_inputs()))
+
+	def on_update(self):
+		"""A change to a piece is activity in its campaign (and in the one it left)."""
+		before = self.get_doc_before_save()
+		campaigns.touch(self.get("campaign"), before.get("campaign") if before else None)
 
 	def _flavours_changed(self, before) -> bool:
 		now = sorted(r.flavour for r in self.get("flavours") or [])

@@ -17,7 +17,7 @@ from typing import Any, Mapping
 import frappe
 
 from jarz_social.services.studio import actor as actors
-from jarz_social.services.studio import gate, lifecycle, lifecycle_facts, post_rules, versions, words
+from jarz_social.services.studio import campaigns, gate, lifecycle, lifecycle_facts, post_rules, versions, words
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.errors import (
 	StudioAlreadyDoneError,
@@ -367,6 +367,10 @@ def apply_effects(version_name: str, before: str | None, approver: str | None = 
 	elif before == "Approved" and after != "Approved":
 		posts = withdraw_posts(version_name)
 	stage = lifecycle.on_review_changed(version_name)
+	if after == "Fix" and before != "Fix":
+		campaigns.on_sent_back(version_name)  # the campaign's round is over (CAMPAIGNS_SPEC, rounds)
+	elif after != before:
+		campaigns.touch_for_piece(frappe.db.get_value(VERSION, version_name, "piece"))
 	return {"posts": posts, "stage": stage}
 
 

@@ -13,6 +13,7 @@ import frappe
 from jarz_social.services.studio import (
 	actor,
 	blocked_terms,
+	campaigns,
 	content,
 	derived,
 	lifecycle,
@@ -98,6 +99,7 @@ DEFAULT_PER_STAGE, MAX_PER_STAGE = 20, 50
 UPDATABLE = (
 	"title", "title_ar", "use", "series", "persona", "situation", "layer", "level", "flavour_ids", "no_flavour",
 	"launch_id", "route", "lane", "batch", "due_date", "own_text", "ad_copy", "note", "why", "script", "angle", "hook",
+	"campaign", "idea_group", "hook_no",
 )  # fmt: skip
 SCRIPT_KEYS = {
 	"length": "script_len", "opening": "script_opening", "screen_ar": "script_screen_ar",
@@ -446,7 +448,7 @@ def _mode(mode):
 
 def _filters(assignee=None, format=None, persona=None, situation=None, layer=None, flavour_id=None,
              include_parked=True, parked_only=False, due_before=None, stage=None, batch=None, route=None,
-             exclude_format=None, include_rejected=False, mode=None, use=None):  # fmt: skip
+             exclude_format=None, include_rejected=False, mode=None, use=None, campaign=None):  # fmt: skip
 	"""Plain ``Studio Piece`` filters as a dict (used for lists, counts and the board). A rejected piece is left out
 	unless ``stage`` asks for Rejected or ``include_rejected`` is set (API_CONTRACT 1.13); ``mode`` is the organic /
 	paid switch (organic leaves out Paid only; paid keeps the pieces whose use includes paid, creatives only)."""
@@ -473,6 +475,8 @@ def _filters(assignee=None, format=None, persona=None, situation=None, layer=Non
 		f["format"] = ["not in", list(exclude_format)]
 	if not blank(batch):
 		f["batch"] = str(batch).strip()
+	if not blank(campaign):
+		f["campaign"] = str(campaign).strip()
 	if stage:
 		f["stage"] = _choice(stage, content.ALL_STAGES, "stage")
 	elif not include_rejected:
@@ -685,11 +689,12 @@ def _board_cursor(ask, items) -> str:
 def list_(
 	stage=None, assignee=None, format=None, q=None, parked=None, due_before=None, limit=None, after=None,
 	batch=None, situation=None, week=None, verdict=None, route=None, ready_for_ads=None, needs_verdict=None, sort=None,
-	exclude_format=None, mode=None, use=None,
+	exclude_format=None, mode=None, use=None, campaign=None,
 ) -> dict:  # fmt: skip
 	filters = _filters(
 		assignee=assignee, format=format, stage=stage, parked_only=bool(parked), due_before=due_before,
 		situation=situation, batch=batch, route=route, exclude_format=hide.parse(exclude_format), mode=mode, use=use,
+		campaign=campaign,
 	)  # fmt: skip
 	ask = Derived(verdict, needs_verdict, ready_for_ads, week, sort)
 	if not ask.active:
@@ -921,6 +926,9 @@ def create(values: dict, extra: dict | None = None) -> dict:
 		"note": values.get("note") or None,
 		"due_date": _date_or_none(values.get("due_date"), "due_date"),
 		"stage": "Idea",
+		"campaign": campaigns.resolve_for_new_piece(values.get("campaign")),  # CAMPAIGNS_SPEC: every new piece has a campaign
+		"idea_group": (str(values["idea_group"]).strip() or None) if values.get("idea_group") else None,
+		"hook_no": (str(values["hook_no"]).strip() or None) if values.get("hook_no") else None,
 	}
 	if values.get("flavour_ids"):
 		data["flavours"] = [{"flavour": n} for n in _flavour_names(values["flavour_ids"])]
@@ -940,6 +948,7 @@ def create(values: dict, extra: dict | None = None) -> dict:
 		)
 	doc = frappe.get_doc(data)
 	doc.insert(ignore_permissions=True)
+	campaigns.touch(doc.get("campaign"))
 	return piece_full(doc.name, loader)
 
 
@@ -955,6 +964,8 @@ def update(piece_id, fields, base_modified=None) -> dict:
 	row = _open(_one(piece_id))
 	if actor.CREATOR in loader.roles and not actor.can_review(loader.roles) and not loader.is_mine(row):
 		raise StudioNotPermittedError("You can only edit your own pieces.")
+	if "campaign" in fields and actor.CREATOR in loader.roles and not actor.can_review(loader.roles):
+		raise StudioNotPermittedError("Only the founder or the lead moves a piece to another campaign.")
 	_check_stale(row, base_modified, loader)
 	doc = frappe.get_doc(PIECE, piece_id)
 	changed = set()
@@ -985,8 +996,14 @@ def update(piece_id, fields, base_modified=None) -> dict:
 			put(f, _choice(v, LAYERS, "layer"))
 		elif f == "route":
 			put(f, _choice(v, ROUTES, "route"))
-		elif f in ("angle", "hook"):
+		elif f in ("angle", "hook", "idea_group", "hook_no"):
 			put(f, (str(v).strip() or None) if v is not None else None)
+		elif f == "campaign":
+			if blank(v):
+				raise StudioValidationError("A piece belongs to a campaign: pick one.", field="fields")
+			if (doc.get("campaign") or None) != str(v).strip():
+				campaigns.check_assignable(str(v).strip())
+			put(f, str(v).strip())
 		elif f == "level":
 			errs = content.level_errors(v)
 			if errs:
@@ -1020,6 +1037,8 @@ def update(piece_id, fields, base_modified=None) -> dict:
 	doc.save(ignore_permissions=True)
 	if changed & set(STALE_FIELDS):
 		_mark_script_stale(piece_id)
+	if "campaign" in changed:
+		campaigns.touch(row.get("campaign"), doc.get("campaign"))  # the old and the new campaign
 	return piece_full(piece_id, loader)
 
 
@@ -1150,15 +1169,21 @@ def _notify_assigned(person_key, doc) -> None:
 		)  # fmt: skip
 
 
-def park(piece_id, reason) -> dict:
+def park_piece(piece_id, reason, loader: Loader | None = None) -> None:
+	"""The park itself (no wire object back): ``park`` and ``campaigns.close`` (mark the rest Not used) both go through it."""
 	text = _need(reason, "reason").strip()
-	loader = Loader()
+	loader = loader or Loader()
 	row = _open(_one(piece_id))
 	if row.get("parked"):
 		raise StudioAlreadyDoneError(current=piece_full(piece_id, loader))
 	doc = frappe.get_doc(PIECE, piece_id)
 	doc.parked, doc.parked_by, doc.parked_at = text, loader.me or loader.user, frappe.utils.now_datetime()
 	doc.save(ignore_permissions=True)
+
+
+def park(piece_id, reason) -> dict:
+	loader = Loader()
+	park_piece(piece_id, reason, loader)
 	return piece_full(piece_id, loader)
 
 
