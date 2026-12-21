@@ -331,8 +331,19 @@ class TestApproveQueue(ReviewCase):
 	def test_only_the_founder_reviews_the_founder_queues(self):
 		for who in ("ali", "kareem", "reem"):
 			self.login(who)
-			for q in ("approve", "decisions", "ideas"):
+			for q in ("decisions", "ideas"):
 				self.refused("NOT_PERMITTED", review.queue, queue=q)
+		for who in ("kareem", "reem"):
+			self.login(who)
+			self.refused("NOT_PERMITTED", review.queue, queue="approve")
+
+	def test_the_marketing_lead_reviews_statics_only_in_the_approve_queue(self):
+		self.login("ali")  # Abdelrahman, 21 Dec 2026: the Marketing Lead approves statics
+		out = self.call(review.queue, queue="approve")
+		self.assertTrue(out["items"])
+		self.assertEqual({i["piece"]["format"] for i in out["items"]}, {"static"})
+		self.assertEqual(out["counts"]["approve"], len(out["items"]))
+		self.assertEqual(out["counts"]["waiting_for_me"], 0)  # the badge stays the founder's
 
 	def test_a_bad_queue_or_sort_is_refused(self):
 		self.refused("VALIDATION", review.queue, queue="inbox")

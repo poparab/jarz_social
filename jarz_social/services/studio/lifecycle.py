@@ -113,7 +113,7 @@ def allowed_moves(piece: Mapping[str, Any], actor, facts: Mapping[str, Any] | No
 		if frm in ("Posted", "Read") and _published(facts):
 			continue
 		out.append({"action": "move", "to": to, "reason_required": (frm, to) == ("Script", "To edit")})
-	if actors.is_founder(roles):
+	if actors.can_approve(roles, piece.get("format")):  # the Marketing Lead: a static (21 Dec 2026)
 		if stage == "In review":
 			out.append({"action": "approve", "to": "Approved", "reason_required": False})
 		if stage in REVIEW_STAGES and not _published(facts):

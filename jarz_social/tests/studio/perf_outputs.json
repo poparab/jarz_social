@@ -12981,6 +12981,8 @@
    "versions": [
     {
      "actions": [
+      "approve",
+      "fix",
       "rate",
       "comment",
       "edit_meta"

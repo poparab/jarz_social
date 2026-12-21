@@ -12,7 +12,7 @@ from typing import Any, Iterable, Mapping
 
 import frappe
 
-from jarz_social.services.studio.actor import CREATOR, FOUNDER, LEAD, SERVICE, STORY_LEAD, SYSTEM_MANAGER, is_founder
+from jarz_social.services.studio.actor import CREATOR, FOUNDER, LEAD, SERVICE, STORY_LEAD, SYSTEM_MANAGER, can_approve, is_founder
 from jarz_social.services.studio.common import blank
 from jarz_social.services.studio.current_version import (  # noqa: F401  (the rule lives there, pure; re-exported)
 	NOT_CURRENT_TAG_PREFIXES,
@@ -158,8 +158,10 @@ def review_change_errors(
 	roles: Iterable[str],
 	published: bool = False,
 	importing: bool = False,
+	piece_format: str | None = None,
 ) -> list[str]:
-	"""The permission check, in code, for the [L1] review fields.
+	"""The permission check, in code, for the [L1] review fields. The Marketing Lead may change them on a static
+	(``actor.can_approve``, 21 Dec 2026); ``piece_format`` None asks for the founder.
 
 	Anyone may save a version without touching them. If ``review_outcome``, ``review_reason``,
 	``reviewed_by`` or ``reviewed_at`` differ from what was stored, the caller must hold Studio Founder
@@ -175,7 +177,7 @@ def review_change_errors(
 		# only a value that is not an outcome is refused.
 		outcome = after.get("review_outcome") or ""
 		return [f"{outcome} is not a review outcome."] if outcome and outcome not in REVIEW_OUTCOMES else []
-	if changed and not is_founder(roles):
+	if changed and not can_approve(roles, piece_format):
 		out.append("Only the Founder can approve a version or send it back.")
 		return out
 	if changed and published:

@@ -405,7 +405,7 @@ class Loader:
 		``approval.fix_problems``): ``_can_approve``, ``_can_fix``, ``_can_clear``. The machine gate is not asked
 		here: a failing gate shows on the piece (``gate``), not as a missing button."""
 		none = {"_can_approve": False, "_can_fix": False, "_can_clear": False}
-		if not piece or not actor.is_founder(self.roles) or published or not version.get("is_current"):
+		if not piece or not actor.can_approve(self.roles, piece.get("format")) or published or not version.get("is_current"):
 			return none
 		outcome = version.get("review_outcome") or ""
 		return {

@@ -56,12 +56,12 @@ class StudioVersion(Document):
 
 		if before is None or versions.review_changed(self._review_snapshot(before), self.review_outcome, self.review_reason):
 			rejected.refuse_if_rejected(self.piece)  # no new version, no approval, fix or cleared review on a rejected piece
-		self._check_review(before, importing)
+		self._check_review(before, importing, piece_format)
 		if before is not None and not importing:  # a re-run may change a locked version's files: it is the same history
 			self._check_immutability(before)
 		self._check_placements(before, piece_use)
 
-	def _check_review(self, before, importing: bool) -> None:
+	def _check_review(self, before, importing: bool, piece_format=None) -> None:
 		"""The permission check for the [L1] fields, in code (not only in the role table)."""
 		b = self._review_snapshot(before) if before else None
 		if not importing:
@@ -73,7 +73,7 @@ class StudioVersion(Document):
 		if not blank(self.review_outcome):
 			self.locked = 1
 		published = bool(before) and versions.is_published(self.name)
-		refuse(versions.review_change_errors(b, self._review_snapshot(self), frappe.get_roles(), published, importing))
+		refuse(versions.review_change_errors(b, self._review_snapshot(self), frappe.get_roles(), published, importing, piece_format))
 
 	@staticmethod
 	def _review_snapshot(doc) -> dict:

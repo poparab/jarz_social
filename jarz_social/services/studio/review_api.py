@@ -46,13 +46,29 @@ APPROVE_SORTS = ("slot", "wait")
 FAR = "9999-12-31T00:00:00"  # sorts after every real slot: a version with no dated post goes last
 
 
-def _queue_name(queue, founder: bool) -> str:
+def _queue_name(queue, founder: bool, lead_approver: bool = False) -> str:
 	queue = (queue or ("approve" if founder else "rate")).strip().lower()
 	if queue not in QUEUES:
 		raise StudioValidationError("queue must be approve, decisions, ideas or rate.", field="queue")
+	if queue == "approve" and lead_approver:  # the Marketing Lead approves statics (21 Dec 2026)
+		return queue
 	if queue in FOUNDER_QUEUES and not founder:
 		raise StudioNotPermittedError("Only the founder reviews this queue.")
 	return queue
+
+
+def _lead_approver(roles) -> bool:
+	"""Not the founder, but approves some formats (the Marketing Lead: statics)."""
+	return bool(actor.approve_formats(roles))
+
+
+def approve_hidden(roles, hidden=()) -> tuple:
+	"""The formats left out of the caller's approve queue: what the screen hides, plus, for anyone but the founder,
+	every format the caller does not approve."""
+	allowed = actor.approve_formats(roles)
+	if allowed is None:
+		return tuple(hidden or ())
+	return tuple(sorted(set(hidden or ()) | {f for f in content.FORMATS if f not in allowed}))
 
 
 def _wait_hours(since, now) -> int | None:
@@ -68,7 +84,12 @@ def counts(loader: Loader, hidden=(), founder=None, approve=None) -> dict:
 	``rate_park_days`` rule), ``rate_parked`` what sits behind the parked filter. ``waiting_for_me`` is approve, decisions
 	and ideas for the founder, the caller's own sent-back pieces for anyone else; Rate is never in it."""
 	founder = actor.is_founder(loader.roles) if founder is None else founder
-	n_approve = (len(inbox_api.awaiting_versions(hidden=hidden)) if approve is None else approve) if founder else 0
+	if founder:
+		n_approve = len(inbox_api.awaiting_versions(hidden=hidden)) if approve is None else approve
+	elif _lead_approver(loader.roles):  # the statics waiting; not in the badge (that stays the founder's three queues)
+		n_approve = len(inbox_api.awaiting_versions(hidden=approve_hidden(loader.roles, hidden))) if approve is None else approve
+	else:
+		n_approve = 0
 	n_decisions = frappe.db.count("Studio Decision", {"status": "Open"}) if founder else 0
 	n_ideas = frappe.db.count("Studio Idea", {"status": "Open"}) if founder else 0
 	rate = inbox_api.rate_counts(loader, hidden)
@@ -78,7 +99,7 @@ def counts(loader: Loader, hidden=(), founder=None, approve=None) -> dict:
 		"ideas": int(n_ideas or 0),
 		"rate": rate["open"],
 		"rate_parked": rate["parked"],
-		"waiting_for_me": inbox_api.waiting_for_me(loader, founder, n_approve, n_decisions or 0, n_ideas or 0),
+		"waiting_for_me": inbox_api.waiting_for_me(loader, founder, n_approve if founder else 0, n_decisions or 0, n_ideas or 0),
 	}
 
 
@@ -271,7 +292,7 @@ def queue(
 	hidden = hide.parse(exclude_format)
 	loader = Loader(memo=True)
 	founder = actor.is_founder(loader.roles)
-	name = _queue_name(queue, founder)
+	name = _queue_name(queue, founder, _lead_approver(loader.roles))
 	n = paging.clamp_limit(limit)
 	if format not in (None, "") and format not in content.FORMATS:
 		raise StudioValidationError("format must be one of: " + ", ".join(content.FORMATS) + ".", field="format")
@@ -281,7 +302,7 @@ def queue(
 		sort = None if sort in (None, "") else str(sort).strip().lower()
 		if sort is not None and sort not in APPROVE_SORTS:
 			raise StudioValidationError("sort must be slot or wait.", field="sort")
-		entries = _approve_entries(loader, hidden, batch or None, format or None, flavour_id or None, sort, campaign or None)
+		entries = _approve_entries(loader, approve_hidden(loader.roles, hidden), batch or None, format or None, flavour_id or None, sort, campaign or None)
 		approve_total = len(entries) if not (batch or format or flavour_id or campaign) else None
 		page, nxt = _page_after(entries, after, n)
 		items = _approve_rows(loader, page)
@@ -329,7 +350,9 @@ def item(
 	hidden = hide.parse(exclude_format)
 	loader = Loader(memo=True)
 	founder = actor.is_founder(loader.roles)
-	name = _queue_name(queue, founder)
+	name = _queue_name(queue, founder, _lead_approver(loader.roles))
+	if name == "approve":
+		hidden = approve_hidden(loader.roles, hidden)
 	if name not in ("approve", "rate"):
 		raise StudioValidationError("A version belongs to the approve or the rate queue.", field="queue")
 	rows = get_all("Studio Version", filters={"name": version_id}, fields=version_wire.VERSION_FIELDS)

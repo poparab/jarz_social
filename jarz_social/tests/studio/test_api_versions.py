@@ -102,7 +102,7 @@ class TestGet(VersionTestCase):
 			return self.call(versions.get, version_id=vid)["actions"]
 
 		self.assertEqual(acts("abdelrahman"), ["approve", "fix", "rate", "comment", "edit_meta"])
-		self.assertEqual(acts("ali"), ["rate", "comment", "edit_meta"])
+		self.assertEqual(acts("ali"), ["approve", "fix", "rate", "comment", "edit_meta"])  # a static: the Lead approves it (21 Dec 2026)
 		self.assertEqual(acts("kareem"), ["rate", "comment"])
 		self.assertEqual(
 			acts("abdelrahman", "PC-00163-v1"), ["comment", "edit_meta"]

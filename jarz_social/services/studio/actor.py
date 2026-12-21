@@ -24,6 +24,26 @@ def is_founder(roles) -> bool:
 	return bool(set(roles or ()).intersection(FOUNDER_ROLES))
 
 
+# What the Marketing Lead may approve and send back (Abdelrahman, 21 Dec 2026: "let Marketing Lead approve statics too").
+# Reels, trials, carousels and stories stay the founder's.
+LEAD_APPROVE_FORMATS = ("static",)
+
+
+def can_approve(roles, piece_format) -> bool:
+	"""May approve a version of a piece of this format, send it back or clear its review: the founder any piece, the
+	Marketing Lead a static."""
+	if is_founder(roles):
+		return True
+	return piece_format in LEAD_APPROVE_FORMATS and bool(set(roles or ()).intersection(LEAD_ROLES))
+
+
+def approve_formats(roles) -> tuple | None:
+	"""The piece formats this caller approves: None for every format (the founder), else a tuple (maybe empty)."""
+	if is_founder(roles):
+		return None
+	return LEAD_APPROVE_FORMATS if set(roles or ()).intersection(LEAD_ROLES) else ()
+
+
 def is_service(roles) -> bool:
 	"""The studio-bot API user. System Manager counts as a system actor too."""
 	return bool(set(roles or ()).intersection(SERVICE_ROLES + (SYSTEM_MANAGER,)))

@@ -76,7 +76,7 @@ class TestVersionMatchesApproval(Case):
 				assert_matches_shape(out, "versions.get")
 				row = self.site.row("Studio Version", vid)
 				piece = lifecycle_facts.piece_dict(pid)
-				founder = actors.is_founder(actors.user_roles())
+				founder = actors.can_approve(actors.user_roles(), piece.get("format"))  # the Lead: statics (21 Dec 2026)
 				published = any(
 					r.get("studio_version") == vid and r.get("status") == "Published" for r in self.site.rows("Social Post")
 				)
@@ -90,11 +90,13 @@ class TestVersionMatchesApproval(Case):
 				for action, expected in want.items():
 					self.assertEqual(action in out["actions"], expected, (who, vid, action))
 
-	def test_the_founder_sees_approve_on_the_version_in_review_and_nobody_else(self):
+	def test_the_founder_sees_approve_on_the_version_in_review_and_the_lead_only_on_a_static(self):
 		self.login("abdelrahman")
 		self.assertIn("approve", self.call(versions.get, version_id="PC-00163-v2")["actions"])
 		self.assertNotIn("approve", self.call(versions.get, version_id="PC-00163-v1")["actions"])  # not current
-		self.login("ali")
+		self.login("ali")  # the Marketing Lead (21 Dec 2026): PC-00163 is a static
+		self.assertIn("approve", self.call(versions.get, version_id="PC-00163-v2")["actions"])
+		self.login("kareem")
 		self.assertNotIn("approve", self.call(versions.get, version_id="PC-00163-v2")["actions"])
 
 

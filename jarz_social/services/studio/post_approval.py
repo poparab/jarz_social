@@ -25,9 +25,12 @@ _OPEN = ("Draft", "Checked")
 
 def post_approve_all(post_id, base_modified=None) -> dict:
 	roles = posting._roles()
-	if not actors.is_founder(roles):
+	if not actors.is_founder(roles) and actors.approve_formats(roles) == ():
 		raise StudioNotPermittedError("Only the Founder can approve.")
 	row = posting._row(post_id)
+	fmt = frappe.db.get_value("Studio Piece", row.get("studio_piece"), "format") if row.get("studio_piece") else None
+	if not actors.can_approve(roles, fmt):
+		raise StudioNotPermittedError("Only the Founder can approve this piece (the Marketing Lead approves statics).")
 	posting._stale(row, base_modified)
 	state = posting._state(row)
 	if state == "Published":

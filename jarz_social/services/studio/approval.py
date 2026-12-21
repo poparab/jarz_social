@@ -407,10 +407,16 @@ def apply_effects(version_name: str, before: str | None, approver: str | None = 
 # ------------------------------------------------------------------ glue: the three actions
 
 
-def _founder(actor) -> dict:
+def _founder(actor, version=None) -> dict:
+	"""The caller may approve, send back or clear this version: the founder any, the Marketing Lead a static's."""
 	actor = actor if actor is not None else lifecycle.make_actor()
-	if not actors.is_founder(lifecycle._roles(actor)):
-		raise StudioNotPermittedError("Only the Founder can approve a version or send it back.")
+	fmt = None
+	if version is not None:
+		vname = version if isinstance(version, str) else (version.get("name") if hasattr(version, "get") else version.name)
+		piece = frappe.db.get_value(VERSION, vname, "piece")
+		fmt = frappe.db.get_value("Studio Piece", piece, "format") if piece else None
+	if not actors.can_approve(lifecycle._roles(actor), fmt):
+		raise StudioNotPermittedError("Only the Founder can approve a version or send it back (the Marketing Lead: a static).")
 	return actor if isinstance(actor, Mapping) else {"roles": list(actor)}
 
 
@@ -430,7 +436,7 @@ def _save_review(doc, outcome: str, reason: str | None) -> None:
 def approve(version, actor=None) -> dict:
 	"""The founder approves the current version of a piece that is In review. Raises ``StudioGateError`` with the
 	problems when the machine gate fails now."""
-	actor = _founder(actor)
+	actor = _founder(actor, version)
 	doc, piece = _load(version)
 	if doc.review_outcome == "Approved":
 		raise StudioAlreadyDoneError(current={"review_outcome": "Approved"})
@@ -453,7 +459,7 @@ def fix(version, actor=None, reason: str | None = None, ask_ads: bool = False) -
 
 	``ask_ads`` (contract 1.15, ``paid.creative_decide`` ask_edit): Ali asks for an edit before ads. The same effects, called
 	by the lead (the endpoint has already checked who may), so the founder-only check is skipped."""
-	actor = (actor if actor is not None else lifecycle.make_actor()) if ask_ads else _founder(actor)
+	actor = (actor if actor is not None else lifecycle.make_actor()) if ask_ads else _founder(actor, version)
 	doc, piece = _load(version)
 	problems = fix_problems(piece, reason, versions.is_published(doc.name))
 	if doc.review_outcome == "Fix" and (doc.review_reason or "") == (reason or "").strip():
@@ -469,7 +475,7 @@ def fix(version, actor=None, reason: str | None = None, ask_ads: bool = False) -
 
 def clear_review(version, actor=None) -> dict:
 	"""The founder takes back his decision: the version waits for review again and the piece is In review."""
-	actor = _founder(actor)
+	actor = _founder(actor, version)
 	doc, piece = _load(version)
 	if blank(doc.review_outcome):
 		raise StudioAlreadyDoneError(current={"review_outcome": ""})
