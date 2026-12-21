@@ -32,7 +32,7 @@ LIGHT_PIECE_FIELDS = [
 	"hook_no", "ad_decision", "creation",
 ]  # fmt: skip
 VERSION_COLUMNS = ["name", "kind", "creation", "review_outcome", "is_current", "round", "version_no"]
-UPDATABLE = ("flavour", "launch", "owner", "drive_folder", "note", "shoots")
+UPDATABLE = ("topic", "flavour", "launch", "owner", "drive_folder", "note", "shoots")
 COVER_CANDIDATES = 3  # the newest versions of a campaign looked at for a picture
 
 
@@ -303,7 +303,10 @@ def update(campaign_id, fields, base_modified=None) -> dict:
 	check_stale(row.get("modified"), base_modified, lambda: _wire_of(row["name"], loader))
 	doc = frappe.get_doc(CAMPAIGN, row["name"])
 	for f, v in fields.items():
-		if f == "flavour":
+		if f == "topic":  # a rename: the controller rebuilds the title from the new topic
+			doc.set("topic", campaigns.canonical_topic(v))
+			doc.set("title", campaigns.build_title(doc.topic, doc.kind, doc.month))
+		elif f == "flavour":
 			doc.set("flavour", _flavour(v, "fields"))
 		elif f == "launch":
 			doc.set("launch", _launch(v, "fields"))

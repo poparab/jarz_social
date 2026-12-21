@@ -25,6 +25,7 @@ from jarz_social.services.studio.timefmt import now_iso, parse_dt
 CAMPAIGN = "Studio Campaign"
 KINDS = ("Launch", "Tease", "Shoot batch", "Series season", "Seasonal", "One-offs")
 DATED_KINDS = ("Launch", "Tease")  # these need a launch with a date, or they are "On hold: no date"
+AESTHETICS = "Aesthetics"  # brand look shoots (jars, light, styling), not tied to one flavour
 BRAND = "Brand"
 ONE_OFFS = "One-offs"
 NOT_USED_REASON = "Campaign closed: not used"  # the park reason of close with mark_rest_not_used
@@ -54,7 +55,7 @@ def build_title(topic: str, kind: str, month) -> str:
 
 
 def topics() -> list[str]:
-	"""The controlled topic list: every flavour (live, paused, seasonal and coming), the series, ``Brand`` and ``One-offs``."""
+	"""The controlled topic list: every flavour (live, paused, seasonal and coming), the series, ``Aesthetics``, ``Brand`` and ``One-offs``."""
 	flavours = frappe.get_all(
 		"Studio Flavour",
 		filters={"archived": ["!=", 1]},
@@ -63,7 +64,7 @@ def topics() -> list[str]:
 		limit_page_length=0,
 	)
 	out = [r["flavour_name"] for r in flavours if r.get("flavour_name")]
-	out += list(options.SERIES) + [BRAND, ONE_OFFS]
+	out += list(options.SERIES) + [AESTHETICS, BRAND, ONE_OFFS]
 	return list(dict.fromkeys(out))
 
 

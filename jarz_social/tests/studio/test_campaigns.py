@@ -139,7 +139,7 @@ class TestTopicsAndCreate(CampaignCase):
 		self.assertIn("Carrot Cheesecake", topics)  # a paused flavour
 		self.assertIn("Mango Cheesecake", topics)
 		self.assertIn("How we got here", topics)  # the series
-		self.assertEqual(topics[-2:], ["Brand", "One-offs"])
+		self.assertEqual(topics[-3:], ["Aesthetics", "Brand", "One-offs"])
 		self.assertNotIn("Old Flavour", topics)  # archived
 		self.assertEqual(out["kinds"], ["Launch", "Tease", "Shoot batch", "Series season", "Seasonal", "One-offs"])
 
@@ -350,10 +350,17 @@ class TestMoveAndUpdate(CampaignCase):
 		cleared = self.call(campaigns.update, campaign_id=cid, fields={"owner": None, "shoots": []})
 		self.assertEqual((cleared["owner"], cleared["shoots"]), (None, []))
 
+	def test_a_new_topic_renames_the_campaign_and_the_title_follows(self):
+		cid = self.camp()
+		self.site.login("bot@jarz.test", ["Studio Service"])
+		out = self.call(campaigns.update, campaign_id=cid, fields={"topic": "aesthetics"})
+		self.assertEqual(out["topic"], "Aesthetics")  # the list's spelling
+		self.assertTrue(out["title"].startswith("Aesthetics · Launch · "), out["title"])
+
 	def test_update_refuses_what_it_does_not_know_and_a_stale_copy(self):
 		cid = self.camp()
 		self.login("ali")
-		for fields in ({}, {"topic": "Brand"}, {"title": "x"}, {"shoots": "SHOOT-1"}, {"shoots": ["SHOOT-NOPE"]}, {"launch": "MOM-STEP"}):
+		for fields in ({}, {"topic": "Nonsense"}, {"topic": ""}, {"title": "x"}, {"shoots": "SHOOT-1"}, {"shoots": ["SHOOT-NOPE"]}, {"launch": "MOM-STEP"}):
 			with self.subTest(fields):
 				self.refused("VALIDATION", campaigns.update, campaign_id=cid, fields=fields)
 		self.refused("NOT_FOUND", campaigns.update, campaign_id="CMP-NOPE", fields={"note": "x"})
