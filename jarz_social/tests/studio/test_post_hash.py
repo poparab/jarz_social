@@ -107,13 +107,19 @@ class StoryCountTests(unittest.TestCase):
 		self.assertIn("A Reel needs exactly 1 video.", logic.transition_errors(old_state="Scheduled", new_state="Scheduled", media_types=["IMAGE"] * 23, old_media_count=23, **{**kw, "post_type": "Reel"}))
 
 	def test_persona_and_situation_are_asked_for_on_entry_not_on_every_later_save(self):
-		kw = dict(roles=["Social Approver"], user="x", post_type="Story", media_types=["IMAGE"], preflight_ok=True, studio_approved_by="founder")
+		kw = dict(roles=["Social Approver"], user="x", post_type="Image", media_types=["IMAGE"], preflight_ok=True, studio_approved_by="founder")
 		self.assertEqual(logic.transition_errors(old_state="Scheduled", new_state="Scheduled", persona=None, situation=None, **kw), [])
 		self.assertEqual(logic.transition_errors(old_state="Scheduled", new_state="Draft", persona=None, situation=None, **kw), [])
 		got = logic.transition_errors(old_state="Draft", new_state="Checked", persona=None, situation=None, **kw)
 		self.assertIn("Persona is required before a post can be Checked.", got)
 		self.assertIn("Situation is required before a post can be Checked.", got)
 		self.assertTrue(logic.transition_errors(old_state="Checked", new_state="Scheduled", persona=" ", situation="s", **kw))
+
+	def test_a_story_enters_checked_and_scheduled_with_no_persona_or_situation(self):
+		# PC-01214 (21 Dec 2026): the 124 loaded stories had neither label and could never be scheduled
+		kw = dict(roles=["Social Approver"], user="x", post_type="Story", media_types=["IMAGE"], preflight_ok=True, studio_approved_by="founder")
+		for old, new in (("Draft", "Checked"), ("Checked", "Scheduled"), ("Draft", "Scheduled")):
+			self.assertEqual(logic.transition_errors(old_state=old, new_state=new, persona=None, situation="", **kw), [], (old, new))
 
 	def test_the_type_count_rule_on_a_scheduled_post_runs_only_when_its_media_or_type_change(self):
 		kw = dict(old_state="Scheduled", new_state="Scheduled", roles=[], user="x", persona="p", situation="s", post_type="Image", media_types=["IMAGE", "IMAGE"], preflight_ok=True, studio_approved_by="founder")

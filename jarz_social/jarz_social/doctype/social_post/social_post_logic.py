@@ -189,7 +189,9 @@ def transition_errors(
 	# Persona and situation are asked for when a post ENTERS Checked or Scheduled. A post already there is not stopped
 	# by them on every later save (old posts the import brought in have none; a move or edit sends them back to Draft,
 	# and the next Approve asks again).
-	if entering:
+	# A story is never stopped for them (the pre-flight only warns): on 20 Dec 2026 the 124 loaded stories had neither and
+	# all stayed Draft, behind this rule and the pre-flight's twin of it (PC-01214).
+	if entering and post_type != "Story":
 		if not (persona or "").strip():
 			errors.append("Persona is required before a post can be Checked.")
 		if not (situation or "").strip():
