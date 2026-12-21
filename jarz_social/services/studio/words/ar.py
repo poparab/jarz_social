@@ -387,7 +387,7 @@ TEXT = {
 	"gate.skip_reason_needed": "اكتب ليه القطعة دي مش محتاجة تصوير.",
 	"gate.needs_shoot": "القطعة اللي ليها route تصوير أو كروت شوت بتروح لمرحلة «{a}»، مش «{b}» على طول.",
 	"gate.no_version": "لازم يبقى فيه نسخة جاهزة على القطعة.",
-	"gate.final_verdict_needed": "لازم verdict نهائي من الـ sell judge.",
+	"gate.waiting_judge": "مستني تقييم الـ sell judge",
 	"gate.no_slot": "لازم بوست بتاريخ ووقت وقناة قبل ما القطعة تروح للريفيو. حدّد ميعاد، أو أجّل القطعة واكتب السبب.",
 	"gate.not_a_story": "الـ Story اللي للـ Stories بس هي اللي ينفع تروح لمرحلة «معتمدة» على طول.",
 	"gate.no_frames": "لازم يبقى فيه فريم واحد على الأقل في الـ Story قبل الاعتماد.",

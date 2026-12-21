@@ -277,6 +277,15 @@ def sell_ok(verdict: Mapping[str, Any] | None, use: str | None, version_name: st
 	return allow_drop and verdict.get("verdict") == "DROP" and use in DROP_OK_USES
 
 
+def judged(verdict: Mapping[str, Any] | None, version_name: str | None = None) -> bool:
+	"""A final verdict (any outcome) that is not stale and is for this exact version: the sell judge has said its word
+	on what the founder is looking at. A verdict for an older version never counts."""
+	if not verdict or verdict.get("stale") or verdict.get("phase") != "final":
+		return False
+	vv = verdict.get("version")
+	return not (not blank(vv) and not blank(version_name) and vv != version_name)
+
+
 def run_ok(verdict: Mapping[str, Any] | None) -> bool:
 	"""A script or final RUN that is not stale (needed from To shoot on)."""
 	return bool(verdict) and not verdict.get("stale") and verdict.get("verdict") == "RUN"
@@ -542,15 +551,10 @@ def gate_problems(piece, to_stage: str, facts: Mapping[str, Any] | None = None) 
 		out += flavour_problems(facts)
 		return out
 
-	if to_i >= STAGES.index("To shoot") and to_stage != "Approved":
-		if not run_ok(verdict) and not (
-			to_stage == "In review"
-			and verdict
-			and not verdict.get("stale")
-			and verdict.get("phase") == "final"
-			and verdict.get("verdict") == "DROP"
-			and piece.get("use") in DROP_OK_USES
-		):
+	# Review is open (founder, 21 Dec 2026, option B): entering In review needs only a version (and a slot where that applies).
+	# The sell verdict and the machine gate are checked when the founder approves (``approval_problems``), not here.
+	if to_i >= STAGES.index("To shoot") and to_stage not in ("Approved", "In review"):
+		if not run_ok(verdict):
 			out.append(problem("sell_needed", words.line("gate.sell_needed")))
 	if to_stage == "To shoot":
 		out += shot_problems(facts)
@@ -562,8 +566,6 @@ def gate_problems(piece, to_stage: str, facts: Mapping[str, Any] | None = None) 
 	if to_stage == "In review":
 		if not vname:
 			out.append(problem("no_version", words.line("gate.no_version")))
-		if not (verdict and verdict.get("phase") == "final") and not any(p["code"] == "sell_needed" for p in out):
-			out.append(problem("final_verdict_needed", words.line("gate.final_verdict_needed")))
 		if (
 			not piece.get("parked")
 			and piece.get("use") != "Paid only"
@@ -571,9 +573,6 @@ def gate_problems(piece, to_stage: str, facts: Mapping[str, Any] | None = None) 
 			and not has_dated_post(facts.get("posts"))
 		):
 			out.append(problem("no_slot", words.line("gate.no_slot")))
-		drop_entry = bool(verdict) and sell_ok(verdict, piece.get("use"), vname, allow_drop=True) and not sell_ok(verdict, piece.get("use"), vname)
-		sell_said = drop_entry or any(q["code"] in ("sell_needed", "final_verdict_needed") for q in out)
-		out += [p for p in gate_check(ver, facts) if not (p["code"] == "gate_sell" and sell_said)]
 	if to_stage == "Approved":
 		out += approval_problems(piece, facts)
 	return out

@@ -362,7 +362,7 @@ TEXT = {
 	"gate.skip_reason_needed": "Say why this piece needs no shoot.",
 	"gate.needs_shoot": "A piece with a shoot route or shot cards goes to {a}, not straight to {b}.",
 	"gate.no_version": "Needs a finished version on the piece.",
-	"gate.final_verdict_needed": "Needs the final sell-judge verdict.",
+	"gate.waiting_judge": "Waiting for the sell judge",
 	"gate.no_slot": "Needs a post with a date, time and channel before it goes to review. Give it a slot, or park it with a reason.",
 	"gate.not_a_story": "Only a story piece for Stories only can skip to Approved.",
 	"gate.no_frames": "A story needs at least one frame before it is approved.",

@@ -67,7 +67,27 @@ def approve_problems(piece: Mapping[str, Any], version: Mapping[str, Any], facts
 	out = approve_state_problems(piece, version, (facts.get("version") or {}).get("name") or "")
 	if piece.get("archived") or piece.get("parked"):
 		return out
-	return out + gate.gate_check(facts.get("version"), facts)
+	checks = gate.gate_check(facts.get("version"), facts)
+	if not gate.judged(facts.get("verdict"), (facts.get("version") or {}).get("name")):
+		# Review is open (21 Dec 2026): a version can wait here with no verdict yet. Say that, plainly, in place of the sell check.
+		checks = [gate.problem("waiting_for_judge", words.line("gate.waiting_judge")) if c["code"] == "gate_sell" else c for c in checks]
+	return out + checks
+
+
+def approve_wire(piece: Mapping[str, Any], version: Mapping[str, Any], facts: Mapping[str, Any]) -> dict:
+	"""``{approve_problems: [{code, line}], judged: bool}`` for a review row or item (contract 1.23): what stops Approve
+	now, from the same ``approve_problems`` Approve runs (empty = Approve is allowed), and whether a final, not stale
+	verdict exists for the current version. An older version only carries the state problems (it cannot be approved)."""
+	current = facts.get("version") or {}
+	is_current = bool(version.get("is_current", True)) and (not current or current.get("name") == version.get("name"))
+	if is_current:
+		problems = approve_problems(piece, version, facts)
+	else:
+		problems = approve_state_problems(piece, version, current.get("name") or "")
+	return {
+		"approve_problems": [{"code": p["code"], "line": p["message"]} for p in problems],
+		"judged": bool(is_current and gate.judged(facts.get("verdict"), version.get("name"))),
+	}
 
 
 def fix_problems(piece: Mapping[str, Any], reason: str | None, published: bool) -> list[dict]:

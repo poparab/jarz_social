@@ -479,8 +479,8 @@ class TestGate(unittest.TestCase):
 	def test_every_other_check_still_applies_to_a_campaign_piece(self):
 		piece = F.piece(campaign="CMP-00001")
 		self.assertIn("no_version", self.codes(piece, version=None))
-		self.assertIn("sell_needed", self.codes(piece, verdict=None))
-		self.assertIn("gate_type", self.codes(piece, attestations=F.attestations(type=None)))
+		self.assertNotIn("sell_needed", self.codes(piece, verdict=None))  # review is open: no verdict needed to enter
+		self.assertNotIn("gate_type", self.codes(piece, attestations=F.attestations(type=None)))  # the machine gate is for Approve
 
 
 # ---- close and reopen -------------------------------------------------------------------------

@@ -2192,6 +2192,29 @@ VARIANT_TYPES = {"campaigns.create.similar": "CampaignSimilar"}
 # ==== END studio-campaigns-api ====
 
 
+# ==== BEGIN studio-review-open (additive, proposed 1.23; docs/CONTRACT_NOTE_review_open.md). Marketing repo: copy this block as it stands. ====
+# Review is open, Approve stays guarded (founder, 21 Dec 2026): a piece enters In review with only a version; the sell
+# verdict and the machine gate are checked when the founder approves. The review item and the to-approve rows say why
+# Approve is off, with the same check Approve runs.
+S("ApproveProblem", """
+code: str              # waiting_for_judge | gate_sell | gate_<key> | not_in_review | not_current | archived | parked
+line: str              # the reason in the caller's language (EN or AR)
+""")
+SHAPES["ReviewRow"] += """
+approve_problems?: [ApproveProblem]   # additive 1.23: approve rows; empty = Approve is allowed
+judged?: bool                          # additive 1.23: a final, not stale verdict exists for the current version
+"""
+SHAPES["ReviewItem"] += """
+approve_problems?: [ApproveProblem]   # additive 1.23: empty = Approve is allowed
+judged?: bool                          # additive 1.23
+"""
+SHAPES["ApproveCard"] += """
+approve_problems?: [ApproveProblem]   # additive 1.23
+judged?: bool                          # additive 1.23
+"""
+# ==== END studio-review-open ====
+
+
 RE_DT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?[+-]\d{2}:\d{2}$")
 RE_TIME = re.compile(r"^\d{2}:\d{2}(:\d{2})?$")
 

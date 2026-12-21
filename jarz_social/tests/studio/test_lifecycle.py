@@ -104,7 +104,8 @@ class TestMoveProblems(unittest.TestCase):
 		self.assertEqual(self.problems("To edit", "In review", LEAD), [])
 
 	def test_a_gate_failure_is_returned(self):
-		self.assertIn("gate_voice_en", codes(self.problems("To edit", "In review", LEAD, attestations=F.attestations(voice_en=None))))
+		self.assertIn("no_version", codes(self.problems("To edit", "In review", LEAD, version=None)))
+		self.assertEqual(self.problems("To edit", "In review", LEAD, attestations=F.attestations(voice_en=None), verdict=None), [])  # review is open
 
 	def test_a_creator_cannot_send_to_review(self):
 		self.assertEqual(codes(self.problems("To edit", "In review", CREATOR)), ["not_permitted"])
@@ -132,7 +133,7 @@ class TestMoveProblems(unittest.TestCase):
 		p = F.piece(stage="Approved", legacy_gate_waived=1)
 		self.assertEqual(lifecycle.move_problems(p, "In review", LEAD, f), [])
 		p = F.piece(stage="Approved", legacy_gate_waived=0)
-		self.assertTrue(lifecycle.move_problems(p, "In review", LEAD, f))
+		self.assertEqual(lifecycle.move_problems(p, "In review", LEAD, f), [])  # review is open: no machine gate at entry
 
 	def test_script_to_edit_with_and_without_a_reason(self):
 		run = {"phase": "script", "verdict": "RUN", "stale": 0}
@@ -166,8 +167,6 @@ class TestDeriveStage(unittest.TestCase):
 
 	def test_a_version_with_a_gap_stays_in_to_edit(self):
 		for over in (
-			{"verdict": None},
-			{"attestations": F.attestations(type=None)},
 			{"posts": []},
 			{"version": None},
 		):
@@ -322,7 +321,7 @@ class TestRestageAndHooks(LifecycleSite):
 
 	def test_missing_gate_condition_keeps_to_edit(self):
 		name = self.piece("To edit")
-		self.facts = F.facts(attestations=F.attestations(facts=None))
+		self.facts = F.facts(posts=[])  # no dated post and no campaign: no_slot still holds it
 		self.assertIsNone(lifecycle.on_version_added({"piece": name}))
 		self.assertEqual(self.stage(), "To edit")
 		self.assertEqual(self.notices, [])

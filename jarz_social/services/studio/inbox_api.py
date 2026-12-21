@@ -12,7 +12,7 @@ import frappe
 
 from jarz_social.services.studio import rules as rule_service
 from jarz_social.services.studio import words
-from jarz_social.services.studio import actor, approval_flags, assets_api, content, derived, hide, lifecycle_facts, paging, pieces_api
+from jarz_social.services.studio import actor, approval, approval_flags, assets_api, content, derived, hide, lifecycle_facts, paging, pieces_api
 from jarz_social.services.studio import gate as gate_rules
 from jarz_social.services.studio.wire import assets as asset_wire
 from jarz_social.services.studio.errors import StudioValidationError
@@ -493,6 +493,7 @@ def to_approve(limit=None, after=None, scope=None, exclude_format=None, campaign
 		version = versions[v["name"]]
 		facts = all_facts[v["piece"]]
 		report = pieces_api.gate_wire(gate_rules.gate_report(facts.get("version"), facts))
+		approve = approval.approve_wire(facts["piece"], v, facts)
 		reason = approval_flags.hard_yes_reason(piece_rows[v["piece"]], version["caption"])
 		items.append(
 			{
@@ -501,6 +502,7 @@ def to_approve(limit=None, after=None, scope=None, exclude_format=None, campaign
 				"posts": posts.get(v["name"], []),
 				"caption": version["caption"],
 				"gate": report or {"ok": False, "version_id": v["name"], "caption_hash": None, "checks": [], "fails": []},
+				**approve,
 				"waiting_since": q["since"],
 				"position": start + i + 1,
 				"total": total,

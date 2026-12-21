@@ -240,13 +240,13 @@ class TestStageConditions(unittest.TestCase):
 
 	def test_in_review_needs_version_verdict_slot_and_machine_gate(self):
 		self.assertIn("no_version", codes(self.problems("In review", version=None)))
-		self.assertIn("sell_needed", codes(self.problems("In review", verdict=None)))
-		self.assertIn("sell_needed", codes(self.problems("In review", verdict={"phase": "final", "verdict": "FIX", "stale": 0})))
-		self.assertIn("final_verdict_needed", codes(self.problems("In review", verdict={"phase": "script", "verdict": "RUN", "stale": 0})))
+		self.assertEqual(self.problems("In review", verdict=None), [])  # review is open: no verdict needed to enter
+		self.assertEqual(self.problems("In review", verdict={"phase": "final", "verdict": "FIX", "stale": 0}), [])
+		self.assertEqual(self.problems("In review", verdict={"phase": "script", "verdict": "RUN", "stale": 1}), [])
 		self.assertIn("no_slot", codes(self.problems("In review", posts=[])))
 		self.assertIn("no_slot", codes(self.problems("In review", posts=[F.post(slot_time=None)])))
 		self.assertIn("no_slot", codes(self.problems("In review", posts=[F.post(status="Cancelled")])))
-		self.assertIn("gate_type", codes(self.problems("In review", attestations=F.attestations(type=None))))
+		self.assertEqual(self.problems("In review", attestations=F.attestations(type=None), reading=None), [])  # machine gate is for Approve
 
 	def test_parked_piece_needs_no_slot(self):
 		p = F.piece(parked="waiting for the launch")
@@ -255,21 +255,21 @@ class TestStageConditions(unittest.TestCase):
 	def test_final_drop_enters_review_for_feed_only(self):
 		drop = {"phase": "final", "verdict": "DROP", "stale": 0}
 		self.assertEqual(self.problems("In review", F.piece(use="Feed only"), verdict=drop), [])
-		self.assertIn("sell_needed", codes(self.problems("In review", F.piece(use="Feed + paid"), verdict=drop)))
+		self.assertEqual(self.problems("In review", F.piece(use="Feed + paid"), verdict=drop), [])
 
 	def test_going_back_is_not_gated_except_into_review(self):
 		self.assertEqual(self.problems("Script", F.piece(stage="In review", script_opening="", script_lines=[])), [])
 		self.assertEqual(self.problems("To shoot", F.piece(stage="In review"), verdict=None, shots=[]), [])
-		self.assertIn("sell_needed", codes(self.problems("In review", F.piece(stage="Approved"), verdict=None)))
+		self.assertEqual(self.problems("In review", F.piece(stage="Approved"), verdict=None), [])
 
 	def test_a_waived_piece_skips_only_the_checks_that_need_rows_the_old_system_never_stored(self):
 		w = F.piece(stage="Approved", legacy_gate_waived=1)
 		self.assertEqual(self.problems("In review", w, attestations={}, reading=None), [])
 		self.assertEqual(codes(self.problems("Posted", w)), ["comes_by_itself"])
 		# everything else still applies
-		self.assertIn("sell_needed", codes(self.problems("In review", w, verdict=None, attestations={})))
+		self.assertEqual(self.problems("In review", w, verdict=None, attestations={}), [])  # review is open: no verdict at entry
 		bad = F.piece(stage="Approved", legacy_gate_waived=1, own_text="cheap")
-		self.assertIn("gate_banned", codes(self.problems("In review", bad, attestations={})))
+		self.assertIn("gate_banned", codes(gate.gate_check(F.facts(piece=bad, attestations={})["version"], F.facts(piece=bad, attestations={}))))
 		self.assertIn("no_slot", codes(self.problems("In review", w, posts=[], attestations={})))
 		f = F.facts(piece=w, attestations={}, reading=None)
 		self.assertEqual(gate.gate_check(f["version"], f), [])

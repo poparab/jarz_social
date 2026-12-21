@@ -34,7 +34,7 @@ class TestNoSlotRule(unittest.TestCase):
 		f = F.facts(piece=p, posts=[], version=None)
 		self.assertIn("no_version", codes(gate.gate_problems(p, "In review", f)))
 		f = F.facts(piece=p, posts=[], verdict=None)
-		self.assertIn("sell_needed", codes(gate.gate_problems(p, "In review", f)))
+		self.assertNotIn("sell_needed", codes(gate.gate_problems(p, "In review", f)))  # review is open
 
 	def test_the_stage_rule_moves_a_paid_only_piece_from_to_edit_to_in_review(self):
 		p = F.piece(use="Paid only", ad_copy=F.CAPTION, stage="To edit")

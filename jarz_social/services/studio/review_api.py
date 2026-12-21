@@ -17,6 +17,7 @@ import frappe
 
 from jarz_social.services.studio import (
 	actor,
+	approval,
 	approval_flags,
 	content,
 	derived,
@@ -134,10 +135,11 @@ def _page_after(entries, after, n):
 # ---- rows ------------------------------------------------------------------------------------
 
 
-def _version_row(piece_row, summary, version_id, *, queue, since=None, slot=None, now) -> dict:
+def _version_row(piece_row, summary, version_id, *, queue, since=None, slot=None, now, approve=None) -> dict:
 	cur = summary.get("current_version") or {}
 	verdict = summary.get("verdict") or {}
 	return {
+		**(approve or {}),
 		"queue": queue,
 		"kind": "version",
 		"id": version_id,
@@ -165,8 +167,12 @@ def _approve_rows(loader: Loader, page) -> list[dict]:
 	loader.load_verdicts(list(pieces), [v["name"] for v in versions])
 	loader.load_posts(list(pieces), [v["name"] for v in versions])
 	summaries = {s["id"]: s for s in loader.piece_summaries(list(pieces.values()), with_paid=True)}
+	facts = lifecycle_facts.load_facts_many(list(pieces), reader=loader)  # one read per kind; the same facts Approve reads
 	return [
-		_version_row(e["piece"], summaries[e["piece"]["name"]], e["version"]["name"], queue="approve", since=e["since"], slot=e["slot"], now=loader.now)
+		_version_row(
+			e["piece"], summaries[e["piece"]["name"]], e["version"]["name"], queue="approve", since=e["since"], slot=e["slot"], now=loader.now,
+			approve=approval.approve_wire(facts[e["piece"]["name"]]["piece"], e["version"], facts[e["piece"]["name"]]),
+		)
 		for e in page
 	]
 
@@ -348,9 +354,10 @@ def item(
 	]
 	posts = loader.post_summaries(carried)
 	report = None
+	facts = lifecycle_facts.load_facts_many([piece["name"]], reader=loader)[piece["name"]]
 	if row.get("is_current"):
-		facts = lifecycle_facts.load_facts_many([piece["name"]], reader=loader)[piece["name"]]
 		report = pieces_api.gate_wire(gate_rules.gate_report(facts.get("version"), facts))
+	approve = approval.approve_wire(facts["piece"], row, facts)
 	reason = approval_flags.hard_yes_reason(piece, version["caption"])
 	since = None
 	if version["waiting_for"] == "founder":
@@ -368,6 +375,7 @@ def item(
 		"caption": version["caption"],
 		"verdict": version["verdict"],
 		"gate": report,
+		**approve,
 		"comments_count": version["comments_count"],
 		"waiting_for": version["waiting_for"],
 		"waiting_since": since,

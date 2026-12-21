@@ -366,6 +366,8 @@
         ],
         "fails": []
       },
+      "approve_problems": [],
+      "judged": true,
       "waiting_since": "2026-11-23T16:12:00+02:00",
       "position": 1,
       "total": 3,
@@ -727,6 +729,13 @@
         ],
         "fails": []
       },
+      "approve_problems": [
+        {
+          "code": "waiting_for_judge",
+          "line": "Waiting for the sell judge"
+        }
+      ],
+      "judged": false,
       "waiting_since": "2026-11-24T09:30:00+02:00",
       "position": 2,
       "total": 3,
@@ -1135,6 +1144,13 @@
           "Human voice gate (English): Not checked yet."
         ]
       },
+      "approve_problems": [
+        {
+          "code": "waiting_for_judge",
+          "line": "Waiting for the sell judge"
+        }
+      ],
+      "judged": false,
       "waiting_since": "2026-11-24T09:30:00+02:00",
       "position": 3,
       "total": 3,

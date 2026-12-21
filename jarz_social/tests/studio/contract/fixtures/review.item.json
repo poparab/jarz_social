@@ -380,6 +380,8 @@
     ],
     "fails": []
   },
+  "approve_problems": [],
+  "judged": true,
   "comments_count": 2,
   "waiting_for": "founder",
   "waiting_since": "2026-11-23T16:12:00+02:00",

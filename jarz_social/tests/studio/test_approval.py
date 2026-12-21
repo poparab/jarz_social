@@ -61,7 +61,8 @@ class TestApproveProblems(unittest.TestCase):
 
 	def test_the_machine_gate_must_still_pass(self):
 		self.assertEqual(codes(self.problems(attestations=F.attestations(type=None))), ["gate_type"])
-		self.assertIn("gate_sell", codes(self.problems(verdict=None)))
+		self.assertIn("waiting_for_judge", codes(self.problems(verdict=None)))  # review is open: no verdict reads as waiting
+		self.assertIn("gate_sell", codes(self.problems(verdict={"phase": "final", "verdict": "FIX", "stale": 0})))
 
 	def test_a_waived_piece_skips_only_attestations_and_readings(self):
 		piece = F.piece(stage="In review", legacy_gate_waived=1)
@@ -69,7 +70,7 @@ class TestApproveProblems(unittest.TestCase):
 		f = F.facts(piece=piece, version=version_facts(), attestations={}, reading=None)
 		self.assertEqual(approval.approve_problems(piece, v, f), [])
 		f = F.facts(piece=piece, version=version_facts(), attestations={}, verdict=None)
-		self.assertEqual(codes(approval.approve_problems(piece, v, f)), ["gate_sell"])
+		self.assertEqual(codes(approval.approve_problems(piece, v, f)), ["waiting_for_judge"])
 
 	def test_parked(self):
 		piece = F.piece(stage="In review", parked="x")
