@@ -240,10 +240,14 @@ def _check_text(doc: Any, settings: Any, rep: _Report) -> None:
 			else:
 				rep.error(f'The {label} uses a banned word: "{word}"{why}', "remove or reword it")
 
+	# Persona and situation are labels for the results, not something Instagram needs. A story is never stopped for them:
+	# on 20 Dec 2026 the 124 stories of the Dec-Jan load had none, so every one stayed a Draft and never reached the
+	# poster's "ready to post" list (PC-01214). For a story they are a warning; for every other post they still stop it.
+	label_note = rep.warn if _g(doc, "post_type", "") == "Story" else rep.error
 	if not str(_g(doc, "persona", "") or "").strip():
-		rep.error("Persona is empty", "fill in who this post speaks to")
+		label_note("Persona is empty", "fill in who this post speaks to")
 	if not str(_g(doc, "situation", "") or "").strip():
-		rep.error("Situation is empty", "fill in the moment or situation the post is about")
+		label_note("Situation is empty", "fill in the moment or situation the post is about")
 
 
 def _check_options(doc: Any, rep: _Report) -> None:

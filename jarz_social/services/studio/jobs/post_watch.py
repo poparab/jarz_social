@@ -4,6 +4,9 @@ Why (20 Dec 2026): the 20:00 feed reel SP-2026-00256 pointed at v3 of its piece 
 The publisher refused it at 20:00 ("A newer version of the piece exists") and the block had sat on the post for 8 days
 with nobody told. The old review-jobs ``checks`` job flagged slots 48 h ahead; nothing in the ERPNext Studio did.
 
+Hand posts too (21 Dec 2026): the 124 stories of the Dec-Jan load stayed Draft behind a stopped pre-flight and never
+reached the poster's list, with nobody told. A ``By hand`` post still Draft or Checked in the window is watched the same way.
+
 Every hour, for every post ``By system`` that is Draft, Checked or Scheduled with its slot from now to
 ``slot_lookahead_h`` hours ahead (a Studio rule), it runs the post's own checks, the ones the post screen shows as
 ``Post.checks`` (``calendar_api.post_checks``: what ``approval.publishable`` says, the consistency checks R1 to R10 that
@@ -34,7 +37,17 @@ from jarz_social.services.studio.jobs import base
 SRC = "jobs-post-watch"
 EVENT = notify.POST_BLOCKED
 MODE = "By system"
+HAND = "By hand"
 WATCH_STATUSES = ("Draft", "Checked", "Scheduled")  # Failed is already a "didn't go out" line on Today
+# A hand post that is Scheduled is on the poster's list; one still Draft or Checked near its slot never reaches it.
+HAND_STATUSES = ("Draft", "Checked")
+
+
+def watched(posting_mode, status) -> bool:
+	"""A system post the publisher may refuse, or a hand post that has not reached the poster's "ready to post" list."""
+	if posting_mode == MODE:
+		return status in WATCH_STATUSES
+	return posting_mode == HAND and status in HAND_STATUSES
 RULE_KEY = "slot_lookahead_h"
 
 
@@ -59,7 +72,7 @@ def decide(posts: Iterable[Mapping[str, Any]], now: datetime, lookahead_h: float
 		slot = base.wall(p.get("slot"))
 		if slot is None or not (now <= slot <= ahead):
 			continue
-		if p.get("posting_mode") != MODE or p.get("status") not in WATCH_STATUSES:
+		if not watched(p.get("posting_mode"), p.get("status")):
 			continue
 		stops = blocks(p.get("checks"))
 		if not stops:
@@ -94,7 +107,7 @@ def load(now: datetime, lookahead_h: float) -> list[dict]:
 	rows = frappe.get_all(
 		"Social Post",
 		filters={
-			"posting_mode": MODE,
+			"posting_mode": ["in", [MODE, HAND]],
 			"status": ["in", list(WATCH_STATUSES)],
 			"slot_time": ["between", [now, ahead]],
 			"studio_piece": ["is", "set"],
@@ -103,6 +116,7 @@ def load(now: datetime, lookahead_h: float) -> list[dict]:
 		order_by="slot_time asc",
 		limit_page_length=0,
 	)
+	rows = [r for r in rows if watched(r.get("posting_mode"), r.get("status"))]
 	if not rows:
 		return []
 	titles = {

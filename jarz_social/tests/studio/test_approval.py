@@ -53,6 +53,15 @@ class TestApproveProblems(unittest.TestCase):
 	def test_changing_his_mind_on_a_version_sent_back(self):
 		self.assertEqual(self.problems(stage="To edit", outcome="Fix"), [])
 
+	def test_an_approved_story_is_never_the_founders_to_approve(self):
+		# PC-01214 (21 Dec 2026): a loaded story is Approved by the Story Lead's rule and its version never gets a review
+		# outcome, so it read as "a newer version waiting" and showed an Approve its gate could never open.
+		for stage in ("Approved", "Scheduled"):
+			piece = F.piece(stage=stage, format="story", use="Stories only")
+			v = {"name": V1, "review_outcome": "", "is_current": 1}
+			self.assertEqual(codes(approval.approve_state_problems(piece, v)), ["story_no_review"])
+			self.assertEqual(codes(approval.approve_problems(piece, v, F.facts(piece=piece, version=version_facts()))), ["story_no_review"])
+
 	def test_only_the_current_version(self):
 		piece = F.piece(stage="In review")
 		f = F.facts(piece=piece, version={**version_facts(), "name": "PC-00001-v2"})

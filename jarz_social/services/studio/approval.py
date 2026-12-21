@@ -37,6 +37,11 @@ APPROVE_STATUSES = ("Draft", "Checked", "Scheduled")
 # ------------------------------------------------------------------ pure
 
 
+def is_story_piece(piece: Mapping[str, Any]) -> bool:
+	"""A story piece for Stories only: approved by the Story Lead's rule, never by the founder's review."""
+	return piece.get("format") == "story" and piece.get("use") == "Stories only"
+
+
 def approve_state_problems(piece: Mapping[str, Any], version: Mapping[str, Any], current: str | None = None) -> list[dict]:
 	"""The review-state part of ``approve_problems``: archived or parked, the piece is In review (or the founder
 	is changing his mind on a version he sent back), the version is the current one. No gate.
@@ -47,6 +52,11 @@ def approve_state_problems(piece: Mapping[str, Any], version: Mapping[str, Any],
 		return [gate.problem("archived", "An archived piece cannot be approved.")]
 	if piece.get("parked"):
 		return [gate.problem("parked", "This piece is parked. Unpark it first.")]
+	if is_story_piece(piece) and piece.get("stage") in ("Approved", "Scheduled"):
+		# A story is approved by the Story Lead's rule (Script to Approved) and its version never gets a review outcome,
+		# so it is never the founder's to approve. Without this every approved story read as "a newer version waiting"
+		# and showed an Approve button its machine gate (reading, caption, sell verdict) could never open (PC-01214, 21 Dec 2026).
+		return [gate.problem("story_no_review", "A story needs no approval: the Story Lead's rule approved it.")]
 	out: list[dict] = []
 	changing_mind = version.get("review_outcome") == "Fix" and piece.get("stage") == "To edit"
 	# A newer version made after the piece was approved keeps the piece Approved (stage_rules), but its posts move onto

@@ -145,6 +145,12 @@ class TestTextRules(Base):
 		self.assertIn("Persona", rep)
 		self.assertIn("Situation", rep)
 
+	def test_a_story_is_not_stopped_for_persona_or_situation(self):
+		# 20 Dec 2026: the 124 loaded stories had neither, so all stayed Draft and never reached the poster's list
+		ok, rep = self.run_pf(post(post_type="Story", persona="", situation="", assets=[asset()]))
+		self.assertTrue(ok, rep)
+		self.assertIn("Persona", rep)  # still said, as a warning
+
 	def test_collaborators_limit_and_alt_on_reel(self):
 		ok, rep = self.run_pf(post(collaborators="a,b,c,d", alt_text="x", assets=[asset()]))
 		self.assertFalse(ok)

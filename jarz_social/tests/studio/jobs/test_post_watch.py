@@ -43,6 +43,12 @@ class TestDecide(unittest.TestCase):
 	def test_only_the_window_counts(self):
 		self.assertEqual(self.keys([post("SP-past", hours=-1), post("SP-in", hours=1), post("SP-edge", hours=48), post("SP-far", hours=49)]), ["post-watch:SP-in", "post-watch:SP-edge"])  # fmt: skip
 
+	def test_a_hand_post_stuck_before_the_posters_list_is_flagged(self):
+		# 21 Dec 2026: 124 hand stories stayed Draft behind a stopped pre-flight, with nobody told
+		stop = {"code": "preflight", "severity": "block", "message": "Persona is empty."}
+		posts = [post("SP-hd", mode="By hand", status="Draft", checks=[stop]), post("SP-hc", mode="By hand", status="Checked", checks=[stop])]
+		self.assertEqual(self.keys(posts), ["post-watch:SP-hc", "post-watch:SP-hd"])
+
 	def test_by_hand_cancelled_published_and_failed_posts_are_left_out(self):
 		posts = [
 			post("SP-hand", mode="By hand"), post("SP-cancel", status="Cancelled"), post("SP-pub", status="Published"),
