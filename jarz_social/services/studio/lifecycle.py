@@ -456,8 +456,11 @@ def advance_finished_file(piece_name: str, actor=None, reason: str | None = None
 		raise StudioValidationError("Say why the shoot is skipped.", field="reason")
 	piece = lifecycle_facts.piece_dict(piece_name)
 	facts = lifecycle_facts.load_facts(piece_name, piece)
-	if piece.get("stage") not in ("Idea", "Script") or piece.get("format") not in ("static", "carousel"):
-		raise StudioValidationError("Only a static or a carousel on an idea or a script goes to To edit this way.", field="piece_id")
+	finished = piece.get("format") in ("static", "carousel") or (piece.get("format") in ("reel", "trial") and piece.get("campaign"))
+	if piece.get("stage") not in ("Idea", "Script") or not finished:
+		raise StudioValidationError(
+			"Only a static or a carousel, or a campaign's reel or trial, on an idea or a script goes to To edit this way.", field="piece_id"
+		)
 	if piece.get("archived"):
 		problems = [gate.problem("archived", words.line("gate.archived_move"))]
 	elif piece.get("parked"):

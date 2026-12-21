@@ -161,7 +161,7 @@ class TestFinishedFileAdvance(ServiceBase):
 		self.assertEqual(again["id"], first["id"])
 		self.assertEqual([c for c in write.call_args_list if c.args[1].get("stage")], [])
 
-	def test_a_reel_is_still_refused_and_stays_where_it_was(self):
+	def test_a_reel_outside_a_campaign_is_still_refused_and_stays_where_it_was(self):
 		self.piece("PC-00904", "reel", "Idea")
 		self.assertIsNone(self.add("PC-00904", kind="video"))
 		self.assertFails("VALIDATION", 422, "piece_id")
@@ -176,6 +176,36 @@ class TestFinishedFileAdvance(ServiceBase):
 				self.assertIsNone(self.add(name, kind=kind, media_ids=[] if kind == "story" else [M(121)]))
 				self.assertEqual(self.site.row("Studio Piece", name)["stage"], "Script")
 				self.assertEqual(self.rows("Studio Version", piece=name), [])
+
+	def test_a_campaign_reel_idea_goes_to_to_edit_and_takes_the_version(self):
+		# Abdelrahman, 21 Dec 2026: edited batch cuts are filed as pieces under their campaign and go to review.
+		self.piece("PC-00911", "reel", "Idea", campaign="CMP-00001")
+		self.site.add("Studio Media", name=M(131), kind="video", lang=None)
+		out = self.add("PC-00911", kind="video", media_ids=[M(131)], title="L1 h1")
+		self.assertEqual(out["id"], "PC-00911-v1")
+		row = self.site.row("Studio Piece", "PC-00911")
+		self.assertNotIn(row["stage"], ("Idea", "Script"))
+		self.assertEqual(row["skip_shoot_reason"], "Finished reel filed by Claude (studio-bot)")
+		self.assertEqual(len(self.rows("Studio Version", piece="PC-00911")), 1)
+
+	def test_a_campaign_trial_script_goes_to_to_edit(self):
+		self.piece("PC-00912", "trial", "Script", campaign="CMP-00001")
+		self.site.add("Studio Media", name=M(132), kind="video", lang=None)
+		out = self.add("PC-00912", kind="video", media_ids=[M(132)])
+		self.assertEqual(out["id"], "PC-00912-v1")
+		self.assertEqual(self.site.row("Studio Piece", "PC-00912")["skip_shoot_reason"], "Finished trial filed by Claude (studio-bot)")
+
+	def test_a_campaign_story_is_still_refused(self):
+		self.piece("PC-00913", "story", "Script", campaign="CMP-00001")
+		self.assertIsNone(self.add("PC-00913", kind="story", media_ids=[]))
+		self.assertEqual(self.site.row("Studio Piece", "PC-00913")["stage"], "Script")
+
+	def test_a_campaign_reel_with_a_real_shoot_route_is_refused(self):
+		self.piece("PC-00914", "reel", "Idea", campaign="CMP-00001", route="Real shoot")
+		self.site.add("Studio Media", name=M(133), kind="video", lang=None)
+		self.assertIsNone(self.add("PC-00914", kind="video", media_ids=[M(133)]))
+		self.assertEqual(self.site.row("Studio Piece", "PC-00914")["stage"], "Idea")
+		self.assertEqual(self.rows("Studio Version", piece="PC-00914"), [])
 
 	def test_a_parked_piece_is_still_refused(self):
 		self.assertIsNone(self.add("PC-00002"))  # a parked static Script

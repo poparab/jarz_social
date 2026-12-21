@@ -39,7 +39,7 @@ GATE_KEYS = gate_checks.ATTEST_KEYS
 def _piece(piece_id) -> dict:
 	name = need(piece_id, "piece_id")
 	rows = frappe.get_all(
-		PIECE, filters={"name": name}, fields=["name", "archived", "current_version", "format", "stage", "parked"], limit_page_length=1
+		PIECE, filters={"name": name}, fields=["name", "archived", "current_version", "format", "stage", "parked", "campaign"], limit_page_length=1
 	)
 	if not rows or rows[0].get("archived"):
 		raise StudioNotFoundError()
@@ -320,14 +320,22 @@ def _same_files(piece: str, kind: str, media_ids: list, frames: list) -> str | N
 
 
 FINISHED_FORMATS = ("static", "carousel")  # a finished file needs no shoot
+CAMPAIGN_CUT_FORMATS = ("reel", "trial")  # an edited cut filed under a campaign is a finished file too (21 Dec 2026)
+
+
+def is_finished_file(piece: dict) -> bool:
+	"""A static or a carousel, or a reel or trial that sits in a campaign: the bot files it as a finished cut, so the
+	piece needs no script or shoot step (Abdelrahman, 21 Dec 2026: edited batch cuts go into their campaign's review)."""
+	fmt = piece.get("format")
+	return fmt in FINISHED_FORMATS or (fmt in CAMPAIGN_CUT_FORMATS and bool(piece.get("campaign")))
 
 
 def _advance_finished_file(piece: dict, media_list: list) -> None:
-	"""The bot files a finished static or carousel on a piece that is still an Idea or a Script: the piece goes to To
-	edit first, through the lifecycle's own move (history, notifications and ``skip_shoot_reason`` as a person's
-	move writes them, the actor the bot), so the version can follow. Reels, trials, stories, the uploader, a call
+	"""The bot files a finished static or carousel (or a campaign's reel or trial cut) on a piece that is still an Idea
+	or a Script: the piece goes to To edit first, through the lifecycle's own move (history, notifications and ``skip_shoot_reason`` as a person's
+	move writes them, the actor the bot), so the version can follow. Other reels and trials, stories, the uploader, a call
 	with no files and a parked piece are left to the usual refusal in ``versions_api.add``."""
-	if piece.get("stage") not in ("Idea", "Script") or piece.get("format") not in FINISHED_FORMATS:
+	if piece.get("stage") not in ("Idea", "Script") or not is_finished_file(piece):
 		return
 	if not media_list or piece.get("parked") or not actor.is_service(actor.user_roles()):
 		return
